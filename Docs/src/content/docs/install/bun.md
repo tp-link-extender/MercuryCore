@@ -29,6 +29,6 @@ To upgrade Bun to the latest version without going through the reinstallation pr
 bun upgrade
 ```
 
-You may need to run this command as an administrator or with `sudo` depending on your installation method. If you're using a package manager, refer to its documentation for upgrade instructions.
+You may need to run this command as an administrator or with `sudo` depending on your installation method. If you are using a package manager, refer to its documentation for upgrade instructions.
 
 After upgrading, restart any running instances of Bun to use the new version.
