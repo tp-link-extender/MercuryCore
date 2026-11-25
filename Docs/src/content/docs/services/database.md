@@ -9,12 +9,12 @@ Mercury Core uses [SurrealDB](https://surrealdb.com) as its primary database sol
 
 ## Credentials
 
-The Site doesn't connect as root. It uses a database user (`site` by default) that can only use the `main` database, with the `EDITOR` role: it can read and write data and change the schema there, but can't define users, switch namespace or reach anything at root level. Three environment variables are involved:
+The Site does not connect as root. It uses a database user (`site` by default) that can only use the `main` database, with the `EDITOR` role: it can read and write data and change the schema there, though it cannot define users, switch namespace, or reach anything at root level. 3 environment variables are involved:
 
 - `DATABASE_ROOT_PASSWORD`: SurrealDB's root password. Only the database and the setup step need it.
 - `DATABASE_USER` (default `site`) and `DATABASE_PASSWORD`: what the Site connects with. The Site refuses to start without a password.
 
-Passwords must be at least 32 characters of letters, digits, underscores and hyphens, as SurrealDB doesn't accept parameters in `DEFINE USER`, so they are written into the statement. Generate each one with `openssl rand -hex 32`.
+Passwords must be at least 32 characters of letters, digits, underscores, and hyphens, as SurrealDB does not accept parameters in `DEFINE USER`, so they are written into the statement. Generate each one with `openssl rand -hex 32`.
 
 The setup step, `bun run db:setup` in the **Site** directory, signs in as root and:
 
@@ -23,17 +23,17 @@ The setup step, `bun run db:setup` in the **Site** directory, signs in as root a
 3. changes root's password to `DATABASE_ROOT_PASSWORD` if it is still the old default, `root`
 4. checks that the Site's user can sign in, and fails if `root`/`root` still works
 
-It is safe to run more than once. Pass `--url ws://host:port` if the database isn't at `ws://localhost:8000`, and `--add-only` to skip step 3 (see [Moving an existing database](#moving-an-existing-database)).
+It is safe to run more than once. Pass `--url ws://host:port` if the database is not at `ws://localhost:8000`, and `--add-only` to skip step 3 (see [Moving an existing database](#moving-an-existing-database)).
 
-When `Database.AutoStart` is on, the Site starts SurrealDB and runs the setup itself, so local development only needs the three variables in **Site/.env**. In compose, the one-shot `database-setup` service runs it before the Site starts.
+When `Database.AutoStart` is on, the Site starts SurrealDB and runs the setup itself, so local development only needs the 3 variables in **Site/.env**. In compose, the one-shot `database-setup` service runs it before the Site starts.
 
 :::caution
-`surreal start` only uses `SURREAL_PASS` (or `-p`) to create the root user of a new store. On an existing store it logs "existing root users were found" and keeps the old password. Changing the password in the environment therefore doesn't change it in the database; the setup step does that with `ALTER USER`.
+`surreal start` only uses `SURREAL_PASS` (or `-p`) to create the root user of a new store. On an existing store it logs "existing root users were found" and keeps the old password. Changing the password in the environment therefore does not change it in the database; the setup step does that with `ALTER USER`.
 :::
 
 ## Startup
 
-The following command can be used to start an instance of SurrealDB, assuming it's ran in the root directory of the Mercury Core repository. The root password is passed in the environment rather than with `-p`, so it doesn't show up in `ps`.
+The following command can be used to start an instance of SurrealDB, assuming it is run in the root directory of the Mercury Core repository. The root password is passed in the environment rather than with `-p`, so it does not show up in `ps`.
 
 ```bash
 SURREAL_USER=root SURREAL_PASS="$DATABASE_ROOT_PASSWORD" surreal start --bind=127.0.0.1:8000 surrealkv://data/surreal
@@ -51,9 +51,9 @@ INFO surrealdb::net: Started web server on 127.0.0.1:8000
 INFO surrealdb::net: Listening for a system shutdown signal.
 ```
 
-The exact banner and log lines vary between SurrealDB releases. If you are upgrading an existing 3.x datastore in place, the first 4.x start needs `SURREAL_EXPERIMENTAL_UPGRADE_FROM_3X=true` and may take longer while the data is migrated.
+The exact banner and log lines vary between SurrealDB releases. If you are upgrading an existing 3.x datastore in place, the 1st 4.x start needs `SURREAL_EXPERIMENTAL_UPGRADE_FROM_3X=true` and may take longer while the data is migrated.
 
-Omitting the `surrealkv://data/surreal` path argument will cause SurrealDB to use an in-memory database, which is useful for testing purposes. You may see a warning about the root user account already existing; which is normal if you have started the database before.
+Omitting the `surrealkv://data/surreal` path argument will cause SurrealDB to use an in-memory database, which is useful for testing purposes. You may see a warning about the root user account already existing, which is normal if you have started the database before.
 
 ## Moving an existing database
 
@@ -67,9 +67,9 @@ A database set up before this change has root's password set to `root`, and the 
 6. Update the database service's own root password setting (`SURREAL_PASS`, or `-p` if it is still on the command line) to the new password, so it matches if the store is ever recreated.
 7. Check that the Economy tools still connect (see [Economy tools](#economy-tools)).
 
-If the Site starts SurrealDB itself (`Database.AutoStart`), it runs the full setup every time it starts, so steps 3 to 5 happen together when the new Site starts. Nothing else is signed in as root then, so that's safe, but take the export first and put `DATABASE_ROOT_PASSWORD` in the Site's environment before deploying.
+If the Site starts SurrealDB itself (`Database.AutoStart`), it runs the full setup every time it starts, so steps 3 to 5 happen together when the new Site starts. Nothing else is signed in as root then, so that is safe. Take the export first, and put `DATABASE_ROOT_PASSWORD` in the Site's environment before deploying.
 
-The compose `database-setup` service does steps 3 and 5 at once. That's right for a new install, but don't let it be the first thing to run against an existing database: run `--add-only` by hand first.
+The compose `database-setup` service does steps 3 and 5 at once. That is right for a new install, yet do not let it be the 1st thing to run against an existing database: run `--add-only` by hand first.
 
 ### systemd
 
@@ -111,9 +111,9 @@ A database management tool is available through the [Surrealist](https://app.sur
 
 ### Connection problems
 
-SurrealDB supports connections via both HTTP (http://, https://) and WebSocket (ws://, wss://) protocols. Using the insecure versions should be fine if the service is running in local development or connected to from the Site hosted on the same machine, but if connecting remotely (such as to remotely manage the database on a VPS), the secure versions should be used. Add a domain configuration to the Caddyfile to allow for this.
+SurrealDB supports connections via both HTTP (http://, https://) and WebSocket (ws://, wss://) protocols. Using the insecure versions should be fine if the service is running in local development or connected to from the Site hosted on the same machine, though if connecting remotely (such as to remotely manage the database on a VPS), the secure versions should be used. Add a domain configuration to the Caddyfile to allow for this.
 
-The WebSocket versions of the connection are broadly recommended over the HTTP versions, as they provide improved reliability and don't require re-authentication every 1 hour after connecting. If your connection seems to drop after being open for a long time (>1 hour), it may be over HTTP..
+The WebSocket versions of the connection are broadly recommended over the HTTP versions, as they provide improved reliability and do not require re-authentication every 1 hour after connecting. If your connection seems to drop after being open for a long time (>1 hour), it may be over HTTP.
 
 ### Filesystem permissions
 
