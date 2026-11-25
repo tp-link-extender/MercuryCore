@@ -3,7 +3,7 @@ title: Loadscripts
 description: The contract between the 2013 loadscript templates and the Site, for type-safe interpolation.
 ---
 
-Loadscripts are some of the first scripts a 2013 client runs when it joins a place, hosts a server, or visits a place. They are written as Luau in the 2013 repository, compiled to Lua, and served by the Site. This process is detailed more in the [Corescripts setup guide](/guides/coresetup).
+Loadscripts are some of the 1st scripts a 2013 client runs when it joins a place, hosts a server, or visits a place. They are written as Luau in the 2013 repository, compiled to Lua, and served by the Site. This process is detailed more in the [Corescripts setup guide](/guides/coresetup).
 
 Before serving, the Site replaces each Lua script's placeholder identifiers/symbols with values for the request, and then signs the result. This page describes how the 2 sides are connected, how the Site checks its values against the templates, and what needs to be updated when the templated variables in a Luau script change.
 
@@ -119,10 +119,10 @@ If step 2 is skipped, the Site keeps serving the old compiled scripts. A call si
 | Scanner rules | `go test` in **2013/compile/** (**placeholders_test.go**). | Scanner regressions. |
 | Manifest matches the 2013 output | Not checked. Only by rerunning the compile step. | Templates changing without the manifest being updated. |
 | **data/** matches the 2013 output | Not checked. | A stale compiled copy. |
-| Scanner matches `buildLoadscript` on real templates | Not checked. The two scanners share rules, but no test runs them on the same input. | A scanner that agrees with itself and disagrees with the Site. |
+| Scanner matches `buildLoadscript` on real templates | Not checked. The 2 scanners share rules, though no test runs them on the same input. | A scanner that agrees with itself and disagrees with the Site. |
 
 ## Known gaps
 
 - **Placeholders in long strings** – the scanner counts them, so the manifest and types require them, though `buildLoadscript` currently does not fill them. No current template has one, so this doesn't break anything yet. Template scripts must not put placeholders inside long brackets.
 - **Render scripts and corescripts** – `requestRender` still builds its script with `buildLoadscript` directly, without typed names. Corescripts and render scripts are not in the manifest.
-- **Freshness** – nothing in CI notices a 2013 template change that hasn't been compiled into the manifest. The typed call sites catch the consequences once they're regenerated, though nothing forces the regeneration.
+- **Freshness** – nothing in CI notices a 2013 template change that has not been compiled into the manifest. The typed call sites catch the consequences once they're regenerated, though nothing forces the regeneration.
