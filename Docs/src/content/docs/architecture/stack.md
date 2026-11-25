@@ -17,7 +17,7 @@ The Site uses [Typescript](https://typescripts.org/) throughout, a language that
 
 ## Route structure
 
-Actual pages for the Site are stored in the [**Site/src/routes**](https://github.com/tp-link-extender/MercuryCore/tree/main/Site/src/routes) directory. The structure for them might look strange at first if you are not familiar with SvelteKit, but it makes it very simple to differentiate between clientside and serverside code, and layout groups help to heavily reduce boilerplate and code duplication.
+Actual pages for the Site are stored in the [**Site/src/routes**](https://github.com/tp-link-extender/MercuryCore/tree/main/Site/src/routes) directory. The structure for them might look strange at first if you are not familiar with SvelteKit, though it makes it very simple to differentiate between clientside and serverside code, and layout groups help to heavily reduce boilerplate and code duplication.
 
 See the [SvelteKit Routing docs](https://svelte.dev/docs/kit/routing) for more information.
 
