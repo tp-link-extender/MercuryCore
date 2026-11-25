@@ -7,7 +7,7 @@ The Mercury Core codebase is designed to be as modular, extensible, and as consi
 
 The main Site frontend is built with [Svelte](https://svelte.dev/), a UI framework that compiles to vanilla JS, and SvelteKit, a powerful full-stack framework for building transitional apps.
 
-The Site uses [Typescript](https://typescripts.org/) throughout, a language that adds type extensions ontop of Javascript. Intellisense and type checking are used as well, as they help to prevent bugs and improve understanding of the codebase.
+The Site uses [Typescript](https://typescripts.org/) throughout, a language that adds type extensions on top of Javascript. Intellisense and type checking are used as well, as they help to prevent bugs and improve understanding of the codebase.
 
 [SurrealDB](https://surrealdb.com/) is used as the database, a powerful multi-model database that easily allows for storing and querying the highly relational data used in Mercury.
 
@@ -17,7 +17,7 @@ The Site uses [Typescript](https://typescripts.org/) throughout, a language that
 
 ## Route structure
 
-Actual pages for the Site are stored in the [**Site/src/routes**](https://github.com/tp-link-extender/MercuryCore/tree/main/Site/src/routes) directory. The structure for them might look strange at first if you're not familiar with SvelteKit, but it makes it very simple to differentiate between clientside and serverside code, and layout groups help to heavily reduce boilerplate and code duplication.
+Actual pages for the Site are stored in the [**Site/src/routes**](https://github.com/tp-link-extender/MercuryCore/tree/main/Site/src/routes) directory. The structure for them might look strange at first if you are not familiar with SvelteKit, but it makes it very simple to differentiate between clientside and serverside code, and layout groups help to heavily reduce boilerplate and code duplication.
 
 See the [SvelteKit Routing docs](https://svelte.dev/docs/kit/routing) for more information.
 
