@@ -39,7 +39,7 @@ If you wish to use containers instead of SurrealDB and Go, install the latest ve
 
 6. Run `caddy start` to start the Caddy reverse proxy server.
     - You can also run `caddy reload` to reload the configuration file without restarting the server.
-    - If you're using Caddy with multiple configuration files, import the Caddyfile in the repository's root directory into a Caddyfile somewhere else, and run `caddy start` and `caddy reload` from there.
+    - If you are using Caddy with multiple configuration files, import the Caddyfile in the repository's root directory into a Caddyfile somewhere else, and run `caddy start` and `caddy reload` from there.
 
 7. If using containers, copy the **.env.example** file in the root of the repository to **.env** and set `ECONOMY_KEY`, then run `docker compose up -d` to start the Database and Economy services.
 
