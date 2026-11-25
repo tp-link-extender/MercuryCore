@@ -13,9 +13,9 @@ For a full production deployment, run `bun run build` followed by `bun -b ./buil
 
 ## Running behind Caddy
 
-The Site expects to run behind a reverse proxy such as Caddy, and should not be reachable directly. Listen on loopback only (`HOST=127.0.0.1`; **ecosystem.config.js** and **compose.yml** already do this), and set `ADDRESS_HEADER=X-Forwarded-For` and `XFF_DEPTH=1` so the Site can tell clients apart. Without them every client appears to come from the proxy's address, so ratelimits apply to the whole site at once. Caddy replaces any `X-Forwarded-For` header sent by the client with the client's real address, so it can't be spoofed as long as nothing else can reach the Site. Don't set `ADDRESS_HEADER` if the Site is exposed to clients directly, as then they can choose their own address.
+The Site expects to run behind a reverse proxy such as Caddy, and should not be reachable directly. Listen on loopback only (`HOST=127.0.0.1`; **ecosystem.config.js** and **compose.yml** already do this), and set `ADDRESS_HEADER=X-Forwarded-For` and `XFF_DEPTH=1` so the Site can tell clients apart. Without them every client appears to come from the proxy's address, so ratelimits apply to the whole Site at once. Caddy replaces any `X-Forwarded-For` header sent by the client with the client's real address, so it cannot be spoofed as long as nothing else can reach the Site. Do not set `ADDRESS_HEADER` if the Site is exposed to clients directly, as then they can choose their own address.
 
-If you have a firewall, there's no need to open port 4443 to the outside.
+If you have a firewall, there is no need to open port 4443 to the outside.
 
 On successful startup, the Site will display output similar to the following:
 
@@ -49,6 +49,6 @@ The Site connects to SurrealDB as `DATABASE_USER` (default `site`) with `DATABAS
 
 ## Economy authentication
 
-If you run the Site and Economy service outside containers, the Site reads `ECONOMY_KEY` from **Site/.env** and passes it to the Economy service when auto-starting it. If you start the Economy service yourself, set the same `ECONOMY_KEY` in its environment. The service refuses to start without a key and rejects any request that doesn't carry it. It listens on `127.0.0.1:2009` by default; pass `-addr :2009` only when another container must reach it over a container network.
+If you run the Site and Economy service outside containers, the Site reads `ECONOMY_KEY` from **Site/.env** and passes it to the Economy service when auto-starting it. If you start the Economy service yourself, set the same `ECONOMY_KEY` in its environment. The service refuses to start without a key and rejects any request that does not carry it. It listens on `127.0.0.1:2009` by default; pass `-addr :2009` only when another container must reach it over a container network.
 
 For compose deployments, set `ECONOMY_KEY` in a **.env** file next to **compose.yml** (copy **.env.example** and replace the value); compose passes it to both containers and keeps the Economy port bound to loopback.
