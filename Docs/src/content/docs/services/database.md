@@ -101,7 +101,7 @@ Once the Site is working, `docker compose run --rm database-setup` changes root'
 
 ## Economy tools
 
-The `migrate` and `prune` commands in **Economy/cmd** sign in as `DATABASE_USER` (default `site`) with `DATABASE_PASSWORD` from the environment, as a user of `--namespace`/`--database`. Pass `--surreal-user root` to sign in as root instead, which reads `DATABASE_ROOT_PASSWORD`. `--surreal-pass` still works but puts the password on the command line.
+The `migrate` and `prune` commands in **Economy/cmd** sign in as `DATABASE_USER` (default `site`) with `DATABASE_PASSWORD` from the environment, as a user of `--namespace`/`--database`. Pass `--surreal-user root` to sign in as root instead, which reads `DATABASE_ROOT_PASSWORD`. `--surreal-pass` still works, though it puts the password on the command line.
 
 ## Database inspection
 
