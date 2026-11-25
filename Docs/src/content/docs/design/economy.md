@@ -9,14 +9,14 @@ Mercury Core includes an external transaction, asset ownership, and currency man
 
 The Economy service maintains a ledger of all transactions, recording details such as the sender and receiver, what was exchanged, timestamps, and a unique transaction ID. This ledger is crucial for auditing purposes and ensuring transparency in all economic activities.
 
-The ledger is designed to be immutable, meaning that once a transaction is recorded, it cannot be altered or deleted. This allows the ledger to be treated as a single source of truth for all economic activities within the platform &ndash; user balances and inventories are always derived from the ledger, and it's easy for a balance/inventory history to be reconstructed from the ledger if needed.
+The ledger is designed to be immutable, meaning that once a transaction is recorded, it cannot be altered or deleted. This allows the ledger to be treated as a single source of truth for all economic activities within the platform &ndash; user balances and inventories are always derived from the ledger, and it is easy for a balance/inventory history to be reconstructed from the ledger if needed.
 
 ## Incentives
 
 In small revival platforms, there is usually not enough market activity for it to be clear what the expected value is of certain items or assets, and by extension how valuable the currency is. However, in a large enough platform with a thriving economy, supply and demand will naturally determine the value of items and currency.  
 In both cases, the economy can be used as a powerful tool to incentivise player behaviour. By rewarding players with currency for completing certain actions, or by making certain items more expensive or cheaper, operators and administrators can guide the economy in a direction that benefits the overall health of the platform.
 
-First, it's important to work out what platform behaviours are best to encourage or discourage. Common choices include:
+First, it is important to work out what platform behaviours are best to encourage or discourage. Common choices include:
 
 - Creation of high-quality places, for example being well-made, technically impressive, highly rated by users, or popular.
 - Regular user engagement &ndash; logging in frequently, spending time on the platform, or interacting with many other users.
@@ -35,12 +35,12 @@ Once the desired behaviours are identified, appropriate incentives can be design
 - Limiting the number of messages or forum posts a user can make, and requiring a small fee to make additional posts, to discourage spamming.
 - Economic rewards from participating in a trading system in positive ways, such as making fair trades.
   - This could be in a form of cashback rewards, or more subtle incentives such as reduced fees or improved selling prices for assets they own.
-  - It is common for the trading scene (LMaD) to become a huge part of a platform's economy if it's rewarding enough to participate in. In some cases, this can be so successful as to overshadow other aspects of the platform. In these cases, fees and rewards could be automatically or manually adjusted to encourage spending in other areas of the platform.
+  - It is common for the trading scene (LMaD) to become a huge part of a platform's economy if it is rewarding enough to participate in. In some cases, this can be so successful as to overshadow other aspects of the platform. In these cases, fees and rewards could be automatically or manually adjusted to encourage spending in other areas of the platform.
 - Controlling the growth of the platform by attaching currency bonuses or costs to an existing registration key system.
   - Growth could be boosted by giving currency rewards to users that refer new users, incentivising them to publicise the platform.
   - Growth could be limited by requiring users to pay a currency fee to create a registration key, resulting in fewer keys being created and shared.
-  - Using a combination of both, for example a small fee to create a key but a larger reward for referring new users, can balance growth and control spam registrations.
-- Controlling the availability of assets or catalog items by providing currency costs or rewards for their creation.
+  - Using a combination of both, for example a small fee to create a key, though a larger reward for referring new users, can balance growth and control spam registrations.
+- Controlling the availability of assets or catalogue items by providing currency costs or rewards for their creation.
   - This could be requiring a higher cost to create them based on their supply (for limited items) or price, to incentivise users to create items at a cost that users are willing to pay. The initial investment required to create the item may encourage creators to carefully consider the demand for the item before creating it.
 - Liquidity incentives for selling or buying assets, such as higher fees for users that hold large quantities of valuable assets without selling them, or higher stipends for users that frequently sell or trade assets.
 
