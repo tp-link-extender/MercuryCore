@@ -38,7 +38,7 @@ The Site will usually error if the Database service is not running, as it relies
 
 ## External services
 
-These are external services that are not part of the Mercury Core platform, but are commonly used to enhance its functionality or provide additional features, resulting in a complete revival platform.
+These are external services that are not part of the Mercury Core platform, yet are commonly used to enhance its functionality or provide additional features, resulting in a complete revival platform.
 
 ### Client
 
@@ -49,7 +49,7 @@ Clients need to be patched, proxied, hooked, or otherwise modified to work with 
 If the Client is from 2011 or later, Client scripts may be necessary to handle many features in the Client. These will usually be written or found separately, and can be loaded as assets from the Site. A [guide](/guides/coresetup) is available to help with setting up corescripts, based on the example 2013 Client scripts at [tp-link-extender/2013](https://github.com/tp-link-extender/2013)
 
 {% aside type="danger" title="Corescripts" %}
-	If you're using original corescripts provided with the Client instead of custom ones, it's common to encounter issues which may need heavy modification to fix or rewrite into your own custom corescripts. This requires a significant amount of internal Client knowledge and maintenance effort, with very sparse documentation available for beginners.
+	If you are using original corescripts provided with the Client instead of custom ones, it's common to encounter issues which may need heavy modification to fix or rewrite into your own custom corescripts. This requires a significant amount of internal Client knowledge and maintenance effort, with very sparse documentation available for beginners.
 
 	If choosing to go down the route of using original corescripts, especially for older Clients, we recommend taking a look at our example scripts for 2013 Clients and wish you the best of luck.
 {% /aside %}
@@ -68,13 +68,13 @@ Due to the difficulty of providing web services across many of the ancient webvi
 
 RCCService is used for rendering images of avatars, places, and other user-uploaded assets.
 
-The Mercury Core Site communicates with RCC through the [Orbiter](/services/orbiter), which runs RCC on its behalf to simplify requests and responses, and handles authentication. Work sent to RCC needs to be queued as a task, which is then processed by the RCCService instance. The results are then returned to the Site directly through a API endpoint.
+The Mercury Core Site communicates with RCC through the [Orbiter](/services/orbiter), which runs RCC on its behalf to simplify requests and responses, and handles authentication. Work sent to RCC needs to be queued as a task, which is then processed by the RCCService instance. The results are then returned to the Site directly through an API endpoint.
 
 RCCService is easily customised through providing Lua scripts. These scripts also handle data serialisation and communication with the Site.
 
 ### Chat server integration
 
-It's common for revival platforms to have a significant portion of their community interaction take place in chat servers, usually [Discord](https://discord.com/) or [Guilded](https://www.guilded.gg/). As such, a mechanism for communication between the Site and the chat server is often useful. A Mercury Discord bot is available at [tp-link-extender/Bot](https://github.com/tp-link-extender/Bot), handling reviewing and acceptance of applications and automatic distribution of invite keys.
+It is common for revival platforms to have a significant portion of their community interaction take place in chat servers, usually [Discord](https://discord.com/) or [Guilded](https://www.guilded.gg/). As such, a mechanism for communication between the Site and the chat server is often useful. A Mercury Discord bot is available at [tp-link-extender/Bot](https://github.com/tp-link-extender/Bot), handling reviewing and acceptance of applications and automatic distribution of invite keys.
 
 {% aside type="caution" title="Site integration" %}
 	The functionality for communication between the Site and the Discord bot is currently disabled in Mercury Core due to low usage. Please let us know if you would like it to be re-enabled by [filing an issue on the repository](https://github.com/tp-link-extender/MercuryCore/issues)!
