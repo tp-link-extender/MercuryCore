@@ -123,5 +123,8 @@ Use these guidelines in documentation or doc-comments. Regular code comments and
 - If using a list and having nested lists, use ';' instead of ',' to separate the top-level list items
 	- The nested logical connectives rule should also be used for clarity
 	- "Builtins, Hardcoded assets, & other assets; Corescripts, Loadscripts, & Render scripts; and Plugins, Dependencies, & Libraries.
+- Use 'a' or 'an' before an initialism or acronym as if it were a normal word
+	- "a XML file" > "an XML file", "a HTML page" > "an HTML page"
+	- "an API" > "a API", "an AI model" > "a AI model"
 
 Ignore all of these rules when quoting direct output.
