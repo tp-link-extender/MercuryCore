@@ -3,15 +3,12 @@ package main
 import (
 	sdb "Economy/internal/surreal"
 	"bufio"
-	"context"
 	"encoding/json"
 	"fmt"
 	"os"
 	"sort"
 	"strings"
 	"time"
-
-	surrealdb "github.com/surrealdb/surrealdb.go/v2"
 )
 
 type (
@@ -85,40 +82,9 @@ type (
 		ID string `json:"Id"`
 		Returns map[string]uint64 `json:"Returns"`
 	}
-
-	surrealClient struct {
-		ctx context.Context
-		db *surrealdb.DB
-	}
 )
 
 const snapshotVersion = 2
-
-func query[T any](c *surrealClient, sql string, vars map[string]any) ([]T, error) {
-	results, err := surrealdb.Query[[]T](c.ctx, c.db, sql, vars)
-	if err != nil {
-		return nil, err
-	}
-
-	if results == nil || len(*results) == 0 {
-		return nil, fmt.Errorf("surreal returned no statement results")
-	}
-
-	if len(*results) != 1 {
-		return nil, fmt.Errorf("surreal returned %d statement results, expected 1", len(*results))
-	}
-
-	qr := (*results)[0]
-	if qr.Error != nil {
-		return nil, fmt.Errorf("surreal query failed: %w", qr.Error)
-	}
-
-	if qr.Status != "OK" {
-		return nil, fmt.Errorf("surreal query status %q", qr.Status)
-	}
-
-	return qr.Result, nil
-}
 
 func readSnapshot(path string) (*legacySnapshot, error) {
 	data, err := os.ReadFile(path)
@@ -186,34 +152,6 @@ func sortSnapshot(s *legacySnapshot) {
 
 		return s.GroupOwners[i].UserID < s.GroupOwners[j].UserID
 	})
-}
-
-func (c *surrealClient) Close() error {
-	return c.db.Close(c.ctx)
-}
-
-func newSurrealClient(url, namespace, database, user, pass string) (*surrealClient, error) {
-	ctx := context.Background()
-
-	db, err := surrealdb.FromEndpointURLString(ctx, url)
-	if err != nil {
-		return nil, fmt.Errorf("connect surreal: %w", err)
-	}
-
-	if err := db.Use(ctx, namespace, database); err != nil {
-		db.Close(ctx)
-		return nil, fmt.Errorf("use surreal namespace/database: %w", err)
-	}
-
-	if _, err := db.SignIn(ctx, sdb.Auth(namespace, database, user, pass)); err != nil {
-		db.Close(ctx)
-		return nil, fmt.Errorf("sign in to surreal: %w", err)
-	}
-
-	return &surrealClient{
-		ctx: ctx,
-		db: db,
-	}, nil
 }
 
 func parseOldLedger(path string, s *legacySnapshot) error {
@@ -339,8 +277,8 @@ func parseOldLedger(path string, s *legacySnapshot) error {
 }
 
 // fill queries rows into a snapshot field, naming the table in any error.
-func fill[T any](c *surrealClient, field *[]T, name, sql string) error {
-	rows, err := query[T](c, sql, nil)
+func fill[T any](c *sdb.Client, field *[]T, name, sql string) error {
+	rows, err := sdb.Query[T](c, sql, nil)
 	if err != nil {
 		return fmt.Errorf("query %s: %w", name, err)
 	}
@@ -350,7 +288,7 @@ func fill[T any](c *surrealClient, field *[]T, name, sql string) error {
 	return nil
 }
 
-func exportSnapshot(c *surrealClient, oldLedger string) (*legacySnapshot, error) {
+func exportSnapshot(c *sdb.Client, oldLedger string) (*legacySnapshot, error) {
 	s := &legacySnapshot{
 		Version: snapshotVersion,
 		CreatedAt: time.Now().UTC(),

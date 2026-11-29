@@ -1,65 +1,13 @@
 package main
 
 import (
+	pkgplanner "Economy/internal/planner"
 	"Economy/ledger"
 	"fmt"
 	"slices"
-	"time"
 )
 
-type planner struct {
-	ledger *ledger.Ledger
-	base uint64
-	seq int
-	batchIDs []ledger.TransferID
-	batchTFs []ledger.Transfer
-	batchSize int
-	counts map[string]int
-}
-
-func newPlanner(l *ledger.Ledger, batchSize int) *planner {
-	if batchSize <= 0 {
-		batchSize = 500
-	}
-
-	return &planner{
-		ledger: l,
-		base: uint64(time.Now().UnixNano()),
-		batchSize: batchSize,
-		counts: make(map[string]int),
-	}
-}
-
-func (p *planner) flush() error {
-	if len(p.batchTFs) == 0 {
-		return nil
-	}
-
-	if err := p.ledger.Import(p.batchIDs, p.batchTFs); err != nil {
-		return fmt.Errorf("import migration batch: %w", err)
-	}
-
-	p.batchIDs = p.batchIDs[:0]
-	p.batchTFs = p.batchTFs[:0]
-
-	return nil
-}
-
-func (p *planner) emit(category string, tf ledger.Transfer) error {
-	p.seq++
-	tid := ledger.NewTransferID(p.base+uint64(p.seq), fmt.Sprintf("migrate-%d", p.seq))
-	p.batchIDs = append(p.batchIDs, tid)
-	p.batchTFs = append(p.batchTFs, tf)
-	p.counts[category]++
-
-	if len(p.batchTFs) >= p.batchSize {
-		return p.flush()
-	}
-
-	return nil
-}
-
-func (p *planner) plan(d *migrationData) error {
+func plan(p *pkgplanner.Planner, d *migrationData) error {
 	// Final currency balances.
 	for _, user := range d.sortedBalanceUsers() {
 		units := d.balancesMicro[user] / microPerUnit
@@ -67,7 +15,7 @@ func (p *planner) plan(d *migrationData) error {
 			continue
 		}
 
-		if err := p.emit("balance", ledger.Transfer{
+		if err := p.Emit("balance", ledger.Transfer{
 			{
 				Owner: ledger.User{
 					Id: user,
@@ -94,7 +42,7 @@ func (p *planner) plan(d *migrationData) error {
 			return fmt.Errorf("place %d has no owner", id)
 		}
 
-		if err := p.emit("place", ledger.Transfer{
+		if err := p.Emit("place", ledger.Transfer{
 			{
 				Owner: ledger.User{
 					Id: owner,
@@ -118,7 +66,7 @@ func (p *planner) plan(d *migrationData) error {
 			return fmt.Errorf("group %q has no owner", id)
 		}
 
-		if err := p.emit("group", ledger.Transfer{
+		if err := p.Emit("group", ledger.Transfer{
 			{
 				Owner: ledger.User{
 					Id: owner,
@@ -148,7 +96,7 @@ func (p *planner) plan(d *migrationData) error {
 		}
 
 		if parent, nested := d.packageParent(pkg); nested {
-			if err := p.emit("packageSource", ledger.Transfer{
+			if err := p.Emit("packageSource", ledger.Transfer{
 				{
 					Owner: ledger.PackageSource{
 						Id: parent,
@@ -173,7 +121,7 @@ func (p *planner) plan(d *migrationData) error {
 			return fmt.Errorf("package %d has no source owner", pkg)
 		}
 
-		if err := p.emit("packageSource", ledger.Transfer{
+		if err := p.Emit("packageSource", ledger.Transfer{
 			{
 				Owner: ledger.User{
 					Id: owner,
@@ -202,7 +150,7 @@ func (p *planner) plan(d *migrationData) error {
 			return fmt.Errorf("asset %d has no source owner", id)
 		}
 
-		if err := p.emit("assetSource", ledger.Transfer{
+		if err := p.Emit("assetSource", ledger.Transfer{
 			{
 				Owner: ledger.User{
 					Id: owner,
@@ -233,7 +181,7 @@ func (p *planner) plan(d *migrationData) error {
 				continue
 			}
 
-			if err := p.emit("packageChildSource", ledger.Transfer{
+			if err := p.Emit("packageChildSource", ledger.Transfer{
 				{
 					Owner: ledger.PackageSource{
 						Id: pkg,
@@ -265,7 +213,7 @@ func (p *planner) plan(d *migrationData) error {
 		}
 
 		for _, owner := range sortedUsers(d.owners[id]) {
-			if err := p.emit("assetOwner", ledger.Transfer{
+			if err := p.Emit("assetOwner", ledger.Transfer{
 				{
 					Owner: src,
 					Items: ledger.Items{
@@ -294,7 +242,7 @@ func (p *planner) plan(d *migrationData) error {
 		}
 
 		for _, owner := range sortedUsers(d.owners[pkg]) {
-			if err := p.emit("packageOwner", ledger.Transfer{
+			if err := p.Emit("packageOwner", ledger.Transfer{
 				{
 					Owner: src,
 					Items: ledger.Items{
@@ -325,7 +273,7 @@ func (p *planner) plan(d *migrationData) error {
 			}
 
 			for _, owner := range sortedUsers(d.owners[child]) {
-				if err := p.emit("packageChildOwner", ledger.Transfer{
+				if err := p.Emit("packageChildOwner", ledger.Transfer{
 					{
 						Owner: src,
 						Items: ledger.Items{
@@ -348,5 +296,5 @@ func (p *planner) plan(d *migrationData) error {
 		}
 	}
 
-	return p.flush()
+	return p.Flush()
 }

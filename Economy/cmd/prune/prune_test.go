@@ -1,6 +1,7 @@
 package main
 
 import (
+	pkgplanner "Economy/internal/planner"
 	"Economy/ledger"
 	"os"
 	"path/filepath"
@@ -413,9 +414,9 @@ func TestPruneBuildsVerifiedLedger(t *testing.T) {
 		t.Fatalf("NewLedger: %v", err)
 	}
 
-	p := newPlanner(l, 2)
+	p := pkgplanner.New(l, 2, "prune")
 
-	if err := p.plan(plan); err != nil {
+	if err := applyPlan(p, plan); err != nil {
 		t.Fatalf("plan: %v", err)
 	}
 

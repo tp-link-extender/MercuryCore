@@ -1,6 +1,7 @@
 package main
 
 import (
+	pkgplanner "Economy/internal/planner"
 	sdb "Economy/internal/surreal"
 	"Economy/ledger"
 	"encoding/json"
@@ -95,14 +96,6 @@ func sortedInts(set map[int]struct{}) []int {
 	sort.Ints(out)
 
 	return out
-}
-
-func totalCount(counts map[string]int) (total int) {
-	for _, count := range counts {
-		total += count
-	}
-
-	return
 }
 
 func run(o options, removeTypes map[int]struct{}, rep *report) error {
@@ -205,8 +198,8 @@ func run(o options, removeTypes map[int]struct{}, rep *report) error {
 			return rep.fail(fmt.Errorf("create pruned ledger: %w", err))
 		}
 
-		p := newPlanner(l, o.batchSize)
-		planErr := p.plan(plan)
+		p := pkgplanner.New(l, o.batchSize, "prune")
+		planErr := applyPlan(p, plan)
 		closeErr := l.Close()
 
 		if planErr != nil {
@@ -221,9 +214,9 @@ func run(o options, removeTypes map[int]struct{}, rep *report) error {
 			return rep.fail(closeErr)
 		}
 
-		maps.Copy(rep.Ledger.Counts, p.counts)
+		maps.Copy(rep.Ledger.Counts, p.Counts)
 
-		rep.Ledger.Transfers = totalCount(p.counts)
+		rep.Ledger.Transfers = p.Total()
 		verification := verifyPlan(out, plan)
 		rep.Verification = verification
 

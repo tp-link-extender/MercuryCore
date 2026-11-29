@@ -1,6 +1,7 @@
 package main
 
 import (
+	pkgplanner "Economy/internal/planner"
 	"Economy/ledger"
 	"os"
 	"path/filepath"
@@ -226,9 +227,9 @@ func TestMigrationFixture(t *testing.T) {
 		t.Fatalf("NewLedger: %v", err)
 	}
 
-	p := newPlanner(l, 3)
+	p := pkgplanner.New(l, 3, "migrate")
 
-	if err := p.plan(data); err != nil {
+	if err := plan(p, data); err != nil {
 		t.Fatalf("plan: %v", err)
 	}
 

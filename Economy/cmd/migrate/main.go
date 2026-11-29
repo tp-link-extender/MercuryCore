@@ -1,6 +1,7 @@
 package main
 
 import (
+	pkgplanner "Economy/internal/planner"
 	sdb "Economy/internal/surreal"
 	"Economy/ledger"
 	"flag"
@@ -74,7 +75,7 @@ func runExport(o options, rep *report) error {
 		return fmt.Errorf("--old-ledger is required for export")
 	}
 
-	c, err := newSurrealClient(o.surrealURL, o.namespace, o.database, o.surrealUser, o.surrealPass)
+	c, err := sdb.NewWithTimeout(o.surrealURL, o.namespace, o.database, o.surrealUser, o.surrealPass, 30*time.Second)
 	if err != nil {
 		return rep.fail(err)
 	}
@@ -107,14 +108,6 @@ func runExport(o options, rep *report) error {
 	return nil
 }
 
-func totalCount(counts map[string]int) (n int) {
-	for _, count := range counts {
-		n += count
-	}
-
-	return
-}
-
 func runMigrate(o options, rep *report) error {
 	var (
 		s *legacySnapshot
@@ -133,7 +126,7 @@ func runMigrate(o options, rep *report) error {
 			return fmt.Errorf("--old-ledger is required when not using --input")
 		}
 
-		c, connectErr := newSurrealClient(o.surrealURL, o.namespace, o.database, o.surrealUser, o.surrealPass)
+		c, connectErr := sdb.NewWithTimeout(o.surrealURL, o.namespace, o.database, o.surrealUser, o.surrealPass, 30*time.Second)
 		if connectErr != nil {
 			return rep.fail(connectErr)
 		}
@@ -213,8 +206,8 @@ func runMigrate(o options, rep *report) error {
 		return rep.fail(fmt.Errorf("create output ledger: %w", err))
 	}
 
-	planner := newPlanner(l, o.batchSize)
-	planErr := planner.plan(data)
+	p := pkgplanner.New(l, o.batchSize, "migrate")
+	planErr := plan(p, data)
 	closeErr := l.Close()
 
 	if planErr != nil {
@@ -229,9 +222,9 @@ func runMigrate(o options, rep *report) error {
 		return rep.fail(closeErr)
 	}
 
-	maps.Copy(rep.Counts, planner.counts)
+	maps.Copy(rep.Counts, p.Counts)
 
-	transfers := totalCount(planner.counts)
+	transfers := p.Total()
 	rep.Counts["transfers"] = transfers
 	verification := verifyLedger(out, data)
 	rep.Verification = verification
