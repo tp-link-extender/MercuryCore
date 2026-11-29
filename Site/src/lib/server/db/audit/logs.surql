@@ -9,4 +9,5 @@ SELECT
 		FROM $parent.user
 	)[0] AS user
 FROM auditLog
-ORDER BY created DESC;
+ORDER BY created DESC
+LIMIT 500;

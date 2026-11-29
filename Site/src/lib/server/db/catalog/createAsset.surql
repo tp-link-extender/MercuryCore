@@ -1,3 +1,4 @@
+BEGIN TRANSACTION;
 # The image is only the texture of the item, so it isn't sold on its own
 LET $imageAsset = CREATE ONLY asset CONTENT {
 	forSale: false,
@@ -10,7 +11,7 @@ LET $imageAsset = CREATE ONLY asset CONTENT {
 LET $asset = CREATE ONLY asset CONTENT {
 	id: $id,
 	description: [{
-		text: $description,
+		text: $description ?? "",
 	}],
 	name: $name,
 	price: $price,
@@ -21,3 +22,4 @@ RELATE $asset->imageAsset->$imageAsset;
 
 # Lets the caller check that the asset was actually created
 RETURN $asset != NONE;
+COMMIT TRANSACTION;

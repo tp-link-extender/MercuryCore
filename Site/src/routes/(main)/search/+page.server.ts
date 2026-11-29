@@ -21,7 +21,8 @@ async function packageItemIds(f: typeof globalThis.fetch): Promise<number[]> {
 }
 
 export async function load({ fetch: f, url }: PageServerLoadEvent) {
-	const query = url.searchParams.get("q") || ""
+	// Search matching is fuzzy and scans the table, so an unbounded query would be a cheap way to make the database do a lot of work
+	const query = (url.searchParams.get("q") || "").slice(0, 100)
 	const category = url.searchParams.get("c")?.toLowerCase() || ""
 	if (!query) error(400, "Missing search query")
 

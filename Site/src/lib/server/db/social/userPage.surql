@@ -29,4 +29,4 @@ SELECT
 		name,
 		count(<-member) AS memberCount
 	FROM $parent->member->group) AS groups
-FROM user WHERE username = $username;
+FROM user WHERE usernameLower = string::lowercase($username);

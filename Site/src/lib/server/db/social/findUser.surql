@@ -1,1 +1,1 @@
-SELECT record::id(id) AS id FROM user WHERE username = $username;
+SELECT record::id(id) AS id FROM user WHERE usernameLower = string::lowercase($username);

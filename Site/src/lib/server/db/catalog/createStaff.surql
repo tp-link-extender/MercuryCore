@@ -1,7 +1,7 @@
 CREATE ONLY asset CONTENT {
 	id: $id,
 	description: [{
-		text: $description,
+		text: $description ?? "",
 	}],
 	name: $name,
 	price: $price,

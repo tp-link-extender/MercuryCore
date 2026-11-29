@@ -74,4 +74,40 @@ describe("retryOnConflict", () => {
 		expect(err).toEqual(retriable())
 		expect(calls).toBe(2)
 	})
+
+	test("retries a single statement", async () => {
+		let calls = 0
+		const result = await retryOnConflict(() => {
+			calls++
+			return calls === 1
+				? Promise.reject(retriable())
+				: Promise.resolve("second")
+		}, "UPDATE user SET name = $name;")
+		expect(result).toBe("second")
+		expect(calls).toBe(2)
+	})
+
+	test("retries an explicit transaction", async () => {
+		let calls = 0
+		const result = await retryOnConflict(() => {
+			calls++
+			return calls === 1
+				? Promise.reject(retriable())
+				: Promise.resolve("second")
+		}, "BEGIN TRANSACTION;\nCREATE user:1;\nCOMMIT TRANSACTION;")
+		expect(result).toBe("second")
+		expect(calls).toBe(2)
+	})
+
+	test("does not retry a multi-statement query outside a transaction", async () => {
+		let calls = 0
+		const err = await rejection(
+			retryOnConflict(() => {
+				calls++
+				return Promise.reject(retriable())
+			}, "CREATE user:1;\nCREATE user:2;")
+		)
+		expect(err).toEqual(retriable())
+		expect(calls).toBe(1)
+	})
 })

@@ -3,7 +3,7 @@ import { type } from "arktype"
 import { buyPackage, buyUnlimitedAsset } from "economy/api"
 import { PackageSource, UnlimitedSource, User } from "economy/types"
 import { authorise } from "#lib/server/auth.ts"
-import { assetType } from "#lib/server/db/assets.ts"
+import { assetType, assetVisibility } from "#lib/server/db/assets.ts"
 import { assetFind, assetForSale } from "#lib/server/db/catalog.ts"
 import { createComment } from "#lib/server/db/comments.ts"
 import { notify } from "#lib/server/db/notifications.ts"
@@ -36,6 +36,8 @@ export const commentForm: ClientForm<typeof commentSchema.infer> = form(
 		const id = Number(assetId)
 		const assetKind = await assetType(id)
 		if (assetKind === undefined) error(404)
+		// Only approved assets can be commented on, so a hidden asset can't be used to send notifications or leak its name through a comment
+		if ((await assetVisibility(id)) !== "Visible") error(404)
 
 		let ownerId: string | null = null
 		const owner = await assetOwner(f, id, assetKind)

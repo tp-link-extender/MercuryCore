@@ -1,9 +1,12 @@
-LET $og = SELECT VALUE fn::currentContent($this.description) FROM $place;
+BEGIN TRANSACTION;
+LET $og = SELECT VALUE fn::currentContent($this.description) FROM ONLY $place;
+LET $new = $description ?? "";
 
 UPDATE $place SET name = $name;
 
-IF $og != $description {
+IF $og != $new {
 	UPDATE $place SET description += {
-		text: $description,
+		text: $new,
 	};
 };
+COMMIT TRANSACTION;

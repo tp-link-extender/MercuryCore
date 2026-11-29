@@ -60,10 +60,12 @@ export async function createRender(
 	relativeId: string | number,
 	renderType: RenderType
 ): Promise<string> {
-	const [, renderId] = await dbQuery<string[]>(createQuery, {
+	const results = await dbQuery<string[]>(createQuery, {
 		relativeId,
 		renderType,
 	})
+	// The last result is COMMIT's, so the render id is the one before it
+	const renderId = results.at(-2)
 	if (!renderId) throw new Error("Failed to create render record")
 	return renderId
 }

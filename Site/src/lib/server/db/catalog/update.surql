@@ -1,3 +1,4 @@
+BEGIN TRANSACTION;
 LET $og = (SELECT name, fn::currentContent($this.description) AS description FROM ONLY $asset);
 LET $changed = $og.name != $name OR $og.description != $description;
 
@@ -9,7 +10,7 @@ UPDATE $asset MERGE {
 
 IF $og.description != $description {
 	UPDATE $asset SET description += {
-		text: $description,
+		text: $description ?? "",
 	};
 };
 
@@ -19,3 +20,4 @@ IF $changed AND $review {
 };
 
 $changed;
+COMMIT TRANSACTION;

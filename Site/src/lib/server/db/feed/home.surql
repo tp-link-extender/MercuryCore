@@ -7,10 +7,12 @@ SELECT
 	) AS playerCount,
 	count(<-likes) AS likeCount,
 	count(<-dislikes) AS dislikeCount
-FROM place WHERE !privateServer AND !deleted;
+FROM place WHERE !privateServer AND !deleted
+LIMIT 50;
 
 # Friends
-SELECT status, username FROM $user->friends->user OR $user<-friends<-user;
+SELECT status, username FROM array::distinct(array::concat($user->friends->user, $user<-friends<-user))
+LIMIT 200;
 
 # Feed
 SELECT

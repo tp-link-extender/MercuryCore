@@ -16,7 +16,7 @@ async function packageItemIds(f: typeof globalThis.fetch) {
 }
 
 export async function GET({ fetch: f, url }: RequestEvent) {
-	const query = url.searchParams.get("q")?.trim()
+	const query = url.searchParams.get("q")?.trim().slice(0, 100)
 	if (!query) error(400, "Missing search query")
 
 	return Response.json(await searchAssets(query, await packageItemIds(f)))

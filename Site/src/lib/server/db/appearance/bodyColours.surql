@@ -1,1 +1,1 @@
-SELECT bodyColours FROM user WHERE username = $username;
+SELECT bodyColours FROM user WHERE usernameLower = string::lowercase($username);

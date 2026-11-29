@@ -6,4 +6,4 @@ SELECT
 	) AS playerCount,
 	count(<-likes) AS likeCount,
 	count(<-dislikes) AS dislikeCount
-FROM place WHERE id IN $ids;
+FROM place WHERE id IN $ids AND !privateServer AND !deleted;

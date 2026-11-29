@@ -2,7 +2,11 @@ LET $render = (SELECT status, created, id FROM render
 	WHERE status IN ["Pending", "Rendering"]
 		AND type = $renderType
 		AND relativeId = $relativeId)[0];
-IF $render AND $render.created + 1s < time::now() {
+# A queued render that never started, or one still running long after it should have finished, is marked as failed so a retry can submit it again. A render that is merely slow is left alone
+IF $render AND (
+	($render.status = "Pending" AND $render.created + 5m < time::now())
+	OR ($render.status = "Rendering" AND $render.created + 10m < time::now())
+) {
 	UPDATE $render.id SET status = "Error"
 };
 # need the updated one. Only the status is read back

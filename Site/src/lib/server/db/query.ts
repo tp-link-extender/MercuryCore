@@ -14,4 +14,4 @@ import { db } from "#lib/server/surreal.ts"
 export const dbQuery = <R extends unknown[] = unknown[]>(
 	sql: string,
 	bindings?: { [_: string]: unknown }
-) => retryOnConflict(() => db.query<R>(sql, bindings))
+) => retryOnConflict(() => db.query<R>(sql, bindings), sql)

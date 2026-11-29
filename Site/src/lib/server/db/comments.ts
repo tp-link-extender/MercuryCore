@@ -39,12 +39,14 @@ export async function createComment({
 	type: CommentType
 	user: RecordId<"user">
 }): Promise<string> {
-	const [, id] = await dbQuery<string[]>(createQuery, {
+	const results = await dbQuery<string[]>(createQuery, {
 		comment,
 		content,
 		type,
 		user,
 	})
+	// The last result is COMMIT's, so the comment id is the one before it
+	const id = results.at(-2)
 	if (!id) throw new Error("Failed to create comment record")
 	return id
 }

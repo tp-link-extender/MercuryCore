@@ -191,7 +191,8 @@ export async function updateAsset(args: {
 	review: boolean
 }): Promise<boolean> {
 	const results = await dbQuery(updateQuery, args)
-	return results.at(-1) === true
+	// The last result is COMMIT's, so the changed flag is the one before it
+	return results.at(-2) === true
 }
 
 /** Stores a reuploaded file's visibility and records the upload in the audit log. */
@@ -237,7 +238,8 @@ export async function createAsset(args: {
 	visibility: string
 }): Promise<boolean> {
 	const results = await dbQuery<boolean[]>(createAssetQuery, args)
-	return results.at(-1) === true
+	// The last result is COMMIT's, so the stored flag is the one before it
+	return results.at(-2) === true
 }
 
 /** An asset waiting for approval, with the image it's textured with. */
@@ -317,5 +319,6 @@ export async function createPackageRecords(args: {
 	price: number
 }): Promise<unknown> {
 	const results = await dbQuery(createPackageQuery, args)
-	return results.at(-1)
+	// The last result is COMMIT's, so the stored flag is the one before it
+	return results.at(-2)
 }

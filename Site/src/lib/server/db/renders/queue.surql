@@ -14,4 +14,4 @@ SELECT
 			name
 		FROM asset WHERE record::id(id) = $parent.relativeId
 	}[0] AS asset
-FROM render ORDER BY created DESC;
+FROM render ORDER BY created DESC LIMIT 200;
