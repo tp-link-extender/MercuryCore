@@ -1,5 +1,6 @@
 import { error } from "@sveltejs/kit"
 import { userIdOf } from "#lib/server/db/appearance.ts"
+import { imageResponse } from "#lib/server/imageResponse.ts"
 import { ratelimited, tooManyRequests } from "#lib/server/ratelimit.ts"
 import { toRawId } from "#lib/server/recordId.ts"
 import { waitForChange } from "#lib/server/waitForChange.ts"
@@ -7,7 +8,12 @@ import type { RequestEvent } from "./$types"
 
 const timeout = 10 // seconds
 
-export async function GET({ getClientAddress, params, url }: RequestEvent) {
+export async function GET({
+	getClientAddress,
+	params,
+	request,
+	url,
+}: RequestEvent) {
 	let { username } = params
 	if (!username) error(400, "Invalid Request")
 
@@ -36,8 +42,8 @@ export async function GET({ getClientAddress, params, url }: RequestEvent) {
 		if (!(await Bun.file(path).exists()))
 			throw new Error("File does not exist")
 
-		return new Response(Bun.file(path))
+		return imageResponse(request, Bun.file(path))
 	} catch {
-		return new Response(Bun.file("static/dots.png"))
+		return imageResponse(request, Bun.file("static/dots.png"))
 	}
 }
