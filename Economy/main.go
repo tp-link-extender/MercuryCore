@@ -39,7 +39,25 @@ const (
 	maxResponseLogBytes = 64 << 10 // 64 KiB
 
 	bearerPrefix = "Bearer "
+	minKeyLength = 16
 )
+
+// Keys shipped in example files, which must never be accepted as real keys
+var placeholderKeys = map[string]struct{}{
+	"password": {},
+	"change-me": {},
+}
+
+// usableKey reports whether a configured key is long enough and isn't an example value.
+func usableKey(key string) bool {
+	if len(key) < minKeyLength {
+		return false
+	}
+
+	_, placeholder := placeholderKeys[key]
+
+	return !placeholder
+}
 
 // routes are kept in step with the Route union in client/api.ts
 var routes = []struct {
@@ -784,6 +802,11 @@ func main() {
 	key := os.Getenv("ECONOMY_KEY")
 	if key == "" {
 		fmt.Println(c.InRed("ECONOMY_KEY is not set. Set it to the same value as the Site's ECONOMY_KEY."))
+		os.Exit(1)
+	}
+
+	if !usableKey(key) {
+		fmt.Println(c.InRed(fmt.Sprintf("ECONOMY_KEY must be at least %d characters and not an example value. Generate one with `openssl rand -hex 32` and set it to the same value as the Site's ECONOMY_KEY.", minKeyLength)))
 		os.Exit(1)
 	}
 

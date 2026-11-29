@@ -976,3 +976,18 @@ func TestRegisterRoutesDispatchesIndependently(t *testing.T) {
 		t.Fatalf("expected balance to write a value")
 	}
 }
+
+func TestUsableKey(t *testing.T) {
+	for key, want := range map[string]bool{
+		"": false,
+		"password": false,
+		"change-me": false,
+		"too-short": false,
+		"0123456789abcdef": true,
+		"a-perfectly-fine-key": true,
+	} {
+		if got := usableKey(key); got != want {
+			t.Errorf("usableKey(%q) = %v, want %v", key, got, want)
+		}
+	}
+}

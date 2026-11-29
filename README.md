@@ -38,7 +38,7 @@ Instructions:
 -   Open a terminal and navigate to the directory of the repository
 -   Run `bun i` to install all dependencies
 -   Copy the **Site/.env.example** file to **Site/.env** and modify it to set up the environment variables, including `DATABASE_PASSWORD` and `DATABASE_ROOT_PASSWORD` (generate each with `openssl rand -hex 32`)
--   If using containers, copy the **.env.example** file in the repository root to **.env** and set `ECONOMY_KEY`, `DATABASE_ROOT_PASSWORD`, and `DATABASE_PASSWORD` (the same `DATABASE_PASSWORD` as in **Site/.env**)
+-   If using containers, copy the **.env.example** file in the repository root to **.env** and set `ECONOMY_KEY` (at least 16 characters), `DATABASE_ROOT_PASSWORD`, and `DATABASE_PASSWORD` (the same `DATABASE_PASSWORD` as in **Site/.env**)
 -   Run `docker compose up -d database database-setup economy` to start the Database and Economy services and set up the Site's database user
 
 > [!TIP]  
@@ -86,7 +86,7 @@ Instructions:
     -   You can also run `caddy reload` to reload the configuration file without restarting the server.
     -   If you are using Caddy with multiple configuration files, import the Caddyfile in the repository's root directory into a Caddyfile somewhere else, and run `caddy start` and `caddy reload` from there.
 -   Copy the **Site/.env.example** file to **Site/.env** and modify it to set up the environment variables, including `DATABASE_PASSWORD` and `DATABASE_ROOT_PASSWORD` (generate each with `openssl rand -hex 32`)
--   If using containers, copy the **.env.example** file in the repository root to **.env** and set `ECONOMY_KEY`, `DATABASE_ROOT_PASSWORD`, and `DATABASE_PASSWORD`
+-   If using containers, copy the **.env.example** file in the repository root to **.env** and set `ECONOMY_KEY` (at least 16 characters), `DATABASE_ROOT_PASSWORD`, and `DATABASE_PASSWORD`
 -   Run `docker compose up -d database database-setup economy` to start the Database and Economy services and set up the Site's database user
 	-   If you want to run the Site in your container manager as well, just run `docker compose up -d` instead to start all services
 
