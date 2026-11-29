@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -963,5 +964,39 @@ func TestUsableKey(t *testing.T) {
 		if got := usableKey(key); got != want {
 			t.Errorf("usableKey(%q) = %v, want %v", key, got, want)
 		}
+	}
+}
+
+func TestGetItemRejectsMalformedBody(t *testing.T) {
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader("not an item"))
+
+	if _, ok := getItem[User](rec, req); ok {
+		t.Fatalf("expected a truncated item to be rejected")
+	}
+
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("expected status 400, got %d", rec.Code)
+	}
+}
+
+func TestGetItemRejectsWrongType(t *testing.T) {
+	var buf bytes.Buffer
+
+	serialiseItem(Currency{Id: 1}, &buf)
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/", &buf)
+
+	if _, ok := getItem[User](rec, req); ok {
+		t.Fatalf("expected a currency to be rejected as a user")
+	}
+
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("expected status 400, got %d", rec.Code)
+	}
+
+	if !strings.Contains(rec.Body.String(), "item is not") {
+		t.Fatalf("expected a type error, got %q", rec.Body.String())
 	}
 }
