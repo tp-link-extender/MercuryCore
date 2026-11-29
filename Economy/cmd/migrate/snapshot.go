@@ -340,6 +340,18 @@ func parseOldLedger(path string, s *legacySnapshot) error {
 	return nil
 }
 
+// fill queries rows into a snapshot field, naming the table in any error.
+func fill[T any](c *surrealClient, field *[]T, name, sql string) error {
+	rows, err := query[T](c, sql, nil)
+	if err != nil {
+		return fmt.Errorf("query %s: %w", name, err)
+	}
+
+	*field = rows
+
+	return nil
+}
+
 func exportSnapshot(c *surrealClient, oldLedger string) (*legacySnapshot, error) {
 	s := &legacySnapshot{
 		Version: snapshotVersion,
@@ -350,58 +362,40 @@ func exportSnapshot(c *surrealClient, oldLedger string) (*legacySnapshot, error)
 		LastStipends: make(map[string]uint64),
 	}
 
-	if rows, err := query[string](c, "SELECT VALUE record::id(id) FROM user;", nil); err != nil {
-		return nil, fmt.Errorf("query users: %w", err)
-	} else {
-		s.Users = rows
+	if err := fill(c, &s.Users, "users", "SELECT VALUE record::id(id) FROM user;"); err != nil {
+		return nil, err
 	}
 
-	if rows, err := query[legacyAsset](c, "SELECT record::id(id) AS id, type, name FROM asset;", nil); err != nil {
-		return nil, fmt.Errorf("query assets: %w", err)
-	} else {
-		s.Assets = rows
+	if err := fill(c, &s.Assets, "assets", "SELECT record::id(id) AS id, type, name FROM asset;"); err != nil {
+		return nil, err
 	}
 
-	if rows, err := query[legacyCreator](c, "SELECT record::id(in) AS userId, record::id(out) AS assetId FROM created;", nil); err != nil {
-		return nil, fmt.Errorf("query created: %w", err)
-	} else {
-		s.Creators = rows
+	if err := fill(c, &s.Creators, "created", "SELECT record::id(in) AS userId, record::id(out) AS assetId FROM created;"); err != nil {
+		return nil, err
 	}
 
-	if rows, err := query[legacyAssetOwner](c, "SELECT record::id(in) AS userId, record::id(out) AS assetId FROM ownsAsset;", nil); err != nil {
-		return nil, fmt.Errorf("query ownsAsset: %w", err)
-	} else {
-		s.AssetOwners = rows
+	if err := fill(c, &s.AssetOwners, "ownsAsset", "SELECT record::id(in) AS userId, record::id(out) AS assetId FROM ownsAsset;"); err != nil {
+		return nil, err
 	}
 
-	if rows, err := query[legacyPackageChild](c, "SELECT record::id(in) AS packageId, record::id(out) AS childId FROM packageItem;", nil); err != nil {
-		return nil, fmt.Errorf("query packageItem: %w", err)
-	} else {
-		s.PackageChildren = rows
+	if err := fill(c, &s.PackageChildren, "packageItem", "SELECT record::id(in) AS packageId, record::id(out) AS childId FROM packageItem;"); err != nil {
+		return nil, err
 	}
 
-	if rows, err := query[legacyPlace](c, "SELECT record::id(id) AS id, name FROM place;", nil); err != nil {
-		return nil, fmt.Errorf("query places: %w", err)
-	} else {
-		s.Places = rows
+	if err := fill(c, &s.Places, "places", "SELECT record::id(id) AS id, name FROM place;"); err != nil {
+		return nil, err
 	}
 
-	if rows, err := query[legacyPlaceOwner](c, "SELECT record::id(in) AS userId, record::id(out) AS placeId FROM ownsPlace;", nil); err != nil {
-		return nil, fmt.Errorf("query ownsPlace: %w", err)
-	} else {
-		s.PlaceOwners = rows
+	if err := fill(c, &s.PlaceOwners, "ownsPlace", "SELECT record::id(in) AS userId, record::id(out) AS placeId FROM ownsPlace;"); err != nil {
+		return nil, err
 	}
 
-	if rows, err := query[legacyGroup](c, "SELECT record::id(id) AS id, name FROM group;", nil); err != nil {
-		return nil, fmt.Errorf("query groups: %w", err)
-	} else {
-		s.Groups = rows
+	if err := fill(c, &s.Groups, "groups", "SELECT record::id(id) AS id, name FROM group;"); err != nil {
+		return nil, err
 	}
 
-	if rows, err := query[legacyGroupOwner](c, "SELECT record::id(in) AS userId, record::id(out) AS groupId FROM ownsGroup;", nil); err != nil {
-		return nil, fmt.Errorf("query ownsGroup: %w", err)
-	} else {
-		s.GroupOwners = rows
+	if err := fill(c, &s.GroupOwners, "ownsGroup", "SELECT record::id(in) AS userId, record::id(out) AS groupId FROM ownsGroup;"); err != nil {
+		return nil, err
 	}
 
 	if oldLedger != "" {
