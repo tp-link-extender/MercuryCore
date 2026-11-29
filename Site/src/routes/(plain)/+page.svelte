@@ -1,22 +1,24 @@
 <script lang="ts">
 	import { Canvas } from "@threlte/core"
-	import { Gradient } from "stripe-gradient"
 	import { onMount } from "svelte"
 	import Head from "#components/Head.svelte"
+	import { initGradient } from "#lib/vendor/stripe-gradient/gradient.ts"
 	import Thing3D from "./Thing3D.svelte"
 	import Waves from "./Waves.svelte"
 
 	// Gradient must run upon page being loaded, and cannot be rendered on serverside.
+	let gradientCanvas = $state<HTMLCanvasElement>()
 	let canvasOpacity = $state(0)
 	let infoPadding = $state(50)
 	let infoTextMargin = $state(-30)
 
 	onMount(() => {
-		new Gradient().initGradient("#gradientcanvas")
+		const stopGradient = gradientCanvas && initGradient(gradientCanvas)
 		// fade gradient and moon in
 		canvasOpacity = 1
 		infoPadding = 30
 		infoTextMargin = 0
+		return stopGradient
 	})
 
 	const { data } = $props()
@@ -33,7 +35,7 @@
 <div id="gradientbg" class="w-full h-full fixed"></div>
 
 <canvas
-	id="gradientcanvas"
+	bind:this={gradientCanvas}
 	class="w-full h-full fixed"
 	style="opacity: {canvasOpacity}">
 </canvas>

@@ -14,7 +14,7 @@
 		"builtin": true,
 		"node": true
 	},
-	"ignorePatterns": ["node_modules/**", "static/vendor/**", "src/lib/vendor/**", "**/*.gen.ts"],
+	"ignorePatterns": ["node_modules/**", "static/vendor/**", "**/*.gen.ts"],
 	"options": {
 		"denyWarnings": true,
 		"reportUnusedDisableDirectives": "warn",
