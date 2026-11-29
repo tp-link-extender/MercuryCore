@@ -12,9 +12,11 @@ import { form, getRequestEvent } from "$app/server"
 
 const schema = type({
 	// TODO: work when emails are turned off
-	email: type(/^.+@.+$/).configure({
-		problem: "must be a valid RFC-5321 email address",
-	}),
+	email: type("string <= 254")
+		.and(type(/^[^\s@]+@[^\s@]+$/))
+		.configure({
+			problem: "must be a valid RFC-5321 email address",
+		}),
 })
 
 const sendRecoveryEmail = (email: string, token: string) =>

@@ -1,5 +1,5 @@
 RELATE $user->report->$reportee CONTENT {
 	category: $category,
-	note: $note, 
+	note: $note ?? "",
 	url: $reportUrl,
 }

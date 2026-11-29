@@ -1,1 +1,1 @@
-SELECT id FROM user WHERE username = $username;
+SELECT id FROM user WHERE usernameLower = string::lowercase($username);

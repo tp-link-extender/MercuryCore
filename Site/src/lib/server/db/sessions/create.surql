@@ -1,4 +1,7 @@
+BEGIN TRANSACTION;
 LET $s = CREATE ONLY session;
-record::id($s.id);
 
 RELATE $user->hasSession->$s;
+
+record::id($s.id);
+COMMIT TRANSACTION;

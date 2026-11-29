@@ -15,7 +15,10 @@ type SessionValidationResult =
  * @returns The session token, which is stored in the user's cookie.
  */
 export async function createSession(user: RecordId<"user">): Promise<string> {
-	const [, session] = await dbQuery<string[]>(createQuery, { user })
+	const results = await dbQuery<string[]>(createQuery, { user })
+	// The last result is COMMIT's, so the session id is the one before it
+	const session = results.at(-2)
+	if (!session) throw new Error("Failed to create session")
 	return session
 }
 

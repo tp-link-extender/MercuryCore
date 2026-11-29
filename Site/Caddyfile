@@ -31,6 +31,13 @@ mercs.dev, http://www.mercs.dev  {
 
 	rewrite /universes/validate-place-join /api/validateplacejoin
 
+	# The browser app is only served over HTTPS. Plain HTTP on www is for the game client, so every path other than the rewritten game client and API routes is sent to the secure host, rather than serving the login and settings pages over HTTP.
+	@insecureBrowser {
+		host www.mercs.dev
+		not path /asset* /game/* /api/* /studio/* /dmp
+	}
+	redir @insecureBrowser https://mercs.dev{uri} 308
+
 	reverse_proxy localhost:4443
 }
 

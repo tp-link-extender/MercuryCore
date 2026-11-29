@@ -20,16 +20,14 @@ export const formData: ClientForm<typeof schema.infer> = form(
 		const { cookies, locals, getClientAddress } = getRequestEvent()
 		if (locals.session) redirect(302, "/home")
 
-		// Per address against guessing many accounts, and per account against guessing from many addresses
-		const limit =
-			ratelimitRemote(issues, "login", getClientAddress, 300, 10) ||
-			ratelimitRemoteKey(
-				issues,
-				"loginUser",
-				username.toLowerCase(),
-				300,
-				10
-			)
+		// Per address against guessing many accounts
+		const limit = ratelimitRemote(
+			issues,
+			"login",
+			getClientAddress,
+			300,
+			10
+		)
 		if (limit) return limit
 
 		const user = await findLoginUser(username)
@@ -37,9 +35,20 @@ export const formData: ClientForm<typeof schema.infer> = form(
 		// Checked even when the user doesn't exist, so the response time doesn't reveal which usernames are registered
 		const valid = await verifyPassword(_password, user?.hashedPassword)
 		// remove this statement and we'll end up like Mercury 1 💀
-		if (!user || !valid)
+		if (!user || !valid) {
+			// Counted only after a failed attempt, so someone who knows a username can't keep its owner locked out with wrong passwords; a correct password always signs in
+			const userLimit = ratelimitRemoteKey(
+				issues,
+				"loginUser",
+				username.toLowerCase(),
+				300,
+				10
+			)
+			if (userLimit) return userLimit
+
 			// Don't give any extra information which may be useful to attackers
 			return issues("Incorrect username or password")
+		}
 
 		cookies.set(cookieName, await createSession(user.id), cookieOptions)
 

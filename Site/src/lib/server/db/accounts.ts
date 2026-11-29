@@ -91,7 +91,8 @@ export async function createUser(
 		permissionLevel: user.permissionLevel ?? 1,
 		username: user.username,
 	})
-	return results.at(-1)
+	// The last result is COMMIT's, so the user is the one before it
+	return results.at(-2)
 }
 
 /**
@@ -203,10 +204,10 @@ export async function setPasswordOf(
 	username: string,
 	hashedPassword: string
 ): Promise<boolean> {
-	// oxlint-disable-next-line unicorn/no-unreadable-array-destructuring -- the query returns [result, loop result, ok]
-	const [, , ok] = await dbQuery<boolean[]>(adminPasswordQuery, {
+	const results = await dbQuery<boolean[]>(adminPasswordQuery, {
 		npassword: hashedPassword,
 		username,
 	})
-	return ok
+	// The last result is COMMIT's, so the check is the one before it
+	return results.at(-2) === true
 }

@@ -1,2 +1,2 @@
 SELECT record::id(id) AS id, permissionLevel
-FROM user WHERE username = $username;
+FROM user WHERE usernameLower = string::lowercase($username);

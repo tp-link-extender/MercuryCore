@@ -1,3 +1,5 @@
+BEGIN TRANSACTION;
+
 LET $keyUpdate = IF $key {
 	UPDATE $key SET usesLeft -= 1
 	WHERE usesLeft > 0 AND (expiry IS NONE OR expiry > time::now())
@@ -23,3 +25,5 @@ IF $u AND $key {
 };
 
 $u;
+
+COMMIT TRANSACTION;

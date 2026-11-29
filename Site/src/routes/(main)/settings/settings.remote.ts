@@ -35,7 +35,7 @@ const passwordSchema = type({
 	_npassword: "16 <= string <= 6969",
 })
 const sessionSchema = type({
-	_password: "string >= 1",
+	_password: "1 <= string <= 6969",
 })
 const stylingSchema = type({
 	"css?": "string <= 10000",

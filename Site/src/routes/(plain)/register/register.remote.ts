@@ -27,9 +27,11 @@ const schemaInitial = type({
 const schema = type({
 	username: usernameTest,
 	...(config.Registration.Emails && {
-		email: type(/^.+@.+$/).configure({
-			problem: "must be a valid RFC-5321 email address",
-		}),
+		email: type("string <= 254")
+			.and(type(/^[^\s@]+@[^\s@]+$/))
+			.configure({
+				problem: "must be a valid RFC-5321 email address",
+			}),
 	}), // https://youtu.be/mrGfahzt-4Q?t=1563
 	_cpassword: "16 <= string <= 6969",
 	_password: "16 <= string <= 6969",
@@ -62,24 +64,7 @@ export const register: ClientForm<typeof schema.infer> = form(
 
 		if (_cpassword !== _password) return issues("Passwords do not match")
 
-		const userCheck = await findWhere(
-			"user",
-			"usernameLower = string::lowercase($username)",
-			{ username }
-		)
-		if (userCheck) return issues.username("This username is already in use")
-
-		if (config.Registration.Emails) {
-			const emailCheck = await findWhere(
-				"user",
-				"emailLower = string::lowercase(string::trim($email))",
-				{
-					email,
-				}
-			)
-			if (emailCheck) return issues.email("This email is already in use")
-		}
-
+		// Checked before the uniqueness checks, so an invite-only instance can't be used to enumerate usernames or email addresses without a valid key
 		let key: RecordId<"regKey"> | undefined
 		if (config.Registration.Keys.Enabled) {
 			// The prefix is plain config, so metacharacters in it must stay literal instead of being read as a pattern
@@ -99,6 +84,24 @@ export const register: ClientForm<typeof schema.infer> = form(
 				return issues.regkey(
 					"This registration key has ran out of uses"
 				)
+		}
+
+		const userCheck = await findWhere(
+			"user",
+			"usernameLower = string::lowercase($username)",
+			{ username }
+		)
+		if (userCheck) return issues.username("This username is already in use")
+
+		if (config.Registration.Emails) {
+			const emailCheck = await findWhere(
+				"user",
+				"emailLower = string::lowercase(string::trim($email))",
+				{
+					email,
+				}
+			)
+			if (emailCheck) return issues.email("This email is already in use")
 		}
 
 		let user: RecordId<"user"> | undefined
