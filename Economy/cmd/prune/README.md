@@ -7,7 +7,7 @@
 - image assets that become orphaned by those removals
 - the matching asset files and thumbnails
 
-The active ledger is normally `Economy/mydb.db` when the Site starts the Economy service from the `Economy/` directory. The old JSONL archive at `data/economy/ledger` is not touched.
+The active ledger is normally **Economy/mydb.db** when the Site starts the Economy service from the **Economy/** directory. The old JSONL archive at **data/economy/ledger** is not touched.
 
 ## Safety
 
@@ -19,10 +19,10 @@ The cleanup transaction can take longer than the SDK's 10 second default on a la
 
 Back up:
 
-- `Economy/mydb.db`
-- `data/surreal`
-- `data/assets`
-- `data/thumbnails`
+- **Economy/mydb.db**
+- **data/surreal**
+- **data/assets**
+- **data/thumbnails**
 
 The command refuses to overwrite an existing output ledger unless `--force` is passed. `--out` must be a different file from `--db`; the current ledger is never edited in place.
 
@@ -51,11 +51,11 @@ The command runs one SurrealDB transaction that:
 - deletes all `packageItem` rows if the table still exists
 - deletes the `asset` rows
 
-Audit logs, reports, and moderation history are left alone. After the transaction commits, `data/assets/<id>` and `data/thumbnails/<id>` are removed for every removed asset and orphaned image.
+Audit logs, reports, and moderation history are left alone. After the transaction commits, **data/assets/<id>** and **data/thumbnails/<id>** are removed for every removed asset and orphaned image.
 
 ## Usage
 
-From `Economy/`:
+From **Economy/**:
 
 ```sh
 # 1. dry run: build and verify a temporary ledger, report database/file changes
@@ -92,7 +92,7 @@ mv mydb.pruned.db mydb.db
 - `--force`: overwrite an existing output ledger.
 - `--skip-ledger`: skip the ledger build and only clean the database/files.
 - `--skip-site`: skip the database transaction and file deletion; only build the ledger.
-- `--skip-files`: clean the database but keep asset files.
+- `--skip-files`: clean the database, though asset files are kept.
 - `--drop-orphans`: drop ledger items that have no matching asset in SurrealDB.
 - `--keep-orphan-images`: do not delete image assets that are only linked to removed assets.
 - `--batch-size N`: transfers per ledger import batch (default 500).

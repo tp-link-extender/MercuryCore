@@ -15,15 +15,15 @@ The migration is intentionally a snapshot import:
 
 Run with the Site and Economy service stopped. Back up:
 
-- the old `data/economy/ledger`
-- the old ledger currently used by the new service (`Economy/mydb.db`)
+- the old **data/economy/ledger**
+- the old ledger currently used by the new service (**Economy/mydb.db**)
 - the SurrealDB data directory
 
 The command refuses to overwrite an existing output unless `--force` is passed. A dry run builds and verifies a temporary ledger, then removes it.
 
 ## Workflow
 
-From `Economy/`:
+From **Economy/**:
 
 ```sh
 # 1. export the legacy database snapshot for review
@@ -58,7 +58,7 @@ The Site client reads `ECONOMY_URL` and defaults to `http://localhost:2009`, so 
 ECONOMY_URL=http://localhost:2010 bun run dev
 ```
 
-If using the Docker layout, the final ledger path is `/data/economy/mydb.db`; the container command already points there. `docker compose build site` builds the Site from the repository root and includes `Economy/client` for its `economy/*` imports. The image does not include the migration binary, so run the migration from the host and replace the ledger mounted at `/data/economy/mydb.db` before restarting the `economy` service.
+If using the Docker layout, the final ledger path is **/data/economy/mydb.db**; the container command already points there. `docker compose build site` builds the Site from the repository root and includes **Economy/client** for its `economy/*` imports. The image does not include the migration binary, so run the migration from the host and replace the ledger mounted at **/data/economy/mydb.db** before restarting the `economy` service.
 
 ## Flags
 
@@ -81,7 +81,7 @@ If using the Docker layout, the final ledger path is `/data/economy/mydb.db`; th
 - Every migrated user receives a fresh 12-hour stipend cooldown because balance mints are stipend-shaped.
 - A child in more than one package is a hard error for now (the 2E decision). The report lists the conflicting packages.
 - Multiple creators of a source, or multiple owners of a place/group, are hard errors. The ledger allows only one source owner and one place/group owner, so resolving these by picking one would silently drop ownership.
-- Empty packages are migrated as source ownership but are not sellable.
+- Empty packages are migrated as source ownership, though they are not sellable.
 - A balance, creator, owner, or fallback user that does not exist in the `user` table is an error. With `--skip-orphans`, the affected balance or relation is dropped and reported; the fallback user is always required to exist.
 - Snapshots are versioned. Re-export if the snapshot version is older than the command expects.
 - The old ledger and old database relations are left untouched. Do not delete them until the migrated ledger has been verified.
