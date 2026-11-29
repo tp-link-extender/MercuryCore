@@ -13,6 +13,7 @@ import {
 	recordSeen,
 	validateSession,
 } from "#lib/server/db/sessions.ts"
+import { isImageRoute } from "#lib/server/imageRoute.ts"
 import { redactSearch } from "#lib/server/redact.ts"
 import { styleText } from "#lib/server/styleText.ts"
 
@@ -145,17 +146,22 @@ export async function handle(e: Parameters<Handle>[0]) {
 	event.locals.user = user
 	event.cookies.set(cookieName, session, cookieOptions)
 
-	await recordSeen(user.id)
+	const { pathname } = event.url
+	// Image requests come in for every icon on a page, so they aren't counted as the user being seen, nor do they send the stipend
+	const image = isImageRoute(pathname)
+
+	if (!image) await recordSeen(user.id)
 	const moderated = await isModerated(user.id)
 	event.locals.moderated = moderated
 
-	const { pathname } = event.url
 	if (
 		moderated &&
 		!["/moderation", "/api"].includes(pathname) &&
 		!pathname.startsWith("/api/avatar")
 	)
 		redirect(302, "/moderation")
+
+	if (image) return finish(e)
 
 	try {
 		await stipend(e.event.fetch, new EconUser(user.id))
