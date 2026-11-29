@@ -10,7 +10,8 @@
 		return url.pathname + url.search
 	}
 	const pageQ = page.url.searchParams.get("p") || "1"
-	const currentPage = Number.isNaN(Number(pageQ)) ? 1 : Number(pageQ)
+	const parsed = Math.round(Number(pageQ))
+	const currentPage = Number.isSafeInteger(parsed) && parsed >= 1 ? parsed : 1
 	const prevPage = currentPage - 1
 	const nextPage = currentPage + 1
 
@@ -38,7 +39,7 @@
 	<a
 		href={getNewUrl(prevPage)}
 		class="btn btn-secondary {prevPage >= 1 ? '' : disabled}"
-		aria-label="Forward">
+		aria-label="Previous page">
 		<fa fa-arrow-left></fa>
 	</a>
 	{#each pages as page}
@@ -55,7 +56,7 @@
 	<a
 		href={getNewUrl(nextPage)}
 		class="btn btn-secondary {nextPage <= totalPages ? '' : disabled}"
-		aria-label="Back">
+		aria-label="Next page">
 		<fa fa-arrow-right></fa>
 	</a>
 </nav>

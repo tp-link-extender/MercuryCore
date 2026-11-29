@@ -15,8 +15,10 @@ export const getCategory = query(schema, async name => {
 	const { user } = await authorise(locals)
 
 	const pageQ = url.searchParams.get("p") || "1"
-	const page = Number.isNaN(Number(pageQ)) ? 1 : Math.round(Number(pageQ))
-	if (page < 1) redirect(303, `/forum/${name}?p=1`)
+	const parsed = Math.round(Number(pageQ))
+	// Values such as "1e309" (Infinity) would reach the database as the START offset, so they are sent to the first page
+	const page = Number.isSafeInteger(parsed) && parsed >= 1 ? parsed : 1
+	if (page !== parsed) redirect(303, `/forum/${name}?p=1`)
 
 	const { category, pages } = await categoryPage(
 		name,
