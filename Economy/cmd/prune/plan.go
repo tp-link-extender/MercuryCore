@@ -193,6 +193,25 @@ func (p *prunePlan) removedIDs() []uint32 {
 	return ids
 }
 
+// missingAsset reports whether an item should be skipped: already removed, or missing from SurrealDB when orphans are dropped.
+func missingAsset(removed map[uint32]string, dbAssets map[uint32]dbAsset, id uint32, item ledger.NumericItem, dropOrphans bool) (bool, error) {
+	if _, drop := removed[id]; drop {
+		return true, nil
+	}
+
+	if _, known := dbAssets[id]; !known {
+		if !dropOrphans {
+			return false, fmt.Errorf("ledger item %v has no matching asset in SurrealDB (use --drop-orphans to drop it)", item)
+		}
+
+		removed[id] = "ledgerOrphan"
+
+		return true, nil
+	}
+
+	return false, nil
+}
+
 func (p *prunePlan) removedIDStrings() []string {
 	ids := p.removedIDs()
 	out := make([]string, len(ids))
@@ -204,38 +223,33 @@ func (p *prunePlan) removedIDStrings() []string {
 	return out
 }
 
+// sumMap adds every value in a map.
+func sumMap[K comparable](m map[K]uint64) (total uint64) {
+	for _, qty := range m {
+		total += qty
+	}
+
+	return
+}
+
 func (p *prunePlan) totalBalances() (total uint64) {
 	for _, users := range p.balances {
-		for _, qty := range users {
-			total += qty
-		}
+		total += sumMap(users)
 	}
 
 	return
 }
 
-func (p *prunePlan) totalBurned() (total uint64) {
-	for _, qty := range p.burnedCurrency {
-		total += qty
-	}
-
-	return
+func (p *prunePlan) totalBurned() uint64 {
+	return sumMap(p.burnedCurrency)
 }
 
-func (p *prunePlan) totalMoved() (total uint64) {
-	for _, qty := range p.movedCurrency {
-		total += qty
-	}
-
-	return
+func (p *prunePlan) totalMoved() uint64 {
+	return sumMap(p.movedCurrency)
 }
 
-func (p *prunePlan) totalPackageBurned() (total uint64) {
-	for _, qty := range p.packageBurned {
-		total += qty
-	}
-
-	return
+func (p *prunePlan) totalPackageBurned() uint64 {
+	return sumMap(p.packageBurned)
 }
 
 func singleOwner(led *ledger.Ledger, source ledger.CanOwnOne) (ledger.Owner, bool) {
@@ -262,22 +276,8 @@ func resolveUserOwner(led *ledger.Ledger, owner ledger.Owner) (ledger.User, bool
 		switch current := owner.(type) {
 		case ledger.User:
 			return current, true
-		case ledger.UnlimitedSource:
-			next, ok := singleOwner(led, current)
-			if !ok {
-				return ledger.User{}, false
-			}
-
-			owner = next
-		case ledger.LimitedSource:
-			next, ok := singleOwner(led, current)
-			if !ok {
-				return ledger.User{}, false
-			}
-
-			owner = next
-		case ledger.PackageSource:
-			next, ok := singleOwner(led, current)
+		case ledger.UnlimitedSource, ledger.LimitedSource, ledger.PackageSource:
+			next, ok := singleOwner(led, owner.(ledger.CanOwnOne))
 			if !ok {
 				return ledger.User{}, false
 			}
@@ -346,15 +346,7 @@ func addSource(plan *prunePlan, id uint32, kind sourceKind, owners ledger.Owners
 }
 
 func sortedUint32Keys[V any](m map[uint32]V) []uint32 {
-	out := make([]uint32, 0, len(m))
-
-	for id := range m {
-		out = append(out, id)
-	}
-
-	slices.Sort(out)
-
-	return out
+	return slices.Sorted(maps.Keys(m))
 }
 
 func userOwners(owners ledger.OwnersOne) (map[string]struct{}, error) {
@@ -469,17 +461,12 @@ func buildPlan(led *ledger.Ledger, assets []dbAsset, packageChildren []dbPackage
 
 		id := numeric.ID()
 
-		if _, drop := removed[id]; drop {
-			continue
+		drop, err := missingAsset(removed, dbAssets, id, numeric, dropOrphans)
+		if err != nil {
+			return nil, err
 		}
 
-		if _, known := dbAssets[id]; !known {
-			if !dropOrphans {
-				return nil, fmt.Errorf("ledger item %v has no matching asset in SurrealDB (use --drop-orphans to drop it)", item)
-			}
-
-			removed[id] = "ledgerOrphan"
-
+		if drop {
 			continue
 		}
 
@@ -526,30 +513,14 @@ func buildPlan(led *ledger.Ledger, assets []dbAsset, packageChildren []dbPackage
 				case ledger.PackageSource:
 					plan.burnedCurrency[currency.Id] += uint64(qty)
 					plan.packageBurned[currency.Id] += uint64(qty)
-				case ledger.UnlimitedSource:
-					if _, isRemoved := removed[owner.Id]; isRemoved {
+				case ledger.UnlimitedSource, ledger.LimitedSource:
+					source := owner.(ledger.Source)
+					if _, isRemoved := removed[source.ID()]; isRemoved {
 						plan.burnedCurrency[currency.Id] += uint64(qty)
 						continue
 					}
 
-					user, ok := resolveUserOwner(led, owner)
-					if !ok {
-						plan.warnings = append(plan.warnings, fmt.Sprintf("burning %d of currency %d held by %v", qty, currency.Id, owner))
-						plan.burnedCurrency[currency.Id] += uint64(qty)
-
-						continue
-					}
-
-					plan.addBalance(currency.Id, user.Id, uint64(qty))
-
-					plan.movedCurrency[currency.Id] += uint64(qty)
-				case ledger.LimitedSource:
-					if _, isRemoved := removed[owner.Id]; isRemoved {
-						plan.burnedCurrency[currency.Id] += uint64(qty)
-						continue
-					}
-
-					user, ok := resolveUserOwner(led, owner)
+					user, ok := resolveUserOwner(led, source)
 					if !ok {
 						plan.warnings = append(plan.warnings, fmt.Sprintf("burning %d of currency %d held by %v", qty, currency.Id, owner))
 						plan.burnedCurrency[currency.Id] += uint64(qty)
@@ -576,17 +547,12 @@ func buildPlan(led *ledger.Ledger, assets []dbAsset, packageChildren []dbPackage
 
 		id := limited.Id
 
-		if _, drop := removed[id]; drop {
-			continue
+		drop, err := missingAsset(removed, dbAssets, id, limited, dropOrphans)
+		if err != nil {
+			return nil, err
 		}
 
-		if _, known := dbAssets[id]; !known {
-			if !dropOrphans {
-				return nil, fmt.Errorf("ledger item %v has no matching asset in SurrealDB (use --drop-orphans to drop it)", limited)
-			}
-
-			removed[id] = "ledgerOrphan"
-
+		if drop {
 			continue
 		}
 
