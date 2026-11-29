@@ -64,152 +64,32 @@ var routes = []struct {
 	path string
 	h func(*EconomyServer, http.ResponseWriter, *http.Request)
 }{
-	{
-		"ownsOne",
-		func(s *EconomyServer, w http.ResponseWriter, r *http.Request) {
-			s.ownsOneRoute(w, r)
-		},
-	},
-	{
-		"ownsMany",
-		func(s *EconomyServer, w http.ResponseWriter, r *http.Request) {
-			s.ownsManyRoute(w, r)
-		},
-	},
-	{
-		"ownersOne",
-		func(s *EconomyServer, w http.ResponseWriter, r *http.Request) {
-			s.ownersOneRoute(w, r)
-		},
-	},
-	{
-		"ownersMany",
-		func(s *EconomyServer, w http.ResponseWriter, r *http.Request) {
-			s.ownersManyRoute(w, r)
-		},
-	},
-	{
-		"countOwnersOne",
-		func(s *EconomyServer, w http.ResponseWriter, r *http.Request) {
-			s.countOwnersOneRoute(w, r)
-		},
-	},
-	{
-		"countOwnersMany",
-		func(s *EconomyServer, w http.ResponseWriter, r *http.Request) {
-			s.countOwnersManyRoute(w, r)
-		},
-	},
-	{
-		"inventory",
-		func(s *EconomyServer, w http.ResponseWriter, r *http.Request) {
-			s.inventoryRoute(w, r)
-		},
-	},
-	{
-		"balance",
-		func(s *EconomyServer, w http.ResponseWriter, r *http.Request) {
-			s.balanceRoute(w, r)
-		},
-	},
-	{
-		"prices",
-		func(s *EconomyServer, w http.ResponseWriter, r *http.Request) {
-			s.pricesRoute(w, r)
-		},
-	},
-	{
-		"stipend",
-		func(s *EconomyServer, w http.ResponseWriter, r *http.Request) {
-			s.stipendRoute(w, r)
-		},
-	},
-	{
-		"createLimitedSource",
-		func(s *EconomyServer, w http.ResponseWriter, r *http.Request) {
-			s.createLimitedSourceRoute(w, r)
-		},
-	},
-	{
-		"createUnlimitedSource",
-		func(s *EconomyServer, w http.ResponseWriter, r *http.Request) {
-			s.createUnlimitedSourceRoute(w, r)
-		},
-	},
-	{
-		// The caller must have authorised a staff member (permission level 3+): the Economy has no permission model and only the shared key protects this route.
-		"createUnlimitedSourceFree",
-		func(s *EconomyServer, w http.ResponseWriter, r *http.Request) {
-			s.createUnlimitedSourceFreeRoute(w, r)
-		},
-	},
-	{
-		"createPlace",
-		func(s *EconomyServer, w http.ResponseWriter, r *http.Request) {
-			s.createPlaceRoute(w, r)
-		},
-	},
-	{
-		"createGroup",
-		func(s *EconomyServer, w http.ResponseWriter, r *http.Request) {
-			s.createGroupRoute(w, r)
-		},
-	},
-	{
-		"buyUnlimitedAsset",
-		func(s *EconomyServer, w http.ResponseWriter, r *http.Request) {
-			s.buyUnlimitedAssetRoute(w, r)
-		},
-	},
-	{
-		"buyLimitedAsset",
-		func(s *EconomyServer, w http.ResponseWriter, r *http.Request) {
-			s.buyLimitedAssetRoute(w, r)
-		},
-	},
-	{
-		"createPackageSource",
-		func(s *EconomyServer, w http.ResponseWriter, r *http.Request) {
-			s.createPackageSourceRoute(w, r)
-		},
-	},
-	{
-		// The caller must have authorised a staff member (permission level 3+): the Economy has no permission model and only the shared key protects this route.
-		"createPackageSourceFree",
-		func(s *EconomyServer, w http.ResponseWriter, r *http.Request) {
-			s.createPackageSourceFreeRoute(w, r)
-		},
-	},
-	{
-		"buyPackage",
-		func(s *EconomyServer, w http.ResponseWriter, r *http.Request) {
-			s.buyPackageRoute(w, r)
-		},
-	},
-	{
-		"packageContents",
-		func(s *EconomyServer, w http.ResponseWriter, r *http.Request) {
-			s.packageContentsRoute(w, r)
-		},
-	},
-	{
-		"packageItems",
-		func(s *EconomyServer, w http.ResponseWriter, r *http.Request) {
-			s.packageItemsRoute(w, r)
-		},
-	},
-	{
-		"history",
-		func(s *EconomyServer, w http.ResponseWriter, r *http.Request) {
-			s.historyRoute(w, r)
-		},
-	},
-	{
-		"historyOwner",
-		func(s *EconomyServer, w http.ResponseWriter, r *http.Request) {
-			s.historyOwnerRoute(w, r)
-		},
-	},
+	{"ownsOne", (*EconomyServer).ownsOneRoute},
+	{"ownsMany", (*EconomyServer).ownsManyRoute},
+	{"ownersOne", (*EconomyServer).ownersOneRoute},
+	{"ownersMany", (*EconomyServer).ownersManyRoute},
+	{"countOwnersOne", (*EconomyServer).countOwnersOneRoute},
+	{"countOwnersMany", (*EconomyServer).countOwnersManyRoute},
+	{"inventory", (*EconomyServer).inventoryRoute},
+	{"balance", (*EconomyServer).balanceRoute},
+	{"prices", (*EconomyServer).pricesRoute},
+	{"stipend", (*EconomyServer).stipendRoute},
+	{"createLimitedSource", (*EconomyServer).createLimitedSourceRoute},
+	{"createUnlimitedSource", (*EconomyServer).createUnlimitedSourceRoute},
+	// The caller must have authorised a staff member (permission level 3+): the Economy has no permission model and only the shared key protects this route.
+	{"createUnlimitedSourceFree", (*EconomyServer).createUnlimitedSourceFreeRoute},
+	{"createPlace", (*EconomyServer).createPlaceRoute},
+	{"createGroup", (*EconomyServer).createGroupRoute},
+	{"buyUnlimitedAsset", (*EconomyServer).buyUnlimitedAssetRoute},
+	{"buyLimitedAsset", (*EconomyServer).buyLimitedAssetRoute},
+	{"createPackageSource", (*EconomyServer).createPackageSourceRoute},
+	// The caller must have authorised a staff member (permission level 3+): the Economy has no permission model and only the shared key protects this route.
+	{"createPackageSourceFree", (*EconomyServer).createPackageSourceFreeRoute},
+	{"buyPackage", (*EconomyServer).buyPackageRoute},
+	{"packageContents", (*EconomyServer).packageContentsRoute},
+	{"packageItems", (*EconomyServer).packageItemsRoute},
+	{"history", (*EconomyServer).historyRoute},
+	{"historyOwner", (*EconomyServer).historyOwnerRoute},
 }
 
 func (w *CustomResponseWriter) Write(b []byte) (int, error) {
