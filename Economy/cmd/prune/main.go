@@ -108,39 +108,29 @@ func totalCount(counts map[string]int) (total int) {
 func run(o options, removeTypes map[int]struct{}, rep *report) error {
 	client, err := sdb.NewWithTimeout(o.surrealURL, o.namespace, o.database, o.surrealUser, o.surrealPass, o.surrealTimeout)
 	if err != nil {
-		rep.Errors = append(rep.Errors, err.Error())
-
-		return err
+		return rep.fail(err)
 	}
 
 	defer client.Close()
 
 	tables, err := loadTables(client)
 	if err != nil {
-		rep.Errors = append(rep.Errors, err.Error())
-
-		return err
+		return rep.fail(err)
 	}
 
 	assets, err := loadAssets(client)
 	if err != nil {
-		rep.Errors = append(rep.Errors, err.Error())
-
-		return err
+		return rep.fail(err)
 	}
 
 	packageChildren, err := loadPackageChildren(client, tables)
 	if err != nil {
-		rep.Errors = append(rep.Errors, err.Error())
-
-		return err
+		return rep.fail(err)
 	}
 
 	led, err := ledger.NewLedgerWithTimeout(o.db, 10*time.Second)
 	if err != nil {
-		rep.Errors = append(rep.Errors, err.Error())
-
-		return fmt.Errorf("open ledger: %w", err)
+		return rep.fail(fmt.Errorf("open ledger: %w", err))
 	}
 
 	defer led.Close()
@@ -155,9 +145,7 @@ func run(o options, removeTypes map[int]struct{}, rep *report) error {
 
 	plan, err := buildPlan(led, assets, packageChildren, removeTypes, o.dropOrphans, orphanImagesFn)
 	if err != nil {
-		rep.Errors = append(rep.Errors, err.Error())
-
-		return err
+		return rep.fail(err)
 	}
 
 	rep.Warnings = append(rep.Warnings, plan.warnings...)
@@ -197,9 +185,7 @@ func run(o options, removeTypes map[int]struct{}, rep *report) error {
 		if o.dryRun {
 			f, err := os.CreateTemp("", "economy-prune-*.db")
 			if err != nil {
-				rep.Errors = append(rep.Errors, err.Error())
-
-				return err
+				return rep.fail(err)
 			}
 
 			out = f.Name()
@@ -210,17 +196,13 @@ func run(o options, removeTypes map[int]struct{}, rep *report) error {
 			removeOut = true
 		} else {
 			if err := os.Remove(out); err != nil && !os.IsNotExist(err) {
-				rep.Errors = append(rep.Errors, err.Error())
-
-				return fmt.Errorf("remove existing output: %w", err)
+				return rep.fail(fmt.Errorf("remove existing output: %w", err))
 			}
 		}
 
 		l, err := ledger.NewLedger(out)
 		if err != nil {
-			rep.Errors = append(rep.Errors, err.Error())
-
-			return fmt.Errorf("create pruned ledger: %w", err)
+			return rep.fail(fmt.Errorf("create pruned ledger: %w", err))
 		}
 
 		p := newPlanner(l, o.batchSize)
@@ -230,17 +212,13 @@ func run(o options, removeTypes map[int]struct{}, rep *report) error {
 		if planErr != nil {
 			os.Remove(out)
 
-			rep.Errors = append(rep.Errors, planErr.Error())
-
-			return planErr
+			return rep.fail(planErr)
 		}
 
 		if closeErr != nil {
 			os.Remove(out)
 
-			rep.Errors = append(rep.Errors, closeErr.Error())
-
-			return closeErr
+			return rep.fail(closeErr)
 		}
 
 		maps.Copy(rep.Ledger.Counts, p.counts)
@@ -279,16 +257,12 @@ func run(o options, removeTypes map[int]struct{}, rep *report) error {
 
 	commentIDs, err := loadCommentIDs(client, removedIDs, removedIDStrings)
 	if err != nil {
-		rep.Errors = append(rep.Errors, err.Error())
-
-		return err
+		return rep.fail(err)
 	}
 
 	before, err := siteCounts(client, tables, removedIDs, removedIDStrings, commentIDs, plan.orphanImages)
 	if err != nil {
-		rep.Errors = append(rep.Errors, err.Error())
-
-		return err
+		return rep.fail(err)
 	}
 
 	rep.Site.Before = before
@@ -300,18 +274,14 @@ func run(o options, removeTypes map[int]struct{}, rep *report) error {
 	}
 
 	if err := applySite(client, tables, removedIDs, removedIDStrings, commentIDs, plan.orphanImages); err != nil {
-		rep.Errors = append(rep.Errors, err.Error())
-
-		return fmt.Errorf("apply SurrealDB cleanup (try a larger --surreal-timeout for a large database): %w", err)
+		return rep.fail(fmt.Errorf("apply SurrealDB cleanup (try a larger --surreal-timeout for a large database): %w", err))
 	}
 
 	rep.Site.Committed = true
 
 	after, err := siteCounts(client, tables, removedIDs, removedIDStrings, commentIDs, plan.orphanImages)
 	if err != nil {
-		rep.Errors = append(rep.Errors, err.Error())
-
-		return err
+		return rep.fail(err)
 	}
 
 	rep.Site.After = after

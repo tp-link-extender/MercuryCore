@@ -40,6 +40,13 @@ type (
 	}
 )
 
+// fail records an error in the report and returns it, so it can be returned directly.
+func (r *report) fail(err error) error {
+	r.Errors = append(r.Errors, err.Error())
+
+	return err
+}
+
 func countOwners[K comparable](m map[K]map[string]struct{}) (n int) {
 	for _, owners := range m {
 		n += len(owners)
@@ -69,24 +76,18 @@ func runExport(o options, rep *report) error {
 
 	c, err := newSurrealClient(o.surrealURL, o.namespace, o.database, o.surrealUser, o.surrealPass)
 	if err != nil {
-		rep.Errors = append(rep.Errors, err.Error())
-
-		return err
+		return rep.fail(err)
 	}
 
 	defer c.Close()
 
 	s, err := exportSnapshot(c, o.oldLedger)
 	if err != nil {
-		rep.Errors = append(rep.Errors, err.Error())
-
-		return err
+		return rep.fail(err)
 	}
 
 	if err := writeJSON(o.export, s); err != nil {
-		rep.Errors = append(rep.Errors, err.Error())
-
-		return err
+		return rep.fail(err)
 	}
 
 	rep.Snapshot = o.export
@@ -123,9 +124,7 @@ func runMigrate(o options, rep *report) error {
 	if o.input != "" {
 		s, err = readSnapshot(o.input)
 		if err != nil {
-			rep.Errors = append(rep.Errors, err.Error())
-
-			return err
+			return rep.fail(err)
 		}
 
 		rep.Snapshot = o.input
@@ -136,18 +135,14 @@ func runMigrate(o options, rep *report) error {
 
 		c, connectErr := newSurrealClient(o.surrealURL, o.namespace, o.database, o.surrealUser, o.surrealPass)
 		if connectErr != nil {
-			rep.Errors = append(rep.Errors, connectErr.Error())
-
-			return connectErr
+			return rep.fail(connectErr)
 		}
 
 		defer c.Close()
 
 		s, err = exportSnapshot(c, o.oldLedger)
 		if err != nil {
-			rep.Errors = append(rep.Errors, err.Error())
-
-			return err
+			return rep.fail(err)
 		}
 	}
 
@@ -178,9 +173,7 @@ func runMigrate(o options, rep *report) error {
 	}
 
 	if _, err := data.packageOrder(); err != nil {
-		rep.Errors = append(rep.Errors, err.Error())
-
-		return err
+		return rep.fail(err)
 	}
 
 	out := o.out
@@ -190,9 +183,7 @@ func runMigrate(o options, rep *report) error {
 	if o.dryRun {
 		f, err := os.CreateTemp("", "economy-migration-*.db")
 		if err != nil {
-			rep.Errors = append(rep.Errors, err.Error())
-
-			return err
+			return rep.fail(err)
 		}
 
 		out = f.Name()
@@ -219,9 +210,7 @@ func runMigrate(o options, rep *report) error {
 
 	l, err := ledger.NewLedger(out)
 	if err != nil {
-		rep.Errors = append(rep.Errors, err.Error())
-
-		return fmt.Errorf("create output ledger: %w", err)
+		return rep.fail(fmt.Errorf("create output ledger: %w", err))
 	}
 
 	planner := newPlanner(l, o.batchSize)
@@ -231,17 +220,13 @@ func runMigrate(o options, rep *report) error {
 	if planErr != nil {
 		os.Remove(out)
 
-		rep.Errors = append(rep.Errors, planErr.Error())
-
-		return planErr
+		return rep.fail(planErr)
 	}
 
 	if closeErr != nil {
 		os.Remove(out)
 
-		rep.Errors = append(rep.Errors, closeErr.Error())
-
-		return closeErr
+		return rep.fail(closeErr)
 	}
 
 	maps.Copy(rep.Counts, planner.counts)

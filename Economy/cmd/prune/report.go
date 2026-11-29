@@ -53,3 +53,10 @@ type (
 		Verification []string `json:"verification,omitempty"`
 	}
 )
+
+// fail records an error in the report and returns it, so it can be returned directly.
+func (r *report) fail(err error) error {
+	r.Errors = append(r.Errors, err.Error())
+
+	return err
+}
