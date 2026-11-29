@@ -1,6 +1,6 @@
 module Economy
 
-go 1.26.2
+go 1.27.4
 
 require (
 	github.com/TwiN/go-color v1.4.1
@@ -12,7 +12,8 @@ require (
 require (
 	github.com/fxamacker/cbor/v2 v2.9.2 // indirect
 	github.com/gofrs/uuid v4.4.0+incompatible // indirect
-	github.com/gorilla/websocket v1.5.3 // indirect
+	github.com/gorilla/websocket v1.5.4-0.20240701034025-d67f41855da4 // indirect
 	github.com/x448/float16 v0.8.4 // indirect
+	golang.org/x/net v0.26.0 // indirect
 	golang.org/x/sys v0.45.0 // indirect
 )
