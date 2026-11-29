@@ -51,7 +51,7 @@ The command runs one SurrealDB transaction that:
 - deletes all `packageItem` rows if the table still exists
 - deletes the `asset` rows
 
-Audit logs, reports, and moderation history are left alone. After the transaction commits, **data/assets/<id>** and **data/thumbnails/<id>** are removed for every removed asset and orphaned image.
+Audit logs, reports, and moderation history are left alone. After the transaction commits, **data/assets/\<id\>** and **data/thumbnails/\<id\>** are removed for every removed asset and orphaned image.
 
 ## Usage
 

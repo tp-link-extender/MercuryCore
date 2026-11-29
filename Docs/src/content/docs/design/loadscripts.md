@@ -58,7 +58,7 @@ Throwing on unused values is deliberate. A value with no placeholder means the t
 
 ## Typed values
 
-`buildNamedLoadscript(name, values)` reads **data/server/loadscripts/<name>.lua** and fills it in. Its `values` argument is typed from **loadscripts.gen.ts**:
+`buildNamedLoadscript(name, values)` reads **data/server/loadscripts/\<name\>.lua** and fills it in. Its `values` argument is typed from **loadscripts.gen.ts**:
 
 - Every placeholder in the manifest is a required key, with type `LoadscriptValue` (`string | number | RawLua`).
 - A loadscript with no placeholders, such as `studio`, takes `{}`.
