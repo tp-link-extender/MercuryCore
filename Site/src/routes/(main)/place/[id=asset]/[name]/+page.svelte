@@ -109,15 +109,15 @@
 		// Get the joinscript URL
 		let ticket: string
 		try {
-			const result = await join({
+			const { ticket: joinTicket } = await join({
 				id: place.id,
 				privateTicket: place.privateTicket,
 			})
-			if (!result.ticket) {
+			if (!joinTicket) {
 				current = "fail"
 				return
 			}
-			ticket = result.ticket
+			ticket = joinTicket
 		} catch {
 			return
 		}

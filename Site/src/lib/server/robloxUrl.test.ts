@@ -19,6 +19,7 @@ describe("isTrustedRobloxUrl", () => {
 
 	test("rejects other schemes and malformed values", () => {
 		expect(isTrustedRobloxUrl("http://roblox.com/asset")).toBe(false)
+		// oxlint-disable-next-line eslint/no-script-url -- testing that the scheme is rejected
 		expect(isTrustedRobloxUrl("javascript:alert(1)")).toBe(false)
 		expect(isTrustedRobloxUrl("data:text/html,x")).toBe(false)
 		expect(isTrustedRobloxUrl("//roblox.com/asset")).toBe(false)
