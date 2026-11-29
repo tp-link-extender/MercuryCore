@@ -79,6 +79,15 @@ async function finish({ event, resolve }: Parameters<Handle>[0]) {
 	}
 
 	const res = await resolve(event)
+
+	// Defaults for every response, including redirects and API replies. A page or endpoint that sets one of these itself keeps its own value
+	if (!res.headers.has("x-frame-options"))
+		res.headers.set("X-Frame-Options", "SAMEORIGIN")
+	if (!res.headers.has("x-content-type-options"))
+		res.headers.set("X-Content-Type-Options", "nosniff")
+	if (!res.headers.has("referrer-policy"))
+		res.headers.set("Referrer-Policy", "strict-origin-when-cross-origin")
+
 	if (!res.headers.get("content-type")?.includes("text/html")) return res
 
 	// if it's html, add the user's theme and custom CSS before the </body> tag
