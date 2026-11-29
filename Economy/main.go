@@ -110,30 +110,50 @@ func (w *CustomResponseWriter) WriteHeader(code int) {
 	w.ResponseWriter.WriteHeader(code)
 }
 
-func (e *EconomyServer) historyRoute(w http.ResponseWriter, r *http.Request) {
+// fail writes a formatted error response.
+func fail(w http.ResponseWriter, status int, format string, args ...any) {
+	http.Error(w, fmt.Sprintf(format, args...), status)
+}
+
+// readHistoryLimit reads how many transfers to return, refusing more than the service keeps.
+func readHistoryLimit(w http.ResponseWriter, r *http.Request) (uint32, bool) {
 	n, err := DeserialiseUint32(r.Body)
 	if err != nil {
-		http.Error(w, fmt.Sprintf("decode number: %v", err.Error()), http.StatusBadRequest)
-		return
+		fail(w, http.StatusBadRequest, "decode number: %v", err)
+		return 0, false
 	}
 
 	if n > maxHistoryEntries {
-		http.Error(w, fmt.Sprintf("history limit is %d", maxHistoryEntries), http.StatusBadRequest)
+		fail(w, http.StatusBadRequest, "history limit is %d", maxHistoryEntries)
+		return 0, false
+	}
+
+	return n, true
+}
+
+// writeTransfers writes transfer history to the response.
+func writeTransfers(w http.ResponseWriter, history []TransferWithID) {
+	for _, t := range history {
+		if err := t.Serialise(w); err != nil {
+			fail(w, http.StatusInternalServerError, "serialise transfer: %v", err)
+			return
+		}
+	}
+}
+
+func (e *EconomyServer) historyRoute(w http.ResponseWriter, r *http.Request) {
+	n, ok := readHistoryLimit(w, r)
+	if !ok {
 		return
 	}
 
 	history, err := e.TransferHistory(n)
 	if err != nil {
-		http.Error(w, fmt.Sprintf("fetch transfer history: %v", err.Error()), http.StatusInternalServerError)
+		fail(w, http.StatusInternalServerError, "fetch transfer history: %v", err)
 		return
 	}
 
-	for _, t := range history {
-		if err := t.Serialise(w); err != nil {
-			http.Error(w, fmt.Sprintf("serialise transfer: %v", err.Error()), http.StatusInternalServerError)
-			return
-		}
-	}
+	writeTransfers(w, history)
 }
 
 // pricesRoute returns the service's configured prices so clients can display exactly what will be charged. Prices are uint64 quantities, so this is returned as 6 consecutive big-endian uint64s in a fixed order.
@@ -186,17 +206,51 @@ func itemTypeName[T any]() string {
 func getItem[T Item](w http.ResponseWriter, r *http.Request) (t T, ok bool) {
 	oi, err := DeserialiseItem(r.Body)
 	if err != nil {
-		http.Error(w, fmt.Sprintf("decode %s: %v", itemTypeName[T](), err), http.StatusBadRequest)
+		fail(w, http.StatusBadRequest, "decode %s: %v", itemTypeName[T](), err)
 		return
 	}
 
 	o, ok := oi.(T)
 	if !ok {
-		http.Error(w, fmt.Sprintf("item is not %s: %T", itemTypeName[T](), oi), http.StatusBadRequest)
+		fail(w, http.StatusBadRequest, "item is not %s: %T", itemTypeName[T](), oi)
 		return
 	}
 
 	return o, true
+}
+
+// readPackageComponents reads a component count and that many package components from the request body.
+func readPackageComponents(w http.ResponseWriter, r *http.Request) ([]PackageComponent, bool) {
+	count, err := DeserialiseUint32(r.Body)
+	if err != nil {
+		fail(w, http.StatusBadRequest, "decode component count: %v", err)
+		return nil, false
+	}
+
+	if count > MaxCollectionEntries {
+		fail(w, http.StatusBadRequest, "component count %d exceeds limit %d", count, MaxCollectionEntries)
+		return nil, false
+	}
+
+	comps := make([]PackageComponent, 0, count)
+
+	for index := range count {
+		i, err := DeserialiseItem(r.Body)
+		if err != nil {
+			fail(w, http.StatusBadRequest, "decode component %d: %v", index, err)
+			return nil, false
+		}
+
+		c, ok := i.(PackageComponent)
+		if !ok {
+			fail(w, http.StatusBadRequest, "component %d is not a package component: %T", index, i)
+			return nil, false
+		}
+
+		comps = append(comps, c)
+	}
+
+	return comps, true
 }
 
 func (e *EconomyServer) balanceRoute(w http.ResponseWriter, r *http.Request) {
@@ -221,18 +275,18 @@ func (e *EconomyServer) buyLimitedAssetRoute(w http.ResponseWriter, r *http.Requ
 
 	priceEach, err := DeserialiseUint64(r.Body)
 	if err != nil {
-		http.Error(w, fmt.Sprintf("decode priceEach: %v", err.Error()), http.StatusBadRequest)
+		fail(w, http.StatusBadRequest, "decode priceEach: %v", err)
 		return
 	}
 
 	qty, err := DeserialiseUint64(r.Body)
 	if err != nil {
-		http.Error(w, fmt.Sprintf("decode quantity: %v", err.Error()), http.StatusBadRequest)
+		fail(w, http.StatusBadRequest, "decode quantity: %v", err)
 		return
 	}
 
 	if _, _, err := e.BuyLimitedAsset(u, src, Quantity(priceEach), Quantity(qty)); err != nil {
-		http.Error(w, fmt.Sprintf("buy limited asset error: %v", err.Error()), http.StatusBadRequest)
+		fail(w, http.StatusBadRequest, "buy limited asset error: %v", err)
 		return
 	}
 
@@ -252,12 +306,12 @@ func (e *EconomyServer) buyPackageRoute(w http.ResponseWriter, r *http.Request) 
 
 	price, err := DeserialiseUint64(r.Body)
 	if err != nil {
-		http.Error(w, fmt.Sprintf("decode price: %v", err.Error()), http.StatusBadRequest)
+		fail(w, http.StatusBadRequest, "decode price: %v", err)
 		return
 	}
 
 	if _, _, err := e.BuyPackage(u, src, Quantity(price)); err != nil {
-		http.Error(w, fmt.Sprintf("buy package error: %v", err.Error()), http.StatusBadRequest)
+		fail(w, http.StatusBadRequest, "buy package error: %v", err)
 		return
 	}
 
@@ -277,12 +331,12 @@ func (e *EconomyServer) buyUnlimitedAssetRoute(w http.ResponseWriter, r *http.Re
 
 	price, err := DeserialiseUint64(r.Body)
 	if err != nil {
-		http.Error(w, fmt.Sprintf("decode price: %v", err.Error()), http.StatusBadRequest)
+		fail(w, http.StatusBadRequest, "decode price: %v", err)
 		return
 	}
 
 	if _, _, err := e.BuyUnlimitedAsset(u, src, Quantity(price)); err != nil {
-		http.Error(w, fmt.Sprintf("buy unlimited asset error: %v", err.Error()), http.StatusBadRequest)
+		fail(w, http.StatusBadRequest, "buy unlimited asset error: %v", err)
 		return
 	}
 
@@ -316,7 +370,7 @@ func (e *EconomyServer) createGroupRoute(w http.ResponseWriter, r *http.Request)
 
 	g, _, err := e.CreateGroup(u)
 	if err != nil {
-		http.Error(w, fmt.Sprintf("create group error: %v", err.Error()), http.StatusBadRequest)
+		fail(w, http.StatusBadRequest, "create group error: %v", err)
 		return
 	}
 
@@ -331,14 +385,14 @@ func (e *EconomyServer) createLimitedSourceRoute(w http.ResponseWriter, r *http.
 
 	qty, err := DeserialiseUint64(r.Body)
 	if err != nil {
-		http.Error(w, fmt.Sprintf("decode stock quantity: %v", err.Error()), http.StatusBadRequest)
+		fail(w, http.StatusBadRequest, "decode stock quantity: %v", err)
 		return
 	}
 
 	// again wdc about the tid because we'll probably be redirecting and the src is what we actually want
 	src, _, err := e.CreateLimitedSource(u, Quantity(qty))
 	if err != nil {
-		http.Error(w, fmt.Sprintf("create limited source error: %v", err.Error()), http.StatusBadRequest)
+		fail(w, http.StatusBadRequest, "create limited source error: %v", err)
 		return
 	}
 
@@ -352,38 +406,14 @@ func (e *EconomyServer) createPackageSourceFreeRoute(w http.ResponseWriter, r *h
 		return
 	}
 
-	count, err := DeserialiseUint32(r.Body)
-	if err != nil {
-		http.Error(w, fmt.Sprintf("decode component count: %v", err.Error()), http.StatusBadRequest)
+	comps, ok := readPackageComponents(w, r)
+	if !ok {
 		return
-	}
-
-	if count > MaxCollectionEntries {
-		http.Error(w, fmt.Sprintf("component count %d exceeds limit %d", count, MaxCollectionEntries), http.StatusBadRequest)
-		return
-	}
-
-	comps := make([]PackageComponent, 0, count)
-
-	for range count {
-		i, err := DeserialiseItem(r.Body)
-		if err != nil {
-			http.Error(w, fmt.Sprintf("decode component %d: %v", i, err.Error()), http.StatusBadRequest)
-			return
-		}
-
-		c, ok := i.(PackageComponent)
-		if !ok {
-			http.Error(w, fmt.Sprintf("component %d is not a package component: %T", i, i), http.StatusBadRequest)
-			return
-		}
-
-		comps = append(comps, c)
 	}
 
 	src, _, err := e.CreatePackageSourceFree(u, comps)
 	if err != nil {
-		http.Error(w, fmt.Sprintf("create package source error: %v", err.Error()), http.StatusBadRequest)
+		fail(w, http.StatusBadRequest, "create package source error: %v", err)
 		return
 	}
 
@@ -396,38 +426,14 @@ func (e *EconomyServer) createPackageSourceRoute(w http.ResponseWriter, r *http.
 		return
 	}
 
-	count, err := DeserialiseUint32(r.Body)
-	if err != nil {
-		http.Error(w, fmt.Sprintf("decode component count: %v", err.Error()), http.StatusBadRequest)
+	comps, ok := readPackageComponents(w, r)
+	if !ok {
 		return
-	}
-
-	if count > MaxCollectionEntries {
-		http.Error(w, fmt.Sprintf("component count %d exceeds limit %d", count, MaxCollectionEntries), http.StatusBadRequest)
-		return
-	}
-
-	comps := make([]PackageComponent, 0, count)
-
-	for range count {
-		i, err := DeserialiseItem(r.Body)
-		if err != nil {
-			http.Error(w, fmt.Sprintf("decode component %d: %v", i, err.Error()), http.StatusBadRequest)
-			return
-		}
-
-		c, ok := i.(PackageComponent)
-		if !ok {
-			http.Error(w, fmt.Sprintf("component %d is not a package component: %T", i, i), http.StatusBadRequest)
-			return
-		}
-
-		comps = append(comps, c)
 	}
 
 	src, _, err := e.CreatePackageSource(u, comps)
 	if err != nil {
-		http.Error(w, fmt.Sprintf("create package source error: %v", err.Error()), http.StatusBadRequest)
+		fail(w, http.StatusBadRequest, "create package source error: %v", err)
 		return
 	}
 
@@ -442,7 +448,7 @@ func (e *EconomyServer) createPlaceRoute(w http.ResponseWriter, r *http.Request)
 
 	p, _, err := e.CreatePlace(u)
 	if err != nil {
-		http.Error(w, fmt.Sprintf("create place error: %v", err.Error()), http.StatusBadRequest)
+		fail(w, http.StatusBadRequest, "create place error: %v", err)
 		return
 	}
 
@@ -458,7 +464,7 @@ func (e *EconomyServer) createUnlimitedSourceFreeRoute(w http.ResponseWriter, r 
 
 	src, _, err := e.CreateUnlimitedSourceFree(u)
 	if err != nil {
-		http.Error(w, fmt.Sprintf("create unlimited source error: %v", err.Error()), http.StatusBadRequest)
+		fail(w, http.StatusBadRequest, "create unlimited source error: %v", err)
 		return
 	}
 
@@ -473,7 +479,7 @@ func (e *EconomyServer) createUnlimitedSourceRoute(w http.ResponseWriter, r *htt
 
 	src, _, err := e.CreateUnlimitedSource(u)
 	if err != nil {
-		http.Error(w, fmt.Sprintf("create unlimited source error: %v", err.Error()), http.StatusBadRequest)
+		fail(w, http.StatusBadRequest, "create unlimited source error: %v", err)
 		return
 	}
 
@@ -481,14 +487,8 @@ func (e *EconomyServer) createUnlimitedSourceRoute(w http.ResponseWriter, r *htt
 }
 
 func (e *EconomyServer) historyOwnerRoute(w http.ResponseWriter, r *http.Request) {
-	n, err := DeserialiseUint32(r.Body)
-	if err != nil {
-		http.Error(w, fmt.Sprintf("decode number: %v", err.Error()), http.StatusBadRequest)
-		return
-	}
-
-	if n > maxHistoryEntries {
-		http.Error(w, fmt.Sprintf("history limit is %d", maxHistoryEntries), http.StatusBadRequest)
+	n, ok := readHistoryLimit(w, r)
+	if !ok {
 		return
 	}
 
@@ -499,16 +499,11 @@ func (e *EconomyServer) historyOwnerRoute(w http.ResponseWriter, r *http.Request
 
 	history, err := e.TransferHistoryOwner(n, o)
 	if err != nil {
-		http.Error(w, fmt.Sprintf("fetch transfer history: %v", err.Error()), http.StatusInternalServerError)
+		fail(w, http.StatusInternalServerError, "fetch transfer history: %v", err)
 		return
 	}
 
-	for _, t := range history {
-		if err := t.Serialise(w); err != nil {
-			http.Error(w, fmt.Sprintf("serialise transfer: %v", err.Error()), http.StatusInternalServerError)
-			return
-		}
-	}
+	writeTransfers(w, history)
 }
 
 func (e *EconomyServer) inventoryRoute(w http.ResponseWriter, r *http.Request) {
@@ -518,7 +513,7 @@ func (e *EconomyServer) inventoryRoute(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := e.Inventory(o).Serialise(w); err != nil {
-		http.Error(w, fmt.Sprintf("serialise inventory: %v", err.Error()), http.StatusInternalServerError)
+		fail(w, http.StatusInternalServerError, "serialise inventory: %v", err)
 		return
 	}
 }
@@ -530,7 +525,7 @@ func (e *EconomyServer) ownersManyRoute(w http.ResponseWriter, r *http.Request) 
 	}
 
 	if err := e.OwnersMany(com).Serialise(w); err != nil {
-		http.Error(w, fmt.Sprintf("serialise OwnersMany: %v", err.Error()), http.StatusInternalServerError)
+		fail(w, http.StatusInternalServerError, "serialise OwnersMany: %v", err)
 		return
 	}
 }
@@ -542,7 +537,7 @@ func (e *EconomyServer) ownersOneRoute(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := e.OwnersOne(coo).Serialise(w); err != nil {
-		http.Error(w, fmt.Sprintf("serialise OwnersOne: %v", err.Error()), http.StatusInternalServerError)
+		fail(w, http.StatusInternalServerError, "serialise OwnersOne: %v", err)
 		return
 	}
 }
@@ -586,11 +581,11 @@ func (e *EconomyServer) stipendRoute(w http.ResponseWriter, r *http.Request) {
 	// wdc about the tid (what would we even do with it in where this API is called from??)
 	if _, err := e.Stipend(u); err != nil {
 		if err == ErrStipendNotReady {
-			http.Error(w, ErrStipendNotReady.Error(), http.StatusTooManyRequests) // we're not using 425
+			fail(w, http.StatusTooManyRequests, "%s", ErrStipendNotReady) // we're not using 425
 			return
 		}
 
-		http.Error(w, fmt.Sprintf("stipend error: %v", err.Error()), http.StatusBadRequest)
+		fail(w, http.StatusBadRequest, "stipend error: %v", err)
 
 		return
 	}
@@ -744,14 +739,14 @@ func (e *EconomyServer) packageContentsRoute(w http.ResponseWriter, r *http.Requ
 	}
 
 	if err := serialiseItemsOne(e.PackageContents(src), w); err != nil {
-		http.Error(w, fmt.Sprintf("serialise package contents: %v", err.Error()), http.StatusInternalServerError)
+		fail(w, http.StatusInternalServerError, "serialise package contents: %v", err)
 		return
 	}
 }
 
 func (e *EconomyServer) packageItemsRoute(w http.ResponseWriter, r *http.Request) {
 	if err := serialiseItemsOne(e.PackageItems(), w); err != nil {
-		http.Error(w, fmt.Sprintf("serialise package items: %v", err.Error()), http.StatusInternalServerError)
+		fail(w, http.StatusInternalServerError, "serialise package items: %v", err)
 		return
 	}
 }
