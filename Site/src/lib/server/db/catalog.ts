@@ -1,5 +1,6 @@
 import type { Comment } from "#lib/comment.ts"
 import { dbQuery, dbQueryOne } from "#lib/server/db/query.ts"
+import { withAssetIconVersions } from "#lib/server/images.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
 import buyQuery from "./catalog/buy.surql"
 import checkQuery from "./catalog/check.surql"
@@ -22,6 +23,7 @@ import setVisibilityQuery from "./catalog/visibility.surql"
 
 /** An asset as the catalog lists it. */
 export interface CatalogAsset {
+	iconVersion: string
 	id: number
 	name: string
 	price: number
@@ -59,11 +61,10 @@ export async function catalogPage(args: {
 	page: number
 	type?: number
 }): Promise<{ assets: CatalogAsset[]; pages: number }> {
-	const [assets, pages] = await dbQuery<[CatalogAsset[], number]>(
-		listQuery,
-		args
-	)
-	return { assets, pages }
+	const [rows, pages] = await dbQuery<
+		[Omit<CatalogAsset, "iconVersion">[], number]
+	>(listQuery, args)
+	return { assets: await withAssetIconVersions(rows), pages }
 }
 
 /**

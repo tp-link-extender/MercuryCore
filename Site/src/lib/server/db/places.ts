@@ -1,4 +1,5 @@
 import { dbQuery, dbQueryOne } from "#lib/server/db/query.ts"
+import { withPlaceIconVersions } from "#lib/server/images.ts"
 import { db, Record, type RecordId } from "#lib/server/surreal.ts"
 import accessQuery from "./places/access.surql"
 import createQuery from "./places/create.surql"
@@ -74,6 +75,7 @@ export interface PlaceSettings {
 export interface GamePlace {
 	clientVersion: number
 	dislikeCount: number
+	iconVersion: string
 	id: number
 	likeCount: number
 	name: string
@@ -197,10 +199,10 @@ export async function regenerateServerTicket(id: number): Promise<void> {
 export async function gamesPage(
 	page: number
 ): Promise<{ pages: number; places: GamePlace[] }> {
-	const [places, pages] = await dbQuery<[GamePlace[], number]>(gamesQuery, {
-		page,
-	})
-	return { pages, places }
+	const [rows, pages] = await dbQuery<
+		[Omit<GamePlace, "iconVersion">[], number]
+	>(gamesQuery, { page })
+	return { pages, places: await withPlaceIconVersions(rows) }
 }
 
 /** Creates the record of a place, with the id the Economy service issued. */

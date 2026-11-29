@@ -17,6 +17,7 @@
 			serverPing: number
 			playerCount: number
 			clientVersion: number
+			iconVersion: string
 		}
 		num: number
 		total: number
@@ -39,7 +40,7 @@
 		<div class="w-1/2">
 			<div class="shadow overflow-hidden bg-black relative rounded-l-4">
 				<img
-					src="/place/{place.id}/{slug}/icon"
+					src="/place/{place.id}/{slug}/icon?v={place.iconVersion}"
 					alt={place.name}
 					class="relative z-[1] w-full" />
 				<small class="absolute bottom-2 left-2 z-10 text-white text-xs rounded-2 bg-purple-600 p-2 py-1">{place.clientVersion}</small>

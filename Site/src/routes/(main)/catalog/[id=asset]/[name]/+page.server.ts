@@ -4,6 +4,11 @@ import { Package as EconPackage, UnlimitedAsset, User } from "economy/types"
 import { authorise } from "#lib/server/auth.ts"
 import { assetPageOf } from "#lib/server/db/catalog.ts"
 import { assetOwner, economyConnFailed } from "#lib/server/economy.ts"
+import {
+	assetThumbnailPath,
+	fileVersion,
+	withAssetIconVersions,
+} from "#lib/server/images.ts"
 import { packageItems } from "#lib/server/packageItems.ts"
 import { Record } from "#lib/server/surreal.ts"
 import { couldMatch, encode } from "#lib/urlName.ts"
@@ -64,12 +69,15 @@ export async function load({ fetch: f, locals, params }: RequestEvent) {
 	}
 
 	// what the buyer receives along with the package itself
-	const items = isPackage ? await packageItems(f, id, user.id) : []
+	const items = isPackage
+		? await withAssetIconVersions(await packageItems(f, id, user.id))
+		: []
 
 	return {
 		asset: {
 			...asset,
 			forSale: asset.forSale && asset.type !== 1,
+			iconVersion: await fileVersion(assetThumbnailPath(id)),
 			isOwner,
 			items,
 			price: BigInt(asset.price),

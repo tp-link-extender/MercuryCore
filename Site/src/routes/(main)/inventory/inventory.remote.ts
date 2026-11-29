@@ -23,6 +23,7 @@ async function getInventory(): Promise<CanOwnOne[]> {
 }
 
 interface Asset {
+	iconVersion: string
 	id: number
 	name: string
 	price: number
@@ -30,6 +31,7 @@ interface Asset {
 }
 
 interface AssetBigInt {
+	iconVersion: string
 	id: number
 	name: string
 	price: bigint

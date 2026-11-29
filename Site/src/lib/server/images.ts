@@ -20,3 +20,31 @@ export async function fileVersion(path: string): Promise<string> {
 		return "0"
 	}
 }
+
+/**
+ * Adds the version of each place's icon, for the place's icon URL.
+ * @param places The places to add versions to, which must have an id.
+ */
+export const withPlaceIconVersions = <T extends { id: number }>(
+	places: T[]
+): Promise<(T & { iconVersion: string })[]> =>
+	Promise.all(
+		places.map(async place => ({
+			...place,
+			iconVersion: await fileVersion(placeIconPath(place.id)),
+		}))
+	)
+
+/**
+ * Adds the version of each asset's thumbnail, for the asset's icon URL.
+ * @param assets The assets to add versions to, which must have an id.
+ */
+export const withAssetIconVersions = <T extends { id: number }>(
+	assets: T[]
+): Promise<(T & { iconVersion: string })[]> =>
+	Promise.all(
+		assets.map(async asset => ({
+			...asset,
+			iconVersion: await fileVersion(assetThumbnailPath(asset.id)),
+		}))
+	)

@@ -1,10 +1,12 @@
 import { dbQuery } from "#lib/server/db/query.ts"
+import { withAssetIconVersions } from "#lib/server/images.ts"
 import type { RecordId } from "#lib/server/surreal.ts"
 import groupsQuery from "./inventory/groups.surql"
 import placesQuery from "./inventory/places.surql"
 import unlimitedAssetsQuery from "./inventory/unlimitedAssets.surql"
 
 export interface InventoryAsset {
+	iconVersion: string
 	id: number
 	name: string
 	price: number
@@ -29,10 +31,11 @@ export interface InventoryPlace {
 export async function inventoryAssetsOf(
 	ids: RecordId<"asset">[]
 ): Promise<InventoryAsset[]> {
-	const [assets] = await dbQuery<[InventoryAsset[]]>(unlimitedAssetsQuery, {
-		ids,
-	})
-	return assets
+	const [rows] = await dbQuery<[Omit<InventoryAsset, "iconVersion">[]]>(
+		unlimitedAssetsQuery,
+		{ ids }
+	)
+	return withAssetIconVersions(rows)
 }
 
 /** Finds the groups with these ids, with how many members each has. */

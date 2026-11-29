@@ -46,7 +46,7 @@
 					{ "opacity-50": rerenderFormFor.pending > 0 }
 				]}
 				src={rerenderFormFor.result?.icon ||
-					`/catalog/${data.asset.id}/${data.slug}/icon`}
+					`/catalog/${data.asset.id}/${data.slug}/icon?v=${data.asset.iconVersion}`}
 				alt={data.asset.name} />
 		</div>
 		<div class="light-text w-full">
@@ -184,7 +184,7 @@
 						aria-label={item.name}>
 						<div class="pb-4">
 							<img
-								src="/catalog/{item.id}/{item.name}/icon"
+								src="/catalog/{item.id}/{item.name}/icon?v={item.iconVersion}"
 								alt={item.name}
 								class="w-85%" />
 						</div>

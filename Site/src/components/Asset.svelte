@@ -10,6 +10,7 @@
 		symbol
 	}: {
 		asset: {
+			iconVersion: string
 			id: number
 			name: string
 			price: number | bigint
@@ -28,7 +29,7 @@
 	class="card bg-a h-full p-4 no-underline">
 	<div class="text-center pb-4">
 		<img
-			src="/catalog/{asset.id}/{asset.name}/icon"
+			src="/catalog/{asset.id}/{asset.name}/icon?v={asset.iconVersion}"
 			alt={asset.name}
 			class="w-85%" />
 	</div>
