@@ -8,8 +8,8 @@
 
 	function currentPage() {
 		const pageQ = page.url.searchParams.get("p") || "1"
-		const pp = Number(pageQ)
-		return Number.isNaN(pp) ? 1 : Math.round(pp)
+		const n = Math.round(Number(pageQ))
+		return Number.isSafeInteger(n) && n >= 1 ? n : 1
 	}
 
 	const { assets, pages } = $derived(
