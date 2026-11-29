@@ -2,6 +2,7 @@
 
 import { error, redirect } from "@sveltejs/kit"
 import { cachedThumbnail, cacheThumbnail } from "#lib/server/db/assets.ts"
+import { ratelimited, tooManyRequests } from "#lib/server/ratelimit.ts"
 import { isTrustedRobloxUrl } from "#lib/server/robloxUrl.ts"
 import type { RequestEvent } from "./$types"
 
@@ -30,7 +31,11 @@ function positiveInt(value: string | null, max = Number.MAX_SAFE_INTEGER) {
 	return Number.isSafeInteger(n) && n > 0 && n <= max ? n : null
 }
 
-export async function GET({ fetch: f, url }: RequestEvent) {
+export async function GET({ fetch: f, getClientAddress, url }: RequestEvent) {
+	// Each miss reaches Roblox and may write a cache row, so a client can't make unlimited outbound requests
+	if (ratelimited("thumbnailAsset", getClientAddress, 60, 120))
+		error(429, tooManyRequests)
+
 	const width = positiveInt(url.searchParams.get("wd"), maxDimension)
 	const height = positiveInt(url.searchParams.get("ht"), maxDimension)
 	const assetId = positiveInt(url.searchParams.get("aid"))

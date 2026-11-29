@@ -1,16 +1,20 @@
 import { error } from "@sveltejs/kit"
 import { userIdOf } from "#lib/server/db/appearance.ts"
+import { ratelimited, tooManyRequests } from "#lib/server/ratelimit.ts"
 import { toRawId } from "#lib/server/recordId.ts"
 import { waitForChange } from "#lib/server/waitForChange.ts"
 import type { RequestEvent } from "./$types"
 
 const timeout = 10 // seconds
 
-export async function GET({ params, url }: RequestEvent) {
+export async function GET({ getClientAddress, params, url }: RequestEvent) {
 	let { username } = params
 	if (!username) error(400, "Invalid Request")
 
 	const wait = url.searchParams.has("wait")
+	// Waiting holds a file watcher for up to 10 seconds, so a client can't ask for an unlimited number of them
+	if (wait && ratelimited("avatarWait", getClientAddress, 60, 30))
+		error(429, tooManyRequests)
 
 	let shotType = "-head"
 	if (username.endsWith("-body")) {
