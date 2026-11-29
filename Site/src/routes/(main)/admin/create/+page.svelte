@@ -128,7 +128,7 @@
 									name={"children[" + num + "].description"}
 									id={"childDescription-" + num}
 									maxlength="1000"
-									bind:value={asset.description} />
+									bind:value={asset.description}></textarea>
 							</div>
 							<div class="flex flex-wrap pb-4">
 								<label for={"childType-" + num} class="w-full">

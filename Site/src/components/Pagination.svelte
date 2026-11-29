@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { untrack } from "svelte"
 	import { pageNumber } from "#lib/pageNumber.ts"
 	import { page } from "$app/state"
 
@@ -16,20 +15,16 @@
 
 	type Page = number | null
 
-	let pages: Page[] = $state([])
-	function updPages() {
-		pages = []
-		untrack(() => {
-			pages.push(1)
-			if (currentPage > 2) pages.push(0)
-			if (currentPage !== 1 && currentPage !== totalPages)
-				pages.push(currentPage)
-			if (currentPage + 1 < totalPages) pages.push(0)
-			if (totalPages > 1) pages.push(totalPages)
-		})
-	}
-	updPages()
-	$effect(updPages)
+	const pages: Page[] = $derived.by(() => {
+		const list: Page[] = [1]
+		if (currentPage > 2) list.push(0)
+		if (currentPage !== 1 && currentPage !== totalPages)
+			list.push(currentPage)
+		if (currentPage + 1 < totalPages) list.push(0)
+		if (totalPages > 1) list.push(totalPages)
+
+		return list
+	})
 
 	const disabled = "opacity-50 pointer-events-none"
 </script>
