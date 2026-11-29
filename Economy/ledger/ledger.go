@@ -826,6 +826,15 @@ func (l *Ledger) transferBatchWithOptions(tids []TransferID, transfers []Transfe
 
 	defer l.mu.Unlock()
 
+	// Cheap read-only preconditions first, so an unaffordable or invalid batch doesn't pay for a full clone of the ledger
+	if !allowStipends {
+		for i, t := range transfers {
+			if err := l.state.CanApply(t); err != nil {
+				return fmt.Errorf("validate transfer %d (%v): %w", i, tids[i], err)
+			}
+		}
+	}
+
 	// dry run on a copy, so a failure in the second transfer leaves no trace of the first
 	tmp := l.state.clone()
 
