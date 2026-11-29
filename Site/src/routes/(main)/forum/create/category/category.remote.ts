@@ -25,5 +25,5 @@ export const formData = form(schema, async ({ description, name }, issues) => {
 
 	await createCategory(name, description)
 
-	redirect(302, `/forum/${name}`)
+	redirect(302, `/forum/${encodeURIComponent(name)}`)
 }) as ClientForm<typeof schema.infer>
