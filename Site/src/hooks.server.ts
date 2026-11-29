@@ -9,7 +9,8 @@ import pc from "picocolors"
 import { cookieName, cookieOptions } from "#lib/server/auth.ts"
 import config from "#lib/server/config.ts"
 import {
-	recordSeenAndCheckModeration,
+	isModerated,
+	recordSeen,
 	validateSession,
 } from "#lib/server/db/sessions.ts"
 import { redactSearch } from "#lib/server/redact.ts"
@@ -144,7 +145,8 @@ export async function handle(e: Parameters<Handle>[0]) {
 	event.locals.user = user
 	event.cookies.set(cookieName, session, cookieOptions)
 
-	const moderated = await recordSeenAndCheckModeration(user.id)
+	await recordSeen(user.id)
+	const moderated = await isModerated(user.id)
 	event.locals.moderated = moderated
 
 	const { pathname } = event.url
