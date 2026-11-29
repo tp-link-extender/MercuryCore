@@ -2,7 +2,7 @@ import { redirect } from "@sveltejs/kit"
 
 /**
  * Helper function to parse the page number from a URL object.
- * @param url The URL object to parse thepage from
+ * @param url The URL object to parse the page from
  * @returns An object containing the page, as well as a function to check if the current page exceeds the total number of pages.
  * @example
  * const { page, checkPages } = pageQuery(url)
@@ -11,9 +11,11 @@ import { redirect } from "@sveltejs/kit"
  */
 const pageQuery = (url: URL) => {
 	const pageQ = url.searchParams.get("p") || "1"
-	const page = Number.isNaN(Number(pageQ)) ? 1 : Math.round(Number(pageQ))
-	if (page < 1) {
-		url.searchParams.set("p", "1")
+	const parsed = Math.round(Number(pageQ))
+	// Values such as "1e309" (Infinity), "abc" (NaN) or a negative number would reach the database as the START offset, so they are sent to the first page instead
+	const page = Number.isSafeInteger(parsed) && parsed >= 1 ? parsed : 1
+	if (page !== parsed) {
+		url.searchParams.set("p", page.toString())
 		redirect(303, url)
 	}
 
