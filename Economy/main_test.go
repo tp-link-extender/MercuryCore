@@ -16,32 +16,6 @@ import (
 
 const testEconomyKey = "test-economy-key"
 
-func TestResponseLogIsCapped(t *testing.T) {
-	rec := httptest.NewRecorder()
-	crw := &CustomResponseWriter{
-		ResponseWriter: rec,
-		statusCode: http.StatusOK,
-	}
-	payload := bytes.Repeat([]byte("a"), maxResponseLogBytes+100)
-
-	n, err := crw.Write(payload)
-	if err != nil {
-		t.Fatalf("Write: %v", err)
-	}
-
-	if n != len(payload) {
-		t.Fatalf("expected %d bytes written, got %d", len(payload), n)
-	}
-
-	if len(crw.log) > maxResponseLogBytes {
-		t.Fatalf("expected the response log to be capped at %d, got %d", maxResponseLogBytes, len(crw.log))
-	}
-
-	if rec.Body.Len() != len(payload) {
-		t.Fatalf("expected the full response to be sent, got %d bytes", rec.Body.Len())
-	}
-}
-
 // createdSrc decodes the 5 byte response a create*Source route returns
 func createdSrc(t *testing.T, body io.Reader) PackageSource {
 	t.Helper()

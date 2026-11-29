@@ -41,11 +41,7 @@ func (l *Ledger) AllManyItems() map[CanOwnMany]OwnersMany {
 	out := make(map[CanOwnMany]OwnersMany, len(l.state.itemOwnersMany))
 
 	for item, owners := range l.state.itemOwnersMany {
-		c := make(OwnersMany, len(*owners))
-
-		maps.Copy(c, *owners)
-
-		out[item] = c
+		out[item] = owners.clone()
 	}
 
 	return out
@@ -61,13 +57,7 @@ func (l *Ledger) AllOneItems() map[CanOwnOne]OwnersOne {
 	out := make(map[CanOwnOne]OwnersOne, len(l.state.itemOwnersOne))
 
 	for item, owners := range l.state.itemOwnersOne {
-		c := make(OwnersOne, len(*owners))
-
-		for owner := range *owners {
-			c[owner] = struct{}{}
-		}
-
-		out[item] = c
+		out[item] = owners.clone()
 	}
 
 	return out
@@ -535,11 +525,7 @@ func (s *State) snapshotOwnersMany(i CanOwnMany) OwnersMany {
 		return OwnersMany{}
 	}
 
-	out := make(OwnersMany, len(*om))
-
-	maps.Copy(out, *om)
-
-	return out
+	return om.clone()
 }
 
 func (l *Ledger) OwnersMany(i CanOwnMany) OwnersMany {
@@ -556,13 +542,7 @@ func (s *State) snapshotOwnersOne(i CanOwnOne) OwnersOne {
 		return OwnersOne{}
 	}
 
-	out := make(OwnersOne, len(*oo))
-
-	for o := range *oo {
-		out[o] = struct{}{}
-	}
-
-	return out
+	return oo.clone()
 }
 
 func (l *Ledger) OwnersOne(i CanOwnOne) OwnersOne {
@@ -761,20 +741,12 @@ func (s *State) clone() State {
 	}
 
 	for i, oo := range s.itemOwnersOne {
-		c := make(OwnersOne, len(*oo))
-
-		for o := range *oo {
-			c[o] = struct{}{}
-		}
-
+		c := oo.clone()
 		out.itemOwnersOne[i] = &c
 	}
 
 	for i, om := range s.itemOwnersMany {
-		c := make(OwnersMany, len(*om))
-
-		maps.Copy(c, *om)
-
+		c := om.clone()
 		out.itemOwnersMany[i] = &c
 	}
 

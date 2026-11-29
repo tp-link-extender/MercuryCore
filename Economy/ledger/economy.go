@@ -229,6 +229,28 @@ func (oo *OwnersOne) Add(o Owner) {
 	(*oo)[o] = struct{}{}
 }
 
+// clone returns a copy of the set.
+func (oo OwnersOne) clone() OwnersOne {
+	out := make(OwnersOne, len(oo))
+
+	for o := range oo {
+		out[o] = struct{}{}
+	}
+
+	return out
+}
+
+// clone returns a copy of the quantities.
+func (om OwnersMany) clone() OwnersMany {
+	out := make(OwnersMany, len(om))
+
+	for o, qty := range om {
+		out[o] = qty
+	}
+
+	return out
+}
+
 func (oo OwnersOne) Serialise(w io.Writer) error {
 	var lbuf [4]byte
 

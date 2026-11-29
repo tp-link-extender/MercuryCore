@@ -217,8 +217,6 @@ func newSurrealClient(url, namespace, database, user, pass string) (*surrealClie
 }
 
 func parseOldLedger(path string, s *legacySnapshot) error {
-	const microPerUnit = 1_000_000
-
 	if s.BalancesMicro == nil {
 		s.BalancesMicro = make(map[string]uint64)
 	}

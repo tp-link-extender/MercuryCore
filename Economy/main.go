@@ -24,7 +24,6 @@ type (
 	CustomResponseWriter struct {
 		http.ResponseWriter
 
-		log []byte
 		statusCode int
 	}
 
@@ -36,8 +35,6 @@ type (
 const (
 	maxRequestBodyBytes = 1 << 20 // 1 MiB
 	maxHistoryEntries = 1000
-	maxResponseLogBytes = 64 << 10 // 64 KiB
-
 	bearerPrefix = "Bearer "
 	minKeyLength = 16
 )
@@ -90,18 +87,6 @@ var routes = []struct {
 	{"packageItems", (*EconomyServer).packageItemsRoute},
 	{"history", (*EconomyServer).historyRoute},
 	{"historyOwner", (*EconomyServer).historyOwnerRoute},
-}
-
-func (w *CustomResponseWriter) Write(b []byte) (int, error) {
-	if remaining := maxResponseLogBytes - len(w.log); remaining > 0 {
-		if len(b) < remaining {
-			w.log = append(w.log, b...)
-		} else {
-			w.log = append(w.log, b[:remaining]...)
-		}
-	}
-
-	return w.ResponseWriter.Write(b)
 }
 
 func (w *CustomResponseWriter) WriteHeader(code int) {

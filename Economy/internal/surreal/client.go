@@ -123,10 +123,6 @@ func NewWithTimeout(endpoint, namespace, database, user, pass string, timeout ti
 	}, nil
 }
 
-func New(endpoint, namespace, database, user, pass string) (*Client, error) {
-	return NewWithTimeout(endpoint, namespace, database, user, pass, 30*time.Second)
-}
-
 // Password returns pass, or the password for user from the environment when pass is empty: DATABASE_ROOT_PASSWORD for root and DATABASE_PASSWORD for anyone else.
 // Reading it from the environment keeps it out of the command line, where other users can see it in `ps`.
 func Password(user, pass string) string {
