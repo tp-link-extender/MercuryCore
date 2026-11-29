@@ -8,10 +8,11 @@ import { assetFind, assetForSale } from "#lib/server/db/catalog.ts"
 import { createComment } from "#lib/server/db/comments.ts"
 import { notify } from "#lib/server/db/notifications.ts"
 import { find } from "#lib/server/db/records.ts"
+import { renderTypeOf } from "#lib/server/db/renders.ts"
 import { assetOwner, economyConnFailed } from "#lib/server/economy.ts"
 import filter from "#lib/server/filter.ts"
 import { ratelimitRemote } from "#lib/server/ratelimit.ts"
-import requestRender, { type RenderType } from "#lib/server/requestRender.ts"
+import requestRender from "#lib/server/requestRender.ts"
 import { Record } from "#lib/server/surreal.ts"
 import type { ClientForm } from "#lib/validate.ts"
 import { form, getRequestEvent } from "$app/server"
@@ -130,26 +131,7 @@ export const rerenderForm = form(rerenderSchema, async ({ id: assetId }) => {
 	if (asset.visibility === "Moderated")
 		error(400, "Can't rerender a moderated asset")
 
-	// body parts are rendered as close-ups of the part itself, with its
-	// matching clothing (from api/render/bodypart), using one script per limb
-	const renderTypeFromType: { [_: number]: RenderType } = Object.freeze({
-		27: "Torso",
-		28: "RightArm",
-		29: "LeftArm",
-		30: "LeftLeg",
-		31: "RightLeg",
-	})
-
-	const renderType =
-		renderTypeFromType[asset.type] ??
-		(asset.type === 8
-			? "Model"
-			: asset.type === 32
-				? "Package"
-				: [11, 12].includes(asset.type)
-					? "Clothing"
-					: null)
-
+	const renderType = renderTypeOf(asset.type)
 	if (!renderType) error(400, "Can't rerender this type of asset")
 
 	try {

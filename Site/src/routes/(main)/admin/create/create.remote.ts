@@ -9,8 +9,9 @@ import {
 	createPackageRecords,
 	createStaffAsset,
 } from "#lib/server/db/catalog.ts"
+import { renderTypeOf } from "#lib/server/db/renders.ts"
 import { formFile } from "#lib/server/formFile.ts"
-import requestRender, { type RenderType } from "#lib/server/requestRender.ts"
+import requestRender from "#lib/server/requestRender.ts"
 import { isXML } from "#lib/server/xml.ts"
 import { encode } from "#lib/urlName.ts"
 import type { ClientForm } from "#lib/validate.ts"
@@ -59,21 +60,6 @@ const slotLimits: Readonly<{ [_: number]: number }> = Object.freeze({
 	30: 1,
 	31: 1,
 })
-
-// created staff assets that need an RCC render, using the same render types as the manual rerender button.
-// packages are rendered separately when created
-const renderTypeFromType: Readonly<{ [_: number]: RenderType }> = Object.freeze(
-	{
-		8: "Model",
-		11: "Clothing",
-		12: "Clothing",
-		27: "Torso",
-		28: "RightArm",
-		29: "LeftArm",
-		30: "LeftLeg",
-		31: "RightLeg",
-	}
-)
 
 interface PackageChild {
 	bytes: ArrayBuffer
@@ -143,7 +129,7 @@ export const formData: ClientForm<typeof schema.inferIn> = form(
 		}
 
 		// hats are rendered as models, clothing as clothing, and body parts as close-ups of the part, like the manual rerender button does
-		const renderType = renderTypeFromType[assetType]
+		const renderType = renderTypeOf(assetType, false)
 		if (renderType)
 			try {
 				await requestRender(f, renderType, id)
