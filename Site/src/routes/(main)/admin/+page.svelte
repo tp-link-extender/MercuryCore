@@ -42,7 +42,6 @@
 				{ icon: "fa-book", level: 5, name: "Audit logs", slug: "audit" },
 				{ icon: "fa-key", level: 5, name: "Registration keys", slug: "regkeys" },
 				{ icon: "fa-server", level: 5, name: "Gameservers", slug: "gameservers" },
-				// FFlags has no server load yet, so it stays admin-only with the rest of this section
 				{ icon: "fa-flag", level: 5, name: "FFlags", slug: "fflags" }
 			],
 			name: "Administration"
