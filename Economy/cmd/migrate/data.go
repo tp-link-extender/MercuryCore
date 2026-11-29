@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"sort"
 	"strings"
@@ -121,51 +122,19 @@ func (d *migrationData) packageParent(id uint32) (uint32, bool) {
 }
 
 func (d *migrationData) sortedAssetIDs() []uint32 {
-	ids := make([]uint32, 0, len(d.assets))
-
-	for id := range d.assets {
-		ids = append(ids, id)
-	}
-
-	slices.Sort(ids)
-
-	return ids
+	return slices.Sorted(maps.Keys(d.assets))
 }
 
 func (d *migrationData) sortedBalanceUsers() []string {
-	users := make([]string, 0, len(d.balancesMicro))
-
-	for user := range d.balancesMicro {
-		users = append(users, user)
-	}
-
-	sort.Strings(users)
-
-	return users
+	return slices.Sorted(maps.Keys(d.balancesMicro))
 }
 
 func (d *migrationData) sortedGroupIDs() []string {
-	ids := make([]string, 0, len(d.groups))
-
-	for id := range d.groups {
-		ids = append(ids, id)
-	}
-
-	sort.Strings(ids)
-
-	return ids
+	return slices.Sorted(maps.Keys(d.groups))
 }
 
 func (d *migrationData) sortedPlaceIDs() []uint32 {
-	ids := make([]uint32, 0, len(d.places))
-
-	for id := range d.places {
-		ids = append(ids, id)
-	}
-
-	slices.Sort(ids)
-
-	return ids
+	return slices.Sorted(maps.Keys(d.places))
 }
 
 func (d *migrationData) validateStringID(id, what string) {
@@ -216,27 +185,11 @@ func (d *migrationData) checkUser(id, what string) bool {
 }
 
 func sortedAmountUsers(amounts map[string]uint64) []string {
-	users := make([]string, 0, len(amounts))
-
-	for user := range amounts {
-		users = append(users, user)
-	}
-
-	sort.Strings(users)
-
-	return users
+	return slices.Sorted(maps.Keys(amounts))
 }
 
 func sortedUsers(set map[string]struct{}) []string {
-	users := make([]string, 0, len(set))
-
-	for user := range set {
-		users = append(users, user)
-	}
-
-	sort.Strings(users)
-
-	return users
+	return slices.Sorted(maps.Keys(set))
 }
 
 func (d *migrationData) detectConflicts() {

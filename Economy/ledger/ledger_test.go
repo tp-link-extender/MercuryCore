@@ -2150,24 +2150,3 @@ func TestTransferRejectsLongStringID(t *testing.T) {
 		t.Fatalf("expected rejected transfers to write nothing, got %d", len(history))
 	}
 }
-
-// ownerOf returns the single package source the user owns, for tests that don't capture the id
-func ownerOf(t *testing.T, e *Economy, u User) PackageSource {
-	t.Helper()
-
-	inv := e.Inventory(u)
-
-	var found []PackageSource
-
-	for item := range inv.One {
-		if ps, ok := item.(PackageSource); ok {
-			found = append(found, ps)
-		}
-	}
-
-	if len(found) != 1 {
-		t.Fatalf("expected %v to own exactly 1 package source, got %d", u, len(found))
-	}
-
-	return found[0]
-}
