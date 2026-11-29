@@ -1,0 +1,126 @@
+import { describe, expect, test } from "bun:test"
+import {
+	Buf,
+	BufReader,
+	Items,
+	ItemsMany,
+	ItemsOne,
+	SerialiseItem,
+} from "./items"
+import { Currency, LimitedAsset, Place, UnlimitedSource } from "./types"
+
+const roundTrip = (items: Items): Items => {
+	const reader = new BufReader(items.Serialise())
+	const decoded = Items.Deserialise(reader)
+
+	expect(reader.end()).toBe(true)
+
+	return decoded
+}
+
+describe("Items", () => {
+	test("round-trips empty items", () => {
+		const decoded = roundTrip(new Items())
+
+		expect(decoded.IsEmpty()).toBe(true)
+	})
+
+	test("round-trips one-per-owner items", () => {
+		const items = new Items(
+			new ItemsOne([new UnlimitedSource(123), new Place(456)])
+		)
+		const decoded = roundTrip(items)
+
+		expect([...decoded.One.set].map(i => i.String()).sort()).toEqual([
+			"place(456)",
+			"unlimited-source(123)",
+		])
+	})
+
+	test("round-trips many-per-owner quantities", () => {
+		const items = new Items(
+			undefined,
+			new ItemsMany([
+				[new Currency(1), 10n],
+				[new LimitedAsset(2), 0n],
+			])
+		)
+		const decoded = roundTrip(items)
+
+		expect(
+			[...decoded.Many.map].map(([i, qty]) => [i.String(), qty])
+		).toEqual([
+			["currency(1)", 10n],
+			["limited-asset(2)", 0n],
+		])
+	})
+})
+
+describe("ItemsOne", () => {
+	test("keeps each item once", () => {
+		const item = new UnlimitedSource(1)
+		const one = new ItemsOne()
+
+		one.Add(item)
+		one.Add(item)
+
+		expect(one.set.size).toBe(1)
+		expect(one.Has(item)).toBe(true)
+	})
+
+	test("rejects items that can't be owned one at a time", () => {
+		const bytes = Buf.concat([
+			Buf.from([0, 0, 0, 1]),
+			SerialiseItem(new Currency(1)),
+		])
+		const reader = new BufReader(bytes)
+
+		expect(() => ItemsOne.Deserialise(reader)).toThrow(
+			"item is not CanOwnOne"
+		)
+	})
+})
+
+describe("ItemsMany", () => {
+	test("adds quantities together", () => {
+		const item = new Currency(1)
+		const many = new ItemsMany()
+
+		many.Add(item, 2n)
+		many.Add(item, 3n)
+
+		expect(many.map.get(item)).toBe(5n)
+	})
+
+	test("rejects items that can't be owned many at a time", () => {
+		const bytes = Buf.concat([
+			Buf.from([0, 0, 0, 1]),
+			SerialiseItem(new UnlimitedSource(1)),
+		])
+		const reader = new BufReader(bytes)
+
+		expect(() => ItemsMany.Deserialise(reader)).toThrow(
+			"item is not CanOwnMany"
+		)
+	})
+})
+
+describe("Buf", () => {
+	test("reads past the end are rejected", () => {
+		const buf = Buf.alloc(2)
+
+		expect(() => buf.readUInt32BE(0)).toThrow("read out of range")
+		expect(() => buf.readBigUInt64BE(0)).toThrow("read out of range")
+		expect(() => new BufReader(buf).read(3)).toThrow("read out of range")
+	})
+
+	test("writes and reads unsigned values", () => {
+		const buf = Buf.alloc(12)
+
+		buf.writeUInt32BE(0xdead_beef, 0)
+		buf.writeBigUInt64BE(0xffff_ffff_ffff_ffffn, 4)
+
+		expect(buf.readUInt32BE(0)).toBe(0xdead_beef)
+		expect(buf.readBigUInt64BE(4)).toBe(0xffff_ffff_ffff_ffffn)
+	})
+})
