@@ -7,7 +7,7 @@
 		slug
 	}: {
 		thumbnails: number[]
-		id: number
+		id: number | string
 		slug: string
 	} = $props()
 

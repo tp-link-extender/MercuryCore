@@ -1,6 +1,7 @@
 # Only the fields the notifications list shows, and relativeId, which is used to build links and then removed
 SELECT
 	record::id(id) AS id,
+	created,
 	note,
 	read,
 	relativeId,

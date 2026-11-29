@@ -6,6 +6,7 @@ import readQuery from "./notifications/read.surql"
 import readAllQuery from "./notifications/readAll.surql"
 
 export interface Notification {
+	created: Date
 	id: string
 	// set by the route from the type, and read by the client
 	link?: string

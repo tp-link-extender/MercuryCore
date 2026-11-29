@@ -31,7 +31,7 @@
 		formData={viewFormFor}
 		name="description"
 		label="Description"
-		defaultValue={data.description}
+		defaultValue={data.description ?? undefined}
 		placeholder="Up to 1000 characters"
 		rows={3} />
 </Form>

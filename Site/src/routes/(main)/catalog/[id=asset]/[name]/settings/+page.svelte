@@ -36,7 +36,7 @@
 			formData={settingsForm}
 			name="description"
 			label="Description"
-			defaultValue={data.description}
+			defaultValue={data.description ?? undefined}
 			placeholder="Up to 1000 characters" />
 		<Input
 			formData={settingsForm}
