@@ -38,7 +38,6 @@
 		"nprogress": "^0.2.0",
 		"picocolors": "^1.1.1",
 		"sharp": "^0.35.5",
-		"stripe-gradient": "^1.0.1",
 		"surrealdb": "^2.2.2",
 		"svelte": "^5.57.3",
 		"svelte-inview": "^4.0.5",
