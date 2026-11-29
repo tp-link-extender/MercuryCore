@@ -11,18 +11,20 @@ import { pageNumber } from "#lib/pageNumber.ts"
  * checkPages(pages)
  */
 const pageQuery = (url: URL) => {
+	// A relative location, so the redirect doesn't depend on knowing the request's origin
+	const location = () => `${url.pathname}${url.search}`
 	const pageQ = url.searchParams.get("p") || "1"
 	const parsed = Math.round(Number(pageQ))
 	const page = pageNumber(pageQ)
 	if (page !== parsed) {
 		url.searchParams.set("p", page.toString())
-		redirect(303, url)
+		redirect(303, location())
 	}
 
 	function checkPages(pages: number) {
 		if (page <= pages) return
 		url.searchParams.set("p", pages.toString())
-		redirect(303, url)
+		redirect(303, location())
 	}
 
 	return { checkPages, page }
