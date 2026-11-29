@@ -526,3 +526,55 @@ func TestPruneRemovesDatabasePackageChildren(t *testing.T) {
 		t.Fatalf("expected database package child 1002 to be removed")
 	}
 }
+
+func TestResolveUserOwnerFollowsSources(t *testing.T) {
+	tl := newTestLedger(t)
+	src := ledger.UnlimitedSource{
+		Id: 1,
+	}
+
+	mintOne(t, tl, "userA", src)
+
+	owner, ok := resolveUserOwner(tl.l, src)
+	if !ok || owner.Id != "userA" {
+		t.Fatalf("expected the user owner, got %v (%v)", owner, ok)
+	}
+
+	// A source owned by another source resolves through to the user at the end of the chain
+	inner := ledger.UnlimitedSource{
+		Id: 2,
+	}
+
+	mintOne(t, tl, "userA", inner)
+	moveOne(t, tl, ledger.User{
+		Id: "userA",
+	}, src, inner)
+
+	owner, ok = resolveUserOwner(tl.l, inner)
+
+	if !ok || owner.Id != "userA" {
+		t.Fatalf("expected the chained user owner, got %v (%v)", owner, ok)
+	}
+}
+
+func TestResolveUserOwnerRejectsCycles(t *testing.T) {
+	tl := newTestLedger(t)
+	a := ledger.UnlimitedSource{
+		Id: 1,
+	}
+	b := ledger.UnlimitedSource{
+		Id: 2,
+	}
+
+	mintOne(t, tl, "userA", a, b)
+	moveOne(t, tl, ledger.User{
+		Id: "userA",
+	}, a, b)
+	moveOne(t, tl, ledger.User{
+		Id: "userA",
+	}, b, a)
+
+	if owner, ok := resolveUserOwner(tl.l, a); ok {
+		t.Fatalf("expected a cycle to be rejected, got %v", owner)
+	}
+}
