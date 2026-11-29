@@ -1,4 +1,4 @@
-// Stripe-style WebGL gradient, vendored from stripe-gradient 1.0.1 (MIT, see LICENSE.md) and trimmed to the single use on the home page.
+// Stripe-style WebGL gradient, vendored from stripe-gradient 1.0.1 and trimmed to the single use on the home page.
 import fragmentSource from "./fragment.glsl?raw"
 import noiseSource from "./noise.glsl?raw"
 import vertexSource from "./vertex.glsl?raw"

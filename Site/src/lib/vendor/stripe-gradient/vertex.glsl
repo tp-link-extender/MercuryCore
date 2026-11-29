@@ -1,4 +1,3 @@
-
 attribute vec2 position;
 attribute vec2 uvNorm;
 
