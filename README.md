@@ -109,7 +109,7 @@ However, the most powerful way to customise Mercury Core will always be to edit 
 
 Client integration remains, by its nature, a difficult part of building any revival platform.
 
-We will use the term "Privileged asset" for any asset with an ID hardcoded into the Client, or depended on by a script sent to the Client. These should be generated in a specific folder structure (details at [tp-link-extender/2013](https://github.com/tp-link-extender/2013)) and placed in the **data/assets** directory. This includes corescripts, host, join, studio, visit, and render scripts (loadscripts), as well as any external libraries you wish to use. Beyond this, privileged assets are not in the scope of Mercury Core.  
+We will use the term 'Privileged asset' for any asset with an ID hardcoded into the Client, or depended on by a script sent to the Client. These should be generated in a specific folder structure (details at [tp-link-extender/2013](https://github.com/tp-link-extender/2013)) and placed in the **data/assets** directory. This includes corescripts, host, join, studio, visit, and render scripts (loadscripts), as well as any external libraries you wish to use. Beyond this, privileged assets are not in the scope of Mercury Core.  
 Any scripts used should be written in or compiled to Lua, and should aim to be as lightweight and efficient as possible. Minification and removal of extraneous code is recommended to decrease load on both the server and clients, as well as the use of a module system to keep code organised and reduce duplication.
 
 > [!CAUTION]  
