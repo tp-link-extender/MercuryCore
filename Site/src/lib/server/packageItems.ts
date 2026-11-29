@@ -1,7 +1,12 @@
 // Utilities for working with packages (asset type 32)
 // A package's contents live in the Economy service, not the database: the package source holds the source for each of its contents, and can report them flattened however deeply they nest.
 
-import { inventory, packageContents } from "economy/api"
+import { error } from "@sveltejs/kit"
+import {
+	packageItems as allPackageItems,
+	inventory,
+	packageContents,
+} from "economy/api"
 import {
 	type CanOwnOne,
 	type Item,
@@ -44,6 +49,21 @@ async function ownedIds(
 	if (!inv.ok) throw new Error(economyConnFailed)
 
 	return new Set(itemIds(inv.value.One))
+}
+
+/**
+ * Lists the ids of every asset inside any package, which search hides as they are sold as part of their bundles.
+ * @param f fetch, for talking to the Economy service.
+ */
+export async function packageItemIds(
+	f: typeof globalThis.fetch
+): Promise<number[]> {
+	const items = await allPackageItems(f)
+	if (!items.ok) error(500, economyConnFailed)
+
+	return [...items.value.set]
+		.filter(i => i instanceof UnlimitedAsset)
+		.map(i => i.ID)
 }
 
 /**

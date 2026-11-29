@@ -115,6 +115,14 @@ async function finish({ event, resolve }: Parameters<Handle>[0]) {
 	})
 }
 
+/** Clears the session from locals and stops the browser sending a token that can never work again. */
+function clearSession({ event }: Parameters<Handle>[0]) {
+	event.locals.moderated = false
+	event.locals.session = null
+	event.locals.user = null
+	event.cookies.delete(cookieName, { path: "/" })
+}
+
 // Ran every time a dynamic request is made.
 // Requests for prerendered pages do not trigger this hook.
 export async function handle(e: Parameters<Handle>[0]) {
@@ -122,22 +130,13 @@ export async function handle(e: Parameters<Handle>[0]) {
 
 	const token = event.cookies.get(cookieName)
 	if (!token) {
-		event.locals.moderated = false
-		event.locals.session = null
-		event.locals.user = null
-		event.cookies.delete(cookieName, { path: "/" })
-
+		clearSession(e)
 		return finish(e)
 	}
 
 	const { session, user } = await validateSession(token)
 	if (!session || !user) {
-		// Stop the browser sending a token that can never work again, and keep locals matching their declared types
-		event.locals.moderated = false
-		event.locals.session = null
-		event.locals.user = null
-		event.cookies.delete(cookieName, { path: "/" })
-
+		clearSession(e)
 		return finish(e)
 	}
 

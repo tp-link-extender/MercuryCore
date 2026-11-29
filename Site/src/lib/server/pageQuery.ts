@@ -1,4 +1,5 @@
 import { redirect } from "@sveltejs/kit"
+import { pageNumber } from "#lib/pageNumber.ts"
 
 /**
  * Helper function to parse the page number from a URL object.
@@ -12,8 +13,7 @@ import { redirect } from "@sveltejs/kit"
 const pageQuery = (url: URL) => {
 	const pageQ = url.searchParams.get("p") || "1"
 	const parsed = Math.round(Number(pageQ))
-	// Values such as "1e309" (Infinity), "abc" (NaN) or a negative number would reach the database as the START offset, so they are sent to the first page instead
-	const page = Number.isSafeInteger(parsed) && parsed >= 1 ? parsed : 1
+	const page = pageNumber(pageQ)
 	if (page !== parsed) {
 		url.searchParams.set("p", page.toString())
 		redirect(303, url)

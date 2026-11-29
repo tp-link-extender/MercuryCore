@@ -53,4 +53,3 @@ type Data = {
 }
 
 export type LikeForm = RemoteForm<Data, void>
-export type LikeEnhance = ReturnType<LikeForm["enhance"]>

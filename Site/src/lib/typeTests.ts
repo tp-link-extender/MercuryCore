@@ -28,3 +28,6 @@ export const serverAddressTest = type("string <= 100")
 export const serverPortTest = type("1024 <= number.integer <= 65535")
 
 export const maxPlayersTest = type("1 <= number.integer <= 100")
+
+/** An id that may arrive as a string or a number, normalised to a string. */
+export const idTest = type("string | number").pipe(String)

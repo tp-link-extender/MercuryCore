@@ -9,7 +9,7 @@ const windows = new FixedWindow()
 const msg = "Too many requests"
 
 // Fails closed: when the address can't be determined (for example ADDRESS_HEADER is set but the request didn't come through the proxy), such requests share one bucket instead of going unlimited
-const address = (getClientAddress: () => string) => {
+export const clientAddress = (getClientAddress: () => string) => {
 	try {
 		return getClientAddress()
 	} catch {
@@ -52,7 +52,12 @@ export function ratelimited(
 	timeWindow: number,
 	maxRequests = 1
 ) {
-	return hit(category, address(getClientAddress), timeWindow, maxRequests)
+	return hit(
+		category,
+		clientAddress(getClientAddress),
+		timeWindow,
+		maxRequests
+	)
 }
 
 /** Allows for a function to be ratelimited by a category, and returns a 429 failure if too many requests are sent.
@@ -71,7 +76,7 @@ export function ratelimit(
 	timeWindow: number,
 	maxRequests = 1
 ) {
-	if (hit(category, address(getClientAddress), timeWindow, maxRequests))
+	if (hit(category, clientAddress(getClientAddress), timeWindow, maxRequests))
 		return fail(429, { msg })
 }
 
@@ -109,7 +114,7 @@ export function ratelimitRemote(
 	timeWindow: number,
 	maxRequests = 1
 ) {
-	if (hit(category, address(getClientAddress), timeWindow, maxRequests))
+	if (hit(category, clientAddress(getClientAddress), timeWindow, maxRequests))
 		return issues(msg)
 }
 
