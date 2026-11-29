@@ -309,12 +309,12 @@ func (e *Economy) CreateLimitedSource(u User, qty Quantity) (src LimitedSource, 
 		stockTid := MakeTransferID()
 
 		err = e.ledger.transferBatch([]TransferID{tid, stockTid}, []Transfer{handover, stock})
-		if !errors.Is(err, ErrDuplicateItemID) {
-			if err != nil {
-				return src, tid, fmt.Errorf("create limited source transfers: %w", err)
-			}
-
+		if err == nil {
 			return src, tid, nil
+		}
+
+		if !errors.Is(err, ErrDuplicateItemID) {
+			return src, tid, fmt.Errorf("create limited source transfers: %w", err)
 		}
 	}
 
@@ -345,12 +345,12 @@ func (e *Economy) CreatePlace(u User) (p Place, tid TransferID, err error) {
 		}
 
 		err = e.ledger.Transfer(tid, tf)
-		if !errors.Is(err, ErrDuplicateItemID) {
-			if err != nil {
-				return p, tid, fmt.Errorf("create place transfer %v: %w", tid, err)
-			}
-
+		if err == nil {
 			return p, tid, nil
+		}
+
+		if !errors.Is(err, ErrDuplicateItemID) {
+			return p, tid, fmt.Errorf("create place transfer %v: %w", tid, err)
 		}
 	}
 
@@ -457,12 +457,12 @@ func (e *Economy) createUnlimitedSourceWithPrice(u User, price Quantity) (src Un
 		tid = MakeTransferID()
 
 		err = e.ledger.Transfer(tid, tf)
-		if !errors.Is(err, ErrDuplicateItemID) {
-			if err != nil {
-				return src, tid, fmt.Errorf("create unlimited source transfer %v: %w", tid, err)
-			}
-
+		if err == nil {
 			return src, tid, nil
+		}
+
+		if !errors.Is(err, ErrDuplicateItemID) {
+			return src, tid, fmt.Errorf("create unlimited source transfer %v: %w", tid, err)
 		}
 	}
 
@@ -592,12 +592,12 @@ func (e *Economy) createPackageSourceWithPrice(u User, comps []PackageComponent,
 		componentsTid := MakeTransferID()
 
 		err = e.ledger.transferBatch([]TransferID{tid, componentsTid}, []Transfer{handover, components})
-		if !errors.Is(err, ErrDuplicateItemID) {
-			if err != nil {
-				return src, tid, fmt.Errorf("create package source transfers: %w", err)
-			}
-
+		if err == nil {
 			return src, tid, nil
+		}
+
+		if !errors.Is(err, ErrDuplicateItemID) {
+			return src, tid, fmt.Errorf("create package source transfers: %w", err)
 		}
 	}
 

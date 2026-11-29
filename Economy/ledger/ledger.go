@@ -129,7 +129,7 @@ func (l *Ledger) OwnsMany(o Owner, i CanOwnMany) Quantity {
 	return inv.Many[i]
 }
 
-func (l *Ledger) TransferHistory(n int) (twids []TransferWithID, err error) {
+func (l *Ledger) transferHistory(n int, keep func(Transfer) bool) (twids []TransferWithID, err error) {
 	// funky return ordering
 	return twids, l.db.View(func(tx *bolt.Tx) error {
 		bucket := tx.Bucket(bucketNameBytes)
@@ -143,6 +143,11 @@ func (l *Ledger) TransferHistory(n int) (twids []TransferWithID, err error) {
 			t, err := DeserialiseTransfer(bytes.NewReader(v))
 			if err != nil {
 				return fmt.Errorf("decode transfer: %w", err)
+			}
+
+			// TODO: find a better way because this could iterate over ALL the transactions
+			if keep != nil && !keep(t) {
+				continue
 			}
 
 			id, err := DeserialiseTransferID(k)
@@ -160,38 +165,13 @@ func (l *Ledger) TransferHistory(n int) (twids []TransferWithID, err error) {
 	})
 }
 
+func (l *Ledger) TransferHistory(n int) (twids []TransferWithID, err error) {
+	return l.transferHistory(n, nil)
+}
+
 func (l *Ledger) TransferHistoryOwner(n int, o Owner) (twids []TransferWithID, err error) {
-	return twids, l.db.View(func(tx *bolt.Tx) error {
-		bucket := tx.Bucket(bucketNameBytes)
-		if bucket == nil {
-			return nil // no transfers
-		}
-
-		c := bucket.Cursor()
-
-		for k, v := c.Last(); v != nil && len(twids) < n; k, v = c.Prev() {
-			t, err := DeserialiseTransfer(bytes.NewReader(v))
-			if err != nil {
-				return fmt.Errorf("decode transfer: %w", err)
-			}
-
-			// TODO: find a better way because this could iterate over ALL the transactions
-			if t[0].Owner != o && t[1].Owner != o {
-				continue
-			}
-
-			id, err := DeserialiseTransferID(k)
-			if err != nil {
-				return fmt.Errorf("decode transfer ID: %w", err)
-			}
-
-			twids = append(twids, TransferWithID{
-				ID: id,
-				Transfer: t,
-			})
-		}
-
-		return nil
+	return l.transferHistory(n, func(t Transfer) bool {
+		return t[0].Owner == o || t[1].Owner == o
 	})
 }
 
