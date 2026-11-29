@@ -41,7 +41,7 @@ It is possible to disable the Studio 3D view by navigating to File > Settings (o
 
 ## Management
 
-The Orbiter service needs to know the status of the gameservers it is managing, in order to ensure they are running smoothly, to take action if any issues arise, and to shut them down once they have completed. There are multiple ways this can be achieved:
+The Orbiter service needs to know the status of the gameservers that it is managing, in order to ensure they are running smoothly, to take action if any issues arise, and to shut them down once they have completed. There are multiple ways this can be achieved:
 
 - Sending HTTP requests from the gameserver to the Orbiter at regular intervals, indicating that the server is still running and healthy, and when the server is starting up and shutting down.
 - Checking whether the server process is unresponsive, as the Studio session does not respond while a place file is loading. This system was used in [Polygon's Gameserver Arbiter](https://github.com/ProjectPolygon/PolygonGSArbiter-foss/blob/eddfd8fb5ab7b3500a5e1130fa43d35d203c698f/PolygonGSArbiter/JobManager.cs#L103-L132) while starting a server.

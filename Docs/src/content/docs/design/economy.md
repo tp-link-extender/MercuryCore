@@ -31,7 +31,7 @@ First, it is important to work out what platform behaviours are best to encourag
 Once the desired behaviours are identified, appropriate incentives can be designed. Examples of these may include:
 
 - Stipends for logging in regularly, for example weekly, daily, or every 12-16 hours.
-  - These can be scaled based on user activity, for example giving larger stipends to users who log in more frequently, or made contributions to the site in this time.
+  - These can be scaled based on user activity, for example giving larger stipends to users who log in more frequently, or made contributions to the Site in this time.
 - Limiting the number of messages or forum posts a user can make, and requiring a small fee to make additional posts, to discourage spamming.
 - Economic rewards from participating in a trading system in positive ways, such as making fair trades.
   - This could be in a form of cashback rewards, or more subtle incentives such as reduced fees or improved selling prices for assets they own.
@@ -50,7 +50,7 @@ It is key to remember that the economy is not physically tied to the real world,
 
 ## Previous systems
 
-Prior to introduction of the Economy service, Mercury stored user balances and transaction histories directly as records in the database. The main drawback of this approach was that user balances and sources of funds could not be audited or verified, and it was common for desynchronisation issues to occur, leading to incorrect balances, misplaced transactions, and lost funds.
+Prior to the introduction of the Economy service, Mercury stored user balances and transaction histories directly as records in the database. The main drawback of this approach was that user balances and sources of funds could not be audited or verified, and it was common for desynchronisation issues to occur, leading to incorrect balances, misplaced transactions, and lost funds.
 
 Queries also had to be carefully constructed to check each user's balance before creating and processing a transaction, to ensure that users could not overspend their funds. These checks were performed directly within the database, so were easy to roll back if a check or creation failed.
 

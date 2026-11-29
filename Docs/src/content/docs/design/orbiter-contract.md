@@ -36,7 +36,7 @@ Gameserver ids are decimal integers. Render ids are SurrealDB record ids, valida
 
 - `POST /ping/{renderId}`: render status from the RCC render script. The body is a status line, then for `Completed` the base64 body and head images, as sent today.
 - `POST /hostping/{placeId}`: status from a hosted gameserver. The body is a status line, then an optional user id. Statuses are `Loaded`, `Ready`, `Heartbeat`, `PlayerAdded`, `PlayersLeft`, `Unoccupied`, and `Closed`.
-- `GET /serve/{placeId}?t={token}`: the Studio serve script, with a token the Orbiter generates. The Site never sees or sends tokens.
+- `GET /serve/{placeId}?t={token}`: the Studio serve script, with a token that the Orbiter generates. The Site never sees or sends tokens.
 
 The Orbiter writes its own loopback URLs into scripts it sends to RCC or Studio.
 
@@ -45,7 +45,7 @@ The Orbiter writes its own loopback URLs into scripts it sends to RCC or Studio.
 - `GET {SITE_URL}/game/{placeId}/serve`: fetches the serve loadscript for a gameserver. Sends the bearer key. Responds `200` with the script as text.
 - `POST {SITE_URL}/api/render/update/{renderId}`: reports render progress. Sends the bearer key with `Content-Type: application/octet-stream`. The body is the status line and a newline, then for `Completed` the big-endian `uint32` body length, the big-endian `uint32` head length, the body image, and the head image. The status is `Rendering` or `Completed`. The Site responds `200`.
 
-`SITE_URL` is the one Site address the Orbiter uses for all of these, including a scheme and no trailing slash.
+`SITE_URL` is the one Site address that the Orbiter uses for all of these, including a scheme and no trailing slash.
 
 ## Errors
 

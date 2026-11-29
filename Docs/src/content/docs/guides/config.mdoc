@@ -6,7 +6,7 @@ description: Guidance on modifying the configuration file for Mercury Core.
 This guide provides information on the configuration file for Mercury Core, located at the root of the repository as [**mercury.core.ts**](https://github.com/tp-link-extender/MercuryCore/blob/main/mercury.core.ts). If the file is open in an editor with a TypeScript language server, then each property can be hovered over to give a description of its purpose and usage, as well as the expected type of value that it should be set to.
 
 {% aside title="Source code modification" %}
-	While the configuration file aims to give control over as many options as possible in a pragmatic manner, the most effective way to tweak Mercury Core and other components of the Mercury suite will always be to modify their source code directly.
+	While the configuration file aims to give control over as many options as possible in a pragmatic manner, the most effective way to tweak Mercury Core and other components of the Mercury Suite will always be to modify their source code directly.
 {% /aside %}
 
 Properties are grouped in ways that are intended to be intuitive, though other than this there are no strict rules on how they are organised. These groups, the names of the properties, and their default values, are all subject to change, and may be rearranged, renamed, or removed in future updates. The order of properties listed here is in accordance with how they appear in the reference configuration file, though they can be rearranged in any way as required.
@@ -39,7 +39,7 @@ The symbol to use when displaying currency values across the Site. This is used 
 
 #### Pages
 
-An array that contains the optional pages for the Site, with a string value for each name: `"Statistics"`, `"Groups"`, and `"Forum"`. If a page is removed from this array, it will not be accessible on the site, returning a 404 Not Found error, and any links to it will be removed from the UI.
+An array that contains the optional pages for the Site, with a string value for each name: `"Statistics"`, `"Groups"`, and `"Forum"`. If a page is removed from this array, it will not be accessible on the Site, returning a 404 Not Found error, and any links to it will be removed from the UI.
 
 ### Database
 
@@ -195,7 +195,7 @@ The character or word to replace filtered words with.
 
 #### Filtering &ndash; ReplaceType
 
-How to replace filtered words, either by replacing each character or replacing the entire word with ReplaceWith. Accepts `"Character"` or `"Word"`.
+How to replace filtered words, either by replacing each character or by replacing the entire word with ReplaceWith. Accepts `"Character"` or `"Word"`.
 
 ### Registration
 

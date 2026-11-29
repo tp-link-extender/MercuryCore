@@ -73,7 +73,7 @@ The compose `database-setup` service does steps 3 and 5 at once. That is right f
 
 ### systemd
 
-Put the variables in an environment file only the service's user can read, such as **/etc/mercury/site.env** with mode `0600`, and load it from the unit:
+Put the variables in an environment file that only the service's user can read, such as **/etc/mercury/site.env** with mode `0600`, and load it from the unit:
 
 ```ini
 [Service]

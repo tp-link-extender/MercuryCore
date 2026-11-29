@@ -11,4 +11,4 @@ After installation, Podman should be available from the command line with `podma
 
 ## Virtualisation
 
-Podman requires a virtualisation system to be enabled on your machine to run. This usually means enabling virtualization in your motherboard's UEFI/BIOS settings. Depending on your CPU, this may be called VT-x (Intel) or SVM (AMD), or something else, sometimes found under advanced CPU or security settings.
+Podman requires a virtualisation system to be enabled on your machine to run. This usually means enabling virtualisation in your motherboard's UEFI/BIOS settings. Depending on your CPU, this may be called VT-x (Intel) or SVM (AMD), or something else, sometimes found under advanced CPU or security settings.

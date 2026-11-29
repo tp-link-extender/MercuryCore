@@ -3,7 +3,7 @@ title: Loadscripts
 description: The contract between the 2013 loadscript templates and the Site, for type-safe interpolation.
 ---
 
-Loadscripts are some of the 1st scripts a 2013 client runs when it joins a place, hosts a server, or visits a place. They are written as Luau in the 2013 repository, compiled to Lua, and served by the Site. This process is detailed more in the [Corescripts setup guide](/guides/coresetup).
+Loadscripts are some of the 1st scripts a 2013 Client runs when it joins a place, hosts a server, or visits a place. They are written as Luau in the 2013 repository, compiled to Lua, and served by the Site. This process is detailed more in the [Corescripts setup guide](/guides/coresetup).
 
 Before serving, the Site replaces each Lua script's placeholder identifiers/symbols with values for the request, and then signs the result. This page describes how the 2 sides are connected, how the Site checks its values against the templates, and what needs to be updated when the templated variables in a Luau script change.
 
@@ -14,7 +14,7 @@ Before serving, the Site replaces each Lua script's placeholder identifiers/symb
 | **2013/Loadscripts/\*.luau** | Templates, as written by hand. |
 | **2013/compile/** | Compiles the templates, currently with darklua, into **2013/out/server/loadscripts/**. Writes the manifest when given `-manifest <path>`. |
 | **2013/compile/placeholders.go** | Finds placeholders in a compiled script, following the Site's rules. |
-| **MercuryCore/data/server/loadscripts/\*.lua** | Compiled Loadscript copies the Site reads. Gitignored and local to each machine, so they are copied by hand. |
+| **MercuryCore/data/server/loadscripts/\*.lua** | Compiled Loadscript copies that the Site reads. Gitignored and local to each machine, so they are copied by hand. |
 | **MercuryCore/Site/src/lib/server/loadscript.ts** | `buildLoadscript`, which fills a template. |
 | **MercuryCore/Site/src/lib/server/loadscriptFile.ts** | `buildNamedLoadscript`, which reads a loadscript by name with values typed to match it. |
 | **MercuryCore/Site/src/lib/server/loadscripts.manifest.json** | The placeholders in each Loadscript, from the compile step. |
@@ -41,7 +41,7 @@ Values are written according to their type:
 
 - A **string** in code becomes a quoted Lua literal, with bytes escaped as needed. Inside a string, it is escaped as string content and cannot end its enclosing string.
 - A **number** in code stays a number. A negative number is wrapped in parentheses, so a template like `-_X` cannot turn into a comment.
-- A **raw** value, made with `luaName` or `luaId`, is written as Lua source. These are only for names the Site writes itself. Never pass user input as a raw value.
+- A **raw** value, made with `luaName` or `luaId`, is written as Lua source. These are only for names that the Site writes itself. Never pass user input as a raw value.
 
 Substituted values are never scanned again, so a value cannot introduce a new placeholder.
 
@@ -58,7 +58,7 @@ Throwing on unused values is deliberate. A value with no placeholder means the t
 
 ## Typed values
 
-`buildNamedLoadscript(name, values)` reads `data/server/loadscripts/<name>.lua` and fills it in. Its `values` argument is typed from `loadscripts.gen.ts`:
+`buildNamedLoadscript(name, values)` reads **data/server/loadscripts/<name>.lua** and fills it in. Its `values` argument is typed from **loadscripts.gen.ts**:
 
 - Every placeholder in the manifest is a required key, with type `LoadscriptValue` (`string | number | RawLua`).
 - A loadscript with no placeholders, such as `studio`, takes `{}`.
@@ -114,7 +114,7 @@ If step 2 is skipped, the Site keeps serving the old compiled scripts. A call si
 | Check | Where it runs | What it catches |
 | --- | --- | --- |
 | Generated types match the manifest | `bun test` in **Site/** (**scripts/loadscripts.test.ts**). CI runs this. | Editing the manifest without regenerating. |
-| Call sites match the types | `bun check`. CI runs this. | Wrong, missing or unknown keys and names. |
+| Call sites match the types | `bun check`. CI runs this. | Wrong, missing, or unknown keys and names. |
 | Substitution rules | `bun test` in **Site/** (**loadscript.test.ts**). CI runs this, and runs the escaped output through `luau` when it is installed. | Escaping and placement bugs. |
 | Scanner rules | `go test` in **2013/compile/** (**placeholders_test.go**). | Scanner regressions. |
 | Manifest matches the 2013 output | Not checked. Only by rerunning the compile step. | Templates changing without the manifest being updated. |
@@ -123,6 +123,6 @@ If step 2 is skipped, the Site keeps serving the old compiled scripts. A call si
 
 ## Known gaps
 
-- **Placeholders in long strings** – the scanner counts them, so the manifest and types require them, though `buildLoadscript` currently does not fill them. No current template has one, so this doesn't break anything yet. Template scripts must not put placeholders inside long brackets.
+- **Placeholders in long strings** – the scanner counts them, so the manifest and types require them, though `buildLoadscript` currently does not fill them. No current template has one, so this does not break anything yet. Template scripts must not put placeholders inside long brackets.
 - **Render scripts and corescripts** – `requestRender` still builds its script with `buildLoadscript` directly, without typed names. Corescripts and render scripts are not in the manifest.
-- **Freshness** – nothing in CI notices a 2013 template change that has not been compiled into the manifest. The typed call sites catch the consequences once they're regenerated, though nothing forces the regeneration.
+- **Freshness** – nothing in CI notices a 2013 template change that has not been compiled into the manifest. The typed call sites catch the consequences once they are regenerated, though nothing forces the regeneration.

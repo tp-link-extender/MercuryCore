@@ -16,7 +16,7 @@ a1b2c3d4e5f6g7h8i9j0
 
 In Mercury Core, these types of IDs are most visible in the URLs for comments and groups, place server and private tickets, and registration keys. While not visible for other entities, they are still used as the main identifiers for record lookups, even if other fields are used for display purposes.
 
-With 36 possible characters (26 letters + 10 digits) and a length of 20 characters, there are a total of 36<sup>20</sup> (approximately 1.34 × 10<sup>31</sup>) possible unique IDs. As such, the probability of a collision (two entities receiving the same ID) is low enough to never be of practical concern.
+With 36 possible characters (26 letters + 10 digits) and a length of 20 characters, there are a total of 36<sup>20</sup> (approximately 1.34 × 10<sup>31</sup>) possible unique IDs. As such, the probability of a collision (2 entities receiving the same ID) is low enough to never be of practical concern.
 
 ## Numeric identifiers
 
@@ -44,7 +44,7 @@ During early development of various Mercury systems and in small-scale testing, 
 - Parallelism would have been limited due to the difficulty of ensuring unique sequential IDs across multiple instances of the Site running at the same time and accessing the same database. This would have required additional locking mechanisms or coordination between instances.
 - Predictability of IDs led to a few large problems:
   - Ability to easily enumerate through a large number of records could lead to unauthorised user data access or scraping of content. However, this is generally not a large security concern.
-  - ID generation for assets associated with each other, for example Decal assets and associated Image assets, would usually be created at the same time and in sequence. These correlated IDs, as a result of [Hyrum's law](https://www.hyrumslaw.com), ended up being depended upon by Mercury community developers. This would have either posed an ossification risk and difficulty of changing the ID generation method later, or would have resulted in breaking changes for developers.
+  - ID generation for assets associated with each other, for example Decal assets and associated Image assets, would usually be created at the same time and in sequence. These correlated IDs, as a result of [Hyrum's law](https://www.hyrumslaw.com), ended up being depended upon by Mercury community developers. This would have either posed an ossification risk and made the ID generation method difficult to change later, or resulted in breaking changes for developers.
 - Rollbacks of ID increments were necessary to prevent gaps in ID sequences. IDs for assets associated with each other would be incremented at the same time to ensure they were consecutive (see above for reasoning). If one of the creations failed, the increments would need to be rolled back to prevent gaps in the sequence.  
 Another example would be when a user would create an asset for a fee, the asset creation would succeed, though the payment would fail due to insufficient funds. In this case, the asset ID increment would need to be rolled back to prevent gaps. Despite all efforts to mitigate this, there were still edge cases where gaps would occur, leading to inconsistencies in the ID sequence.
 
