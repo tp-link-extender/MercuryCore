@@ -16,6 +16,11 @@ export async function POST({ params, request }: RequestEvent) {
 	const task = await renderTask(params.taskId)
 	if (!task) error(404, "Task not found")
 
+	// Render targets are numeric asset ids or generated user ids; anything else must never reach a file path
+	const relativeId = String(task.relativeId)
+	if (!/^\d+$/.test(relativeId) && !/^[0-9a-z]{20}$/.test(relativeId))
+		error(400, "Invalid render task")
+
 	// More stuff is done with the proxy now, so we don't need to gunzip it
 	// content has the following format:
 	// {status}
@@ -34,8 +39,8 @@ export async function POST({ params, request }: RequestEvent) {
 
 	const getPath = (name: string) =>
 		task.type === "Avatar"
-			? `../data/avatars/${task.relativeId}${name && "-"}${name}.png`
-			: `../data/thumbnails/${task.relativeId}${name && "-"}${name}`
+			? `../data/avatars/${relativeId}${name && "-"}${name}.png`
+			: `../data/thumbnails/${relativeId}${name && "-"}${name}`
 	const write = (input: Uint8Array, name = "") =>
 		Bun.write(getPath(name), input) // much better than base64
 
