@@ -23,7 +23,7 @@
 		}
 	},
 	"files": {
-		"includes": ["src/**", "*.config.js", "*.config.ts", "*.json"]
+		"includes": ["src/**", "!src/lib/vendor/**", "*.config.js", "*.config.ts", "*.json"]
 	},
 	"formatter": {
 		"indentWidth": 4
