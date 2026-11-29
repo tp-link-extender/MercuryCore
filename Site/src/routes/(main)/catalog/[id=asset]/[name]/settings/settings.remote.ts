@@ -74,20 +74,27 @@ async function reuploadProblem(
 	if (permissionLevel < 3) return "Only staff can reupload this type of asset"
 }
 
+/** Finds an asset the user may edit, failing when it doesn't exist or the user may not edit it. */
+async function editableAssetOf(id: string, user: SessionUser) {
+	const assetId = Number(id)
+	const asset = await assetCheckOf(assetId)
+	if (!asset) error(404, "Not Found")
+
+	const { fetch: f } = getRequestEvent()
+	const owner = await assetOwner(f, assetId, asset.type)
+	if (!owner.ok) error(500, economyConnFailed)
+	if (owner.value?.id !== user.id && user.permissionLevel < 4)
+		error(403, "You do not have permission to edit this asset")
+
+	return { asset, assetId }
+}
+
 export const settingsForm: ClientForm<typeof schema.infer> = form(
 	schema,
 	async ({ id, description, forSale, name, price }) => {
-		const { fetch: f, locals } = getRequestEvent()
+		const { locals } = getRequestEvent()
 		const { user } = await authorise(locals)
-
-		const assetId = Number(id)
-		const asset = await assetCheckOf(assetId)
-		if (!asset) error(404, "Not Found")
-
-		const owner = await assetOwner(f, assetId, asset.type)
-		if (!owner.ok) error(500, economyConnFailed)
-		if (owner.value?.id !== user.id && user.permissionLevel < 4)
-			error(403, "You do not have permission to edit this asset")
+		const { assetId } = await editableAssetOf(id, user)
 
 		const review = user.permissionLevel < 3
 		const changed = await updateAsset({
@@ -120,14 +127,7 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 		if (file.size > 20e6)
 			return issues.asset("Asset must be less than 20MB in size")
 
-		const assetId = Number(id)
-		const asset = await assetCheckOf(assetId)
-		if (!asset) error(404, "Not Found")
-
-		const owner = await assetOwner(f, assetId, asset.type)
-		if (!owner.ok) error(500, economyConnFailed)
-		if (owner.value?.id !== user.id && user.permissionLevel < 4)
-			error(403, "You do not have permission to edit this asset")
+		const { asset, assetId } = await editableAssetOf(id, user)
 
 		// packages are collections of assets and don't have a file of their own to replace
 		if (asset.type === 32)

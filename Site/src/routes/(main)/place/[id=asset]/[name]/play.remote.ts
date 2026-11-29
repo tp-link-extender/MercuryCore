@@ -9,16 +9,17 @@ import { economyConnFailed, ownsItem } from "#lib/server/economy.ts"
 import { closeGameserver, startGameserver } from "#lib/server/orbiter.ts"
 import { ratelimit, ratelimitKey } from "#lib/server/ratelimit.ts"
 import { Record } from "#lib/server/surreal.ts"
+import { idTest } from "#lib/typeTests.ts"
 import { command, form, getRequestEvent } from "$app/server"
-import { findPlace, placeIdSchema } from "./findPlace.ts"
+import { findPlace } from "./findPlace.ts"
 
 const playSchema = type({
-	id: placeIdSchema,
+	id: idTest,
 	privateTicket: "string",
 })
 
 const closeSchema = type({
-	id: placeIdSchema,
+	id: idTest,
 })
 
 export const join = command(playSchema, async ({ id, privateTicket }) => {

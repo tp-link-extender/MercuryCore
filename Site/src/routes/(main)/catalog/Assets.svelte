@@ -1,16 +1,13 @@
 <script lang="ts">
 	import Asset from "#components/Asset.svelte"
 	import Pagination from "#components/Pagination.svelte"
+	import { pageNumber } from "#lib/pageNumber.ts"
 	import { page } from "$app/state"
 	import { getAssets } from "./data.remote"
 
 	let { data, tabTypes, tabData } = $props()
 
-	function currentPage() {
-		const pageQ = page.url.searchParams.get("p") || "1"
-		const n = Math.round(Number(pageQ))
-		return Number.isSafeInteger(n) && n >= 1 ? n : 1
-	}
+	const currentPage = () => pageNumber(page.url.searchParams.get("p"))
 
 	const { assets, pages } = $derived(
 		await getAssets({

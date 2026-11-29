@@ -1,14 +1,6 @@
-import { redirect } from "@sveltejs/kit"
 import { authorise } from "#lib/server/auth.ts"
-import { activeModerationOf } from "#lib/server/db/moderation.ts"
 import type { PageServerLoadEvent } from "./$types"
-
-async function getModeration(id: string) {
-	const moderation = await activeModerationOf(id)
-	if (!moderation) redirect(302, "/home")
-
-	return moderation
-}
+import { getModeration } from "./getModeration.ts"
 
 // Make sure a user has been moderated before loading the page.
 // The moderation page itself must allow moderated users through, or they would be redirected back to it forever.

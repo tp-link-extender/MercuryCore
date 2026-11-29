@@ -17,6 +17,7 @@ import filter from "#lib/server/filter.ts"
 import { formFile } from "#lib/server/formFile.ts"
 import { closeGameserver } from "#lib/server/orbiter.ts"
 import {
+	idTest,
 	maxPlayersTest,
 	serverAddressTest,
 	serverPortTest,
@@ -25,13 +26,10 @@ import type { ClientForm } from "#lib/validate.ts"
 import { form, getRequestEvent } from "$app/server"
 import clientVersions from "../../../../games/create/clientVersions"
 
-// Place ids are numbers, so `.for()` instances send a number and the form data has to take it as one
-const placeIdSchema = type("string | number").pipe(String)
-
 const viewSchema = type({
 	"description?": "string <= 1000",
 	"icon?": formFile,
-	id: placeIdSchema,
+	id: idTest,
 	name: "string <= 100",
 })
 const networkSchema = type({
@@ -40,21 +38,21 @@ const networkSchema = type({
 		.pipe.try(Number)
 		.configure({ problem: "must be a valid client version" }),
 	"dedicated?": "boolean",
-	id: placeIdSchema,
+	id: idTest,
 	maxPlayers: maxPlayersTest,
 	serverAddress: serverAddressTest.optional(),
 	serverPort: serverPortTest.optional(),
 })
 const ticketSchema = type({
-	id: placeIdSchema,
+	id: idTest,
 })
 const privacySchema = type({
-	id: placeIdSchema,
+	id: idTest,
 	"privateServer?": "boolean",
 })
 const dataSchema = type({
 	file: formFile,
-	id: placeIdSchema,
+	id: idTest,
 })
 
 async function getData(id: string) {

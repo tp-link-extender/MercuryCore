@@ -1,15 +1,9 @@
 import { error, redirect } from "@sveltejs/kit"
 import { authorise } from "#lib/server/auth.ts"
-import { activeModerationOf, unmoderate } from "#lib/server/db/moderation.ts"
+import { unmoderate } from "#lib/server/db/moderation.ts"
 import { ratelimited, tooManyRequests } from "#lib/server/ratelimit.ts"
 import { form, getRequestEvent } from "$app/server"
-
-async function getModeration(id: string) {
-	const moderation = await activeModerationOf(id)
-	if (!moderation) redirect(302, "/home")
-
-	return moderation
-}
+import { getModeration } from "./getModeration.ts"
 
 export const reactivateForm = form(async () => {
 	const { locals, getClientAddress } = getRequestEvent()

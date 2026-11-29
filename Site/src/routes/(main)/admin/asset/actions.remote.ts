@@ -11,16 +11,14 @@ import {
 import { ratelimitRemote } from "#lib/server/ratelimit.ts"
 import requestRender from "#lib/server/requestRender.ts"
 import { Record } from "#lib/server/surreal.ts"
+import { idTest } from "#lib/typeTests.ts"
 import { form, getRequestEvent } from "$app/server"
 
 // Catalog Managers (level 3) review the pending queue. Acting on an asset that's already been reviewed, such as making a moderated asset visible again or purging a visible one, needs a Moderator (level 4).
 const reviewedLevel = 4
 
-// Asset ids are numbers, so `.for()` instances send a number
-const assetIdSchema = type("string | number").pipe(String)
-
 const schema = type({
-	id: assetIdSchema,
+	id: idTest,
 })
 
 async function getData(id: string) {

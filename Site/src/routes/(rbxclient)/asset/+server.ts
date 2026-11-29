@@ -5,6 +5,7 @@ import { intRegex } from "#lib/paramTests.ts"
 import config from "#lib/server/config.ts"
 import { assetVisibility } from "#lib/server/db/assets.ts"
 import { FixedWindow } from "#lib/server/fixedWindow.ts"
+import { clientAddress } from "#lib/server/ratelimit.ts"
 import { readLimited, TooLargeError } from "#lib/server/readLimited.ts"
 import { isTrustedRobloxUrl } from "#lib/server/robloxUrl.ts"
 import { isXML } from "#lib/server/xml.ts"
@@ -186,13 +187,11 @@ export async function GET({ fetch: f, getClientAddress, url }: RequestEvent) {
 	const result2 = await loadUserAsset(id)
 	if (result2) return result2
 
-	// Fails closed into one shared bucket when the address can't be determined, as ratelimit() does
-	let address = "unknown"
-	try {
-		address = getClientAddress()
-	} catch {}
-
-	const result3 = await loadOpenCloudAsset(f, id, address)
+	const result3 = await loadOpenCloudAsset(
+		f,
+		id,
+		clientAddress(getClientAddress)
+	)
 	if (result3) return result3
 
 	error(404, "Not Found")

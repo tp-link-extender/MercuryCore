@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from "svelte"
+	import { pageNumber } from "#lib/pageNumber.ts"
 	import { page } from "$app/state"
 
 	const { totalPages }: { totalPages: number } = $props()
@@ -9,9 +10,7 @@
 		url.searchParams.set("p", p.toString())
 		return url.pathname + url.search
 	}
-	const pageQ = page.url.searchParams.get("p") || "1"
-	const parsed = Math.round(Number(pageQ))
-	const currentPage = Number.isSafeInteger(parsed) && parsed >= 1 ? parsed : 1
+	const currentPage = pageNumber(page.url.searchParams.get("p"))
 	const prevPage = currentPage - 1
 	const nextPage = currentPage + 1
 

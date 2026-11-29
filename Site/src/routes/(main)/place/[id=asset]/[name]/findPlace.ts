@@ -1,5 +1,4 @@
 import { error } from "@sveltejs/kit"
-import { type } from "arktype"
 import { Place as EconPlace } from "economy/types"
 import { authorise } from "#lib/server/auth.ts"
 import constantTimeEqual from "#lib/server/constantTimeEqual.ts"
@@ -8,11 +7,8 @@ import { economyConnFailed, ownsItem } from "#lib/server/economy.ts"
 import { Record } from "#lib/server/surreal.ts"
 import { getRequestEvent } from "$app/server"
 
-// Place ids are numbers
-export const placeIdSchema = type("string | number").pipe(String)
-
 /** Whether the ticket supplied by the client opens a private place. */
-const ticketMatches = (
+export const ticketMatches = (
 	supplied: unknown,
 	place: { privateTicket: string }
 ): boolean =>

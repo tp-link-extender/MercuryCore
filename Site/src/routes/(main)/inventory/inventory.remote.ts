@@ -1,22 +1,9 @@
 import { error } from "@sveltejs/kit"
 import { type } from "arktype"
 import { inventory } from "economy/api"
-import {
-	type CanOwnOne,
-	Group as EconGroup,
-	Place as EconPlace,
-	LimitedSource,
-	Package,
-	UnlimitedAsset,
-	UnlimitedSource,
-	User,
-} from "economy/types"
+import { type CanOwnOne, Package, UnlimitedAsset, User } from "economy/types"
 import { authorise } from "#lib/server/auth.ts"
-import {
-	inventoryAssetsOf,
-	inventoryGroupsOf,
-	inventoryPlacesOf,
-} from "#lib/server/db/inventory.ts"
+import { inventoryAssetsOf } from "#lib/server/db/inventory.ts"
 import { Record } from "#lib/server/surreal.ts"
 import { getRequestEvent, query } from "$app/server"
 
@@ -49,20 +36,6 @@ interface AssetBigInt {
 	type: number
 }
 
-interface Group {
-	id: string
-	memberCount: number
-	name: string
-}
-
-interface Place {
-	dislikeCount: number
-	id: number
-	likeCount: number
-	name: string
-	playerCount: number
-}
-
 const assetToBigInt = (a: Asset): AssetBigInt => ({
 	...a,
 	price: BigInt(a.price),
@@ -80,27 +53,3 @@ async function getOwnedAssets(): Promise<AssetBigInt[]> {
 export const getAsset = query(getAssetSchema, async t =>
 	(await getOwnedAssets()).filter(a => a.type === t)
 )
-
-export const getSources = query(async (): Promise<AssetBigInt[]> => {
-	const ids = (await getInventory())
-		.filter(i => i instanceof LimitedSource || i instanceof UnlimitedSource)
-		.map(i => Record("asset", i.ID))
-
-	const sources = await inventoryAssetsOf(ids)
-	return sources.map(assetToBigInt)
-})
-
-export const getGroups = query(async (): Promise<Group[]> => {
-	const ids = (await getInventory())
-		.filter(i => i instanceof EconGroup)
-		.map(i => Record("group", i.ID))
-
-	return inventoryGroupsOf(ids)
-})
-export const getPlaces = query(async (): Promise<Place[]> => {
-	const ids = (await getInventory())
-		.filter(i => i instanceof EconPlace)
-		.map(i => Record("place", i.ID))
-
-	return inventoryPlacesOf(ids)
-})

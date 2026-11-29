@@ -30,13 +30,11 @@ import { packageItems } from "#lib/server/packageItems.ts"
 import { ratelimited, tooManyRequests } from "#lib/server/ratelimit.ts"
 import requestRender from "#lib/server/requestRender.ts"
 import { Record } from "#lib/server/surreal.ts"
+import { idTest } from "#lib/typeTests.ts"
 import { form, getRequestEvent } from "$app/server"
 
-// Asset ids are numbers, so `.for()` instances send a number
-const assetIdSchema = type("string | number").pipe(String)
-
 const equipSchema = type({
-	id: assetIdSchema,
+	id: idTest,
 })
 
 const paintSchema = type({

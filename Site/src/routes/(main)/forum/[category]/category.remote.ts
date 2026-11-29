@@ -1,5 +1,6 @@
 import { error, redirect } from "@sveltejs/kit"
 import { type } from "arktype"
+import { pageNumber } from "#lib/pageNumber.ts"
 import { authorise } from "#lib/server/auth.ts"
 import { categoryPage } from "#lib/server/db/forums.ts"
 import exclude from "#lib/server/exclude.ts"
@@ -16,8 +17,7 @@ export const getCategory = query(schema, async name => {
 
 	const pageQ = url.searchParams.get("p") || "1"
 	const parsed = Math.round(Number(pageQ))
-	// Values such as "1e309" (Infinity) would reach the database as the START offset, so they are sent to the first page
-	const page = Number.isSafeInteger(parsed) && parsed >= 1 ? parsed : 1
+	const page = pageNumber(pageQ)
 	// The category name comes from the path, so it is re-encoded rather than copied into a header
 	const categoryUrl = `/forum/${encodeURIComponent(name)}`
 	if (page !== parsed) redirect(303, `${categoryUrl}?p=1`)

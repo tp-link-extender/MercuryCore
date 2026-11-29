@@ -42,15 +42,26 @@ const schema = type({
 
 const prefix = config.Registration.Keys.Prefix
 
+/** Requests the new user's avatar render, then starts their session and sends them home. */
+async function finishSignUp(
+	f: typeof globalThis.fetch,
+	user: RecordId<"user">,
+	username: string
+): Promise<void> {
+	try {
+		await requestRender(f, "Avatar", toRawId(user.id), username)
+	} catch {}
+
+	const { cookies } = getRequestEvent()
+	cookies.set(cookieName, await createSession(user), cookieOptions)
+
+	redirect(302, "/home")
+}
+
 export const register: ClientForm<typeof schema.infer> = form(
 	schema,
 	async ({ username, email, _password, _cpassword, regkey }, issues) => {
-		const {
-			fetch: f,
-			cookies,
-			locals,
-			getClientAddress,
-		} = getRequestEvent()
+		const { fetch: f, locals, getClientAddress } = getRequestEvent()
 		if (locals.session) return redirect(302, "/home")
 
 		const limit = ratelimitRemote(
@@ -128,20 +139,14 @@ export const register: ClientForm<typeof schema.infer> = form(
 			throw new Error("Failed to create user")
 		}
 
-		try {
-			await requestRender(f, "Avatar", toRawId(user.id), username)
-		} catch {}
-
-		cookies.set(cookieName, await createSession(user), cookieOptions)
-
-		redirect(302, "/home")
+		await finishSignUp(f, user, username)
 	}
 )
 // This is the initial account creation, which is only allowed if there are no existing users.
 export const initialAccount: ClientForm<typeof schemaInitial.infer> = form(
 	schemaInitial,
 	async ({ username, _password, _cpassword }, issues) => {
-		const { fetch: f, cookies, locals } = getRequestEvent()
+		const { fetch: f, locals } = getRequestEvent()
 		if (locals.session) return redirect(302, "/home")
 
 		if (_cpassword !== _password) return issues("Passwords do not match")
@@ -166,12 +171,6 @@ export const initialAccount: ClientForm<typeof schemaInitial.infer> = form(
 		}
 		if (!user) throw new Error("Failed to create initial account")
 
-		try {
-			await requestRender(f, "Avatar", toRawId(user.id), username)
-		} catch {}
-
-		cookies.set(cookieName, await createSession(user), cookieOptions)
-
-		redirect(302, "/home")
+		await finishSignUp(f, user, username)
 	}
 )

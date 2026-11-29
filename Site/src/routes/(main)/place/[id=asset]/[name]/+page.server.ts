@@ -2,23 +2,14 @@ import { error, redirect } from "@sveltejs/kit"
 import { Place as EconPlace } from "economy/types"
 import { authorise } from "#lib/server/auth.ts"
 import config from "#lib/server/config.ts"
-import constantTimeEqual from "#lib/server/constantTimeEqual.ts"
 import { placePageOf } from "#lib/server/db/places.ts"
 import { economyConnFailed, itemOwner } from "#lib/server/economy.ts"
 import { Record } from "#lib/server/surreal.ts"
 import { couldMatch, encode } from "#lib/urlName.ts"
 import type { PageServerLoadEvent } from "./$types"
+import { ticketMatches } from "./findPlace.ts"
 
 const thumbnails = config.Images.DefaultPlaceThumbnails
-
-/** Whether the ticket supplied by the client opens a private place. */
-const ticketMatches = (
-	supplied: unknown,
-	place: { privateTicket: string }
-): boolean =>
-	typeof supplied === "string" &&
-	supplied !== "" &&
-	constantTimeEqual(supplied, place.privateTicket)
 
 export async function load({
 	fetch: f,
