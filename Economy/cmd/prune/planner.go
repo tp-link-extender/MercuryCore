@@ -3,19 +3,12 @@ package main
 import (
 	pkgplanner "Economy/internal/planner"
 	"Economy/ledger"
-	"sort"
+	"maps"
+	"slices"
 )
 
 func sortedStringKeys[V any](m map[string]V) []string {
-	out := make([]string, 0, len(m))
-
-	for key := range m {
-		out = append(out, key)
-	}
-
-	sort.Strings(out)
-
-	return out
+	return slices.Sorted(maps.Keys(m))
 }
 
 func applyPlan(p *pkgplanner.Planner, plan *prunePlan) error {
