@@ -7,7 +7,7 @@ import type { RequestEvent } from "./$types"
 
 const noRenderTypes = Object.freeze([1])
 
-export async function GET({ locals, params, request }: RequestEvent) {
+export async function GET({ locals, params, request, url }: RequestEvent) {
 	const { user } = await authorise(locals)
 	const id = Number(params.id)
 	const asset = await assetIconOf(id)
@@ -21,9 +21,16 @@ export async function GET({ locals, params, request }: RequestEvent) {
 	const dirs = ["thumbnails"]
 	if (noRenderTypes.includes(asset.type)) dirs.push("assets") // load from assets dir as well
 
-	for (const f of dirs.map(d => `../data/${d}/${id}`)) {
-		const file = Bun.file(f)
-		if (await file.exists()) return imageResponse(request, file)
+	// Only a thumbnail can be versioned, as the assets directory holds the item's own file, which isn't written when the thumbnail is
+	const versioned = url.searchParams.has("v")
+	for (const dir of dirs) {
+		const file = Bun.file(`../data/${dir}/${id}`)
+		if (await file.exists())
+			return imageResponse(
+				request,
+				file,
+				versioned && dir === "thumbnails"
+			)
 	}
 
 	// If the asset is visible, but the file doesn't exist (waiting for RCC?)

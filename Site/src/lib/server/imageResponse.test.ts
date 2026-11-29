@@ -48,6 +48,13 @@ describe("imageResponse", () => {
 			).toBe(304)
 	})
 
+	test("lets a versioned image be cached for good", () => {
+		const res = imageResponse(get(), file, true)
+		expect(res.headers.get("cache-control")).toBe(
+			"private, max-age=31536000, immutable"
+		)
+	})
+
 	test("responds with the file when the ETag differs", () => {
 		const res = imageResponse(get({ "If-None-Match": '"stale"' }), file)
 		expect(res.status).toBe(200)
