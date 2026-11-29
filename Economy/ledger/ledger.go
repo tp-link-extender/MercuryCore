@@ -372,6 +372,16 @@ func (s *State) ownsOne(o Owner, i CanOwnOne) bool {
 	return ok
 }
 
+// manyOf reads an owner's quantity without creating or cleaning an inventory entry, so validation never mutates the live state.
+func (s *State) manyOf(o Owner, i CanOwnMany) Quantity {
+	inv, ok := s.ownerItems[o]
+	if !ok {
+		return 0
+	}
+
+	return inv.Many[i]
+}
+
 func (l *Ledger) OwnsOne(o Owner, i CanOwnOne) bool {
 	l.mu.RLock()
 
@@ -452,6 +462,25 @@ func (s *State) canIssue(o Owner, i CanOwnOne) bool {
 	return false
 }
 
+// duplicateMint reports whether t mints a one-per-owner item whose id already has an owner entry.
+// Two records with the same id would share an inventory and ownership index, so one could be sold twice or credited to the wrong owner.
+// Live transfers reject this; replaying existing history stays permissive, so a ledger written before the check still loads.
+func (s *State) duplicateMint(t Transfer) error {
+	for _, send := range t {
+		if send.Owner != nil {
+			continue
+		}
+
+		for item := range send.Items.One {
+			if _, exists := s.itemOwnersOne[item]; exists {
+				return fmt.Errorf("%w: %v", ErrDuplicateItemID, item)
+			}
+		}
+	}
+
+	return nil
+}
+
 func (s State) CanApply(t Transfer) error {
 	if err := t.Valid(); err != nil {
 		return fmt.Errorf("invalid transfer: %w", err)
@@ -464,23 +493,20 @@ func (s State) CanApply(t Transfer) error {
 			continue
 		}
 
-		inv := s.GetInventory(send.Owner)
-		otherinv := s.GetInventory(t[1-i].Owner)
-
 		for coo := range send.Items.One {
 			// a source can issue what it's entitled to issue without holding it
-			if send.Owner != nil && !s.canIssue(send.Owner, coo) && !inv.One.Has(coo) {
+			if send.Owner != nil && !s.canIssue(send.Owner, coo) && !s.ownsOne(send.Owner, coo) {
 				errs = append(errs, fmt.Errorf("item %v not owned by user %s", coo, send.Owner))
 			}
 
 			// check for non-fungible item duplication
-			if otherinv.One.Has(coo) {
+			if s.ownsOne(t[1-i].Owner, coo) {
 				errs = append(errs, fmt.Errorf("item %v already owned by user %s", coo, t[1-i].Owner))
 			}
 		}
 
 		for com, qty := range send.Items.Many {
-			if send.Owner != nil && inv.Many[com] < qty {
+			if send.Owner != nil && s.manyOf(send.Owner, com) < qty {
 				errs = append(errs, fmt.Errorf("insufficient quantity of item %v for user %s", com, send.Owner))
 			}
 		}
@@ -582,6 +608,10 @@ func (s *State) updateStipend(tid TransferID, t Transfer) {
 
 // applyLocked validates, persists and applies a transfer. The caller must hold l.mu.
 func (l *Ledger) applyLocked(tid TransferID, t Transfer) error {
+	if err := l.state.duplicateMint(t); err != nil {
+		return fmt.Errorf("validate transfer: %w", err)
+	}
+
 	// Process the transfer
 	if err := l.state.CanApply(t); err != nil {
 		return fmt.Errorf("validate transfer: %w", err)
@@ -802,6 +832,10 @@ func (l *Ledger) transferBatchWithOptions(tids []TransferID, transfers []Transfe
 	for i, t := range transfers {
 		if t.Stipend() && !allowStipends {
 			return fmt.Errorf("transfer %d: stipend transfers cannot be batched", i)
+		}
+
+		if err := tmp.duplicateMint(t); err != nil {
+			return fmt.Errorf("validate transfer %d (%v): %w", i, tids[i], err)
 		}
 
 		if err := tmp.TryApply(t); err != nil {

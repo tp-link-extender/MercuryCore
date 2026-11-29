@@ -106,12 +106,18 @@ export class Buf {
 }
 
 export function SerialiseUint32(n: number): Buf {
+	if (!Number.isSafeInteger(n) || n < 0 || n > 0xffff_ffff)
+		throw new RangeError("uint32 must be an integer between 0 and 4294967295")
+
 	const buf = Buf.alloc(4)
 	buf.writeUInt32BE(n, 0)
 	return buf
 }
 
 export function SerialiseUint64(n: bigint): Buf {
+	if (n < 0n || n >= 1n << 64n)
+		throw new RangeError("uint64 must be between 0 and 18446744073709551615")
+
 	const buf = Buf.alloc(8)
 	buf.writeBigUInt64BE(n, 0)
 	return buf
@@ -128,6 +134,7 @@ function SerialiseNumeric(i: NumericItem): Buf {
 function SerialiseString(i: StringItem): Buf {
 	const idstr = i.ID
 	const idl = Buf.byteLength(idstr)
+	if (idl > 255) throw new RangeError("string item ids cannot be longer than 255 bytes")
 	const id = Buf.alloc(2 + idl)
 	id.writeUInt8(i.Type, 0)
 	id.writeUInt8(idl, 1)

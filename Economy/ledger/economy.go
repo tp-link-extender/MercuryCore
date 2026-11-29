@@ -51,6 +51,7 @@ const idchars = "0123456789abcdefghijklmnopqrstuvwxyz"
 var (
 	ErrInvalidTransferID = errors.New("invalid TransferID")
 	ErrDuplicateTransferID = errors.New("duplicate transfer ID")
+	ErrDuplicateItemID = errors.New("item id already exists")
 	ErrNoSourceOrDestination = errors.New("transfer has no source or destination")
 	ErrNoItems = errors.New("transfer has no items")
 )

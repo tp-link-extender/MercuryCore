@@ -20,6 +20,9 @@ type (
 	PackageComponent = CanOwnOne
 )
 
+// maxIdAttempts bounds the retries when a random numeric id collides with an existing source or place.
+const maxIdAttempts = 10
+
 var (
 	ErrStipendNotReady = errors.New("stipend not available yet")
 	ErrNoStock = errors.New("limited source needs a stock of at least one")
@@ -271,71 +274,87 @@ func (e *Economy) CreateLimitedSource(u User, qty Quantity) (src LimitedSource, 
 		return src, tid, ErrNoStock
 	}
 
-	src = RandLimitedSource()
-	handover := Transfer{
-		{
-			Owner: u,
-			Items: Items{
-				Many: currencyItems(e.defaultCurrency, e.LimitedSourcePrice),
-			},
-		},
-		{
-			Items: Items{
-				One: ItemsOne{
-					src: {},
+	// Numeric ids are 9 digits, so a collision with an existing source is possible; retry rather than sharing the id, which would let both owners sell the same stock
+	for range maxIdAttempts {
+		src = RandLimitedSource()
+		handover := Transfer{
+			{
+				Owner: u,
+				Items: Items{
+					Many: currencyItems(e.defaultCurrency, e.LimitedSourcePrice),
 				},
 			},
-		},
-	}
-	stock := Transfer{
-		{
-			Items: Items{
-				Many: ItemsMany{
-					src.Create(): qty,
+			{
+				Items: Items{
+					One: ItemsOne{
+						src: {},
+					},
 				},
 			},
-		},
-		{
-			Owner: src,
-			Items: Items{},
-		},
-	}
-	tid = MakeTransferID()
-	stockTid := MakeTransferID()
+		}
+		stock := Transfer{
+			{
+				Items: Items{
+					Many: ItemsMany{
+						src.Create(): qty,
+					},
+				},
+			},
+			{
+				Owner: src,
+				Items: Items{},
+			},
+		}
+		tid = MakeTransferID()
+		stockTid := MakeTransferID()
 
-	if err := e.ledger.transferBatch([]TransferID{tid, stockTid}, []Transfer{handover, stock}); err != nil {
-		return src, tid, fmt.Errorf("create limited source transfers: %w", err)
+		err = e.ledger.transferBatch([]TransferID{tid, stockTid}, []Transfer{handover, stock})
+		if !errors.Is(err, ErrDuplicateItemID) {
+			if err != nil {
+				return src, tid, fmt.Errorf("create limited source transfers: %w", err)
+			}
+
+			return src, tid, nil
+		}
 	}
 
-	return src, tid, nil
+	return src, tid, fmt.Errorf("create limited source transfers: no unused id found after %d attempts: %w", maxIdAttempts, err)
 }
 
 func (e *Economy) CreatePlace(u User) (p Place, tid TransferID, err error) {
-	p = RandPlace()
+	// Numeric ids are 9 digits, so a collision with an existing place is possible; retry rather than sharing the id, which would merge both places' ownership
+	for range maxIdAttempts {
+		p = RandPlace()
+		tid = MakeTransferID()
 
-	// tf (the fuck)
-	tf := Transfer{
-		{
-			Owner: u,
-			Items: Items{
-				Many: currencyItems(e.defaultCurrency, e.PlacePrice),
-			},
-		},
-		{
-			Items: Items{
-				One: ItemsOne{
-					p: {},
+		// tf (the fuck)
+		tf := Transfer{
+			{
+				Owner: u,
+				Items: Items{
+					Many: currencyItems(e.defaultCurrency, e.PlacePrice),
 				},
 			},
-		},
-	}
-	tid = MakeTransferID()
+			{
+				Items: Items{
+					One: ItemsOne{
+						p: {},
+					},
+				},
+			},
+		}
 
-	if err := e.ledger.Transfer(tid, tf); err != nil {
-		return p, tid, fmt.Errorf("create place transfer %v: %w", tid, err)
+		err = e.ledger.Transfer(tid, tf)
+		if !errors.Is(err, ErrDuplicateItemID) {
+			if err != nil {
+				return p, tid, fmt.Errorf("create place transfer %v: %w", tid, err)
+			}
+
+			return p, tid, nil
+		}
 	}
 
-	return p, tid, nil
+	return p, tid, fmt.Errorf("create place transfer %v: no unused id found after %d attempts: %w", tid, maxIdAttempts, err)
 }
 
 func (e *Economy) MintCurrency(u User, qty Quantity) (tid TransferID, err error) {
@@ -354,7 +373,7 @@ func (e *Economy) MintCurrency(u User, qty Quantity) (tid TransferID, err error)
 	// The overflow check runs inside the ledger lock, so two concurrent mints can't both pass it and wrap the balance.
 	if err := e.ledger.transferWithCheck(tid, tf, func(s *State) error {
 		// Currency is created from nothing here, so a mint that wraps around would silently destroy the recipient's balance.
-		if qty > ^Quantity(0)-s.GetInventory(u).Many[e.defaultCurrency] {
+		if qty > ^Quantity(0)-s.manyOf(u, e.defaultCurrency) {
 			return ErrBalanceOverflow
 		}
 
@@ -395,7 +414,7 @@ func (e *Economy) Stipend(user User) (tid TransferID, err error) {
 			return ErrStipendNotReady
 		}
 
-		if e.StipendAmount > ^Quantity(0)-s.GetInventory(user).Many[e.defaultCurrency] {
+		if e.StipendAmount > ^Quantity(0)-s.manyOf(user, e.defaultCurrency) {
 			return ErrBalanceOverflow
 		}
 
@@ -417,29 +436,37 @@ func (e *Economy) Stipend(user User) (tid TransferID, err error) {
 
 // createUnlimitedSourceWithPrice mints an unlimited source and charges price for it. A zero price is free, since currencyItems returns no currency entry at zero.
 func (e *Economy) createUnlimitedSourceWithPrice(u User, price Quantity) (src UnlimitedSource, tid TransferID, err error) {
-	src = RandUnlimitedSource()
-	tf := Transfer{
-		{
-			Owner: u,
-			Items: Items{
-				Many: currencyItems(e.defaultCurrency, price),
-			},
-		},
-		{
-			Items: Items{
-				One: ItemsOne{
-					src: {},
+	// Numeric ids are 9 digits, so a collision with an existing source is possible; retry rather than sharing the id, which would let both owners issue the same asset
+	for range maxIdAttempts {
+		src = RandUnlimitedSource()
+		tf := Transfer{
+			{
+				Owner: u,
+				Items: Items{
+					Many: currencyItems(e.defaultCurrency, price),
 				},
 			},
-		},
-	}
-	tid = MakeTransferID()
+			{
+				Items: Items{
+					One: ItemsOne{
+						src: {},
+					},
+				},
+			},
+		}
+		tid = MakeTransferID()
 
-	if err := e.ledger.Transfer(tid, tf); err != nil {
-		return src, tid, fmt.Errorf("create unlimited source transfer %v: %w", tid, err)
+		err = e.ledger.Transfer(tid, tf)
+		if !errors.Is(err, ErrDuplicateItemID) {
+			if err != nil {
+				return src, tid, fmt.Errorf("create unlimited source transfer %v: %w", tid, err)
+			}
+
+			return src, tid, nil
+		}
 	}
 
-	return src, tid, nil
+	return src, tid, fmt.Errorf("create unlimited source transfer %v: no unused id found after %d attempts: %w", tid, maxIdAttempts, err)
 }
 
 func (e *Economy) CreateUnlimitedSource(u User) (src UnlimitedSource, tid TransferID, err error) {
@@ -531,42 +558,50 @@ func (e *Economy) createPackageSourceWithPrice(u User, comps []PackageComponent,
 		return src, tid, err
 	}
 
-	src = RandPackageSource()
-	handover := Transfer{
-		{
-			Owner: u,
-			Items: Items{
-				Many: currencyItems(e.defaultCurrency, price),
-			},
-		},
-		{
-			Items: Items{
-				One: ItemsOne{
-					src: {},
+	// Numeric ids are 9 digits, so a collision with an existing source is possible; retry rather than sharing the id, which would let both owners reissue the same bundle
+	for range maxIdAttempts {
+		src = RandPackageSource()
+		handover := Transfer{
+			{
+				Owner: u,
+				Items: Items{
+					Many: currencyItems(e.defaultCurrency, price),
 				},
 			},
-		},
-	}
-	components := Transfer{
-		{
-			Owner: u,
-			Items: Items{
-				One: items,
+			{
+				Items: Items{
+					One: ItemsOne{
+						src: {},
+					},
+				},
 			},
-		},
-		{
-			Owner: src,
-			Items: Items{},
-		},
-	}
-	tid = MakeTransferID()
-	componentsTid := MakeTransferID()
+		}
+		components := Transfer{
+			{
+				Owner: u,
+				Items: Items{
+					One: items,
+				},
+			},
+			{
+				Owner: src,
+				Items: Items{},
+			},
+		}
+		tid = MakeTransferID()
+		componentsTid := MakeTransferID()
 
-	if err := e.ledger.transferBatch([]TransferID{tid, componentsTid}, []Transfer{handover, components}); err != nil {
-		return src, tid, fmt.Errorf("create package source transfers: %w", err)
+		err = e.ledger.transferBatch([]TransferID{tid, componentsTid}, []Transfer{handover, components})
+		if !errors.Is(err, ErrDuplicateItemID) {
+			if err != nil {
+				return src, tid, fmt.Errorf("create package source transfers: %w", err)
+			}
+
+			return src, tid, nil
+		}
 	}
 
-	return src, tid, nil
+	return src, tid, fmt.Errorf("create package source transfers: no unused id found after %d attempts: %w", maxIdAttempts, err)
 }
 
 // CreatePackageSource mints a package source and hands it ownership of the given component sources. The package source holding the sources (rather than the assets) is what lets it reissue the whole bundle indefinitely, because holding a source entitles its holder to issue what that source creates.

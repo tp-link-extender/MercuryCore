@@ -738,14 +738,11 @@ func loggingHandler(next http.Handler) http.Handler {
 			http.Error(crw, http.StatusText(status), status)
 			fmt.Printf("%s %s %s\n", c.InGray(t), colourCode(status), c.InBlue(r.URL.Path))
 			fmt.Println(c.InRed(fmt.Sprintf("Failed to read request body: %v", err)))
-			fmt.Println(c.InPurple(string(crw.log)))
 
 			return
 		}
 
-		// log the body, then let handlers read it from memory
-		fmt.Println(c.InWhite(bodyBytes))
-
+		// The body is read so MaxBytesReader can enforce the limit, then handed back to the handler from memory. It is not logged: a 1 MiB body would become several MiB of log text, and bodies contain user and asset ids
 		r.Body = io.NopCloser(bytes.NewReader(bodyBytes))
 		crw := &CustomResponseWriter{
 			ResponseWriter: w,
@@ -758,7 +755,6 @@ func loggingHandler(next http.Handler) http.Handler {
 		code := colourCode(cs)
 
 		fmt.Printf("%s %s %s\n", c.InGray(t), code, c.InBlue(r.URL.Path))
-		fmt.Println(c.InPurple(string(crw.log)))
 	})
 }
 
@@ -837,7 +833,18 @@ func main() {
 	registerRoutes(http.DefaultServeMux, &EconomyServer{e})
 	fmt.Printf("%s\n", c.InGreen(fmt.Sprintf("~ Economy service is up on %s (ledger %s) ~", *addr, *dbPath))) // 03/Jan/2009 Chancellor on brink of second bailout for banks
 
-	if err := http.ListenAndServe(*addr, requireEconomyKey(key, loggingHandler(http.DefaultServeMux))); err != nil {
+	// Explicit timeouts stop a client holding connections open, which the default server allows
+	server := &http.Server{
+		Addr: *addr,
+		Handler: requireEconomyKey(key, loggingHandler(http.DefaultServeMux)),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout: 30 * time.Second,
+		WriteTimeout: 60 * time.Second,
+		IdleTimeout: 2 * time.Minute,
+		MaxHeaderBytes: 1 << 20,
+	}
+
+	if err := server.ListenAndServe(); err != nil {
 		fmt.Println(c.InRed("Failed to start server: " + err.Error()))
 		os.Exit(1)
 	}
