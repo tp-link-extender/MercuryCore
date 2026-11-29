@@ -128,3 +128,7 @@ Use these guidelines in documentation or doc-comments. Regular code comments and
 	- "an API" > "a API", "an AI model" > "a AI model"
 
 Ignore all of these rules when quoting direct output.
+
+## Commits
+
+Avoid using conventional commits.
