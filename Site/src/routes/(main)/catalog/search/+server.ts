@@ -1,13 +1,23 @@
-import { catalogSearch } from "#lib/server/db/catalog.ts"
+import { error } from "@sveltejs/kit"
+import { packageItems } from "economy/api"
+import { UnlimitedAsset } from "economy/types"
+import { searchAssets } from "#lib/server/db/search.ts"
+import { economyConnFailed } from "#lib/server/economy.ts"
 import type { RequestEvent } from "./$types"
 
-export async function GET({ url }: RequestEvent) {
-	const query = url.searchParams.get("q")?.trim()
-	const pageQ = url.searchParams.get("p") || "1"
-	const page = Number.isNaN(Number(pageQ))
-		? 1
-		: Math.max(1, Math.round(Number(pageQ)))
+// bundle contents are owned in the Economy service, so the ids to hide come from there
+async function packageItemIds(f: typeof globalThis.fetch) {
+	const items = await packageItems(f)
+	if (!items.ok) error(500, economyConnFailed)
 
-	const assets = await catalogSearch(page, query)
-	return Response.json(assets)
+	return [...items.value.set]
+		.filter(i => i instanceof UnlimitedAsset)
+		.map(i => i.ID)
+}
+
+export async function GET({ fetch: f, url }: RequestEvent) {
+	const query = url.searchParams.get("q")?.trim()
+	if (!query) error(400, "Missing search query")
+
+	return Response.json(await searchAssets(query, await packageItemIds(f)))
 }

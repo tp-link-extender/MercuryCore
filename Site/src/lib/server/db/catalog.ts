@@ -67,18 +67,8 @@ export async function catalogPage(args: {
 }
 
 /**
- * Searches the catalog from the search endpoint.
- * The query binds only the page, as the list query doesn't read the search text.
+ * Finds the name of an asset.
  */
-export async function catalogSearch(
-	page: number,
-	query: string | undefined
-): Promise<CatalogAsset[]> {
-	const [assets] = await dbQuery<CatalogAsset[][]>(listQuery, { page, query })
-	return assets
-}
-
-/** Finds the name of an asset. */
 export async function assetNameOf(
 	id: number
 ): Promise<{ name: string } | undefined> {
