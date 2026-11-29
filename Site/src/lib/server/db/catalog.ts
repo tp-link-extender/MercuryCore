@@ -1,5 +1,5 @@
 import type { Comment } from "#lib/comment.ts"
-import { dbQuery } from "#lib/server/db/query.ts"
+import { dbQuery, dbQueryOne } from "#lib/server/db/query.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
 import buyQuery from "./catalog/buy.surql"
 import checkQuery from "./catalog/check.surql"
@@ -69,87 +69,58 @@ export async function catalogPage(args: {
 /**
  * Finds the name of an asset.
  */
-export async function assetNameOf(
-	id: number
-): Promise<{ name: string } | undefined> {
-	const [[asset]] = await dbQuery<{ name: string }[][]>(nameQuery, {
-		asset: Record("asset", id),
-	})
-	return asset
+export function assetNameOf(id: number): Promise<{ name: string } | undefined> {
+	return dbQueryOne(nameQuery, { asset: Record("asset", id) })
 }
 
 /**
  * Finds an asset as its page shows it, with its comments.
  * @returns The asset, or undefined if there is no such asset.
  */
-export async function assetPageOf(
+export function assetPageOf(
 	id: number,
 	viewer: RecordId<"user">
 ): Promise<AssetPage | undefined> {
-	const [[asset]] = await dbQuery<AssetPage[][]>(pageQuery, {
+	return dbQueryOne<AssetPage>(pageQuery, {
 		asset: Record("asset", id),
 		user: viewer,
 	})
-	return asset
+}
+
+export interface AssetForSale {
+	forSale: boolean
+	name: string
+	price: number
+	type: number
+	visibility: string
 }
 
 /** Finds what buying an asset needs to check, such as its price and whether it's for sale. */
-export async function assetForSale(id: number): Promise<
-	| {
-			forSale: boolean
-			name: string
-			price: number
-			type: number
-			visibility: string
-	  }
-	| undefined
-> {
-	const [[asset]] = await dbQuery<
-		{
-			forSale: boolean
-			name: string
-			price: number
-			type: number
-			visibility: string
-		}[][]
-	>(buyQuery, { asset: Record("asset", id) })
-	return asset
+export function assetForSale(id: number): Promise<AssetForSale | undefined> {
+	return dbQueryOne<AssetForSale>(buyQuery, { asset: Record("asset", id) })
+}
+
+export interface AssetFind {
+	name: string
+	type: number
+	visibility: string
 }
 
 /** Finds the name, type and visibility of an asset, which rerendering needs. */
-export async function assetFind(id: number): Promise<
-	| {
-			name: string
-			type: number
-			visibility: string
-	  }
-	| undefined
-> {
-	const [[asset]] = await dbQuery<
-		{ name: string; type: number; visibility: string }[][]
-	>(findQuery, { asset: Record("asset", id) })
-	return asset
+export function assetFind(id: number): Promise<AssetFind | undefined> {
+	return dbQueryOne<AssetFind>(findQuery, { asset: Record("asset", id) })
+}
+
+export interface AssetIcon {
+	imageAssetId: number
+	name: string
+	type: number
+	visibility: string
 }
 
 /** Finds what an asset's icon needs: its image asset, type, name and visibility. */
-export async function assetIconOf(id: number): Promise<
-	| {
-			imageAssetId: number
-			name: string
-			type: number
-			visibility: string
-	  }
-	| undefined
-> {
-	const [[asset]] = await dbQuery<
-		{
-			imageAssetId: number
-			name: string
-			type: number
-			visibility: string
-		}[][]
-	>(iconQuery, { asset: Record("asset", id) })
-	return asset
+export function assetIconOf(id: number): Promise<AssetIcon | undefined> {
+	return dbQueryOne<AssetIcon>(iconQuery, { asset: Record("asset", id) })
 }
 
 export interface AssetCheck {
@@ -159,23 +130,17 @@ export interface AssetCheck {
 }
 
 /** Finds what the settings forms check before changing an asset. */
-export async function assetCheckOf(
-	id: number
-): Promise<AssetCheck | undefined> {
-	const [[check]] = await dbQuery<AssetCheck[][]>(checkQuery, {
-		asset: Record("asset", id),
-	})
-	return check
+export function assetCheckOf(id: number): Promise<AssetCheck | undefined> {
+	return dbQueryOne<AssetCheck>(checkQuery, { asset: Record("asset", id) })
 }
 
 /** Finds the fields the settings page edits. */
-export async function assetSettingsOf(
+export function assetSettingsOf(
 	id: number
 ): Promise<AssetSettings | undefined> {
-	const [[asset]] = await dbQuery<AssetSettings[][]>(settingsQuery, {
+	return dbQueryOne<AssetSettings>(settingsQuery, {
 		asset: Record("asset", id),
 	})
-	return asset
 }
 
 /**
@@ -258,10 +223,10 @@ export async function pendingAssets(): Promise<PendingAsset[]> {
 
 /** Finds the id of an asset's image asset, which is only set for items with textures. */
 export async function imageAssetIdOf(id: number): Promise<number | undefined> {
-	const [[{ iaid }]] = await dbQuery<{ iaid: number }[][]>(iaidQuery, {
+	const asset = await dbQueryOne<{ iaid: number }>(iaidQuery, {
 		asset: Record("asset", id),
 	})
-	return iaid
+	return asset?.iaid
 }
 
 /** Sets an asset's visibility, and its image asset's, logged by the moderator who did it. */

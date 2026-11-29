@@ -1,5 +1,5 @@
 import type { Comment } from "#lib/comment.ts"
-import { dbQuery } from "#lib/server/db/query.ts"
+import { dbQuery, dbQueryOne } from "#lib/server/db/query.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
 import createQuery from "./comments/create.surql"
 import pinQuery from "./comments/pin.surql"
@@ -55,15 +55,14 @@ export async function createComment({
  * Finds a comment and its replies, nested, as the viewer sees them.
  * @returns The comment, or undefined if there is no such comment.
  */
-export async function commentTree(
+export function commentTree(
 	id: string,
 	viewer: RecordId<"user">
 ): Promise<Comment | undefined> {
-	const [[comment]] = await dbQuery<Comment[][]>(treeQuery, {
+	return dbQueryOne<Comment>(treeQuery, {
 		comment: Record("comment", id),
 		user: viewer,
 	})
-	return comment
 }
 
 /**
@@ -71,7 +70,7 @@ export async function commentTree(
  * @returns Whether the comment exists to pin.
  */
 export async function setPinned(id: string, pinned: boolean): Promise<boolean> {
-	const [[ok]] = await dbQuery<1[][]>(pinQuery, {
+	const ok = await dbQueryOne<1>(pinQuery, {
 		comment: Record("comment", id),
 		pinned,
 	})

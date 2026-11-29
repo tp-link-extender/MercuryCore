@@ -1,4 +1,4 @@
-import { dbQuery } from "#lib/server/db/query.ts"
+import { dbQuery, dbQueryOne } from "#lib/server/db/query.ts"
 import { db, Record, type RecordId } from "#lib/server/surreal.ts"
 import accessQuery from "./places/access.surql"
 import createQuery from "./places/create.surql"
@@ -85,52 +85,39 @@ export interface GamePlace {
  * Finds a place's name and whether it's private, which is all its URL needs.
  * @returns The place, or undefined if there is no such place.
  */
-export async function placeSummaryOf(
+export function placeSummaryOf(
 	id: number
 ): Promise<{ name: string; privateServer: boolean } | undefined> {
-	const [[place]] = await dbQuery<
-		{ name: string; privateServer: boolean }[][]
-	>(idSummaryQuery, { place: Record("place", id) })
-	return place
+	return dbQueryOne(idSummaryQuery, { place: Record("place", id) })
+}
+
+export interface PlaceFlags {
+	clientVersion: number
+	dedicated: boolean
+	privateServer: boolean
+	privateTicket: string
 }
 
 /**
  * Finds the fields that decide whether a user may see a place, such as whether it's private.
  * @returns The fields, or undefined if there is no such place.
  */
-export async function placeFlagsOf(id: number): Promise<
-	| {
-			clientVersion: number
-			dedicated: boolean
-			privateServer: boolean
-			privateTicket: string
-	  }
-	| undefined
-> {
-	const [[place]] = await dbQuery<
-		{
-			clientVersion: number
-			dedicated: boolean
-			privateServer: boolean
-			privateTicket: string
-		}[][]
-	>(flagsQuery, { place: Record("place", id) })
-	return place
+export function placeFlagsOf(id: number): Promise<PlaceFlags | undefined> {
+	return dbQueryOne<PlaceFlags>(flagsQuery, { place: Record("place", id) })
 }
 
 /**
  * Finds a place as a viewer may see it, with its players and likes.
  * @returns The place, or undefined if there is no such place.
  */
-export async function placePageOf(
+export function placePageOf(
 	id: number,
 	viewer: RecordId<"user">
 ): Promise<PlacePage | undefined> {
-	const [[place]] = await dbQuery<PlacePage[][]>(pageQuery, {
+	return dbQueryOne<PlacePage>(pageQuery, {
 		place: Record("place", id),
 		user: viewer,
 	})
-	return place
 }
 
 /**
@@ -149,13 +136,12 @@ export async function startPlaying(
 }
 
 /** Finds the settings of a place. */
-export async function placeSettingsOf(
+export function placeSettingsOf(
 	id: number
 ): Promise<PlaceSettings | undefined> {
-	const [[place]] = await dbQuery<PlaceSettings[][]>(settingsQuery, {
+	return dbQueryOne<PlaceSettings>(settingsQuery, {
 		place: Record("place", id),
 	})
-	return place
 }
 
 export async function updatePlaceText(
@@ -236,24 +222,23 @@ export async function createPlaceRecord(place: {
  * @returns The port, or undefined if no place has this ticket.
  */
 export async function hostPort(ticket: string): Promise<number | undefined> {
-	const [[place]] = await dbQuery<{ serverPort: number }[][]>(hostPortQuery, {
+	const place = await dbQueryOne<{ serverPort: number }>(hostPortQuery, {
 		ticket,
 	})
 	return place?.serverPort
+}
+
+export interface HostedPlace {
+	id: number
+	serverPort: number
 }
 
 /**
  * Finds the id and port of the place hosted with this server ticket.
  * @returns The place, or undefined if no place has this ticket.
  */
-export async function hostPlace(
-	ticket: string
-): Promise<{ id: number; serverPort: number } | undefined> {
-	const [[place]] = await dbQuery<{ id: number; serverPort: number }[][]>(
-		hostPlaceQuery,
-		{ ticket }
-	)
-	return place
+export function hostPlace(ticket: string): Promise<HostedPlace | undefined> {
+	return dbQueryOne<HostedPlace>(hostPlaceQuery, { ticket })
 }
 
 /**
@@ -261,10 +246,9 @@ export async function hostPlace(
  * @returns The server ticket, or undefined if there is no such place.
  */
 export async function serveTicket(id: number): Promise<string | undefined> {
-	const [[place]] = await dbQuery<{ serverTicket: string }[][]>(
-		serveTicketQuery,
-		{ place: Record("place", id) }
-	)
+	const place = await dbQueryOne<{ serverTicket: string }>(serveTicketQuery, {
+		place: Record("place", id),
+	})
 	return place?.serverTicket
 }
 
@@ -272,13 +256,8 @@ export async function serveTicket(id: number): Promise<string | undefined> {
  * Finds what decides who can download a place file.
  * @returns The access fields, or undefined if there is no such place.
  */
-export async function placeAccess(
-	id: number
-): Promise<PlaceAccess | undefined> {
-	const [[place]] = await dbQuery<PlaceAccess[][]>(accessQuery, {
-		place: Record("place", id),
-	})
-	return place
+export function placeAccess(id: number): Promise<PlaceAccess | undefined> {
+	return dbQueryOne<PlaceAccess>(accessQuery, { place: Record("place", id) })
 }
 
 /** Records that the gameserver with this ticket is still running. */

@@ -1,4 +1,4 @@
-import { dbQuery } from "#lib/server/db/query.ts"
+import { dbQueryOne } from "#lib/server/db/query.ts"
 import { db, Record, type RecordId } from "#lib/server/surreal.ts"
 import bodyColoursQuery from "./appearance/bodyColours.surql"
 import userIdQuery from "./appearance/userId.surql"
@@ -20,7 +20,7 @@ export interface BodyColours {
 export async function userIdOf(
 	username: string
 ): Promise<RecordId<"user"> | undefined> {
-	const [[user]] = await dbQuery<{ id: RecordId<"user"> }[][]>(userIdQuery, {
+	const user = await dbQueryOne<{ id: RecordId<"user"> }>(userIdQuery, {
 		username,
 	})
 	return user?.id
@@ -33,7 +33,7 @@ export async function userIdOf(
 export async function bodyColoursOf(
 	username: string
 ): Promise<BodyColours | undefined> {
-	const [[user]] = await dbQuery<{ bodyColours: BodyColours }[][]>(
+	const user = await dbQueryOne<{ bodyColours: BodyColours }>(
 		bodyColoursQuery,
 		{ username }
 	)
@@ -47,7 +47,7 @@ export async function bodyColoursOf(
 export async function wornAssetsOf(
 	username: string
 ): Promise<number[] | undefined> {
-	const [[user]] = await dbQuery<{ wearing: number[] }[][]>(wornAssetsQuery, {
+	const user = await dbQueryOne<{ wearing: number[] }>(wornAssetsQuery, {
 		username,
 	})
 	return user?.wearing

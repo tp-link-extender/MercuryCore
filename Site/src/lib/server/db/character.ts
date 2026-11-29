@@ -1,4 +1,4 @@
-import { dbQuery } from "#lib/server/db/query.ts"
+import { dbQuery, dbQueryOne } from "#lib/server/db/query.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
 import equipQuery from "./character/equip.surql"
 import equipDataQuery from "./character/equipData.surql"
@@ -51,11 +51,10 @@ export async function wornStatesOf(
 }
 
 /** Finds what equipping an asset checks, such as its type and visibility. */
-export async function equipDataOf(id: number): Promise<EquipData | undefined> {
-	const [[asset]] = await dbQuery<EquipData[][]>(equipDataQuery, {
+export function equipDataOf(id: number): Promise<EquipData | undefined> {
+	return dbQueryOne<EquipData>(equipDataQuery, {
 		asset: Record("asset", id),
 	})
-	return asset
 }
 
 /**

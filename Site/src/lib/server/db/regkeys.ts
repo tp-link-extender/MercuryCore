@@ -1,4 +1,4 @@
-import { dbQuery } from "#lib/server/db/query.ts"
+import { dbQuery, dbQueryOne } from "#lib/server/db/query.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
 import createQuery from "./regkeys/create.surql"
 import disableQuery from "./regkeys/disable.surql"
@@ -39,7 +39,7 @@ export async function createRegKey(args: {
 export async function regKeyDisabledOf(
 	id: string
 ): Promise<boolean | undefined> {
-	const [[key]] = await dbQuery<{ disabled: boolean }[][]>(disabledQuery, {
+	const key = await dbQueryOne<{ disabled: boolean }>(disabledQuery, {
 		regKey: Record("regKey", id),
 	})
 	return key?.disabled

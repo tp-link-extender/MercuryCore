@@ -1,4 +1,4 @@
-import { dbQuery } from "#lib/server/db/query.ts"
+import { dbQuery, dbQueryOne } from "#lib/server/db/query.ts"
 import { db, Record } from "#lib/server/surreal.ts"
 import completeQuery from "./renders/complete.surql"
 import createQuery from "./renders/create.surql"
@@ -82,11 +82,8 @@ export async function completeRender(id: string): Promise<void> {
 	await dbQuery(completeQuery, { render: Record("render", id) })
 }
 
-export async function renderTask(id: string): Promise<RenderTask | undefined> {
-	const [[task]] = await dbQuery<RenderTask[][]>(taskQuery, {
-		render: Record("render", id),
-	})
-	return task
+export function renderTask(id: string): Promise<RenderTask | undefined> {
+	return dbQueryOne<RenderTask>(taskQuery, { render: Record("render", id) })
 }
 
 export async function pingRenderer(): Promise<void> {

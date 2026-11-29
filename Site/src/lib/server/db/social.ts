@@ -1,4 +1,4 @@
-import { dbQuery } from "#lib/server/db/query.ts"
+import { dbQuery, dbQueryOne } from "#lib/server/db/query.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
 import acceptExistingQuery from "./social/acceptExisting.surql"
 import alreadyFriendsQuery from "./social/alreadyFriends.surql"
@@ -61,9 +61,7 @@ const relationQueries = Object.freeze({
 export async function userRecordOf(
 	username: string
 ): Promise<RecordId<"user"> | undefined> {
-	const [[user]] = await dbQuery<{ id: string }[][]>(findUserQuery, {
-		username,
-	})
+	const user = await dbQueryOne<{ id: string }>(findUserQuery, { username })
 	return user ? Record("user", user.id) : undefined
 }
 
@@ -71,15 +69,14 @@ export async function userRecordOf(
  * Finds the profile of a user, as seen by another user.
  * @returns The profile, or undefined if there is no such user.
  */
-export async function userPageOf(
+export function userPageOf(
 	username: string,
 	viewer: RecordId<"user">
 ): Promise<UserPage | undefined> {
-	const [[user]] = await dbQuery<UserPage[][]>(userPageQuery, {
+	return dbQueryOne<UserPage>(userPageQuery, {
 		user: viewer,
 		username,
 	})
-	return user
 }
 
 /** Lists the users in a relation to this user, with how many there are. */

@@ -1,4 +1,4 @@
-import { dbQuery } from "#lib/server/db/query.ts"
+import { dbQuery, dbQueryOne } from "#lib/server/db/query.ts"
 import { db, Record, type RecordId } from "#lib/server/surreal.ts"
 import adminPasswordQuery from "./accounts/adminPassword.surql"
 import adminUsersQuery from "./accounts/adminUsers.surql"
@@ -38,13 +38,10 @@ export async function profileOf(id: string): Promise<Profile | undefined> {
  * Finds the id and password hash of the user with this username, for logging in.
  * @returns The user, or undefined if there is no such user.
  */
-export async function findLoginUser(
+export function findLoginUser(
 	username: string
 ): Promise<{ id: RecordId<"user">; hashedPassword: string } | undefined> {
-	const [[user]] = await dbQuery<
-		{ id: RecordId<"user">; hashedPassword: string }[][]
-	>(loginQuery, { username })
-	return user
+	return dbQueryOne(loginQuery, { username })
 }
 
 /** Finds whether any account has been registered yet. */
@@ -57,14 +54,10 @@ export async function accountRegistered(): Promise<boolean> {
  * Finds how many uses a registration key has left.
  * @returns The key's uses, or undefined if the key is unknown, expired or missing.
  */
-export async function regKeyUsesLeft(
+export function regKeyUsesLeft(
 	key: RecordId<"regKey">
 ): Promise<{ usesLeft: number } | undefined> {
-	const [[regkey]] = await dbQuery<{ usesLeft: number }[][]>(
-		regKeyCheckQuery,
-		{ key }
-	)
-	return regkey
+	return dbQueryOne(regKeyCheckQuery, { key })
 }
 
 export interface NewUser {
@@ -159,10 +152,11 @@ export async function resetPassword(
  * Throws if there is no such user, which can't happen for a signed-in user.
  */
 export async function passwordHashOf(id: string): Promise<string> {
-	const [[{ hashedPassword }]] = await dbQuery<
-		{ hashedPassword: string }[][]
-	>(passwordQuery, { user: Record("user", id) })
-	return hashedPassword
+	const user = await dbQueryOne<{ hashedPassword: string }>(passwordQuery, {
+		user: Record("user", id),
+	})
+	if (!user) throw new Error(`User ${id} has no password`)
+	return user.hashedPassword
 }
 
 export async function changePassword(

@@ -1,5 +1,5 @@
 import type { Scored } from "#lib/like2.ts"
-import { dbQuery } from "#lib/server/db/query.ts"
+import { dbQuery, dbQueryOne } from "#lib/server/db/query.ts"
 import type { RecordId } from "#lib/server/surreal.ts"
 import categoriesQuery from "./forums/categories.surql"
 import categoryQuery from "./forums/category.surql"
@@ -59,7 +59,7 @@ export async function categoryPage(
  * @returns The id, or undefined if there is no such category.
  */
 export async function categoryIdOf(name: string): Promise<string | undefined> {
-	const [[category]] = await dbQuery<{ id: string }[][]>(categoryIdQuery, {
+	const category = await dbQueryOne<{ id: string }>(categoryIdQuery, {
 		category: name,
 	})
 	return category?.id
@@ -72,12 +72,9 @@ export async function categoryIdOf(name: string): Promise<string | undefined> {
 export async function categoryNameOf(
 	name: string
 ): Promise<string | undefined> {
-	const [[category]] = await dbQuery<{ name: string }[][]>(
-		categoryNameQuery,
-		{
-			categoryParam: name,
-		}
-	)
+	const category = await dbQueryOne<{ name: string }>(categoryNameQuery, {
+		categoryParam: name,
+	})
 	return category?.name
 }
 

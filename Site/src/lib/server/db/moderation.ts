@@ -1,4 +1,4 @@
-import { dbQuery } from "#lib/server/db/query.ts"
+import { dbQuery, dbQueryOne } from "#lib/server/db/query.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
 import activeQuery from "./moderation/active.surql"
 import assocReportQuery from "./moderation/assocReport.surql"
@@ -20,13 +20,10 @@ export interface Moderation {
  * Finds a user's active moderation.
  * @returns The moderation, or undefined if the user isn't moderated.
  */
-export async function activeModerationOf(
+export function activeModerationOf(
 	id: string
 ): Promise<Moderation | undefined> {
-	const [[moderation]] = await dbQuery<Moderation[][]>(activeQuery, {
-		user: Record("user", id),
-	})
-	return moderation
+	return dbQueryOne<Moderation>(activeQuery, { user: Record("user", id) })
 }
 
 /** Ends a user's active moderation. */
@@ -41,10 +38,9 @@ export async function unmoderate(id: string): Promise<void> {
 export async function reporteeOf(
 	username: string
 ): Promise<RecordId<"user"> | undefined> {
-	const [[reportee]] = await dbQuery<{ id: RecordId<"user"> }[][]>(
-		reporteeQuery,
-		{ username }
-	)
+	const reportee = await dbQueryOne<{ id: RecordId<"user"> }>(reporteeQuery, {
+		username,
+	})
 	return reportee?.id
 }
 
@@ -82,13 +78,10 @@ export async function reportOf(
  * Finds a user by username, for moderating them.
  * @returns The user's id and permission level, or undefined if there is no such user.
  */
-export async function moderateeOf(
+export function moderateeOf(
 	username: string
 ): Promise<{ id: string; permissionLevel: number } | undefined> {
-	const [[moderatee]] = await dbQuery<
-		{ id: string; permissionLevel: number }[][]
-	>(moderateeQuery, { username })
-	return moderatee
+	return dbQueryOne(moderateeQuery, { username })
 }
 
 /** Starts a moderation of a user, which is logged by the moderator who made it. */

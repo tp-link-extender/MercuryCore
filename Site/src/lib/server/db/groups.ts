@@ -1,4 +1,4 @@
-import { dbQuery } from "#lib/server/db/query.ts"
+import { dbQuery, dbQueryOne } from "#lib/server/db/query.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
 import createQuery from "./groups/create.surql"
 import groupQuery from "./groups/group.surql"
@@ -41,28 +41,24 @@ export async function groupsPage(
  * Finds a group, and whether the viewer is a member of it.
  * @returns The group, or undefined if there is no such group.
  */
-export async function groupOf(
+export function groupOf(
 	id: string,
 	viewer: RecordId<"user">
 ): Promise<GroupPage | undefined> {
-	const [[group]] = await dbQuery<GroupPage[][]>(groupQuery, {
+	return dbQueryOne<GroupPage>(groupQuery, {
 		group: Record("group", id),
 		user: viewer,
 	})
-	return group
 }
 
 /**
  * Finds a group and its members.
  * @returns The group, or undefined if there is no such group.
  */
-export async function groupMembersOf(
-	id: string
-): Promise<GroupMembers | undefined> {
-	const [[group]] = await dbQuery<GroupMembers[][]>(membersQuery, {
+export function groupMembersOf(id: string): Promise<GroupMembers | undefined> {
+	return dbQueryOne<GroupMembers>(membersQuery, {
 		group: Record("group", id),
 	})
-	return group
 }
 
 /**

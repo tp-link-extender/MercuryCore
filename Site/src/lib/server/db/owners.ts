@@ -1,5 +1,5 @@
 import type { GroupData, SourceData, UserData } from "#lib/economy.ts"
-import { dbQuery } from "#lib/server/db/query.ts"
+import { dbQuery, dbQueryOne } from "#lib/server/db/query.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
 import ownersQuery from "./owners/records.surql"
 import ownerUserQuery from "./owners/user.surql"
@@ -12,7 +12,7 @@ export type OwnerUser = BasicUser & { id: string }
  * @returns The user, or null if there is no such user.
  */
 export async function ownerUserOf(id: string): Promise<OwnerUser | null> {
-	const [[user]] = await dbQuery<OwnerUser[][]>(ownerUserQuery, {
+	const user = await dbQueryOne<OwnerUser>(ownerUserQuery, {
 		user: Record("user", id),
 	})
 	return user ?? null
