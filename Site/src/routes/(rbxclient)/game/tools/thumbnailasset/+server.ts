@@ -2,7 +2,11 @@
 
 import { error, redirect } from "@sveltejs/kit"
 import { cachedThumbnail, cacheThumbnail } from "#lib/server/db/assets.ts"
+import { isTrustedRobloxUrl } from "#lib/server/robloxUrl.ts"
 import type { RequestEvent } from "./$types"
+
+// The largest size Roblox serves is well under this, and a cap stops a single request asking for an enormous image
+const maxDimension = 1024
 
 const isThumbnailResponse = (
 	value: unknown
@@ -21,21 +25,26 @@ const isThumbnailResponse = (
 }
 
 // Positive whole numbers only, so junk values can't fill the cache with records or reach the thumbnails API
-function positiveInt(value: string | null): number | null {
+function positiveInt(value: string | null, max = Number.MAX_SAFE_INTEGER) {
 	const n = Number(value)
-	return Number.isSafeInteger(n) && n > 0 ? n : null
+	return Number.isSafeInteger(n) && n > 0 && n <= max ? n : null
 }
 
 export async function GET({ fetch: f, url }: RequestEvent) {
-	const width = positiveInt(url.searchParams.get("wd"))
-	const height = positiveInt(url.searchParams.get("ht"))
+	const width = positiveInt(url.searchParams.get("wd"), maxDimension)
+	const height = positiveInt(url.searchParams.get("ht"), maxDimension)
 	const assetId = positiveInt(url.searchParams.get("aid"))
 	if (!assetId || !width || !height) error(404, "Asset not found")
 	const stringAssetId = assetId.toString()
 
 	const cache = await cachedThumbnail(assetId)
-	// The cached URL is for one size, so it can only answer a request for the same size
-	if (cache && cache.width === width && cache.height === height)
+	// The cached URL is for one size, so it can only answer a request for the same size, and only if it is still on a Roblox domain
+	if (
+		cache &&
+		cache.width === width &&
+		cache.height === height &&
+		isTrustedRobloxUrl(cache.url)
+	)
 		redirect(302, cache.url, { external: true })
 
 	const params = new URLSearchParams({
@@ -52,6 +61,8 @@ export async function GET({ fetch: f, url }: RequestEvent) {
 	const body: unknown = JSON.parse(await thumb.text())
 	if (!isThumbnailResponse(body)) error(400, "Invalid asset")
 	const [{ imageUrl }] = body.data
+	// Only a Roblox-hosted image is cached and redirected to, so a tampered response can't turn this into an open redirect
+	if (!isTrustedRobloxUrl(imageUrl)) error(502, "Invalid thumbnail response")
 	// Stored with the size, so a later request for another size doesn't get this URL
 	await cacheThumbnail(assetId, { height, url: imageUrl, width })
 
