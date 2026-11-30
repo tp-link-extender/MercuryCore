@@ -3,6 +3,7 @@ import {
 	balance,
 	buyUnlimitedAsset,
 	countOwnersMany,
+	createPackageSource,
 	createUnlimitedSource,
 	history,
 	ownsOne,
@@ -15,6 +16,7 @@ import { Buf, BufReader, Items, ItemsOne, SerialiseItem } from "./items"
 import {
 	Currency,
 	DeserialiseItem,
+	PackageSource,
 	UnlimitedAsset,
 	UnlimitedSource,
 	User,
@@ -206,6 +208,29 @@ describe("createUnlimitedSource", () => {
 		await expect(
 			createUnlimitedSource(fetchFn, new User("user"))
 		).rejects.toThrow("item is not UnlimitedSource")
+	})
+})
+
+describe("createPackageSource", () => {
+	test("serialises the component count and each source", async () => {
+		const user = new User("user")
+		const components = [new UnlimitedSource(7), new PackageSource(8)]
+		const { calls, fetchFn } = stub(
+			() => new Response(SerialiseItem(new PackageSource(9)).buf)
+		)
+
+		const result = await createPackageSource(fetchFn, user, components)
+		const count = Buf.alloc(4)
+		count.writeUInt32BE(components.length, 0)
+		const expected = Buf.concat([
+			SerialiseItem(user),
+			count,
+			...components.map(component => SerialiseItem(component)),
+		])
+
+		expect(result).toEqual({ ok: true, value: new PackageSource(9) })
+		expect(calls[0]?.route).toBe("createPackageSource")
+		expect(calls.map(call => [...call.body])).toEqual([[...expected.buf]])
 	})
 })
 

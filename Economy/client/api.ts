@@ -339,6 +339,19 @@ export async function createGroup(f: Fetch, u: User): ReturnValue<Group> {
 	return { ok: true, value: i }
 }
 
+const serialisePackageComponents = (
+	u: User,
+	comps: (UnlimitedSource | PackageSource)[]
+): Buf => {
+	const count = Buf.alloc(4)
+	count.writeUInt32BE(comps.length, 0)
+
+	const parts: Buf[] = [SerialiseItem(u), count]
+	for (const component of comps) parts.push(SerialiseItem(component))
+
+	return Buf.concat(parts)
+}
+
 /**
  * Creates a package source holding the given component sources. Components are sent as a count followed by each serialised item, which may be an asset source or a nested package source.
  */
@@ -347,15 +360,13 @@ export async function createPackageSource(
 	u: User,
 	comps: (UnlimitedSource | PackageSource)[]
 ): ReturnValue<PackageSource> {
-	const count = Buf.alloc(4)
-	count.writeUInt32BE(comps.length, 0)
-
-	const parts: Buf[] = [SerialiseItem(u), count]
-	for (const c of comps) parts.push(SerialiseItem(c))
-
 	let res: Response
 	try {
-		res = await request(f, "createPackageSource", Buf.concat(parts))
+		res = await request(
+			f,
+			"createPackageSource",
+			serialisePackageComponents(u, comps)
+		)
 	} catch {
 		return { ok: false }
 	}
@@ -376,15 +387,13 @@ export async function createPackageSourceFree(
 	u: User,
 	comps: (UnlimitedSource | PackageSource)[]
 ): ReturnValue<PackageSource> {
-	const count = Buf.alloc(4)
-	count.writeUInt32BE(comps.length, 0)
-
-	const parts: Buf[] = [SerialiseItem(u), count]
-	for (const c of comps) parts.push(SerialiseItem(c))
-
 	let res: Response
 	try {
-		res = await request(f, "createPackageSourceFree", Buf.concat(parts))
+		res = await request(
+			f,
+			"createPackageSourceFree",
+			serialisePackageComponents(u, comps)
+		)
 	} catch {
 		return { ok: false }
 	}
