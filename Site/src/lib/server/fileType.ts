@@ -1,3 +1,4 @@
+import { readSafeImageBuffer } from "./imagePixels"
 import { isXML } from "./xml.js"
 
 const text = (buf: ArrayBuffer, count: number) =>
@@ -14,7 +15,8 @@ export const isAudio = (buf: ArrayBuffer) => startsWith(buf, "OggS")
 export const isImage = async (file: File) => {
 	try {
 		// Read the bytes: remote forms hand over Blob-backed uploads, which Bun.Image doesn't accept directly
-		await new Bun.Image(await file.arrayBuffer()).metadata()
+		const buffer = await readSafeImageBuffer(file)
+		await new Bun.Image(buffer).metadata()
 		return true
 	} catch {
 		return false
