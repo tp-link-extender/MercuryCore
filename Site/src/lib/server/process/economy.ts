@@ -29,8 +29,9 @@ const startEconomy = async () => {
 	console.log(`Starting Economy service (${path})...`)
 	const proc = Bun.spawn([`./${name}`], {
 		cwd,
-		stderr: "pipe",
-		stdout: "pipe",
+		// Inherited rather than piped, so a busy service can never fill an unread pipe and block
+		stderr: "inherit",
+		stdout: "inherit",
 	})
 
 	process.on("exit", () => {
@@ -38,11 +39,8 @@ const startEconomy = async () => {
 		proc.kill()
 	})
 
-	void proc.exited.then(async () => {
+	void proc.exited.then(() => {
 		console.error("Economy service process exited unexpectedly.")
-		const r = await proc.stdout.getReader().read() // maybe stderr idk, I don't think the service uses it tho
-		const logs = new TextDecoder().decode(r.value)
-		console.log(logs.split("\n").slice(-10).join("\n"))
 		process.exit(1)
 	})
 }

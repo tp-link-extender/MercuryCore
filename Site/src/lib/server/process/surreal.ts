@@ -21,8 +21,9 @@ function startSurreal(rootPassword: string): void {
 					SURREAL_PASS: rootPassword,
 					SURREAL_USER: "root",
 				},
-				stderr: "pipe",
-				stdout: "pipe",
+				// Inherited rather than piped, so a busy database can never fill an unread pipe and block
+				stderr: "inherit",
+				stdout: "inherit",
 			}
 		)
 
@@ -31,11 +32,8 @@ function startSurreal(rootPassword: string): void {
 			proc.kill()
 		})
 
-		void proc.exited.then(async () => {
+		void proc.exited.then(() => {
 			console.error("SurrealDB process exited unexpectedly.")
-			const r = await proc.stderr.getReader().read()
-			const logs = new TextDecoder().decode(r.value)
-			console.log(logs.split("\n").slice(-10).join("\n"))
 			process.exit(1)
 		})
 	} catch {

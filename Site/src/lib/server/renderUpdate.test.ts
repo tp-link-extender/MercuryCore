@@ -65,4 +65,12 @@ describe("parseRenderUpdate", () => {
 		expect(update.body).toBeUndefined()
 		expect(update.head).toBeUndefined()
 	})
+
+	test("refuses lengths the body doesn't hold", () => {
+		const update = renderUpdate("Completed", bytes("short"))
+		const declared = new DataView(update.buffer)
+		declared.setUint32(bytes("Completed\n").length, 9999)
+
+		expect(() => parseRenderUpdate(update)).toThrow()
+	})
 })

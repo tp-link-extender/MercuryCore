@@ -25,11 +25,19 @@ export async function POST({ params, request }: RequestEvent) {
 	// content has the following format:
 	// {status}
 	// {bodylen [4]}{headlen [4]}{body}{head}
+	const parse = (content: Uint8Array) => {
+		try {
+			return parseRenderUpdate(content)
+		} catch {
+			error(400, "Malformed render update")
+		}
+	}
+
 	const {
 		body: clickBody,
 		head: clickHead,
 		status,
-	} = parseRenderUpdate(new Uint8Array(await request.bytes()))
+	} = parse(new Uint8Array(await request.bytes()))
 
 	if (status === "Rendering") {
 		await markRendering(params.taskId)

@@ -28,6 +28,12 @@ export function parseRenderUpdate(content: Uint8Array): RenderUpdate {
 	const bodyStart = 8
 	const headStart = bodyStart + bodyLength
 
+	// Refuse lengths the body doesn't hold, rather than slicing short and storing a truncated image
+	if (headStart + headLength > rest.length)
+		throw new Error(
+			`render update claims ${bodyLength} body and ${headLength} head bytes, but only ${rest.length - bodyStart} were sent`
+		)
+
 	return {
 		body: bodyLength > 0 ? rest.slice(bodyStart, headStart) : undefined,
 		head:

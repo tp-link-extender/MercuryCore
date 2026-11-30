@@ -28,7 +28,14 @@ describe("bearerMatches", () => {
 	})
 
 	test("refuses everything when the key isn't usable", () => {
-		for (const bad of [undefined, "", "short", "password", "change-me"])
+		for (const bad of [
+			undefined,
+			"",
+			"short",
+			"password",
+			"change-me",
+			"replace-me-with-a-long-random-key",
+		])
 			expect(
 				bearerMatches(request(`Bearer ${bad}`), bad, "TEST_KEY")
 			).toBe(false)

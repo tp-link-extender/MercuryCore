@@ -2,7 +2,14 @@ import constantTimeEqual from "./constantTimeEqual"
 
 const minKeyLength = 16
 // Values shipped in example files, which must never be accepted as real keys
-const placeholderKeys = Object.freeze(new Set(["password", "change-me"]))
+const placeholderKeys = Object.freeze(
+	new Set([
+		"password",
+		"change-me",
+		"change-me-to-a-long-random-key",
+		"replace-me-with-a-long-random-key",
+	])
+)
 const warned = new Set<string>()
 
 /** Whether a configured key is long enough and isn't an example value. */
