@@ -18,7 +18,7 @@ import type { ClientForm } from "#lib/validate.ts"
 import { form, getRequestEvent } from "$app/server"
 
 const commentSchema = type({
-	content: "string",
+	content: "1 <= string <= 1000",
 	id: "string",
 })
 
