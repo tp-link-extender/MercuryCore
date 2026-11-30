@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { isTrustedRobloxUrl } from "./robloxUrl"
+import { fetchTrustedRobloxUrl, isTrustedRobloxUrl } from "./robloxUrl"
 
 describe("isTrustedRobloxUrl", () => {
 	test("accepts https URLs on Roblox domains", () => {
@@ -9,6 +9,67 @@ describe("isTrustedRobloxUrl", () => {
 		).toBe(true)
 		expect(isTrustedRobloxUrl("https://tr.rbxcdn.com/image.png")).toBe(true)
 		expect(isTrustedRobloxUrl("https://RBXCDN.COM/image.png")).toBe(true)
+	})
+
+	test("accepts only default-port URLs without credentials", () => {
+		expect(isTrustedRobloxUrl("https://user:pass@roblox.com/asset")).toBe(
+			false
+		)
+		expect(isTrustedRobloxUrl("https://roblox.com:8443/asset")).toBe(false)
+	})
+
+	test("follows redirects only within trusted Roblox domains", async () => {
+		const calls: { redirect: RequestRedirect | undefined; url: string }[] =
+			[]
+		const fetcher = (async (
+			input: RequestInfo | URL,
+			init?: RequestInit
+		) => {
+			const url =
+				typeof input === "string"
+					? input
+					: input instanceof URL
+						? input.href
+						: input.url
+			calls.push({ redirect: init?.redirect, url })
+
+			if (calls.length === 1)
+				return new Response(null, {
+					headers: { Location: "https://tr.rbxcdn.com/asset" },
+					status: 302,
+				})
+
+			return new Response("asset")
+		}) as unknown as typeof fetch
+
+		const response = await fetchTrustedRobloxUrl(
+			fetcher,
+			"https://assetdelivery.roblox.com/start"
+		)
+
+		expect(await response.text()).toBe("asset")
+		expect(calls).toEqual([
+			{
+				redirect: "manual",
+				url: "https://assetdelivery.roblox.com/start",
+			},
+			{ redirect: "manual", url: "https://tr.rbxcdn.com/asset" },
+		])
+	})
+
+	test("rejects redirects outside the trusted Roblox domains", async () => {
+		const fetcher = (async () =>
+			new Response(null, {
+				headers: { Location: "http://127.0.0.1/secret" },
+				status: 302,
+			})) as unknown as typeof fetch
+
+		await expect(
+			fetchTrustedRobloxUrl(
+				fetcher,
+				"https://assetdelivery.roblox.com/start"
+			)
+		).rejects.toThrow("outside the trusted domains")
 	})
 
 	test("rejects other hosts", () => {

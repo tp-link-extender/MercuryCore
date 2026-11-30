@@ -7,7 +7,10 @@ import { assetVisibility } from "#lib/server/db/assets.ts"
 import { FixedWindow } from "#lib/server/fixedWindow.ts"
 import { clientAddress } from "#lib/server/ratelimit.ts"
 import { readLimited, TooLargeError } from "#lib/server/readLimited.ts"
-import { isTrustedRobloxUrl } from "#lib/server/robloxUrl.ts"
+import {
+	fetchTrustedRobloxUrl,
+	isTrustedRobloxUrl,
+} from "#lib/server/robloxUrl.ts"
 import { isXML } from "#lib/server/xml.ts"
 import { substituteRobloxAssetUrls } from "#lib/server/xmlTemplate.ts"
 import { OPEN_CLOUD_KEY } from "$app/env/private"
@@ -96,7 +99,7 @@ async function fetchOpenCloudAsset(
 ) {
 	const req = await f(
 		`https://apis.roblox.com/asset-delivery-api/v1/assetId/${id}`,
-		{ headers: { "X-API-Key": OPEN_CLOUD_KEY } }
+		{ headers: { "X-API-Key": OPEN_CLOUD_KEY }, redirect: "error" }
 	)
 	if (!req.ok) return
 
@@ -106,7 +109,7 @@ async function fetchOpenCloudAsset(
 	// Only a Roblox-hosted https URL is fetched, so a tampered response can't make this request an internal address
 	if (!location || !isTrustedRobloxUrl(location)) return
 
-	const res = await f(location)
+	const res = await fetchTrustedRobloxUrl(f, location)
 	if (!res.ok) return
 
 	const body = await readLimited(res, maxAssetSize)
