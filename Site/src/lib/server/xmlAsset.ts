@@ -26,7 +26,7 @@ export async function graphicAsset(
 ) {
 	const stringType = strings[type]
 	const assetType = ["Decal", "Face"].includes(type) ? "Image" : "Other"
-	const assetUrl = `http://${config.Domain}/asset?id=${imageAssetId}`
+	const assetUrl = `http://${config.DomainInsecure}/asset?id=${imageAssetId}`
 
 	const assetFile = Bun.file(`xml/graphicAsset${assetType}.xml`)
 	const asset = fillXmlTemplate(await assetFile.text(), {
