@@ -3,8 +3,16 @@ import { sveltekit } from "@sveltejs/kit/vite"
 import { vitePreprocess } from "@sveltejs/vite-plugin-svelte"
 import extractorSvelte from "@unocss/extractor-svelte"
 import UnoCSS from "unocss/vite"
-import { defineConfig } from "vite"
+import { defineConfig, type PluginOption } from "vite"
 import devtoolsJson from "vite-plugin-devtools-json"
+
+// UnoCSS scans index.html for classes, but SvelteKit generates its own HTML and warns that the hook is unsupported, so drop it
+const withoutIndexHtml = (plugins: PluginOption[]): PluginOption[] =>
+	plugins.map((plugin) =>
+		plugin && typeof plugin === "object" && "transformIndexHtml" in plugin
+			? { ...plugin, transformIndexHtml: undefined }
+			: plugin
+	)
 
 export default defineConfig({
 	plugins: [
@@ -15,7 +23,7 @@ export default defineConfig({
 				if (id.endsWith(".surql")) return { code: `export default \`${src}\``, map: { mappings: "" } }
 			},
 		},
-		UnoCSS({ extractors: [extractorSvelte] }),
+		...withoutIndexHtml(UnoCSS({ extractors: [extractorSvelte] })),
 		sveltekit({
 			// precompress writes .br and .gz variants of client and prerendered assets, which are negotiated per request
 			adapter: adapter({ precompress: true }),
