@@ -11,7 +11,8 @@ export default defineConfig({
 		{
 			name: "surql",
 			transform(src: string, id: string) {
-				if (id.endsWith(".surql")) return `export default \`${src}\``
+				// empty mappings: the wrapper adds no useful mapping into the query, and without a map vite warns that the sourcemap is broken
+				if (id.endsWith(".surql")) return { code: `export default \`${src}\``, map: { mappings: "" } }
 			},
 		},
 		UnoCSS({ extractors: [extractorSvelte] }),
