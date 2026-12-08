@@ -92,10 +92,20 @@ Use these guidelines in documentation or doc-comments. Regular code comments and
 	- fulfil > fulfill
 	- travelled > traveled, cancelled > canceled
 	- organise > organize, standardise > standardize
-	- Only use other spellings where required by specification (such as CSS `color`, HTTP `Authorization`)
+	- dialogue > dialog, catalogue > catalog, analogue > analog
+	- Exceptions:
+		- Where required by specification (such as CSS `color`, HTTP `Authorization`) 
+		- When differentiating between homophone words (see below)
+		- When specifically referring to the Mercury Catalog page, which must be spelled as 'Catalog'
 - Use the serial comma in lists of 3 or more items
 - Avoid grammatical contractions
 	- Do not > don't, cannot > can't, will not > won't
+- Use spelling to differentiate between homophone words
+	- In the case of words which have separate verb and noun forms:
+		- 'licence' as a noun, 'license' as a verb – "licensed under a licence"
+		- 'practice' as a noun, 'practise' as a verb – "they practised their practice"
+	- In the case of entirely separate meanings:
+		- 'dialog' meaning "UI popup/modal", 'dialogue' meaning "conversation"
 - Capitalise references to specific services as part of Mercury
 	- The Site, the Orbiter, the Studio & Client
 	- Leave references uncapitalised when referring to generic terms
@@ -106,6 +116,7 @@ Use these guidelines in documentation or doc-comments. Regular code comments and
 	- Always use relative pronouns in relative clauses
 		- "the script that this runs"/"the script which this runs" > "the script this runs"
 - Always use correlative adverbs
+	- "if this then that" > "if this, that"
 - Prefer "though", "however", and "yet" over "but"
 - Prefer digits over words for all numbers
 	- 1, 2, 3... > one, two, three...
