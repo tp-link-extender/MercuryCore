@@ -104,6 +104,7 @@ Use these guidelines in documentation or doc-comments. Regular code comments and
 	- In the case of words which have separate verb and noun forms:
 		- 'licence' as a noun, 'license' as a verb – "licensed under a licence"
 		- 'practice' as a noun, 'practise' as a verb – "they practised their practice"
+		- 'gases' as a noun, 'gasses' as a verb – "the gasses gassed the area"
 	- In the case of entirely separate meanings:
 		- 'dialog' meaning "UI popup/modal", 'dialogue' meaning "conversation"
 		- 'program' meaning "computer program", 'programme' meaning "planned sequence" or "broadcasted presentation"
