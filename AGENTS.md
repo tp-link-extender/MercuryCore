@@ -126,6 +126,12 @@ Use these guidelines in documentation or doc-comments. Regular code comments and
 - Use 'a' or 'an' before an initialism or acronym as if it were a normal word
 	- "a XML file" > "an XML file", "a HTML page" > "an HTML page"
 	- "an API" > "a API", "an AI model" > "a AI model"
+- Prefer hyphenated over non-hyphenated compound terms
+	- "server-side" > "serverside"
+- Prefer base-10 units for storage and memory sizes, and separate with spaces from the number
+	- "10 GB" > "10GB"
+	- "10 GB" > "9.31 GiB"
+	- Use base-2 units where quoting from somewhere that uses them: "as seen in this screenshot, the file is 9.31 GiB in size"
 
 Ignore all of these rules when quoting direct output.
 
