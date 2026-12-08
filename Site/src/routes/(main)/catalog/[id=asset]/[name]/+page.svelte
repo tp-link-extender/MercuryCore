@@ -274,13 +274,6 @@
 			10px 10px;
 	}
 
-	td {
-		padding: 0;
-		&:first-child {
-			padding-right: 0.5rem;
-		}
-	}
-
 	.contents-item {
 		border: 1px solid var(--accent2);
 		transition: 0.3s;
