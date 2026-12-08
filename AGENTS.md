@@ -110,6 +110,7 @@ Use these guidelines in documentation or doc-comments. Regular code comments and
 - Capitalise references to specific services as part of Mercury
 	- The Site, the Orbiter, the Studio & Client
 	- Leave references uncapitalised when referring to generic terms
+		- This includes references to similar studio & client applications, like the ones Mercury's Studio & Client are based on, when not explicitly part of Mercury
 - Use bold text rather than code formatting for file paths, unless used in code such as a shell command
 	- **/dev/null** > `/dev/null`
 - Use double quotes for referencing text, use single quotes for introducing a term where necessary
