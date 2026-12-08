@@ -5,7 +5,7 @@
 
 	const { data }: { data: import("./$types").PageData } = $props()
 
-	const privacyFormFor = privacyForm.for(data.id)
+	const privacyFormFor = $derived(privacyForm.for(data.id))
 </script>
 
 <Form formData={privacyFormFor} submit=" <fa fa-save></fa> Save changes">

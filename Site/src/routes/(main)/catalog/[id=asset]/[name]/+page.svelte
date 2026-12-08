@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from "svelte"
 	import Comment from "#components/Comment.svelte"
 	import Head from "#components/Head.svelte"
 	import PostReply from "#components/PostReply.svelte"
@@ -21,16 +22,18 @@
 
 	let comments = $derived(data.asset.comments)
 
-	const commentFormFor = commentForm.for(data.asset.id)
-	const buyFormFor = buyForm.for(data.asset.id)
-	const rerenderFormFor = rerenderForm.for(data.asset.id)
+	const commentFormFor = $derived(commentForm.for(data.asset.id))
+	const buyFormFor = $derived(buyForm.for(data.asset.id))
+	const rerenderFormFor = $derived(rerenderForm.for(data.asset.id))
 
 	let tabData = $state(
-		TabData(data.url, [
-			"Comments",
-			...(data.asset.items.length > 0 ? ["Package contents"] : []),
-			"Recommended"
-		])
+		untrack(() =>
+			TabData(data.url, [
+				"Comments",
+				...(data.asset.items.length > 0 ? ["Package contents"] : []),
+				"Recommended"
+			])
+		)
 	)
 </script>
 

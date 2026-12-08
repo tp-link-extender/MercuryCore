@@ -9,7 +9,7 @@
 		pinned?: boolean
 	} = $props()
 
-	const pinFormFor = pinForm.for(id)
+	const pinFormFor = $derived(pinForm.for(id))
 
 	let text = $derived(pinned ? "unpin" : "pin")
 </script>

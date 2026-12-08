@@ -6,7 +6,7 @@
 
 	const { data }: { data: import("./$types").PageData } = $props()
 
-	const viewFormFor = viewForm.for(data.id)
+	const viewFormFor = $derived(viewForm.for(data.id))
 </script>
 
 <Form

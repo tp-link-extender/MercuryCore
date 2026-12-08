@@ -5,7 +5,7 @@
 
 	const { data }: { data: import("./$types").PageData } = $props()
 
-	const dataFormFor = dataForm.for(data.id)
+	const dataFormFor = $derived(dataForm.for(data.id))
 </script>
 
 <Form

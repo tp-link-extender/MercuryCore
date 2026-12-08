@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from "svelte"
 	import AdminLink from "#components/AdminLink.svelte"
 	import Head from "#components/Head.svelte"
 	import SidebarShell from "#components/SidebarShell.svelte"
@@ -15,7 +16,9 @@
 		["Faces", "😏", "Face"]
 	])
 
-	let tabData = $state(TabData(data.url, ["Create" /*, "Creations" */]))
+	let tabData = $state(
+		untrack(() => TabData(data.url, ["Create" /*, "Creations" */]))
+	)
 	// let tabData2 = $state(
 	// 	TabData(data.url, ["Shirts", "T-Shirts", "Pants", "Decals"])
 	// )

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from "svelte"
 	// TODO: doesn't work without clientside JS because of the date input, fix
 
 	import Form from "#components/forms/Form.svelte"
@@ -17,7 +18,9 @@
 
 	const tomorrow = new Date(Date.now() + 86400e3).toISOString().slice(0, 10)
 
-	let tabData = $state(TabData(data.url, ["User moderation"], ["fa-gavel"]))
+	let tabData = $state(
+		untrack(() => TabData(data.url, ["User moderation"], ["fa-gavel"]))
+	)
 </script>
 
 <Head name={data.siteName} title="User moderation - Admin" />

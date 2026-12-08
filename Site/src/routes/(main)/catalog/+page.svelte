@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from "svelte"
 	import Head from "#components/Head.svelte"
 	import TabData from "#components/TabData.ts"
 	import TabNav from "#components/TabNav.svelte"
@@ -17,7 +18,7 @@
 
 	const { data } = $props()
 
-	let tabData = $state(TabData(data.url, Object.keys(tabTypes)))
+	let tabData = $state(untrack(() => TabData(data.url, Object.keys(tabTypes))))
 </script>
 
 <Head name={data.siteName} title="Catalog" />

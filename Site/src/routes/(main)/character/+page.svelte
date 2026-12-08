@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from "svelte"
 	import TabData from "#components/TabData.ts"
 	import TabNav from "#components/TabNav.svelte"
 	import { brickColours, brickToHex } from "#lib/brickColours.ts"
@@ -41,19 +42,23 @@
 		Torso: 27
 	})
 	let tabData = $state(
-		TabData(data.url, Object.keys(tabTypes), undefined, "tab", [
-			{ name: "Body Parts", tabs: Object.keys(bodyPartTabs) }
-		])
+		untrack(() =>
+			TabData(data.url, Object.keys(tabTypes), undefined, "tab", [
+				{ name: "Body Parts", tabs: Object.keys(bodyPartTabs) }
+			])
+		)
 	)
 
-	const bodyParts: { [_: string]: number } = $state({
-		Head: data.bodyColours.Head,
-		LeftArm: data.bodyColours.LeftArm,
-		LeftLeg: data.bodyColours.LeftLeg,
-		RightArm: data.bodyColours.RightArm,
-		RightLeg: data.bodyColours.RightLeg, 
-		Torso: data.bodyColours.Torso
-	})
+	const bodyParts: { [_: string]: number } = $state(
+		untrack(() => ({
+			Head: data.bodyColours.Head,
+			LeftArm: data.bodyColours.LeftArm,
+			LeftLeg: data.bodyColours.LeftLeg,
+			RightArm: data.bodyColours.RightArm,
+			RightLeg: data.bodyColours.RightLeg,
+			Torso: data.bodyColours.Torso
+		}))
+	)
 	const bodyPartPopovers: { [_: string]: HTMLDivElement } = $state({})
 	const styles: { [_: string]: string } = Object.freeze({
 		Head: "left-17 size-12",

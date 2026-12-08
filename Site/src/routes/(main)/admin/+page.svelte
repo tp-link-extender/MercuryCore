@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from "svelte"
 	import AdminLink from "#components/AdminLink.svelte"
 	import Head from "#components/Head.svelte"
 	import SidebarShell from "#components/SidebarShell.svelte"
@@ -81,10 +82,12 @@
 		.filter(category => category.links.length > 0)
 
 	let tabData = $state(
-		TabData(
-			data.url,
-			[...visibleCategories.map(category => category.name), "Statistics"],
-			[...visibleCategories.map(category => category.icon), "fa-chart-mixed"]
+		untrack(() =>
+			TabData(
+				data.url,
+				[...visibleCategories.map(category => category.name), "Statistics"],
+				[...visibleCategories.map(category => category.icon), "fa-chart-mixed"]
+			)
 		)
 	)
 

@@ -26,8 +26,8 @@
 		user: UserType
 	} = $props()
 
-	const likeFormFor = likeForm.for(comment.id)
-	const replyFormFor = replyForm.for(comment.id)
+	const likeFormFor = $derived(likeForm.for(comment.id))
+	const replyFormFor = $derived(replyForm.for(comment.id))
 
 	let hidden = $derived(comment.visibility !== "Visible")
 </script>

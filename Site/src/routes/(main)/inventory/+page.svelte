@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from "svelte"
 	import Asset from "#components/Asset.svelte"
 	import Head from "#components/Head.svelte"
 	import SidebarShell from "#components/SidebarShell.svelte"
@@ -17,7 +18,7 @@
 		"T-Shirts": 2
 	})
 
-	let tabData = $state(TabData(data.url, Object.keys(tabTypes)))
+	let tabData = $state(untrack(() => TabData(data.url, Object.keys(tabTypes))))
 
 	// an unknown ?tab= value has no type, so fall back to the first tab rather than querying with undefined
 	const tabType = $derived(

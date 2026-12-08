@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from "svelte"
 	import Head from "#components/Head.svelte"
 	import Tab from "#components/Tab.svelte"
 	import TabData from "#components/TabData.ts"
@@ -13,10 +14,12 @@
 	let { user } = $derived(data)
 
 	let tabData = $state(
-		TabData(
-			data.url,
-			["Profile", "Account", "Security", "Styling"],
-			["fa-id-card", "fa-user", "fa-lock", "fa-paint-brush"]
+		untrack(() =>
+			TabData(
+				data.url,
+				["Profile", "Account", "Security", "Styling"],
+				["fa-id-card", "fa-user", "fa-lock", "fa-paint-brush"]
+			)
 		)
 	)
 </script>

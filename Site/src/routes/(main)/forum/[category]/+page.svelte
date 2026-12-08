@@ -8,7 +8,7 @@
 	import ForumPost from "./ForumPost.svelte"
 
 	const { data } = $props()
-	const category = getCategory(data.categoryName)
+	const category = $derived(getCategory(data.categoryName))
 </script>
 
 <!-- no, there is unfortunately no alternative -->

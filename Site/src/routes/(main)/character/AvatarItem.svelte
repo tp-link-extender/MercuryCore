@@ -18,7 +18,9 @@
 		total: number
 	} = $props()
 
-	const itemForm = (asset.wearing ? unequipForm : equipForm).for(asset.id)
+	const itemForm = $derived(
+		(asset.wearing ? unequipForm : equipForm).for(asset.id)
+	)
 </script>
 
 <form {...itemForm} class="no-underline">

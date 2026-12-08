@@ -18,10 +18,10 @@
 		total: number
 	} = $props()
 
-	const approveFormFor = approveForm.for(asset.id)
-	const denyFormFor = denyForm.for(asset.id)
-	const rerenderFormFor = rerenderForm.for(asset.id)
-	const purgeFormFor = purgeForm.for(asset.id)
+	const approveFormFor = $derived(approveForm.for(asset.id))
+	const denyFormFor = $derived(denyForm.for(asset.id))
+	const rerenderFormFor = $derived(rerenderForm.for(asset.id))
+	const purgeFormFor = $derived(purgeForm.for(asset.id))
 </script>
 
 <div in:fade|global={{ num, total }} class="card">

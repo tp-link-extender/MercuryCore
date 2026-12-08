@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from "svelte"
 	import Head from "#components/Head.svelte"
 	import ReportButton from "#components/ReportButton.svelte"
 	import Tab from "#components/Tab.svelte"
@@ -17,7 +18,7 @@
 
 	let { user } = $derived(data)
 
-	let place = $state(data.place)
+	let place = $state(untrack(() => data.place))
 	let online = $derived(place.serverPing > Date.now() / 1000 - 35)
 	let currentPath = $derived(`/place/${place.id}/${data.slug}`)
 
@@ -127,17 +128,20 @@
 		beginJoining(() => joinUri, true)()
 	}
 
-	const tabs = ["Description", "Servers"]
-	const isOwner = data.place.ownerUser?.id === user.id
-	if (
-		(isOwner || user.permissionLevel === 5) &&
-		(data.hosting === "Selfhosted" || data.hosting === "Both")
-	)
-		tabs.push("Selfhosted")
+	const isOwner = untrack(() => data.place.ownerUser?.id === user.id)
+	const tabs = untrack(() => {
+		const tabs = ["Description", "Servers"]
+		if (
+			(isOwner || user.permissionLevel === 5) &&
+			(data.hosting === "Selfhosted" || data.hosting === "Both")
+		)
+			tabs.push("Selfhosted")
+		return tabs
+	})
 
-	let tabData = $state(TabData(data.url, tabs))
+	let tabData = $state(untrack(() => TabData(data.url, tabs)))
 	let tabData2 = $state(
-		TabData(data.url, ["Manual", "Autopilot"], undefined, "tab2")
+		untrack(() => TabData(data.url, ["Manual", "Autopilot"], undefined, "tab2"))
 	)
 	let copiedSuccess = $state(false)
 </script>

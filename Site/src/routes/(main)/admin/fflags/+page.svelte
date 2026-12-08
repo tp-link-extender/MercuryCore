@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from "svelte"
 	import Form from "#components/forms/Form.svelte"
 	import Input from "#components/forms/Input.svelte"
 	import Head from "#components/Head.svelte"
@@ -14,9 +15,8 @@
 	const tomorrow = new Date(Date.now() + 86400e3).toISOString().slice(0, 10)
 
 	let tabData = $state(
-		TabData(
-			data.url,
-			["ClientAppSettings", "ClientSharedSettings"]
+		untrack(() =>
+			TabData(data.url, ["ClientAppSettings", "ClientSharedSettings"])
 		)
 	)
 </script>

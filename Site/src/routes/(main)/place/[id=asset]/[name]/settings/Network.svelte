@@ -6,7 +6,7 @@
 
 	const { data }: { data: import("./$types").PageData } = $props()
 
-	const networkFormFor = networkForm.for(data.id)
+	const networkFormFor = $derived(networkForm.for(data.id))
 	const dedicated = $derived(
 		networkFormFor.fields.dedicated.value() ?? data.dedicated
 	)

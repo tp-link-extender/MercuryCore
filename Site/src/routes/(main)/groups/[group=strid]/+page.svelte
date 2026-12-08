@@ -5,7 +5,9 @@
 
 	const { data } = $props()
 
-	const membershipForm = (data.in ? leaveForm : joinForm).for(data.id)
+	const membershipForm = $derived(
+		(data.in ? leaveForm : joinForm).for(data.id)
+	)
 </script>
 
 <Head name={data.siteName} title={data.name} />

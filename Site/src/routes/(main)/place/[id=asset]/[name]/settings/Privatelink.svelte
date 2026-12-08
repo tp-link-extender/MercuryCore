@@ -5,7 +5,7 @@
 
 	const { data }: { data: import("./$types").PageData } = $props()
 
-	const privatelinkFormFor = privatelinkForm.for(data.id)
+	const privatelinkFormFor = $derived(privatelinkForm.for(data.id))
 
 	let value = $derived(
 		encodeURI(

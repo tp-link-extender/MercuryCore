@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from "svelte"
 	import Form from "#components/forms/Form.svelte"
 	import Input from "#components/forms/Input.svelte"
 	import Head from "#components/Head.svelte"
@@ -11,10 +12,12 @@
 	const { data } = $props()
 
 	let tabData = $state(
-		TabData(
-			data.url,
-			["Change user password", "Users"],
-			["fa-key", "fa-user"]
+		untrack(() =>
+			TabData(
+				data.url,
+				["Change user password", "Users"],
+				["fa-key", "fa-user"]
+			)
 		)
 	)
 </script>

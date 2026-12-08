@@ -1,11 +1,14 @@
 <script lang="ts">
+	import { untrack } from "svelte"
 	import Head from "#components/Head.svelte"
 	import SidebarShell from "#components/SidebarShell.svelte"
 	import TabData from "#components/TabData.ts"
 
 	const { data } = $props()
 
-	let tabData = $state(TabData(data.url, ["Gameservers"], ["fa-server"]))
+	let tabData = $state(
+		untrack(() => TabData(data.url, ["Gameservers"], ["fa-server"]))
+	)
 </script>
 
 <Head name={data.siteName} title="Gameservers - Admin" />

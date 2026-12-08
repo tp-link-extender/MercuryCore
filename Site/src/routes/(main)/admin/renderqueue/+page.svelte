@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from "svelte"
 	import Head from "#components/Head.svelte"
 	import SidebarShell from "#components/SidebarShell.svelte"
 	import Tab from "#components/Tab.svelte"
@@ -8,17 +9,20 @@
 	const { data } = $props()
 
 	let tabData = $state(
-		TabData(
-			data.url,
-			["Status", "Render Queue"],
-			["fa-check-circle", "fa-bars-progress"]
+		untrack(() =>
+			TabData(
+				data.url,
+				["Status", "Render Queue"],
+				["fa-check-circle", "fa-bars-progress"]
+			)
 		)
 	)
 
 	// the queue is newest first, so the current task is the newest one still being worked on rather than the newest overall
-	const current =
+	const current = $derived(
 		data.queue.find((task: { status: string }) => task.status === "Rendering") ??
-		data.queue.find((task: { status: string }) => task.status === "Pending")
+			data.queue.find((task: { status: string }) => task.status === "Pending")
+	)
 </script>
 
 <Head name={data.siteName} title="Render queue - Admin" />

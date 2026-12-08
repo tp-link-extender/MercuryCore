@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from "svelte"
 	import Form from "#components/forms/Form.svelte"
 	import Input from "#components/forms/Input.svelte"
 	import Select from "#components/forms/Select.svelte"
@@ -13,7 +14,9 @@
 	const { data } = $props()
 
 	let tabData = $state(
-		TabData(data.url, ["Asset creation"], ["fa-file-circle-plus"])
+		untrack(() =>
+			TabData(data.url, ["Asset creation"], ["fa-file-circle-plus"])
+		)
 	)
 
 	interface AssetEntry {

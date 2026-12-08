@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from "svelte"
 	import Codearea from "#components/forms/Codearea.svelte"
 	import Form from "#components/forms/Form.svelte"
 	import { stylingForm } from "./settings.remote.js"
@@ -7,8 +8,9 @@
 
 	let { user } = $derived(data)
 
-	const defaultCss =
-		user.css || "/* Enter your CSS here! Maximum 10 000 characters. */\n"
+	const defaultCss = untrack(
+		() => user.css || "/* Enter your CSS here! Maximum 10 000 characters. */\n"
+	)
 </script>
 
 <Form formData={stylingForm} submit="<fa fa-save></fa> Save changes">

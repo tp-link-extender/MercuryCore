@@ -17,7 +17,7 @@
 
 	let { user } = $derived(data)
 
-	const formData = replyForm.for(data.commentId)
+	const formData = $derived(replyForm.for(data.commentId))
 
 	const elide = (c: string) => (c.length > 50 ? `${c.slice(0, 50)}...` : c)
 

@@ -12,16 +12,18 @@
 
 	const { data }: { data: import("./$types").PageData } = $props()
 
-	const friendForm = (data.friends
-		? unfriendForm
-		: data.outgoingRequest
-			? cancelForm
-			: data.incomingRequest
-				? acceptForm
-				: requestForm
-	).for(data.username)
-	const followFormFor = (data.following ? unfollowForm : followForm).for(
-		data.username
+	const friendForm = $derived(
+		(data.friends
+			? unfriendForm
+			: data.outgoingRequest
+				? cancelForm
+				: data.incomingRequest
+					? acceptForm
+					: requestForm
+		).for(data.username)
+	)
+	const followFormFor = $derived(
+		(data.following ? unfollowForm : followForm).for(data.username)
 	)
 </script>
 

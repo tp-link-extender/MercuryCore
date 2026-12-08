@@ -9,7 +9,7 @@
 		moderate?: boolean
 	} = $props()
 
-	const deleteFormFor = deleteForm.for(id)
+	const deleteFormFor = $derived(deleteForm.for(id))
 
 	let text = $derived(moderate ? "remove" : "delete")
 </script>

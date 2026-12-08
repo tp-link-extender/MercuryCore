@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from "svelte"
 	import { TransferWithID } from "economy/economy"
 	import { Buf, BufReader } from "economy/items"
 	import Head from "#components/Head.svelte"
@@ -10,7 +11,9 @@
 	const { data } = $props()
 
 	let tabData = $state(
-		TabData(data.url, ["All transactions"], ["fa-money-bill-wave"])
+		untrack(() =>
+			TabData(data.url, ["All transactions"], ["fa-money-bill-wave"])
+		)
 	)
 </script>
 

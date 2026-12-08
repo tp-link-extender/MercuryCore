@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from "svelte"
 	import Form from "#components/forms/Form.svelte"
 	import Input from "#components/forms/Input.svelte"
 	import Textarea from "#components/forms/Textarea.svelte"
@@ -19,10 +20,12 @@
 	const { data } = $props()
 
 	let tabData = $state(
-		TabData(
-			data.url,
-			["Create Banner", "Banner List"],
-			["fa-plus", "fa-list"]
+		untrack(() =>
+			TabData(
+				data.url,
+				["Create Banner", "Banner List"],
+				["fa-plus", "fa-list"]
+			)
 		)
 	)
 </script>

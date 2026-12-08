@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from "svelte"
 	import "./settings.css"
 	import Head from "#components/Head.svelte"
 	import Tab from "#components/Tab.svelte"
@@ -14,10 +15,12 @@
 	const { data } = $props()
 
 	let tabData = $state(
-		TabData(
-			data.url,
-			["View", "Network", "Privacy", "Data"],
-			["fa-eye", "fa-network-wired", "fa-eye-low-vision", "fa-database"]
+		untrack(() =>
+			TabData(
+				data.url,
+				["View", "Network", "Privacy", "Data"],
+				["fa-eye", "fa-network-wired", "fa-eye-low-vision", "fa-database"]
+			)
 		)
 	)
 </script>

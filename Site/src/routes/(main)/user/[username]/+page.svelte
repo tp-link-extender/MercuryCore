@@ -15,15 +15,12 @@
 
 	let { user } = $derived(data)
 
-	let perms = $state(permissionLevels(data.permissionLevel))
-	$effect(() => {
-		perms = permissionLevels(data.permissionLevel)
-	})
+	let perms = $derived(permissionLevels(data.permissionLevel))
 
 	// (for unocss)
 	// fa-user fa-check fa-hammer fa-shield-alt fa-scale-balanced
 
-	const rerenderFormFor = rerenderForm.for(data.username)
+	const rerenderFormFor = $derived(rerenderForm.for(data.username))
 	const rerenderState = $derived({
 		avatar: rerenderFormFor.result?.avatar,
 		pending: rerenderFormFor.pending > 0,

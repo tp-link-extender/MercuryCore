@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from "svelte"
 	import Head from "#components/Head.svelte"
 	import SidebarShell from "#components/SidebarShell.svelte"
 	import TabData from "#components/TabData.ts"
@@ -7,7 +8,7 @@
 	const { data } = $props()
 
 	let tabData = $state(
-		TabData(data.url, ["Asset queue"], ["fa-file-circle-xmark"])
+		untrack(() => TabData(data.url, ["Asset queue"], ["fa-file-circle-xmark"]))
 	)
 </script>
 

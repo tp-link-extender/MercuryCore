@@ -11,7 +11,7 @@
 		following: () => `Followed by ${data.username}`, 
 		friends: () => `${data.username}'s friends`
 	})
-	let title = titles[data.f]()
+	let title = $derived(titles[data.f]())
 </script>
 
 <Head name={data.siteName} {title} />

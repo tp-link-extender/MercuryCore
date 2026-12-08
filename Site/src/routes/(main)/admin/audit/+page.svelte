@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from "svelte"
 	import Head from "#components/Head.svelte"
 	import SidebarShell from "#components/SidebarShell.svelte"
 	import TabData from "#components/TabData.ts"
@@ -6,7 +7,9 @@
 
 	const { data } = $props()
 
-	let tabData = $state(TabData(data.url, ["Audit logs"], ["fa-list"]))
+	let tabData = $state(
+		untrack(() => TabData(data.url, ["Audit logs"], ["fa-list"]))
+	)
 
 	const colours = Object.freeze({
 		Account: "text-sky-500",
