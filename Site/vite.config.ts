@@ -51,4 +51,7 @@ export default defineConfig({
 		devtoolsJson(),
 	],
 	ssr: { noExternal: ["d3-interpolate"] },
+
+	// the landing page's 3D scene pulls in three.js, which is inherently larger than the default 500 kB warning limit
+	build: { chunkSizeWarningLimit: 1000 }
 })
