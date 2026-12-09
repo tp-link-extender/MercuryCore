@@ -1000,3 +1000,12 @@ func TestGetItemRejectsWrongType(t *testing.T) {
 		t.Fatalf("expected a type error, got %q", rec.Body.String())
 	}
 }
+
+// The Economy service and the Orbiter share one log timestamp format
+func TestLogTimeFormat(t *testing.T) {
+	got := time.Date(2026, 12, 8, 22, 9, 11, 0, time.UTC).Format(logTimeFormat)
+
+	if got != "2026-12-08 22:09:11" {
+		t.Fatalf("log timestamp = %q, want 2026-12-08 22:09:11", got)
+	}
+}

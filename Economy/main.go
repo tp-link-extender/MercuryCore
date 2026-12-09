@@ -37,6 +37,9 @@ const (
 	maxHistoryEntries = 1000
 	bearerPrefix = "Bearer "
 	minKeyLength = 16
+
+	// logTimeFormat is the timestamp layout every Economy service log line uses, matching the Orbiter: 2026-12-08 22:09:11
+	logTimeFormat = "2006-01-02 15:04:05"
 )
 
 // Keys shipped in example files, which must never be accepted as real keys
@@ -578,9 +581,14 @@ func (e *EconomyServer) stipendRoute(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// logLine prints one timestamped service log line
+func logLine(txt string) {
+	fmt.Printf("%s %s\n", time.Now().Format(logTimeFormat), txt)
+}
+
 func loggingHandler(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		t := time.Now().Format("2006-01-02 15:04:05")
+		t := time.Now().Format(logTimeFormat)
 
 		bodyBytes, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxRequestBodyBytes))
 		if err != nil {
@@ -597,7 +605,7 @@ func loggingHandler(next http.Handler) http.Handler {
 
 			http.Error(crw, http.StatusText(status), status)
 			fmt.Printf("%s %s %s\n", c.InGray(t), colourCode(status), c.InBlue(r.URL.Path))
-			fmt.Println(c.InRed(fmt.Sprintf("Failed to read request body: %v", err)))
+			logLine(c.InRed(fmt.Sprintf("Failed to read request body: %v", err)))
 
 			return
 		}
@@ -657,12 +665,12 @@ func main() {
 
 	key := os.Getenv("ECONOMY_KEY")
 	if key == "" {
-		fmt.Println(c.InRed("ECONOMY_KEY is not set. Set it to the same value as the Site's ECONOMY_KEY."))
+		logLine(c.InRed("ECONOMY_KEY is not set. Set it to the same value as the Site's ECONOMY_KEY."))
 		os.Exit(1)
 	}
 
 	if !usableKey(key) {
-		fmt.Println(c.InRed(fmt.Sprintf("ECONOMY_KEY must be at least %d characters and not an example value. Generate one with `openssl rand -hex 32` and set it to the same value as the Site's ECONOMY_KEY.", minKeyLength)))
+		logLine(c.InRed(fmt.Sprintf("ECONOMY_KEY must be at least %d characters and not an example value. Generate one with `openssl rand -hex 32` and set it to the same value as the Site's ECONOMY_KEY.", minKeyLength)))
 		os.Exit(1)
 	}
 
@@ -673,13 +681,13 @@ func main() {
 
 	defer l.Close()
 
-	fmt.Println("Database opened successfully")
+	logLine("Database opened successfully")
 	fmt.Println()
 
 	e := NewEconomy(l, 10, 10, 100, 10, 10, 10, time.Hour*12)
 
 	if history, err := e.TransferHistory(10); err == nil {
-		fmt.Println("Recent transfer history:")
+		logLine("Recent transfer history:")
 
 		for _, t := range history {
 			fmt.Printf("- %s\n", t.Transfer)
@@ -687,11 +695,11 @@ func main() {
 
 		fmt.Println()
 	} else {
-		fmt.Printf("Error fetching transfer history: %v\n", err)
+		logLine(fmt.Sprintf("Error fetching transfer history: %v", err))
 	}
 
 	registerRoutes(http.DefaultServeMux, &EconomyServer{e})
-	fmt.Printf("%s\n", c.InGreen(fmt.Sprintf("~ Economy service is up on %s (ledger %s) ~", *addr, *dbPath))) // 03/Jan/2009 Chancellor on brink of second bailout for banks
+	logLine(c.InGreen(fmt.Sprintf("~ Economy service is up on %s (ledger %s) ~", *addr, *dbPath))) // 03/Jan/2009 Chancellor on brink of second bailout for banks
 
 	// Explicit timeouts stop a client holding connections open, which the default server allows
 	server := &http.Server{
@@ -705,7 +713,7 @@ func main() {
 	}
 
 	if err := server.ListenAndServe(); err != nil {
-		fmt.Println(c.InRed("Failed to start server: " + err.Error()))
+		logLine(c.InRed("Failed to start server: " + err.Error()))
 		os.Exit(1)
 	}
 }
