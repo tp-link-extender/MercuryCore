@@ -57,7 +57,6 @@
 				{...formData.fields[name].as("text")}
 				{disabled}
 				{...rest}
-				name={name.toString()}
 				id={name.toString()}>
 				{#each options as opt}
 					<option
@@ -72,7 +71,6 @@
 			<input
 				type="hidden"
 				{...formData.fields[name].as("text")}
-				name={name.toString()}
 				id={name.toString()}
 				value={select.value || options[0]} />
 
