@@ -66,7 +66,8 @@ async function finish({ event, resolve }: Parameters<Handle>[0]) {
 	const { pathname, search } = event.url
 	const { user } = event.locals
 
-	if (config.Logging.Requests) {
+	// Remote calls arrive with the pathname of the page they were made from substituted in, so logging them here would record page POSTs that never happened (the layout's 60-second status ping among them); remote handlers log their own outcomes instead
+	if (config.Logging.Requests && !event.isRemoteRequest) {
 		// Fancy logging: time(?), user, method, and path
 		const { method } = event.request
 		console.log(
