@@ -30,15 +30,27 @@ export const formData: ClientForm<typeof schema.inferIn> = form(
 		const { locals, getClientAddress } = getRequestEvent()
 		const { user } = await authorise(locals, 4)
 
-		if (action === "Ban" && (banDate?.getTime() || 0) < Date.now())
+		// Rejections are logged with their reason: they write nothing and throw nothing, so without a line here a refused moderation is indistinguishable from a lost request in the server logs
+		if (action === "Ban" && (banDate?.getTime() || 0) < Date.now()) {
+			console.log(`Moderation of ${username} rejected: invalid ban date`)
 			return issues.banDate("Invalid date")
+		}
 
 		const getModeratee = await moderateeOf(username)
-		if (!getModeratee) return issues.username("User does not exist")
-		if (getModeratee.permissionLevel > 2)
+		if (!getModeratee) {
+			console.log(
+				`Moderation of ${username} rejected: user does not exist`
+			)
+			return issues.username("User does not exist")
+		}
+		if (getModeratee.permissionLevel > 2) {
+			console.log(`Moderation of ${username} rejected: staff target`)
 			return issues.username("You cannot moderate staff members")
-		if (getModeratee.id === user.id)
+		}
+		if (getModeratee.id === user.id) {
+			console.log(`Moderation of ${username} rejected: self-moderation`)
 			return issues.username("You cannot moderate yourself")
+		}
 
 		const limit = ratelimitRemote(
 			issues,
@@ -60,20 +72,27 @@ export const formData: ClientForm<typeof schema.inferIn> = form(
 		)
 
 		if (action === "Unban") {
-			if (!moderated)
+			if (!moderated) {
+				console.log(`Moderation of ${username} rejected: not moderated`)
 				return issues.action(
 					"You cannot unban a user that has not been moderated yet"
 				)
+			}
 
 			await unban({
 				...qParams,
 				note: `Unban ${username}`,
 			})
 
+			console.log(`${username} unbanned by ${user.username}`)
+
 			return { success: `${username} has been unbanned` }
 		}
 
-		if (moderated) return issues.username("User has already been moderated")
+		if (moderated) {
+			console.log(`Moderation of ${username} rejected: already moderated`)
+			return issues.username("User has already been moderated")
+		}
 
 		const actionLabels: { [_: string]: () => [string, string] } = {
 			Ban: () => [
@@ -100,6 +119,8 @@ export const formData: ClientForm<typeof schema.inferIn> = form(
 			reason,
 			username,
 		})
+
+		console.log(`${username} ${actioned} by ${user.username}`)
 
 		return { success: `${username} has been ${actioned}` }
 	}
