@@ -10,7 +10,7 @@ concurrency:
     group: lint-fixes-${{ github.ref }}
     cancel-in-progress: false
 
-# This workflow rewrites files and commits the fixes, so it needs write access to repository contents.
+# This workflow rewrites files and commits fixes on pull requests, so it needs write access to repository contents.
 permissions:
     contents: write
 
@@ -51,10 +51,15 @@ jobs:
               working-directory: Site
 
             # The Economy is Go and the Docs have their own Biome setup, so Oxlint only applies to the Site, where Site/.oxlintrc.json lives. `--fix` applies Oxlint's safe fixes only. Suggestions are left alone because they can change behaviour.
+            # Fixes are only applied and pushed on pull requests from this repository. Main requires changes through a pull request, so the token cannot push fixes there, and a fork branch cannot be pushed to. On other runs the check below runs on the tree as committed and fails with the remaining issues.
+            # continue-on-error: `--fix` exits 1 whenever unfixable issues remain, and the fixes it did apply still need to be committed below. The check step then fails the job on what is left.
             - name: Apply Oxlint fixes
+              if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+              continue-on-error: true
               run: bunx oxlint --fix
               working-directory: Site
             - name: Commit fixes
+              if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
               run: |
                   git config user.name "github-actions[bot]"
                   git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -64,7 +69,7 @@ jobs:
                     git push
                   fi
 
-            # Runs after the commit step so fixes that were applied are pushed even when something unfixable remains. This step then fails the job on whatever is left, since warnings are denied in Site/.oxlintrc.json.
+            # Runs last so fixes that were applied are pushed even when something unfixable remains. On runs where no fixes were applied above, this checks the tree as committed. Either way it fails the job on whatever is left, since warnings are denied in Site/.oxlintrc.json.
             - name: Check for remaining issues
               run: bunx oxlint
               working-directory: Site
