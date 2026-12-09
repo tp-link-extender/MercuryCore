@@ -161,8 +161,11 @@
 		<h1 class="text-lg pb-2">Choose a {bodyPart} color</h1>
 		<div class="text-left max-w-108 flex flex-wrap gap-2">
 			{#each brickColours as colour}
+				{@const swatchForm = paintForm.for(
+					`${bodyPart}-${colour}`
+				)}
 				<form
-					{...paintForm}
+					{...swatchForm}
 					onsubmit={() => {
 						bodyParts[bodyPart] = colour
 						avatarVersion++
@@ -170,9 +173,9 @@
 					}}
 					class="inline">
 					<input
-						{...paintForm.fields.p.as("hidden", bodyPart)} />
+						{...swatchForm.fields.p.as("hidden", bodyPart)} />
 					<input
-						{...paintForm.fields.c.as(
+						{...swatchForm.fields.c.as(
 							"hidden",
 							colour.toString()
 						)} />
