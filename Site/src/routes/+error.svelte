@@ -21,7 +21,7 @@
 	}
 </script>
 
-{#if data.siteName}
+{#if data?.siteName}
 	<Head name={data.siteName} title="Error {status}" />
 
 	<Navbar {data} />
@@ -48,6 +48,6 @@
 	</div>
 </main>
 
-{#if data.siteName}
+{#if data?.siteName}
 	<Footer {data} />
 {/if}
