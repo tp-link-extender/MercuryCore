@@ -130,11 +130,12 @@ export async function startPlaying(
 	place: RecordId<"place">,
 	user: RecordId<"user">
 ): Promise<string | undefined> {
-	const [, , [ticket]] = await dbQuery<string[][]>(startPlayingQuery, {
+	const results = await dbQuery<string[][]>(startPlayingQuery, {
 		place,
 		user,
 	})
-	return ticket
+	// The last result is COMMIT's, so the ticket is in the one before it
+	return results.at(-2)?.at(0)
 }
 
 /** Finds the settings of a place. */

@@ -23,10 +23,11 @@ export interface PlayingSession {
 export async function claimPlayingSession(
 	ticket: string
 ): Promise<PlayingSession | null> {
-	const [, , session] = await dbQuery<(PlayingSession | null)[]>(claimQuery, {
+	const results = await dbQuery<(PlayingSession | null)[]>(claimQuery, {
 		playing: Record("playing", ticket),
 	})
-	return session
+	// The last result is COMMIT's, so the session is the one before it
+	return results.at(-2) ?? null
 }
 
 /** Records that the client with this ticket is still playing. */
