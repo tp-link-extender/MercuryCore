@@ -10,7 +10,7 @@ concurrency:
     group: lint-fixes-${{ github.ref }}
     cancel-in-progress: false
 
-# This workflow rewrites files and commits the fixes, so it needs write access to repository contents.
+# This workflow rewrites files and commits fixes on pull requests, so it needs write access to repository contents.
 permissions:
     contents: write
 
@@ -32,10 +32,15 @@ jobs:
 
             # Only the Site has a Biome config that covers source files. The root has no biome.json, so a root-level run fails on nested-config conflicts. Economy is Go and Docs has its own Biome setup that is not yet clean, so it is left out until it is.
             # `check` covers format, lint and organise-imports in one pass, so one run and one fixup commit instead of two of each.
+            # Fixes are only applied and pushed on pull requests from this repository. Main requires changes through a pull request, so the token cannot push fixes there, and a fork branch cannot be pushed to. On other runs the check below runs on the tree as committed and fails with the remaining issues.
+            # continue-on-error: `check --write` exits 1 whenever errors remain after fixing, and the fixes it did apply still need to be committed below. The check step then fails the job on what is left.
             - name: Apply Biome fixes
+              if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+              continue-on-error: true
               run: biome check --write .
               working-directory: Site
             - name: Commit fixes
+              if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
               run: |
                   git config user.name "github-actions[bot]"
                   git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -44,3 +49,8 @@ jobs:
                     git commit -m "Apply Biome fixes"
                     git push
                   fi
+
+            # Runs last so fixes that were applied are pushed even when something unfixable remains. On runs where no fixes were applied above, this checks the tree as committed. Either way it fails the job on whatever errors are left. Warnings alone do not fail Biome.
+            - name: Check for remaining issues
+              run: biome check .
+              working-directory: Site
