@@ -58,7 +58,6 @@ export async function clothingAsset(file: File) {
  * save(id)
  */
 // Async by contract: callers await the returned save function
-// oxlint-disable-next-line typescript/require-await, eslint/require-await
 export async function thumbnail(b: ArrayBuffer) {
 	try {
 		const img = new Bun.Image(await readSafeImageBuffer(b))
