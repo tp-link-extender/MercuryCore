@@ -696,12 +696,13 @@ input[type="number"] {
 		}
 	}
 
-	& > button {
+	/* The duplicated parent class raises these to (0,2,1), at or above the button and input state rules earlier in this file, which they would otherwise descend from. */
+	&.input-group > button {
 		position: relative;
 		z-index: 2;
 	}
 
-	& > input {
+	&.input-group > input {
 		flex: 1 1 auto;
 		width: 1%;
 	}
