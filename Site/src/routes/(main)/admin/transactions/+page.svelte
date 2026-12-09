@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { untrack } from "svelte"
 	import { TransferWithID } from "economy/economy"
 	import { Buf, BufReader } from "economy/items"
+	import { untrack } from "svelte"
 	import Head from "#components/Head.svelte"
 	import SidebarShell from "#components/SidebarShell.svelte"
 	import TabData from "#components/TabData.ts"

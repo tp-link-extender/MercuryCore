@@ -8,19 +8,25 @@ import devtoolsJson from "vite-plugin-devtools-json"
 
 // UnoCSS scans index.html for classes, but SvelteKit generates its own HTML and warns that the hook is unsupported, so drop it
 const withoutIndexHtml = (plugins: PluginOption[]): PluginOption[] =>
-	plugins.map((plugin) =>
+	plugins.map(plugin =>
 		plugin && typeof plugin === "object" && "transformIndexHtml" in plugin
 			? { ...plugin, transformIndexHtml: undefined }
 			: plugin
 	)
 
 export default defineConfig({
+	// the landing page's 3D scene pulls in three.js, which is inherently larger than the default 500 kB warning limit
+	build: { chunkSizeWarningLimit: 1000 },
 	plugins: [
 		{
 			name: "surql",
 			transform(src: string, id: string) {
 				// empty mappings: the wrapper adds no useful mapping into the query, and without a map vite warns that the sourcemap is broken
-				if (id.endsWith(".surql")) return { code: `export default \`${src}\``, map: { mappings: "" } }
+				if (id.endsWith(".surql"))
+					return {
+						code: `export default \`${src}\``,
+						map: { mappings: "" },
+					}
 			},
 		},
 		...withoutIndexHtml(UnoCSS({ extractors: [extractorSvelte] })),
@@ -51,7 +57,4 @@ export default defineConfig({
 		devtoolsJson(),
 	],
 	ssr: { noExternal: ["d3-interpolate"] },
-
-	// the landing page's 3D scene pulls in three.js, which is inherently larger than the default 500 kB warning limit
-	build: { chunkSizeWarningLimit: 1000 }
 })
