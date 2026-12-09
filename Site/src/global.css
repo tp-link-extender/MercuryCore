@@ -156,7 +156,7 @@ a {
 	transition: 0.2s color;
 }
 
-a:hover:not(.btn):not(.light-text) {
+a:hover:not(.btn) {
 	color: hsl(var(--hue) 100 60);
 }
 
@@ -522,7 +522,7 @@ select,
 		background: var(--darker);
 	}
 
-	& a,
+	& a:not(.btn),
 	& button {
 		width: 100%;
 		/* biome-ignore lint/complexity/noImportantStyles: overrides UnoCSS/daisyUI dropdown styles */
