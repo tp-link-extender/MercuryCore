@@ -1,6 +1,25 @@
 import { describe, expect, test } from "bun:test"
 import { fetchTrustedRobloxUrl, isTrustedRobloxUrl } from "./robloxUrl"
 
+// Resolves with the value a promise rejects with, and fails the test if it resolves
+const rejection = async (p: PromiseLike<unknown>): Promise<unknown> => {
+	try {
+		await p
+	} catch (err) {
+		return err
+	}
+	throw new Error("expected a rejection")
+}
+
+type FetchStub = (
+	input: RequestInfo | URL,
+	init?: RequestInit
+) => Promise<Response>
+
+const stubFetch = (impl: FetchStub): typeof fetch =>
+	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Bun's fetch type also carries preconnect, which a stub doesn't need
+	impl as typeof fetch
+
 describe("isTrustedRobloxUrl", () => {
 	test("accepts https URLs on Roblox domains", () => {
 		expect(isTrustedRobloxUrl("https://roblox.com/asset")).toBe(true)
@@ -21,10 +40,7 @@ describe("isTrustedRobloxUrl", () => {
 	test("follows redirects only within trusted Roblox domains", async () => {
 		const calls: { redirect: RequestRedirect | undefined; url: string }[] =
 			[]
-		const fetcher = (async (
-			input: RequestInfo | URL,
-			init?: RequestInit
-		) => {
+		const fetcher = stubFetch((input, init) => {
 			const url =
 				typeof input === "string"
 					? input
@@ -34,13 +50,15 @@ describe("isTrustedRobloxUrl", () => {
 			calls.push({ redirect: init?.redirect, url })
 
 			if (calls.length === 1)
-				return new Response(null, {
-					headers: { Location: "https://tr.rbxcdn.com/asset" },
-					status: 302,
-				})
+				return Promise.resolve(
+					new Response(null, {
+						headers: { Location: "https://tr.rbxcdn.com/asset" },
+						status: 302,
+					})
+				)
 
-			return new Response("asset")
-		}) as unknown as typeof fetch
+			return Promise.resolve(new Response("asset"))
+		})
 
 		const response = await fetchTrustedRobloxUrl(
 			fetcher,
@@ -58,18 +76,24 @@ describe("isTrustedRobloxUrl", () => {
 	})
 
 	test("rejects redirects outside the trusted Roblox domains", async () => {
-		const fetcher = (async () =>
-			new Response(null, {
-				headers: { Location: "http://127.0.0.1/secret" },
-				status: 302,
-			})) as unknown as typeof fetch
+		const fetcher = stubFetch(() =>
+			Promise.resolve(
+				new Response(null, {
+					headers: { Location: "http://127.0.0.1/secret" },
+					status: 302,
+				})
+			)
+		)
 
-		await expect(
+		const err = await rejection(
 			fetchTrustedRobloxUrl(
 				fetcher,
 				"https://assetdelivery.roblox.com/start"
 			)
-		).rejects.toThrow("outside the trusted domains")
+		)
+		expect(err).toEqual(
+			new Error("Roblox URL redirected outside the trusted domains")
+		)
 	})
 
 	test("rejects other hosts", () => {
