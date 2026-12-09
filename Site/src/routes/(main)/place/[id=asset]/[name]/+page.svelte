@@ -130,13 +130,13 @@
 
 	const isOwner = untrack(() => data.place.ownerUser?.id === user.id)
 	const tabs = untrack(() => {
-		const tabs = ["Description", "Servers"]
+		const labels = ["Description", "Servers"]
 		if (
 			(isOwner || user.permissionLevel === 5) &&
 			(data.hosting === "Selfhosted" || data.hosting === "Both")
 		)
-			tabs.push("Selfhosted")
-		return tabs
+			labels.push("Selfhosted")
+		return labels
 	})
 
 	let tabData = $state(untrack(() => TabData(data.url, tabs)))
