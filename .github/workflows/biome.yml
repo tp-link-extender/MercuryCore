@@ -25,10 +25,10 @@ jobs:
               with:
                   ref: ${{ github.head_ref || github.ref_name }}
                   token: ${{ secrets.GITHUB_TOKEN }}
-            # Biome ships as a single binary, so there is no Bun toolchain or `bun install` just to run the formatter. The version is pinned here to match the Biome devDependency in Site/bun.lock (2.6.6): setup-biome only reads npm, pnpm and yarn lockfiles, so it cannot detect the version from bun.lock.
+            # Biome ships as a single binary, so there is no Bun toolchain or `bun install` just to run the formatter. The version is pinned here to match the Biome devDependency in Site/bun.lock (2.6.10): setup-biome only reads npm, pnpm and yarn lockfiles, so it cannot detect the version from bun.lock.
             - uses: biomejs/setup-biome@4c91541eaada48f67d7dbd7833600ce162b68f51 # v2
               with:
-                  version: 2.6.6
+                  version: 2.6.10
 
             # Only the Site has a Biome config that covers source files. The root has no biome.json, so a root-level run fails on nested-config conflicts. Economy is Go and Docs has its own Biome setup that is not yet clean, so it is left out until it is.
             # `check` covers format, lint and organise-imports in one pass, so one run and one fixup commit instead of two of each.
