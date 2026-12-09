@@ -51,7 +51,7 @@ export async function markNotificationRead(
 	id: string,
 	user: RecordId<"user">
 ): Promise<unknown[]> {
-	const [rows] = await dbQuery<unknown[][]>(readQuery, {
+	const [, rows] = await dbQuery<unknown[][]>(readQuery, {
 		notification: Record("notification", id),
 		user,
 	})

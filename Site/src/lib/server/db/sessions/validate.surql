@@ -1,3 +1,4 @@
+BEGIN TRANSACTION;
 LET $now = time::now();
 LET $s = SELECT id, created, expires FROM ONLY $sess;
 
@@ -28,3 +29,4 @@ FROM $sess<-hasSession<-user WHERE $s)[0];
 	session: IF $s { record::id($s.id) } ELSE { NONE },
 	user: $u,
 };
+COMMIT TRANSACTION;

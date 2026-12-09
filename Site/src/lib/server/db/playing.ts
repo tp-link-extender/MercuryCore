@@ -23,7 +23,7 @@ export interface PlayingSession {
 export async function claimPlayingSession(
 	ticket: string
 ): Promise<PlayingSession | null> {
-	const [, session] = await dbQuery<(PlayingSession | null)[]>(claimQuery, {
+	const [, , session] = await dbQuery<(PlayingSession | null)[]>(claimQuery, {
 		playing: Record("playing", ticket),
 	})
 	return session

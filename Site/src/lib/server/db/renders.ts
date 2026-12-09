@@ -66,8 +66,8 @@ export async function activeRenderStatus(
 	relativeId: string | number,
 	renderType: RenderType
 ): Promise<Status | undefined> {
-	// oxlint-disable-next-line unicorn/no-unreadable-array-destructuring -- query returns [result, error, value]
-	const [, , render] = await dbQuery<{ status: Status }[]>(statusQuery, {
+	// oxlint-disable-next-line unicorn/no-unreadable-array-destructuring -- query returns [begin, let, if, select]
+	const [, , , render] = await dbQuery<{ status: Status }[]>(statusQuery, {
 		relativeId,
 		renderType,
 	})

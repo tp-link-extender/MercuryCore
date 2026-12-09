@@ -30,11 +30,11 @@ export async function createSession(user: RecordId<"user">): Promise<string> {
 export async function validateSession(
 	token: string
 ): Promise<SessionValidationResult> {
-	// The last statement's result is the session and user
+	// The second-to-last statement's result (before COMMIT) is the session and user
 	const results = await dbQuery<SessionValidationResult[]>(validateQuery, {
 		sess: Record("session", token),
 	})
-	const res = results.at(-1)
+	const res = results.at(-2)
 	if (!res?.session || !res.user) return { session: null, user: null }
 	return res
 }

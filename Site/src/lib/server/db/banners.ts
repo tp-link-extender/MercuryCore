@@ -64,13 +64,13 @@ export async function updateBanner(args: {
 	detail: string
 	user: RecordId<"user">
 }): Promise<boolean> {
-	const results = await dbQuery<[null, null, boolean]>(updateQuery, {
+	const results = await dbQuery<[null, null, null, boolean]>(updateQuery, {
 		action: args.action,
 		banner: Record("banner", args.banner),
 		changes: args.changes,
 		detail: args.detail,
 		user: args.user,
 	})
-	// The last statement returns whether the banner was found
-	return results[2]
+	// The RETURN statement, before COMMIT, returns whether the banner was found
+	return results[3]
 }

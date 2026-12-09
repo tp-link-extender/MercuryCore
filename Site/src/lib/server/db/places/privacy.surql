@@ -1,3 +1,4 @@
+BEGIN TRANSACTION;
 # A new link when the place becomes private, so links seen while it was public stop working
 LET $wasPrivate = (SELECT VALUE privateServer FROM ONLY $place);
 UPDATE $place SET
@@ -7,3 +8,4 @@ UPDATE $place SET
 	} ELSE {
 		privateTicket
 	};
+COMMIT TRANSACTION;

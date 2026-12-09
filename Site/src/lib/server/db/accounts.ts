@@ -111,8 +111,8 @@ export async function issueRecoveryToken(
 	email: string,
 	hash: string
 ): Promise<boolean> {
-	// oxlint-disable-next-line unicorn/no-unreadable-array-destructuring -- query returns [let, if, exists]
-	const [, , exists] = await dbQuery<boolean[]>(recoveryQuery, {
+	// oxlint-disable-next-line unicorn/no-unreadable-array-destructuring -- query returns [begin, let, if, exists]
+	const [, , , exists] = await dbQuery<boolean[]>(recoveryQuery, {
 		email,
 		hash,
 	})

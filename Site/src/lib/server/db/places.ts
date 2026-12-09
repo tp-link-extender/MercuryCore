@@ -130,7 +130,7 @@ export async function startPlaying(
 	place: RecordId<"place">,
 	user: RecordId<"user">
 ): Promise<string | undefined> {
-	const [, [ticket]] = await dbQuery<string[][]>(startPlayingQuery, {
+	const [, , [ticket]] = await dbQuery<string[][]>(startPlayingQuery, {
 		place,
 		user,
 	})

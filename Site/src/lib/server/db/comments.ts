@@ -91,5 +91,5 @@ export async function removeComment(
 		moderate,
 		user,
 	})
-	return Boolean(deleted[2]?.[0])
+	return Boolean(deleted[3]?.[0])
 }

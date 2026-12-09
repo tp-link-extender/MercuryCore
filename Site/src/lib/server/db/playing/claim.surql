@@ -1,3 +1,4 @@
+BEGIN TRANSACTION;
 # Claiming the ticket is a single statement, so it can only be used once, even by concurrent requests
 LET $claimed = UPDATE $playing SET valid = false
 	WHERE valid AND created > time::now() - 5m
@@ -21,3 +22,4 @@ IF array::len($claimed) > 0 {
 		)[0] AS user
 	FROM ONLY $playing
 };
+COMMIT TRANSACTION;
