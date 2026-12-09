@@ -191,7 +191,6 @@ span {
 	color: var(--light-text);
 }
 
-a.light-text,
 a > p {
 	transition: 0.2s color;
 }
