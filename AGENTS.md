@@ -108,6 +108,11 @@ Use these guidelines in documentation or doc-comments. Regular code comments and
 	- In the case of entirely separate meanings:
 		- 'dialog' meaning "UI popup/modal", 'dialogue' meaning "conversation"
 		- 'program' meaning "computer program", 'programme' meaning "planned sequence" or "broadcasted presentation"
+- Use correct plurals
+	- formulae > formulas
+	- media > mediums
+	- indices > indexes
+	- corpora > corpuses
 - Capitalise references to specific services as part of Mercury
 	- The Site, the Orbiter, the Studio & Client
 	- Leave references uncapitalised when referring to generic terms
