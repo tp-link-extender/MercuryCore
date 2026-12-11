@@ -1,5 +1,7 @@
 <script lang="ts" generics="T extends RemoteFormInput">
+	
 	import type { HTMLTextareaAttributes } from "svelte/elements"
+import FormField from "#components/forms/FormField.svelte"
 	import type { ClientForm, ExtractId } from "#lib/validate.ts"
 
 	const {
@@ -26,30 +28,17 @@
 	let issues = $derived(formData.fields[name]?.issues() || [])
 </script>
 
-<div class="flex flex-wrap {lowpad ? 'pb-4' : 'pb-8'}">
-	{#if label}
-		<label for={name} class="w-full md:w-1/4">
-			{label}
-		</label>
-	{/if}
-	<div class={["w-full", { "md:w-3/4": label }]}>
-		<textarea
-			{...formData.fields[name].as("text", defaultValue)}
-			{...rest}
-			id={name}
-			{rows}
-			placeholder={placeholder || null}></textarea>
-
-		{#if help}
-			<small class="formhelp">
-				{@html help}
-			</small>
-		{/if}
-
-		{#each issues as issue}
-			<small class="block text-red-500">
-				{issue.message}
-			</small>
-		{/each}
-	</div>
-</div>
+<FormField
+	{label}
+	{help}
+	{issues}
+	forId={name}
+	class="flex flex-wrap {lowpad ? 'pb-4' : 'pb-8'}"
+	contentClass={["w-full", { "md:w-3/4": label }]}>
+	<textarea
+		{...formData.fields[name].as("text", defaultValue)}
+		{...rest}
+		id={name}
+		{rows}
+		placeholder={placeholder || null}></textarea>
+</FormField>
