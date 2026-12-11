@@ -263,166 +263,162 @@ img[src^="/api/avatar"] {
 .btn-primary {
 	--un-ring-color: hsl(var(--hue) 75 55);
 	background: hsl(var(--hue) 85 55);
+
+	&:hover:not(:disabled),
+	&:focus:not(:active):not(:disabled) {
+		background: hsl(var(--hue) 100 60);
+	}
 }
 .btn-secondary {
 	--un-ring-color: hsl(var(--hue) 75 55);
 	background: hsl(var(--hue) 66 15);
 	border-color: hsl(var(--hue) 100 60);
+
+	&:hover:not(:disabled),
+	&:focus:not(:active):not(:disabled) {
+		background: hsl(var(--hue) 65 20);
+		border-color: hsl(var(--hue) 100 60);
+	}
 }
 .btn-tertiary {
 	--un-ring-color: hsl(var(--hue) 75 55);
 	color: hsl(var(--hue) 100 66);
 	background: hsl(0 0 12%);
+
+	&:hover:not(:disabled),
+	&:focus:not(:active):not(:disabled) {
+		color: white;
+		background: hsl(var(--hue) 55 20);
+	}
 }
 .btn-quatenary {
 	--un-ring-color: hsl(var(--hue) 55 35);
 	color: hsl(var(--hue) 100 66);
+
+	&:hover:not(:disabled),
+	&:focus:not(:active):not(:disabled) {
+		color: hsl(var(--hue) 100 70);
+		background: hsl(0 0 10);
+	}
 }
 .btn-red-secondary {
 	@apply bg-red-950/60 border-red-700/80 ring-red-700/50;
+
+	&:hover:not(:disabled),
+	&:focus:not(:active):not(:disabled) {
+		@apply bg-red-950 border-red-600;
+	}
 }
 .btn-red-tertiary {
 	background: #1f1f1f;
 	@apply text-red-500 ring-red-800/50;
+
+	&:hover:not(:disabled),
+	&:focus:not(:active):not(:disabled) {
+		@apply bg-red-950/80 text-white;
+	}
 }
 .btn-success {
 	@apply bg-emerald-600 ring-emerald-700/50;
+
+	&:hover:not(:disabled),
+	&:focus:not(:active):not(:disabled) {
+		@apply bg-emerald-700;
+	}
 }
 .btn-danger {
 	@apply bg-red-500 ring-red-700/50;
+
+	&:hover:not(:disabled),
+	&:focus:not(:active):not(:disabled) {
+		@apply bg-red-600;
+	}
 }
 .btn-dark {
 	@apply bg-neutral-800 ring-neutral-600/50;
+
+	&:hover:not(:disabled),
+	&:focus:not(:active):not(:disabled) {
+		@apply bg-neutral-700;
+	}
 }
 
-.btn-primary,
-.btn-secondary,
-.btn-tertiary,
-.btn-quatenary,
-.btn-red-secondary,
-.btn-red-tertiary,
-.btn-success,
-.btn-danger,
-.btn-light,
-.btn-dark {
+:is(
+	.btn-primary,
+	.btn-secondary,
+	.btn-tertiary,
+	.btn-quatenary,
+	.btn-red-secondary,
+	.btn-red-tertiary,
+	.btn-success,
+	.btn-danger,
+	.btn-light,
+	.btn-dark
+) {
 	transition:
 		all 0.3s,
 		box-shadow 0.15s;
 	@apply border-1 ring-offset-neutral-900;
 }
 
-.btn-primary,
-.btn-secondary,
-.btn-red-secondary,
-.btn-first,
-.btn-success,
-.btn-danger,
-.btn-dark {
+:is(
+	.btn-primary,
+	.btn-secondary,
+	.btn-red-secondary,
+	.btn-success,
+	.btn-danger,
+	.btn-dark
+) {
 	color: #fff;
 }
 
-.btn-primary:disabled,
-.btn-secondary:disabled,
-.btn-tertiary:disabled,
-.btn-quatenary:disabled,
-.btn-red-secondary:disabled,
-.btn-red-tertiary:disabled,
-.btn-success:disabled,
-.btn-danger:disabled,
-.btn-light:disabled,
-.btn-dark:disabled {
+:is(
+	.btn-primary,
+	.btn-secondary,
+	.btn-tertiary,
+	.btn-quatenary,
+	.btn-red-secondary,
+	.btn-red-tertiary,
+	.btn-success,
+	.btn-danger,
+	.btn-light,
+	.btn-dark
+):disabled {
 	opacity: 0.5;
 }
 
-.btn-primary:hover:not(:disabled) {
-	background: hsl(var(--hue) 100 60);
-}
-.btn-secondary:hover:not(:disabled) {
-	background: hsl(var(--hue) 65 20);
-	border-color: hsl(var(--hue) 100 60);
-}
-.btn-tertiary:hover:not(:disabled) {
-	color: white;
-	background: hsl(var(--hue) 55 20);
-}
-.btn-quatenary:hover:not(:disabled) {
-	color: hsl(var(--hue) 100 70);
-	background: hsl(0 0 10);
-}
-.btn-red-secondary:hover:not(:disabled) {
-	@apply bg-red-950 border-red-600;
-}
-.btn-red-tertiary:hover:not(:disabled) {
-	@apply bg-red-950/80 text-white;
-}
-.btn-success:hover:not(:disabled) {
-	@apply bg-emerald-700;
-}
-.btn-danger:hover:not(:disabled) {
-	@apply bg-red-600;
-}
-.btn-dark:hover:not(:disabled) {
-	@apply bg-neutral-700;
-}
-
+/* biome-ignore lint/style/noDescendingSpecificity: the focus rules above are :not(:active), so they never compete with this rule */
 .btn-quatenary:active:not(:disabled) {
 	background: hsl(var(--hue) 66 15);
 }
 
-.btn-primary:active:not(:disabled),
-.btn-secondary:active:not(:disabled),
-.btn-tertiary:active:not(:disabled),
-.btn-quatenary:active:not(:disabled),
-.btn-red-secondary:active:not(:disabled),
-.btn-red-tertiary:active:not(:disabled),
-.btn-success:active:not(:disabled),
-.btn-danger:active:not(:disabled),
-.btn-light:active:not(:disabled),
-.btn-dark:active:not(:disabled) {
+:is(
+	.btn-primary,
+	.btn-secondary,
+	.btn-tertiary,
+	.btn-quatenary,
+	.btn-red-secondary,
+	.btn-red-tertiary,
+	.btn-success,
+	.btn-danger,
+	.btn-light,
+	.btn-dark
+):active:not(:disabled) {
 	@apply ring-2;
 }
 
-.btn-primary:focus:not(:active):not(:disabled) {
-	background: hsl(var(--hue) 100 60);
-}
-.btn-secondary:focus:not(:active):not(:disabled) {
-	background: hsl(var(--hue) 65 20);
-	border-color: hsl(var(--hue) 100 60);
-}
-.btn-tertiary:focus:not(:active):not(:disabled) {
-	color: white;
-	background: hsl(var(--hue) 55 20);
-}
-.btn-quatenary:focus:not(:active):not(:disabled) {
-	color: hsl(var(--hue) 100 70);
-	background: hsl(0 0 10);
-}
-.btn-red-secondary:focus:not(:active):not(:disabled) {
-	@apply bg-red-950 border-red-600;
-}
-.btn-red-tertiary:focus:not(:active):not(:disabled) {
-	@apply bg-red-950/80 text-white;
-}
-.btn-success:focus:not(:active):not(:disabled) {
-	@apply bg-emerald-700;
-}
-.btn-danger:focus:not(:active):not(:disabled) {
-	@apply bg-red-600;
-}
-.btn-dark:focus:not(:active):not(:disabled) {
-	@apply bg-neutral-700;
-}
-
-.btn-primary:focus:not(:active):not(:disabled),
-.btn-secondary:focus:not(:active):not(:disabled),
-.btn-tertiary:focus:not(:active):not(:disabled),
-.btn-quatenary:focus:not(:active):not(:disabled),
-.btn-red-secondary:focus:not(:active):not(:disabled),
-.btn-red-tertiary:focus:not(:active):not(:disabled),
-.btn-success:focus:not(:active):not(:disabled),
-.btn-danger:focus:not(:active):not(:disabled),
-.btn-light:focus:not(:active):not(:disabled),
-.btn-dark:focus:not(:active):not(:disabled) {
+:is(
+	.btn-primary,
+	.btn-secondary,
+	.btn-tertiary,
+	.btn-quatenary,
+	.btn-red-secondary,
+	.btn-red-tertiary,
+	.btn-success,
+	.btn-danger,
+	.btn-light,
+	.btn-dark
+):focus:not(:active):not(:disabled) {
 	@apply ring-1 ring-offset-2;
 }
 
