@@ -557,7 +557,7 @@ select,
 	text-align: left;
 }
 
-[data-melt-select-content] {
+[data-select-content] {
 	max-height: min(50vh, 20rem);
 	background: var(--darker);
 	filter: drop-shadow(0 10px 8px rgba(255, 255, 255, 0.04))
