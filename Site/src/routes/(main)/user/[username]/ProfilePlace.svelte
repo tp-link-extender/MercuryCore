@@ -19,7 +19,7 @@
 		<div class="w-1/2">
 			<div class="shadow overflow-hidden bg-black relative rounded-bl-2">
 				<img
-					src="/place/{place.id}/{slug}/icon"
+					src="/place/{place.id}/{slug}/icon?v={place.iconVersion}"
 					alt={place.name}
 					class="w-full" />
 			</div>

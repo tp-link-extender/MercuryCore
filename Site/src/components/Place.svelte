@@ -15,6 +15,7 @@
 			likeCount: number
 			dislikeCount: number
 			playerCount: number
+			iconVersion: string
 		}
 		num: number
 		total: number
@@ -34,7 +35,7 @@
 	href="/place/{place.id}/{slug}">
 	<div id="shadow" class="rounded-1 mb-2 overflow-hidden bg-black">
 		<img
-			src="/place/{place.id}/{slug}/icon"
+			src="/place/{place.id}/{slug}/icon?v={place.iconVersion}"
 			alt={place.name}
 			class="w-full h-full" />
 	</div>

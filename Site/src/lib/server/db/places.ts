@@ -27,6 +27,7 @@ export interface PlaceAccess {
 
 export interface OwnedPlace {
 	dislikeCount: number
+	iconVersion: string
 	id: number
 	likeCount: number
 	name: string
@@ -273,8 +274,9 @@ export async function pingServer(ticket: string): Promise<void> {
  * @returns The places that exist.
  */
 export async function ownedPlacesOf(ids: number[]): Promise<OwnedPlace[]> {
-	const [places] = await dbQuery<OwnedPlace[][]>(ownedPlacesQuery, {
-		ids: ids.map(id => Record("place", id)),
-	})
-	return places
+	const [rows] = await dbQuery<Omit<OwnedPlace, "iconVersion">[][]>(
+		ownedPlacesQuery,
+		{ ids: ids.map(id => Record("place", id)) }
+	)
+	return withPlaceIconVersions(rows)
 }

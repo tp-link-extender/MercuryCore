@@ -1,9 +1,11 @@
 import { dbQuery } from "#lib/server/db/query.ts"
+import { withPlaceIconVersions } from "#lib/server/images.ts"
 import type { RecordId } from "#lib/server/surreal.ts"
 import homeQuery from "./feed/home.surql"
 
 export interface HomePlace {
 	dislikeCount: number
+	iconVersion: string
 	id: number
 	likeCount: number
 	name: string
@@ -28,8 +30,8 @@ export async function homeOf(user: RecordId<"user">): Promise<{
 	friends: BasicUser[]
 	places: HomePlace[]
 }> {
-	const [places, friends, feed] = await dbQuery<
-		[HomePlace[], BasicUser[], FeedPost[]]
+	const [rows, friends, feed] = await dbQuery<
+		[Omit<HomePlace, "iconVersion">[], BasicUser[], FeedPost[]]
 	>(homeQuery, { user })
-	return { feed, friends, places }
+	return { feed, friends, places: await withPlaceIconVersions(rows) }
 }

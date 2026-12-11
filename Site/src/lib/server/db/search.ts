@@ -1,5 +1,8 @@
 import { dbQuery } from "#lib/server/db/query.ts"
-import { withAssetIconVersions } from "#lib/server/images.ts"
+import {
+	withAssetIconVersions,
+	withPlaceIconVersions,
+} from "#lib/server/images.ts"
 import assetsQuery from "./search/assets.surql"
 import groupsQuery from "./search/groups.surql"
 import placesQuery from "./search/places.surql"
@@ -20,6 +23,7 @@ export interface SearchGroup {
 
 export interface SearchPlace {
 	dislikeCount: number
+	iconVersion: string
 	id: number
 	likeCount: number
 	name: string
@@ -32,8 +36,11 @@ export async function searchUsers(query: string): Promise<BasicUser[]> {
 }
 
 export async function searchPlaces(query: string): Promise<SearchPlace[]> {
-	const [places] = await dbQuery<SearchPlace[][]>(placesQuery, { query })
-	return places
+	const [rows] = await dbQuery<Omit<SearchPlace, "iconVersion">[][]>(
+		placesQuery,
+		{ query }
+	)
+	return withPlaceIconVersions(rows)
 }
 
 /**
