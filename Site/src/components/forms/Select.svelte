@@ -37,12 +37,14 @@
 	let issues = $derived(formData.fields[name]?.issues() || [])
 
 	const fieldName = $derived(String(name))
-	// Ids are derived from the field name rather than generated, so that they are stable between server rendering and hydration. Field names are unique within a form, which keeps these ids unique within a page.
+	// Ids are derived from the field name rather than generated, so that they are stable between server rendering and hydration. As with native field ids, this assumes field names are unique within the page.
 	const idPrefix = $derived(
 		`select-${fieldName.replace(/[^a-zA-Z0-9_-]/g, "-")}`
 	)
 	const triggerId = $derived(`${idPrefix}-trigger`)
 	const contentId = $derived(`${idPrefix}-content`)
+	const labelId = $derived(`${idPrefix}-label`)
+	const helpId = $derived(`${idPrefix}-help`)
 	const optionId = (index: number): string => `${idPrefix}-option-${index}`
 
 	const validValue = (candidate: unknown): string | undefined =>
@@ -61,12 +63,13 @@
 	let value = $state<string | undefined>(initialValue)
 	let lastSelected = untrack(() => selected)
 
-	// Keep in sync when the parent changes `selected`, instead of recreating the whole widget and losing its state
+	// Keep in sync when the parent changes `selected`, instead of recreating the whole widget and losing its state. An invalid `selected` is not consumed, so a value that only becomes valid once async options arrive is still adopted then.
 	$effect(() => {
 		if (selected === lastSelected) return
-		lastSelected = selected
 		const next = validValue(selected)
-		if (next !== undefined) value = next
+		if (next === undefined) return
+		lastSelected = selected
+		value = next
 	})
 
 	const effectiveValue = $derived(
@@ -92,6 +95,19 @@
 			? options[highlightedIndex]
 			: undefined
 	)
+
+	// Normalise state when options change under an open menu: drop a value that is no longer an option (instead of resurrecting it if it is re-added later), clamp the highlight, and close if there is nothing left to choose or the select became disabled
+	$effect(() => {
+		if (
+			value !== undefined &&
+			!options.includes(value) &&
+			options.length > 0
+		)
+			value = options[0]
+		if (highlightedIndex >= options.length)
+			highlightedIndex = options.length - 1
+		if (open && (options.length === 0 || disabled)) closeMenu()
+	})
 
 	const highlight = (index: number): void => {
 		if (options.length === 0) return
@@ -127,7 +143,8 @@
 
 	const onTriggerClick = (): void => {
 		if (open) {
-			closeMenu()
+			// Refocus the trigger, as some browsers do not focus buttons on click and closing drops focus from the inert content
+			closeMenu(true)
 			return
 		}
 		openMenu()
@@ -253,7 +270,7 @@
 </script>
 
 <div class="flex flex-wrap pb-8">
-	<label bind:this={labelEl} for={triggerId} class="w-full md:w-1/4">
+	<label bind:this={labelEl} id={labelId} for={triggerId} class="w-full md:w-1/4">
 		{label}
 	</label>
 	<div class="w-full md:w-3/4" onfocusout={onFocusout}>
@@ -263,7 +280,7 @@
 				{...formData.fields[name].as("text")}
 				{disabled}
 				{...rest}
-				id={fieldName}>
+				id={triggerId}>
 				{#each options as opt}
 					<option value={opt} selected={opt === effectiveValue}>
 						{opt}
@@ -287,6 +304,9 @@
 				aria-haspopup="listbox"
 				aria-expanded={open}
 				aria-controls={contentId}
+				aria-labelledby={label ? labelId : undefined}
+				aria-describedby={help ? helpId : undefined}
+				aria-invalid={issues.length > 0 || undefined}
 				{disabled}
 				onclick={onTriggerClick}
 				onkeydown={onTriggerKeydown}
@@ -300,7 +320,7 @@
 				popover="manual"
 				role="listbox"
 				aria-labelledby={triggerId}
-				aria-activedescendant={highlightedIndex >= 0
+				aria-activedescendant={highlightedValue !== undefined
 					? optionId(highlightedIndex)
 					: undefined}
 				data-open={open || undefined}
@@ -332,7 +352,7 @@
 		</YesScript>
 
 		{#if help}
-			<small class="formhelp">
+			<small id={helpId} class="formhelp">
 				{@html help}
 			</small>
 		{/if}

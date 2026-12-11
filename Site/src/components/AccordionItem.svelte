@@ -23,7 +23,10 @@
 	const itemDisabled = $derived(disabled || accordion.disabled)
 
 	const safeId = $derived(id.replace(/[^a-zA-Z0-9_-]/g, "-"))
-	const prefix = accordion.id ?? "accordion"
+	const prefix = (accordion.id ?? "accordion").replace(
+		/[^a-zA-Z0-9_-]/g,
+		"-"
+	)
 	const triggerId = $derived(`${prefix}-${safeId}-trigger`)
 	const contentId = $derived(`${prefix}-${safeId}-content`)
 
