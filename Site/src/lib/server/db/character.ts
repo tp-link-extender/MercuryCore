@@ -1,4 +1,5 @@
 import { dbQuery, dbQueryOne } from "#lib/server/db/query.ts"
+import { withAssetIconVersions } from "#lib/server/images.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
 import equipQuery from "./character/equip.surql"
 import equipDataQuery from "./character/equipData.surql"
@@ -11,6 +12,7 @@ import wornQuery from "./character/worn.surql"
 
 /** An asset as the wardrobe lists it, and whether it's worn. */
 export interface WardrobeAsset {
+	iconVersion: string
 	id: number
 	name: string
 	price: number
@@ -34,8 +36,11 @@ export async function wardrobeOf(args: {
 	assets: RecordId<"asset">[]
 	user: RecordId<"user">
 }): Promise<WardrobeAsset[]> {
-	const [assets] = await dbQuery<WardrobeAsset[][]>(wardrobeQuery, args)
-	return assets
+	const [rows] = await dbQuery<Omit<WardrobeAsset, "iconVersion">[][]>(
+		wardrobeQuery,
+		args
+	)
+	return withAssetIconVersions(rows)
 }
 
 /** Finds whether the user is wearing each of these assets. */

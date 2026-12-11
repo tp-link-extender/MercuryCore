@@ -6,14 +6,17 @@
 
 	const {
 		asset,
+		bumpAvatar,
 		num,
 		total
 	}: {
 		asset: {
+			iconVersion: string
 			name: string
 			id: number
 			wearing: boolean
 		}
+		bumpAvatar: () => void
 		num: number
 		total: number
 	} = $props()
@@ -23,7 +26,10 @@
 	)
 </script>
 
-<form {...itemForm} class="no-underline">
+<form
+	{...itemForm}
+	class="no-underline"
+	onsubmit={() => bumpAvatar()}>
 	<button
 		in:fade|global={{ num, total }}
 		class="card bg-a assetcard size-full p-4 cursor-pointer">
@@ -36,7 +42,7 @@
 		<div class="text-center w-full pb-4">
 			<img
 				class="w-85%"
-				src="/catalog/{asset.id}/{asset.name}/icon"
+				src="/catalog/{asset.id}/{asset.name}/icon?v={asset.iconVersion}"
 				alt={asset.name} />
 		</div>
 		<span class="text-base w-full">

@@ -133,7 +133,8 @@
 						<AvatarItem
 							{asset}
 							{num}
-							total={(assets || []).length} />
+							total={(assets || []).length}
+							bumpAvatar={() => avatarVersion++} />
 					{/each}
 				</div>
 			{:else if tabData.currentTab === "Recent"}
