@@ -17,8 +17,11 @@ const hostnameRegex =
 // All-numeric names like 300.1.1.1 match the hostname pattern, but they would be read as IPv4 addresses
 const numericRegex = /^[0-9.]+$/
 
+// Hoisted: constructing this type on every call recompiles it (measured ~80x slower validation)
+const ipTest = type("string.ip")
+
 export const isValidServerAddress = (value: string): boolean =>
-	type("string.ip")(value) === value ||
+	ipTest(value) === value ||
 	(hostnameRegex.test(value) && !numericRegex.test(value))
 
 export const serverAddressTest = type("string <= 100")
