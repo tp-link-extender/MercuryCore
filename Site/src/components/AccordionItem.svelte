@@ -1,43 +1,76 @@
 <script lang="ts">
-	import type { Accordion, AccordionItemMeta } from "melt/builders"
 	import type { Snippet } from "svelte"
 	import { slide } from "svelte/transition"
 	import NoScript from "#components/NoScript.svelte"
 	import YesScript from "#components/YesScript.svelte"
+	import { getAccordionContext } from "#lib/ui/accordion.svelte.ts"
 
 	const {
-		accordion,
-		ai,
-		children
+		id,
+		title,
+		disabled = false,
+		children,
 	}: {
-		accordion: Accordion
-		ai: AccordionItemMeta<{
-			title: string
-		}>
+		id: string
+		title: string
+		disabled?: boolean
 		children: Snippet
 	} = $props()
 
-	let item = $derived(accordion.getItem(ai))
+	const accordion = getAccordionContext()
+
+	const expanded = $derived(accordion.isExpanded(id))
+	const itemDisabled = $derived(disabled || accordion.disabled)
+
+	const safeId = $derived(id.replace(/[^a-zA-Z0-9_-]/g, "-"))
+	const prefix = accordion.id ?? "accordion"
+	const triggerId = $derived(`${prefix}-${safeId}-trigger`)
+	const contentId = $derived(`${prefix}-${safeId}-content`)
+
+	const onKeydown = (e: KeyboardEvent): void => {
+		if (accordion.focusTrigger(e.currentTarget, e.key)) e.preventDefault()
+	}
 </script>
 
 <NoScript>
-	<details name="details" class="bg-darker rounded-2">
+	<details
+		name={accordion.id ? `accordion-${accordion.id}` : "accordion"}
+		class="bg-darker rounded-2">
 		<summary class="p-2 px-4 block">
-			{item.item.title}
+			{title}
 		</summary>
 		{@render children()}
 	</details>
 </NoScript>
 <YesScript>
-	<div class="bg-darker rounded-2">
+	<div
+		class="bg-darker rounded-2"
+		data-accordion-item=""
+		data-state={expanded ? "open" : "closed"}>
 		<button
-			{...item.trigger}
+			id={triggerId}
+			data-accordion-trigger=""
+			aria-expanded={expanded}
+			aria-controls={contentId}
+			aria-disabled={itemDisabled}
+			disabled={itemDisabled}
+			data-value={id}
+			data-state={expanded ? "open" : "closed"}
+			onclick={() => accordion.toggle(id)}
+			onkeydown={onKeydown}
 			class="btn light-text p-2 px-4 w-full text-(left base)">
-			{item.item.title}
+			{title}
 		</button>
 
-		{#if item.isExpanded}
-			<div {...item.content} transition:slide>
+		{#if expanded}
+			<div
+				id={contentId}
+				data-accordion-content=""
+				role="region"
+				aria-labelledby={triggerId}
+				data-value={id}
+				data-state="open"
+				transition:slide>
 				{@render children()}
 			</div>
 		{/if}

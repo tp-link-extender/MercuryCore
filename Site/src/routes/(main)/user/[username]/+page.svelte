@@ -186,16 +186,12 @@
 			{#if data.places.length > 0}
 				<div class="pt-6">
 					<h2>Creations</h2>
-					<Accordion class="flex flex-col gap-2">
-						{#snippet children(accordion)}
-							{#each data.places as place, id}
-								<AccordionItem
-									{accordion}
-									ai={{ id: String(id), title: place.name }}>
-									<ProfilePlace {place} />
-								</AccordionItem>
-							{/each}
-						{/snippet}
+					<Accordion id="creations" class="flex flex-col gap-2">
+						{#each data.places as place, id}
+							<AccordionItem id={String(id)} title={place.name}>
+								<ProfilePlace {place} />
+							</AccordionItem>
+						{/each}
 					</Accordion>
 				</div>
 			{/if}
