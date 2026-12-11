@@ -1,7 +1,7 @@
 .dropdown-content {
 	right: 0;
 	z-index: 1000;
-	/* biome-ignore lint/complexity/noImportantStyles: overrides daisyUI's dropdown defaults */
+	/* biome-ignore lint/complexity/noImportantStyles: overrides dropdown defaults */
 	max-height: 25rem !important;
 	padding-left: 0.5rem;
 	overflow-y: auto;
@@ -19,10 +19,10 @@
 	& a,
 	& button {
 		width: 100%;
-		/* biome-ignore lint/complexity/noImportantStyles: overrides daisyUI's dropdown defaults */
+		/* biome-ignore lint/complexity/noImportantStyles: overrides dropdown defaults */
 		text-align: start !important;
 		border: none;
-		/* biome-ignore lint/complexity/noImportantStyles: overrides daisyUI's dropdown defaults */
+		/* biome-ignore lint/complexity/noImportantStyles: overrides dropdown defaults */
 		transition: background 0.2s !important;
 	}
 
@@ -32,7 +32,7 @@
 	& button:focus,
 	& a[data-highlighted],
 	& button[data-highlighted] {
-		/* biome-ignore lint/complexity/noImportantStyles: overrides daisyUI's dropdown defaults */
+		/* biome-ignore lint/complexity/noImportantStyles: overrides dropdown defaults */
 		color: var(--grey-text) !important;
 		background: rgba(119, 51, 255, 0.5);
 	}
@@ -70,10 +70,14 @@
 		opacity: 0;
 	}
 
-	&:focus-within .dropdown-content,
-	&:hover .dropdown-content,
-	&:hover .dropdown-ellipsis {
+	/* data-closed is set by the Dropdown component after Escape or choosing a menu item, so hover/focus-within do not immediately reopen it */
+	&:not([data-closed]):focus-within .dropdown-content,
+	&:not([data-closed]):hover .dropdown-content {
 		visibility: visible;
+		opacity: 1;
+	}
+
+	&:hover .dropdown-ellipsis {
 		opacity: 1;
 	}
 

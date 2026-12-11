@@ -1,6 +1,7 @@
 <script lang="ts">
 	import CommentLike from "#components/CommentLike.svelte"
 	import DeleteButton from "#components/DeleteButton.svelte"
+	import EllipsisMenu from "#components/EllipsisMenu.svelte"
 	import PinButton from "#components/PinButton.svelte"
 	import ReportButton from "#components/ReportButton.svelte"
 	import User from "#components/User.svelte"
@@ -32,28 +33,25 @@
 					{comment.created.toLocaleString()}
 				</i>
 			</div>
-			<span class="dropdown">
-				<fa fa-ellipsis-h class="dropdown-ellipsis py-2"></fa>
-				<div class="dropdown-content">
-					<ul class="p-2 rounded-3">
-						{#if comment.author.username === user.username}
-							<DeleteButton id={comment.id} />
-						{:else}
-							<ReportButton
-								user={comment.author.username}
-								url="/comment/{comment.id}" />
-							{#if user.permissionLevel >= 4}
-								<DeleteButton id={comment.id} moderate />
-							{/if}
+			<EllipsisMenu iconClass="dropdown-ellipsis py-2" pad={false}>
+				<ul class="p-2 rounded-3">
+					{#if comment.author.username === user.username}
+						<DeleteButton id={comment.id} />
+					{:else}
+						<ReportButton
+							user={comment.author.username}
+							url="/comment/{comment.id}" />
+						{#if user.permissionLevel >= 4}
+							<DeleteButton id={comment.id} moderate />
 						{/if}
-						{#if user.permissionLevel >= 4 && (comment.type.length !== 1 || comment.type[0] !== "status")}
-							<PinButton
-								id={comment.id}
-								pinned={comment.pinned} />
-						{/if}
-					</ul>
-				</div>
-			</span>
+					{/if}
+					{#if user.permissionLevel >= 4 && (comment.type.length !== 1 || comment.type[0] !== "status")}
+						<PinButton
+							id={comment.id}
+							pinned={comment.pinned} />
+					{/if}
+				</ul>
+			</EllipsisMenu>
 		</div>
 		<p class="break-all whitespace-pre-line">
 			{comment.content[0].text}
