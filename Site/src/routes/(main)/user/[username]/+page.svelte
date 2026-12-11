@@ -17,9 +17,6 @@
 
 	let perms = $derived(permissionLevels(data.permissionLevel))
 
-	// (for unocss)
-	// fa-user fa-check fa-hammer fa-shield-alt fa-scale-balanced
-
 	const rerenderFormFor = $derived(rerenderForm.for(data.username))
 	const rerenderState = $derived({
 		avatar: rerenderFormFor.result?.avatar,
