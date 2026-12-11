@@ -43,6 +43,7 @@
 			<img
 				class="w-85%"
 				src="/catalog/{asset.id}/{asset.name}/icon?v={asset.iconVersion}"
+				loading="lazy"
 				alt={asset.name} />
 		</div>
 		<span class="text-base w-full">

@@ -31,6 +31,7 @@
 			popovertarget="modal{asset.id}">
 			<img
 				src="/catalog/{asset.id}/{asset.name}/icon"
+				loading="lazy"
 				alt={asset.name}
 				class="w-85%" />
 		</button>
@@ -71,6 +72,7 @@
 				class="image aspect-1 md:w-80 w-60"
 				src="/catalog/{asset.imageAsset.id}/{asset.imageAsset
 					.name}/icon"
+				loading="lazy"
 				alt={asset.imageAsset.name} />
 		</div>
 

@@ -30,6 +30,7 @@
 	<div class="text-center pb-4">
 		<img
 			src="/catalog/{asset.id}/{asset.name}/icon?v={asset.iconVersion}"
+			loading="lazy"
 			alt={asset.name}
 			class="w-85%" />
 	</div>

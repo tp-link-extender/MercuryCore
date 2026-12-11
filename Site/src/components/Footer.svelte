@@ -14,6 +14,7 @@
 		<div>
 			<img
 				src="/assets/icon"
+				loading="lazy"
 				alt="{data.siteName} logo"
 				class="size-8 opacity-50" />
 			<a href="/" class="no-underline pl-2">{data.siteName}</a>

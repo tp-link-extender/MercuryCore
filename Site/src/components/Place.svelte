@@ -36,6 +36,7 @@
 	<div id="shadow" class="rounded-1 mb-2 overflow-hidden bg-black">
 		<img
 			src="/place/{place.id}/{slug}/icon?v={place.iconVersion}"
+			loading="lazy"
 			alt={place.name}
 			class="w-full h-full" />
 	</div>

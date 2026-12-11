@@ -188,6 +188,7 @@
 						<div class="pb-4">
 							<img
 								src="/catalog/{item.id}/{item.name}/icon?v={item.iconVersion}"
+								loading="lazy"
 								alt={item.name}
 								class="w-85%" />
 						</div>

@@ -30,6 +30,7 @@
 			]}>
 			<img
 				src="/place/{id}/{slug}/thumbnail/{thumbnails[i]}"
+				loading={i ? "lazy" : "eager"}
 				class="w-full"
 				alt="Placeholder place thumbnail" />
 			{#if thumbs > 1}

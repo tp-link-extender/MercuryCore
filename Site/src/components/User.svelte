@@ -64,6 +64,7 @@
 				{#if rerender}
 					<img
 						src={rerender.avatar || `/api/avatar/${user.username}`}
+						loading="lazy"
 						alt={user.username}
 						class={[
 							"transition-opacity duration-300 rounded-full rounded-t-0",
@@ -73,6 +74,7 @@
 				{:else}
 					<img
 						src="/api/avatar/{user.username}"
+						loading="lazy"
 						alt={user.username}
 						class="rounded-full rounded-t-0"
 						{style} />
@@ -104,6 +106,7 @@
 			<div class="pfp" style={pfpstyle}>
 				<img
 					src="/api/avatar/{user.username}"
+					loading="lazy"
 					alt={user.username}
 					class="rounded-full rounded-t-0"
 					{style} />

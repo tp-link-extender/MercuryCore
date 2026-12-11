@@ -4,6 +4,7 @@
 			id="s1"
 			class="absolute w-5/6 lg:w-full"
 			src="/about_assets/screenshot1.png"
+			loading="lazy"
 			alt="Screenshot of Mercury games page" />
 	</div>
 	<div class="transform translate-x-7vw translate-y-16vh">
@@ -11,6 +12,7 @@
 			id="s2"
 			class="absolute w-5/6 lg:w-full"
 			src="/about_assets/screenshot2.png"
+			loading="lazy"
 			alt="Screenshot of Mercury catalog page" />
 	</div>
 	<div class="transform translate-x-14vw translate-y--16vh">
@@ -18,6 +20,7 @@
 			id="s3"
 			class="absolute w-5/6 lg:w-full"
 			src="/about_assets/screenshot3.png"
+			loading="lazy"
 			alt="Screenshot of Mercury profile page" />
 	</div>
 </div>
