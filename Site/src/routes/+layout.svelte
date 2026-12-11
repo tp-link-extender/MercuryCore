@@ -9,8 +9,8 @@
 	import "../nprogress.css"
 	import "../global.css"
 	import "../icons.css"
-	import "../daisyui/dropdown.css"
-	import "../daisyui/tooltip.css"
+	import "../styles/dropdown.css"
+	import "../styles/tooltip.css"
 	import "uno.css"
 
 	const { data, children } = $props()
