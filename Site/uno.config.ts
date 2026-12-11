@@ -8,6 +8,15 @@ import faIcons from "./src/icons.json"
 const fa: { [_: string]: string | undefined } = faIcons
 
 export default defineConfig({
+	// Plain .ts files are not in the default extraction pipeline, so icon names in .ts data files (for example permissionLevels.ts, whose values are rendered as fa-* classes) would otherwise be missed. Scan them from disk as well, and admit .ts to the pipeline (filesystem extraction is gated by it). This replaces the default include pattern, extended with .ts/.js.
+	content: {
+		filesystem: ["src/**/*.ts"],
+		pipeline: {
+			include: [
+				/\.(vue|svelte|[jt]sx?|mdx?|astro|elm|php|phtml|marko|html)($|\?)/,
+			],
+		},
+	},
 	presets: [presetTagify(), presetAttributify(), presetWind3()],
 	rules: [
 		[
