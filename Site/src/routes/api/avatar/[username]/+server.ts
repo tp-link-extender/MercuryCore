@@ -7,6 +7,8 @@ import { waitForChange } from "#lib/server/waitForChange.ts"
 import type { RequestEvent } from "./$types"
 
 const timeout = 10 // seconds
+// Rerenders are requested with a fresh ?r= query, so a changed avatar is never served stale from this cache
+const avatarMaxAge = 300 // seconds
 
 export async function GET({
 	getClientAddress,
@@ -42,8 +44,12 @@ export async function GET({
 		if (!(await Bun.file(path).exists()))
 			throw new Error("File does not exist")
 
-		return imageResponse(request, Bun.file(path))
+		return imageResponse(request, Bun.file(path), {
+			maxAge: avatarMaxAge,
+		})
 	} catch {
-		return imageResponse(request, Bun.file("static/dots.png"))
+		return imageResponse(request, Bun.file("static/dots.png"), {
+			maxAge: avatarMaxAge,
+		})
 	}
 }

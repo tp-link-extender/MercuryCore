@@ -26,11 +26,9 @@ export async function GET({ locals, params, request, url }: RequestEvent) {
 	for (const dir of dirs) {
 		const file = Bun.file(`../data/${dir}/${id}`)
 		if (await file.exists())
-			return imageResponse(
-				request,
-				file,
-				versioned && dir === "thumbnails"
-			)
+			return imageResponse(request, file, {
+				immutable: versioned && dir === "thumbnails",
+			})
 	}
 
 	// If the asset is visible, but the file doesn't exist (waiting for RCC?)

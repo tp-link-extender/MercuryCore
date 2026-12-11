@@ -14,10 +14,13 @@ export async function GET({ params, request, url }: RequestEvent) {
 	const file = Bun.file(placeIconPath(id))
 	// Only an uploaded icon can be versioned. The default icons are the Site's own files, which can change without the URL changing
 	if (await file.exists())
-		return imageResponse(request, file, url.searchParams.has("v"))
+		return imageResponse(request, file, {
+			immutable: url.searchParams.has("v"),
+		})
 
 	return imageResponse(
 		request,
-		Bun.file(`../Assets/${icons[id % icons.length]}`)
+		Bun.file(`../Assets/${icons[id % icons.length]}`),
+		{ maxAge: 300 }
 	)
 }

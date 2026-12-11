@@ -4,4 +4,6 @@ import type { RequestEvent } from "./$types"
 
 // TODO: imports would be nice
 export const GET = ({ request }: RequestEvent) =>
-	imageResponse(request, Bun.file(`../Assets/${config.Branding.Favicon}`))
+	imageResponse(request, Bun.file(`../Assets/${config.Branding.Favicon}`), {
+		maxAge: 300,
+	})

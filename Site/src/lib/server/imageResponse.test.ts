@@ -49,10 +49,32 @@ describe("imageResponse", () => {
 	})
 
 	test("lets a versioned image be cached for good", () => {
-		const res = imageResponse(get(), file, true)
+		const res = imageResponse(get(), file, { immutable: true })
 		expect(res.headers.get("cache-control")).toBe(
 			"private, max-age=31536000, immutable"
 		)
+	})
+
+	test("lets an unversioned image be kept for a bounded time", () => {
+		const res = imageResponse(get(), file, { maxAge: 300 })
+		expect(res.headers.get("cache-control")).toBe("private, max-age=300")
+	})
+
+	test("prefers immutable over a bounded max-age", () => {
+		const res = imageResponse(get(), file, { immutable: true, maxAge: 300 })
+		expect(res.headers.get("cache-control")).toBe(
+			"private, max-age=31536000, immutable"
+		)
+	})
+
+	test("still responds with 304 under a bounded max-age", async () => {
+		const etag = `"${file.size}-${file.lastModified}"`
+		const res = imageResponse(get({ "If-None-Match": etag }), file, {
+			maxAge: 300,
+		})
+		expect(res.status).toBe(304)
+		expect(res.headers.get("cache-control")).toBe("private, max-age=300")
+		expect(await res.text()).toBe("")
 	})
 
 	test("responds with the file when the ETag differs", () => {

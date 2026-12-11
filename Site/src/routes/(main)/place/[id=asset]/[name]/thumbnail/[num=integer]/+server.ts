@@ -13,5 +13,7 @@ export async function GET({ params, request }: RequestEvent) {
 	const num = Number(params.num)
 	if (num < 0 || num >= thumbnails.length) error(404, "Not Found")
 
-	return imageResponse(request, Bun.file(`../Assets/${thumbnails[num]}`))
+	return imageResponse(request, Bun.file(`../Assets/${thumbnails[num]}`), {
+		maxAge: 300,
+	})
 }
