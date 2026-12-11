@@ -2,6 +2,7 @@
 	// could make forms based on a js object or something instead of components but concerns with forms that require more interactivity/customisation
 
 	import { tick, untrack } from "svelte"
+	import FormField from "#components/forms/FormField.svelte"
 	import NoScript from "#components/NoScript.svelte"
 	import YesScript from "#components/YesScript.svelte"
 	import {
@@ -84,7 +85,6 @@
 
 	let open = $state(false)
 	let highlightedIndex = $state(-1)
-	let labelEl = $state<HTMLLabelElement | null>(null)
 	let triggerEl = $state<HTMLButtonElement | null>(null)
 	let contentEl = $state<HTMLDivElement | null>(null)
 
@@ -232,11 +232,10 @@
 			const target = e.target
 			if (!(target instanceof Node)) return
 			// The label counts as inside: clicking it activates the trigger, which toggles the menu itself
-			if (
-				content.contains(target) ||
-				trigger.contains(target) ||
-				labelEl?.contains(target)
-			)
+			const clickedLabel =
+				target instanceof Element &&
+				target.closest("label")?.htmlFor === triggerId
+			if (content.contains(target) || trigger.contains(target) || clickedLabel)
 				return
 			closeMenu()
 		}
@@ -269,11 +268,15 @@
 	})
 </script>
 
-<div class="flex flex-wrap pb-8">
-	<label bind:this={labelEl} id={labelId} for={triggerId} class="w-full md:w-1/4">
-		{label}
-	</label>
-	<div class="w-full md:w-3/4" onfocusout={onFocusout}>
+<FormField
+	{label}
+	{help}
+	{issues}
+	forId={triggerId}
+	id={labelId}
+	{helpId}
+	alwaysLabel
+	onfocusout={onFocusout}>
 		<NoScript>
 			<!-- fallback to standard select (i don't *think* we need to bind here, and sometimes bugs) -->
 			<select
@@ -349,18 +352,5 @@
 					</button>
 				{/each}
 			</div>
-		</YesScript>
-
-		{#if help}
-			<small id={helpId} class="formhelp">
-				{@html help}
-			</small>
-		{/if}
-
-		{#each issues as issue}
-			<small class="block text-red-500">
-				{issue.message}
-			</small>
-		{/each}
-	</div>
-</div>
+	</YesScript>
+</FormField>
