@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from "svelte"
 	import { slide } from "svelte/transition"
+	import Dropdown from "#components/Dropdown.svelte"
 	import Search from "#components/Search.svelte"
 	import User from "#components/User.svelte"
 	import { logoutForm } from "#lib/session.remote.ts"
@@ -76,21 +77,22 @@
 					class="tooltip <lg:hidden font-bold light-text">
 					<fa fa-bell></fa>
 				</a>
-				<div class="dropdown">
-					<User
-						{user}
-						class="<sm:hidden"
-						thin
-						bg="background"
-						size="2.4rem"
-						full />
-					<User
-						{user}
-						class="sm:hidden"
-						thin
-						bg="background"
-						size="2.4rem" />
-					<div class="dropdown-content pt-2">
+				<Dropdown>
+					{#snippet trigger()}
+						<User
+							{user}
+							class="<sm:hidden"
+							thin
+							bg="background"
+							size="2.4rem"
+							full />
+						<User
+							{user}
+							class="sm:hidden"
+							thin
+							bg="background"
+							size="2.4rem" />
+					{/snippet}
 						<ul class="p-2 rounded-3">
 							{#each usernav as [icon, title, href]}
 								<li class="rounded-2">
@@ -112,8 +114,7 @@
 								</form>
 							</li>
 						</ul>
-					</div>
-				</div>
+				</Dropdown>
 			</div>
 		{:else}
 			<div class="flex w-full gap-4 justify-end items-center py-1">

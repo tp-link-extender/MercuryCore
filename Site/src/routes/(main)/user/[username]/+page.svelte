@@ -2,6 +2,7 @@
 
 	import Accordion from "#components/Accordion.svelte"
 	import AccordionItem from "#components/AccordionItem.svelte"
+	import EllipsisMenu from "#components/EllipsisMenu.svelte"
 	import Head from "#components/Head.svelte"
 	import ReportButton from "#components/ReportButton.svelte"
 	import User from "#components/User.svelte"
@@ -99,32 +100,26 @@
 					{/if}
 				</div>
 				{#if data.username !== user.username}
-					<span class="<lg:hidden dropdown float-end">
-						<fa fa-ellipsis-h class="dropdown-ellipsis"></fa>
-						<div class="dropdown-content pt-2">
-							<ul class="p-2 rounded-3">
-								b1<ReportButton
-									user={data.username}
-									url="/user/{data.username}" />
-							</ul>
-						</div>
-					</span>
+					<EllipsisMenu class="<lg:hidden float-end">
+						<ul class="p-2 rounded-3">
+							<ReportButton
+								user={data.username}
+								url="/user/{data.username}" />
+						</ul>
+					</EllipsisMenu>
 				{/if}
 			</div>
 		</div>
 		{#if data.username !== user.username}
 			<span class="lg:hidden flex justify-between items-end pt-2">
 				<Interactions {data} />
-				<span class="dropdown float-end">
-					<fa fa-ellipsis-h class="dropdown-ellipsis"></fa>
-					<div class="dropdown-content pt-2">
-						<ul class="p-2 rounded-3">
-							b2<ReportButton
-								user={data.username}
-								url="/user/{data.username}" />
-						</ul>
-					</div>
-				</span>
+				<EllipsisMenu class="float-end">
+					<ul class="p-2 rounded-3">
+						<ReportButton
+							user={data.username}
+							url="/user/{data.username}" />
+					</ul>
+				</EllipsisMenu>
 			</span>
 		{/if}
 	</div>

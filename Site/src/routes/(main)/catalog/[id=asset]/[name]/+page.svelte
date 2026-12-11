@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from "svelte"
 	import Comment from "#components/Comment.svelte"
+	import EllipsisMenu from "#components/EllipsisMenu.svelte"
 	import Head from "#components/Head.svelte"
 	import PostReply from "#components/PostReply.svelte"
 	import Tab from "#components/Tab.svelte"
@@ -69,25 +70,22 @@
 						</div>
 					{/if}
 					{#if user.permissionLevel >= 5 && [8, 11, 12, 32, 27, 28, 29, 30, 31].includes(data.asset.type)}
-						<span class="dropdown pt-2">
-							<fa fa-ellipsis-h class="dropdown-ellipsis"></fa>
-							<div class="dropdown-content">
-								<ul class="p-2 rounded-3">
-									<li class="rounded-2">
-										<form {...rerenderFormFor}>
-											<button
-												class="btn accent-text pl-4 pr-0 text-start">
-												<fa
-													fa-arrows-rotate
-													class="pr-2">
-												</fa>
-												<b>Rerender</b>
-											</button>
-										</form>
-									</li>
-								</ul>
-							</div>
-						</span>
+						<EllipsisMenu class="pt-2" pad={false}>
+							<ul class="p-2 rounded-3">
+								<li class="rounded-2">
+									<form {...rerenderFormFor}>
+										<button
+											class="btn accent-text pl-4 pr-0 text-start">
+											<fa
+												fa-arrows-rotate
+												class="pr-2">
+											</fa>
+											<b>Rerender</b>
+										</button>
+									</form>
+								</li>
+							</ul>
+						</EllipsisMenu>
 					{/if}
 				</div>
 			</div>

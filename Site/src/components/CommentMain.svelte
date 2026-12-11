@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Comment, { type UserType } from "#components/Comment.svelte"
 	import DeleteButton from "#components/DeleteButton.svelte"
+	import EllipsisMenu from "#components/EllipsisMenu.svelte"
 	import PinButton from "#components/PinButton.svelte"
 	import ReportButton from "#components/ReportButton.svelte"
 	import type { Comment as CommentType } from "#lib/comment.ts"
@@ -82,36 +83,33 @@
 				<fa fa-message class="pr-2"></fa>
 				Reply
 			</a>
-			<span class="dropdown">
-				<fa fa-ellipsis-h class="dropdown-ellipsis"></fa>
-				<div class="dropdown-content pt-2">
-					<ul class="p-2 rounded-3">
-						{#if comment.author.username === user.username}
-							<DeleteButton id={comment.id} />
-						{:else}
-							<ReportButton
-								user={comment.author.username}
-								url="/comment/{comment.id}" />
-							{#if user.permissionLevel >= 4}
-								<DeleteButton id={comment.id} moderate />
-							{/if}
-						{/if}
+			<EllipsisMenu>
+				<ul class="p-2 rounded-3">
+					{#if comment.author.username === user.username}
+						<DeleteButton id={comment.id} />
+					{:else}
+						<ReportButton
+							user={comment.author.username}
+							url="/comment/{comment.id}" />
 						{#if user.permissionLevel >= 4}
-							<PinButton
-								id={comment.id}
-								pinned={comment.pinned} />
+							<DeleteButton id={comment.id} moderate />
 						{/if}
-						<li class="rounded-2">
-							<a
-								class="btn pl-3 px-2 text-neutral-5"
-								href="/comment/{comment.id}">
-								<fa fa-link class="pr-2"></fa>
-								Link
-							</a>
-						</li>
-					</ul>
-				</div>
-			</span>
+					{/if}
+					{#if user.permissionLevel >= 4}
+						<PinButton
+							id={comment.id}
+							pinned={comment.pinned} />
+					{/if}
+					<li class="rounded-2">
+						<a
+							class="btn pl-3 px-2 text-neutral-5"
+							href="/comment/{comment.id}">
+							<fa fa-link class="pr-2"></fa>
+							Link
+						</a>
+					</li>
+				</ul>
+			</EllipsisMenu>
 		{/if}
 	{:else}
 		<div class="card reply bg-darker p-4 pt-2 max-w-3/4">

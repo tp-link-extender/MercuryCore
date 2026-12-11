@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from "svelte"
+	import EllipsisMenu from "#components/EllipsisMenu.svelte"
 	import Head from "#components/Head.svelte"
 	import ReportButton from "#components/ReportButton.svelte"
 	import Tab from "#components/Tab.svelte"
@@ -199,16 +200,13 @@
 					{place.clientVersion}
 				</small>
 				<span class="float-end">
-					<span class="dropdown">
-						<fa fa-ellipsis-h class="dropdown-ellipsis"></fa>
-						<div class="dropdown-content pt-2">
-							<ul class="p-2 rounded-3">
-								<ReportButton
-									user={place.ownerUser?.username || ""}
-									url="/place/{place.id}/{data.slug}" />
-							</ul>
-						</div>
-					</span>
+					<EllipsisMenu>
+						<ul class="p-2 rounded-3">
+							<ReportButton
+								user={place.ownerUser?.username || ""}
+								url="/place/{place.id}/{data.slug}" />
+						</ul>
+					</EllipsisMenu>
 				</span>
 			</div>
 			<div id="buttons" class="flex flex-col">
