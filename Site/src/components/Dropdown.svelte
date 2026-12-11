@@ -114,6 +114,8 @@
 	})
 </script>
 
+<!-- The wrapper itself is not interactive; it only tracks hover/focus area for the trigger inside it -->
+<!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
 	bind:this={rootEl}
 	class={["dropdown", class_]}
