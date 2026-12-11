@@ -33,7 +33,6 @@
 		"arktype": "^2.2.10",
 		"d3-interpolate": "^3.0.2",
 		"economy": "file:../Economy/client",
-		"melt": "^0.44.0",
 		"nodemailer": "^10.6.5",
 		"nprogress": "^0.2.0",
 		"picocolors": "^1.1.1",
