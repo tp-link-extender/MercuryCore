@@ -34,7 +34,7 @@
 
 <div class={class_} {...rest}>
 	{#if alwaysLabel || label}
-		<label {id} for={forId} class={labelClass}>
+		<label {id} for={String(forId)} class={labelClass}>
 			{label}
 		</label>
 	{/if}
