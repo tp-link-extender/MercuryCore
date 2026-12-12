@@ -134,6 +134,7 @@
 							Reply
 						</button>
 						<button
+							type="button"
 							onclick={() => {
 								replyingTo = ""
 							}}
@@ -153,19 +154,19 @@
 		<fa fa-arrow-down class="pr-2"></fa>
 		More comments
 	</a>
+{:else}
+	{#each comment.comments as c, num (c.id)}
+		<!-- Get READY for some RECURSION!!! -->
+		<Comment
+			comment={c}
+			{likeForm}
+			depth={depth + 1}
+			{num}
+			bind:commentsCollapsed
+			bind:replyingTo
+			{user} />
+	{/each}
 {/if}
-
-{#each comment.comments as c, num (c.id)}
-	<!-- Get READY for some RECURSION!!! -->
-	<Comment
-		comment={c}
-		{likeForm}
-		depth={depth + 1}
-		{num}
-		bind:commentsCollapsed
-		bind:replyingTo
-		{user} />
-{/each}
 
 <style>
 	.reply {

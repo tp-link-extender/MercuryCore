@@ -9,9 +9,9 @@
 		url.searchParams.set("p", p.toString())
 		return url.pathname + url.search
 	}
-	const currentPage = pageNumber(page.url.searchParams.get("p"))
-	const prevPage = currentPage - 1
-	const nextPage = currentPage + 1
+	const currentPage = $derived(pageNumber(page.url.searchParams.get("p")))
+	const prevPage = $derived(currentPage - 1)
+	const nextPage = $derived(currentPage + 1)
 
 	type Page = number | null
 
@@ -36,12 +36,13 @@
 		aria-label="Previous page">
 		<fa fa-arrow-left></fa>
 	</a>
-	{#each pages as page}
-		{#if page}
+	{#each pages as p}
+		{#if p}
 			<a
-				href={getNewUrl(page)}
-				class="btn btn-tertiary {page === currentPage ? disabled : ''}">
-				{page}
+				href={getNewUrl(p)}
+				aria-current={p === currentPage ? "page" : undefined}
+				class="btn btn-tertiary {p === currentPage ? disabled : ''}">
+				{p}
 			</a>
 		{:else}
 			<span>...</span>
