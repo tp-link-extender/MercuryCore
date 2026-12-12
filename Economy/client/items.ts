@@ -182,10 +182,35 @@ export class BufReader {
 // Items-related types (ported from ledger/items.go)
 export type Quantity = bigint
 
+/**
+ * Items are equal by type and ID, like Go struct map keys, not by reference:
+ * two separately constructed Currency(1)s are the same item.
+ */
+export const sameItem = (a: Item, b: Item): boolean =>
+	a.Type === b.Type && (a as NumericItem).ID === (b as NumericItem).ID
+
+const qtyOf = <K extends Item>(
+	map: Map<K, Quantity>,
+	i: K
+): Quantity | undefined => {
+	for (const [key, qty] of map) if (sameItem(key, i)) return qty
+	return undefined
+}
+
+const setQty = <K extends Item>(map: Map<K, Quantity>, i: K, qty: Quantity): void => {
+	for (const key of map.keys())
+		if (sameItem(key, i)) {
+			map.set(key, qty)
+			return
+		}
+	map.set(i, qty)
+}
+
 export class ItemsOne {
 	set: Set<CanOwnOne>
 	constructor(initial?: Iterable<CanOwnOne>) {
-		this.set = new Set(initial)
+		this.set = new Set()
+		if (initial) for (const i of initial) this.Add(i)
 	}
 
 	Empty(): boolean {
@@ -204,16 +229,18 @@ export class ItemsOne {
 
 	Equal(other: ItemsOne): boolean {
 		if (this.set.size !== other.set.size) return false
-		for (const coo of this.set) if (!other.set.has(coo)) return false
+		for (const coo of this.set) if (!other.Has(coo)) return false
 		return true
 	}
 
 	Has(i: CanOwnOne): boolean {
-		return this.set.has(i)
+		for (const existing of this.set)
+			if (sameItem(existing, i)) return true
+		return false
 	}
 
 	Add(i: CanOwnOne) {
-		this.set.add(i)
+		if (!this.Has(i)) this.set.add(i)
 	}
 
 	Serialise(): Buf {
@@ -243,7 +270,8 @@ export class ItemsOne {
 export class ItemsMany {
 	map: Map<CanOwnMany, Quantity>
 	constructor(initial?: Iterable<[CanOwnMany, Quantity]>) {
-		this.map = new Map(initial)
+		this.map = new Map()
+		if (initial) for (const [i, qty] of initial) setQty(this.map, i, qty)
 	}
 
 	Empty(): boolean {
@@ -263,16 +291,14 @@ export class ItemsMany {
 	Equal(other: ItemsMany): boolean {
 		if (this.map.size !== other.map.size) return false
 		for (const [com, qty] of this.map) {
-			const otherQty = other.map.get(com)
+			const otherQty = qtyOf(other.map, com)
 			if (otherQty === undefined || otherQty !== qty) return false
 		}
 		return true
 	}
 
 	Add(i: CanOwnMany, qty: Quantity) {
-		// ok maybe I should consider using ?? more. I usually just use || regardless since I don't care about the type conversion, however if one's doing something like `x || ""` it evaluates the rhs even if the lhs is already ""
-		const prev = this.map.get(i) ?? 0n
-		this.map.set(i, prev + qty)
+		setQty(this.map, i, (qtyOf(this.map, i) ?? 0n) + qty)
 	}
 
 	Serialise(): Buf {
@@ -297,7 +323,7 @@ export class ItemsMany {
 			if (i === null) throw new Error("item is not CanOwnMany: null")
 			if (!IsCanOwnMany(i)) throw new Error(`item is not CanOwnMany: ${JSON.stringify(i)}`)
 			const qty = reader.readUint64()
-			im.map.set(i, qty)
+			setQty(im.map, i, qty)
 		}
 		return im
 	}

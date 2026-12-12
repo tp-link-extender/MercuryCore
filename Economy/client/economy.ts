@@ -3,6 +3,7 @@ import {
 	BufReader,
 	Items,
 	type Quantity,
+	sameItem,
 	SerialiseItem,
 } from "./items"
 import {
@@ -213,6 +214,7 @@ export class OwnersOne {
 	set = new Set<Owner>()
 
 	Add(o: Owner) {
+		for (const existing of this.set) if (sameItem(existing, o)) return
 		this.set.add(o)
 	}
 
@@ -235,22 +237,44 @@ export class OwnersOne {
 			if (!i) throw new Error("item is not Owner: null")
 			if (!IsOwner(i))
 				throw new Error(`item is not Owner: ${JSON.stringify(i)}`)
-			oo.set.add(i)
+			oo.Add(i)
 		}
 		return oo
 	}
+}
+
+const ownerQtyOf = (
+	map: Map<Owner, Quantity>,
+	o: Owner
+): Quantity | undefined => {
+	for (const [key, qty] of map) if (sameItem(key, o)) return qty
+	return undefined
+}
+
+const setOwnerQty = (
+	map: Map<Owner, Quantity>,
+	o: Owner,
+	qty: Quantity
+): void => {
+	for (const key of map.keys())
+		if (sameItem(key, o)) {
+			map.set(key, qty)
+			return
+		}
+	map.set(o, qty)
 }
 
 export class OwnersMany {
 	map: Map<Owner, Quantity>
 
 	constructor(initial?: Iterable<[Owner, Quantity]>) {
-		this.map = new Map(initial)
+		this.map = new Map()
+		if (initial)
+			for (const [o, qty] of initial) setOwnerQty(this.map, o, qty)
 	}
 
 	Add(o: Owner, qty: Quantity) {
-		const prev = this.map.get(o) ?? BigInt(0)
-		this.map.set(o, prev + qty)
+		setOwnerQty(this.map, o, (ownerQtyOf(this.map, o) ?? 0n) + qty)
 	}
 
 	Serialise(): Buf {
@@ -276,7 +300,7 @@ export class OwnersMany {
 			if (!IsOwner(i))
 				throw new Error(`item is not Owner: ${JSON.stringify(i)}`)
 			const qty = reader.readUint64()
-			om.map.set(i, qty)
+			setOwnerQty(om.map, i, qty)
 		}
 		return om
 	}
