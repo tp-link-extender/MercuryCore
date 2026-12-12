@@ -44,8 +44,7 @@ const schema = type({
 		}),
 })
 
-// an equipped package replaces these slots, so a package can't fight itself
-// (hats are the exception, with 3 slots)
+// an equipped package replaces these slots, so a package can't fight itself (hats are the exception, with 3 slots)
 const slotTypes = Object.freeze([2, 8, 11, 12, 18, 25, 26, 27, 28, 29, 30, 31])
 const slotLimits: Readonly<{ [_: number]: number }> = Object.freeze({
 	2: 1,
@@ -267,8 +266,7 @@ async function createPackage(
 		return fail("Failed to save the package's assets")
 	}
 
-	// only the package itself gets a render; it equips all its children
-	// (via api/render/package), same as the manual rerender button
+	// only the package itself gets a render; it equips all its children (via api/render/package), same as the manual rerender button
 	try {
 		await requestRender(f, "Package", id)
 	} catch (e) {

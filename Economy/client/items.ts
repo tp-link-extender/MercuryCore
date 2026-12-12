@@ -179,10 +179,7 @@ export class BufReader {
 // Items-related types (ported from ledger/items.go)
 export type Quantity = bigint
 
-/**
- * Items are equal by type and ID, like Go struct map keys, not by reference:
- * two separately constructed Currency(1)s are the same item.
- */
+/** Items are equal by type and ID, like Go struct map keys, not by reference: two separately constructed Currency(1)s are the same item. */
 export const sameItem = (a: Item, b: Item): boolean =>
 	a.Type === b.Type && (a as NumericItem).ID === (b as NumericItem).ID
 

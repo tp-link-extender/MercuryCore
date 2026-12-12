@@ -74,8 +74,7 @@ async function getEquipData(id: string, requireVisible = true) {
 
 async function rerender(user: SessionUser) {
 	const { fetch: f } = getRequestEvent()
-	// best effort: the equip or paint already committed, so a render failure
-	// must not report the whole action as failed
+	// best effort: the equip or paint already committed, so a render failure must not report the whole action as failed
 	try {
 		await requestRender(f, "Avatar", user.id, user.username, true)
 	} catch (e) {
@@ -137,8 +136,7 @@ export const unequipForm = form(equipSchema, async ({ id }) => {
 	if (asset.type === 32) {
 		const { fetch: f } = getRequestEvent()
 		const items = await packageItems(f, assetId, user.id)
-		// no visibility filter here (unlike equip): a worn item can always be
-		// removed, even if a child was re-uploaded and is pending approval again
+		// no visibility filter here (unlike equip): a worn item can always be removed, even if a child was re-uploaded and is pending approval again
 		const children = items
 			.filter(
 				item => item.owned && packageWearable.includes(item.type)

@@ -35,8 +35,7 @@
 		interpolate: interpolateLab
 	})
 
-	// Tabs belonging to a group are rendered inside a dropdown tab,
-	// which shows up in the position of the first tab of the group
+	// Tabs belonging to a group are rendered inside a dropdown tab, which shows up in the position of the first tab of the group
 	type NavItem =
 		| { type: "tab", tab: string, icon?: string }
 		| { type: "group", name: string, tabs: string[] }

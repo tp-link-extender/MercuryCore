@@ -75,8 +75,7 @@ export class Send {
 	}
 
 	Valid(): Error | null {
-		// String IDs are length-prefixed with a single byte, so anything over
-		// 255 bytes would be truncated on write (mirrors ledger/economy.go)
+		// String IDs are length-prefixed with a single byte, so anything over 255 bytes would be truncated on write (mirrors ledger/economy.go)
 		if (stringIDTooLong(this.Owner))
 			return new Error("owner string id is longer than 255 bytes")
 

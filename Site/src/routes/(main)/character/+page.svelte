@@ -28,8 +28,7 @@
 		for (const colour of brickColours)
 			paintForms[`${part}-${colour}`] = paintForm.for(`${part}-${colour}`)
 
-	// the version must only bump once a render has actually finished server-side:
-	// bumping on submit fetches the old avatar and caches it under the new URL
+	// the version must only bump once a render has actually finished server-side: bumping on submit fetches the old avatar and caches it under the new URL
 	let avatarPending = false
 	$effect(() => {
 		const pending =

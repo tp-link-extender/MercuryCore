@@ -78,10 +78,7 @@ const post = async (
 	}
 }
 
-/**
- * Posts and parses the 200 response. A malformed body is a failed call,
- * not an exception: callers only ever see ok flags.
- */
+/** Posts and parses the 200 response. A malformed body is a failed call, not an exception: callers only ever see ok flags. */
 const postParse = async <T>(
 	f: Fetch,
 	route: Route,
@@ -219,11 +216,7 @@ export async function stipend(f: Fetch, o: Owner): Promise<boolean> {
 const resToItem = async (res: Response): Promise<Item | null> =>
 	DeserialiseItem(await resReader(res))
 
-/**
- * Shared creation flow: a wrong item type in a 200 response is a
- * programming error against the Economy service, so it throws instead
- * of resolving to { ok: false } like transport failures do.
- */
+/** Shared creation flow: a wrong item type in a 200 response is a programming error against the Economy service, so it throws instead of resolving to { ok: false } like transport failures do. */
 const create = async <T extends Item>(
 	f: Fetch,
 	route: Route,
@@ -341,10 +334,7 @@ export const buyPackage = (
 		.then(res => res.status === 204)
 		.catch(() => false)
 
-/**
- * Returns everything a package hands to a buyer: the package itself plus every asset inside
- * it, nested packages flattened. This replaces a packageItem relation in the database.
- */
+/** Returns everything a package hands to a buyer: the package itself plus every asset inside it, nested packages flattened. This replaces a packageItem relation in the database. */
 export const packageContents = (
 	f: Fetch,
 	src: PackageSource
@@ -353,10 +343,7 @@ export const packageContents = (
 		Items.Deserialise(await resReader(res)).One
 	)
 
-/**
- * Returns every asset that sits inside some package. Used to keep bundle contents out of
- * catalog and search listings.
- */
+/** Returns every asset that sits inside some package. Used to keep bundle contents out of catalog and search listings. */
 export const packageItems = (f: Fetch): ReturnValue<ItemsOne> =>
 	postParse(
 		f,

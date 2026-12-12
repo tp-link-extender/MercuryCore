@@ -157,8 +157,7 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 		if (!fs.existsSync("../data/thumbnails"))
 			fs.mkdirSync("../data/thumbnails")
 
-		// mark pending before writing files: the writes are in-place at the live
-		// paths, so new content must never be reachable under a still-Visible record
+		// mark pending before writing files: the writes are in-place at the live paths, so new content must never be reachable under a still-Visible record
 		const visibility = user.permissionLevel >= 3 ? "Visible" : "Pending"
 		await recordReupload({
 			asset: Record("asset", assetId),

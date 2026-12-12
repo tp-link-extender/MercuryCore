@@ -132,8 +132,7 @@ export const networkForm: ClientForm<typeof networkSchema.inferIn> = form(
 			...(serverPort === undefined ? {} : { serverPort }),
 		})
 
-		// engine / port settings changed, so any running server for this place is now
-		// invalid (wrong 2013/2016 flow, wrong bind port etc.) - shut it down
+		// engine / port settings changed, so any running server for this place is now invalid (wrong 2013/2016 flow, wrong bind port etc.) - shut it down
 		const { fetch: f } = getRequestEvent()
 		const res = await closeGameserver(f, placeId)
 		if (!res.ok)
