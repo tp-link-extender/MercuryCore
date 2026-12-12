@@ -15,7 +15,7 @@ interface LauncherPlace {
 }
 
 interface LauncherDeps {
-	clientVersion: string
+	clientVersion: string | number
 	/** Reads the page's current place at action time, so client-side navigation between places stays correct. */
 	place: () => LauncherPlace
 	orbiterURL: string
