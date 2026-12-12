@@ -24,12 +24,18 @@
 	const itemForm = $derived(
 		(asset.wearing ? unequipForm : equipForm).for(asset.id)
 	)
+
+	// bump only once the server-side render behind equip/unequip has finished;
+	// bumping on submit fetches the old avatar and caches it under the new URL
+	let wasPending = false
+	$effect(() => {
+		const pending = itemForm.pending > 0
+		if (wasPending && !pending) bumpAvatar()
+		wasPending = pending
+	})
 </script>
 
-<form
-	{...itemForm}
-	class="no-underline"
-	onsubmit={() => bumpAvatar()}>
+<form {...itemForm} class="no-underline">
 	<button
 		in:fade|global={{ num, total }}
 		class="card bg-a assetcard size-full p-4 cursor-pointer">
