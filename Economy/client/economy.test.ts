@@ -8,7 +8,6 @@ import {
 	Transfer,
 	TransferID,
 	TransferWithID,
-	TransferValid,
 } from "./economy"
 import { Buf, BufReader, Items, ItemsMany, ItemsOne } from "./items"
 import {
@@ -90,7 +89,6 @@ describe("Transfer", () => {
 			new Send(null, new Items())
 		)
 
-		expect(TransferValid(transfer)).toBe(ErrNoSourceOrDestination)
 		expect(transfer.Valid()).toBe(ErrNoSourceOrDestination)
 	})
 
@@ -100,11 +98,11 @@ describe("Transfer", () => {
 			new Send(source, new Items())
 		)
 
-		expect(TransferValid(transfer)).toBe(ErrNoItems)
+		expect(transfer.Valid()).toBe(ErrNoItems)
 	})
 
 	test("accepts a valid sale", () => {
-		expect(TransferValid(saleTransfer())).toBeNull()
+		expect(saleTransfer().Valid()).toBeNull()
 	})
 
 	test("recognises a stipend in either direction", () => {
