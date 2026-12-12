@@ -1,4 +1,4 @@
-import { dbQuery, dbQueryOne } from "#lib/server/db/query.ts"
+import { dbQuery, dbQueryOne, txValue } from "#lib/server/db/query.ts"
 import { db, Record, type RecordId } from "#lib/server/surreal.ts"
 import adminPasswordQuery from "./accounts/adminPassword.surql"
 import adminUsersQuery from "./accounts/adminUsers.surql"
@@ -84,8 +84,7 @@ export async function createUser(
 		permissionLevel: user.permissionLevel ?? 1,
 		username: user.username,
 	})
-	// The last result is COMMIT's, so the user is the one before it
-	return results.at(-2)
+	return txValue(results)
 }
 
 /**
@@ -98,8 +97,7 @@ export async function createInitialAccount(user: {
 	username: string
 }): Promise<RecordId<"user"> | undefined> {
 	const results = await dbQuery<RecordId<"user">[]>(createInitialQuery, user)
-	// The last result is COMMIT's, so the user is the one before it
-	return results.at(-2)
+	return txValue(results)
 }
 
 /**
@@ -202,6 +200,5 @@ export async function setPasswordOf(
 		npassword: hashedPassword,
 		username,
 	})
-	// The last result is COMMIT's, so the check is the one before it
-	return results.at(-2) === true
+	return txValue(results) === true
 }

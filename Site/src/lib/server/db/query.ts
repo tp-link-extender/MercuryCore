@@ -36,3 +36,13 @@ export const dbQueryOne = async <R>(
 	const [[row]] = await dbQuery<(R | null)[][]>(sql, bindings)
 	return row ?? undefined
 }
+
+/**
+ * Extracts a transaction's RETURN value from dbQuery results. Transactional
+ * .surql files end with RETURN ...; COMMIT TRANSACTION;, and the SDK includes
+ * COMMIT's own result last, so the value asked for is the one before it.
+ * @param results The array returned by dbQuery for a transactional query.
+ * @returns The RETURN value, or undefined when there is none.
+ */
+export const txValue = <T>(results: readonly T[]): T | undefined =>
+	results.at(-2)

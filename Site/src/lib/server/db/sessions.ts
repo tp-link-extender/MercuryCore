@@ -1,4 +1,4 @@
-import { dbQuery } from "#lib/server/db/query.ts"
+import { dbQuery, txValue } from "#lib/server/db/query.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
 import createQuery from "./sessions/create.surql"
 import deleteQuery from "./sessions/delete.surql"
@@ -17,8 +17,7 @@ type SessionValidationResult =
  */
 export async function createSession(user: RecordId<"user">): Promise<string> {
 	const results = await dbQuery<string[]>(createQuery, { user })
-	// The last result is COMMIT's, so the session id is the one before it
-	const session = results.at(-2)
+	const session = txValue(results)
 	if (!session) throw new Error("Failed to create session")
 	return session
 }
@@ -34,7 +33,7 @@ export async function validateSession(
 	const results = await dbQuery<SessionValidationResult[]>(validateQuery, {
 		sess: Record("session", token),
 	})
-	const res = results.at(-2)
+	const res = txValue(results)
 	if (!res?.session || !res.user) return { session: null, user: null }
 	return res
 }
