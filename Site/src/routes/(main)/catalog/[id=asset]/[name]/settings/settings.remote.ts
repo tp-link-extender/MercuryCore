@@ -133,15 +133,7 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 		if (asset.type === 32)
 			return issues.asset("Packages cannot be reuploaded")
 
-		const buf = await file.arrayBuffer()
-		const problem = await reuploadProblem(
-			asset,
-			file,
-			buf,
-			user.permissionLevel
-		)
-		if (problem) return issues.asset(problem)
-
+		// limited before reading and validating the file, so invalid-image spam still counts
 		if (user.permissionLevel < 3) {
 			const limit = ratelimitRemote(
 				issues,
@@ -152,9 +144,28 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 			if (limit) return limit
 		}
 
+		const buf = await file.arrayBuffer()
+		const problem = await reuploadProblem(
+			asset,
+			file,
+			buf,
+			user.permissionLevel
+		)
+		if (problem) return issues.asset(problem)
+
 		if (!fs.existsSync("../data/assets")) fs.mkdirSync("../data/assets")
 		if (!fs.existsSync("../data/thumbnails"))
 			fs.mkdirSync("../data/thumbnails")
+
+		// mark pending before writing files: the writes are in-place at the live
+		// paths, so new content must never be reachable under a still-Visible record
+		const visibility = user.permissionLevel >= 3 ? "Visible" : "Pending"
+		await recordReupload({
+			asset: Record("asset", assetId),
+			note: `Reupload asset ${asset.name} (id ${assetId})`,
+			user: Record("user", user.id),
+			visibility,
+		})
 
 		const jobs: Promise<unknown>[] = []
 
@@ -202,20 +213,11 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 				}
 			}
 
-			// write the new files before touching the database, so a failed upload doesn't update the asset
 			await Promise.all(jobs)
 		} catch (e) {
 			console.log(e)
 			return issues.asset("Asset failed to upload")
 		}
-
-		const visibility = user.permissionLevel >= 3 ? "Visible" : "Pending"
-		await recordReupload({
-			asset: Record("asset", assetId),
-			note: `Reupload asset ${asset.name} (id ${assetId})`,
-			user: Record("user", user.id),
-			visibility,
-		})
 
 		if ([11, 12].includes(asset.type))
 			try {
