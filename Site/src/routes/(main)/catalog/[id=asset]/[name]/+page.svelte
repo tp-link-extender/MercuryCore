@@ -32,7 +32,6 @@
 			TabData(data.url, [
 				"Comments",
 				...(data.asset.items.length > 0 ? ["Package contents"] : []),
-				"Recommended"
 			])
 		)
 	)
@@ -99,6 +98,8 @@
 						full
 						thin
 						bg="accent" />
+				{:else}
+					<i>Unknown owner</i>
 				{/if}
 			</div>
 			<p class="pt-2">
@@ -196,8 +197,6 @@
 			</div>
 		</Tab>
 	{/if}
-
-	<Tab bind:tabData />
 </div>
 
 <div id="buy" class="light-text p-4 min-w-120" popover="auto">
