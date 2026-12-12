@@ -21,7 +21,6 @@ import {
 	equipAsset,
 	equipDataOf,
 	equipPackage,
-	hatsWorn,
 	unequipAsset,
 	unequipPackage,
 } from "#lib/server/db/character.ts"
@@ -75,11 +74,12 @@ async function getEquipData(id: string, requireVisible = true) {
 
 async function rerender(user: SessionUser) {
 	const { fetch: f } = getRequestEvent()
+	// best effort: the equip or paint already committed, so a render failure
+	// must not report the whole action as failed
 	try {
 		await requestRender(f, "Avatar", user.id, user.username, true)
 	} catch (e) {
-		console.error(e)
-		error(500, "Failed to request render")
+		console.error("Avatar render request failed", e)
 	}
 }
 
@@ -117,17 +117,14 @@ export const equipForm = form(equipSchema, async ({ id }, issues) => {
 		return rerender(user)
 	}
 
-	// Find if there's more than 3 hats equipped, throw an error if there is
-	if (asset.type === 8) {
-		const hatsEquipped = await hatsWorn(Record("user", user.id))
-		if (hatsEquipped >= 3) return issues("You can only wear 3 hats")
-	}
-
-	await equipAsset(
-		Record("asset", assetId),
-		Record("user", user.id),
-		oneEquippable.includes(asset.type) ? asset.type : undefined
-	)
+	// the 3-hat cap is enforced inside the equip transaction
+	const equipped = await equipAsset({
+		asset: Record("asset", assetId),
+		isHat: asset.type === 8,
+		type: oneEquippable.includes(asset.type) ? asset.type : undefined,
+		user: Record("user", user.id),
+	})
+	if (!equipped) return issues("You can only wear 3 hats")
 
 	return rerender(user)
 })
@@ -140,12 +137,11 @@ export const unequipForm = form(equipSchema, async ({ id }) => {
 	if (asset.type === 32) {
 		const { fetch: f } = getRequestEvent()
 		const items = await packageItems(f, assetId, user.id)
+		// no visibility filter here (unlike equip): a worn item can always be
+		// removed, even if a child was re-uploaded and is pending approval again
 		const children = items
 			.filter(
-				item =>
-					item.owned &&
-					item.visibility === "Visible" &&
-					packageWearable.includes(item.type)
+				item => item.owned && packageWearable.includes(item.type)
 			)
 			.map(item => Record("asset", item.id))
 
