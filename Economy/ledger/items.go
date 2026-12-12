@@ -213,7 +213,7 @@ func (is Items) clone() Items {
 	}
 }
 
-// cloneNonZero copies an inventory, dropping zero quantities the same way GetInventory used to.
+// cloneNonZero copies an inventory, dropping zero quantities the same way getInventory used to.
 func (is Items) cloneNonZero() Items {
 	return Items{
 		One: is.One.clone(),

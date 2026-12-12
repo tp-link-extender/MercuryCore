@@ -14,7 +14,7 @@ func TestCanIssueOnlyCoversUnlimitedAssets(t *testing.T) {
 		},
 	}
 
-	s.GetOwnersOne(holder).Add(User{"holder"})
+	s.getOwnersOne(holder).Add(User{"holder"})
 
 	if !s.canIssue(holder, UnlimitedAsset{42}) {
 		t.Fatalf("expected %v to be able to issue %v it holds the source for", holder, UnlimitedAsset{42})
@@ -40,7 +40,7 @@ func TestPackageSourceCanIssue(t *testing.T) {
 		},
 	}
 
-	s.GetOwnersOne(pkgSrc).Add(User{"creator"})
+	s.getOwnersOne(pkgSrc).Add(User{"creator"})
 
 	if !s.canIssue(pkgSrc, pkgSrc.Create()) {
 		t.Fatalf("expected %v to be able to issue its own %v", pkgSrc, pkgSrc.Create())
@@ -68,7 +68,7 @@ func TestPackageSourceCanIssueNestedPackage(t *testing.T) {
 		},
 	}
 
-	s.GetOwnersOne(outer).Add(User{"creator"})
+	s.getOwnersOne(outer).Add(User{"creator"})
 
 	if !s.canIssue(outer, inner.Create()) {
 		t.Fatalf("expected %v to be able to issue nested %v", outer, inner.Create())
@@ -134,26 +134,26 @@ func TestForceApplyDeliversManyToBuyerOnSale(t *testing.T) {
 		},
 	})
 
-	if got := s.GetInventory(buyer).Many[currency]; got != 70 {
+	if got := s.getInventory(buyer).Many[currency]; got != 70 {
 		t.Fatalf("expected buyer to have 70 currency left, got %d", got)
 	}
 
 	// the goods actually reach the buyer, they aren't just consumed by the source
-	if got := s.GetInventory(buyer).Many[asset]; got != 3 {
+	if got := s.getInventory(buyer).Many[asset]; got != 3 {
 		t.Fatalf("expected buyer to have 3 %v, got %d", asset, got)
 	}
 
-	if got := s.GetInventory(src).Many[asset]; got != 2 {
+	if got := s.getInventory(src).Many[asset]; got != 2 {
 		t.Fatalf("expected source to have 2 %v left, got %d", asset, got)
 	}
 
 	// and the creator is paid for them
-	if got := s.GetInventory(creator).Many[currency]; got != 30 {
+	if got := s.getInventory(creator).Many[currency]; got != 30 {
 		t.Fatalf("expected creator to be paid 30, got %d", got)
 	}
 
 	// the reverse index tracks both sides
-	owners := *s.GetOwnersMany(asset)
+	owners := *s.getOwnersMany(asset)
 
 	if got := owners[src]; got != 2 {
 		t.Fatalf("expected source to own 2 %v, got %d", asset, got)
@@ -191,11 +191,11 @@ func TestForceApplyManyNonSale(t *testing.T) {
 		},
 	})
 
-	if got := s.GetInventory(sender).Many[currency]; got != 60 {
+	if got := s.getInventory(sender).Many[currency]; got != 60 {
 		t.Fatalf("expected sender to have 60 currency left, got %d", got)
 	}
 
-	if got := s.GetInventory(receiver).Many[currency]; got != 40 {
+	if got := s.getInventory(receiver).Many[currency]; got != 40 {
 		t.Fatalf("expected receiver to have 40 currency, got %d", got)
 	}
 }
@@ -246,11 +246,11 @@ func TestForceApplySaleCurrencyGoesToSourceOwner(t *testing.T) {
 		},
 	})
 
-	if got := s.GetInventory(src).Many[currency]; got != 0 {
+	if got := s.getInventory(src).Many[currency]; got != 0 {
 		t.Fatalf("expected source to hold no currency, got %d", got)
 	}
 
-	if got := s.GetInventory(creator).Many[currency]; got != 30 {
+	if got := s.getInventory(creator).Many[currency]; got != 30 {
 		t.Fatalf("expected creator to be paid 30, got %d", got)
 	}
 }
@@ -283,11 +283,11 @@ func TestForceApplySaleCurrencyReachesUser(t *testing.T) {
 		},
 	})
 
-	if got := s.GetInventory(src).Many[currency]; got != 30 {
+	if got := s.getInventory(src).Many[currency]; got != 30 {
 		t.Fatalf("expected source to have 30 currency left, got %d", got)
 	}
 
-	if got := s.GetInventory(buyer).Many[currency]; got != 20 {
+	if got := s.getInventory(buyer).Many[currency]; got != 20 {
 		t.Fatalf("expected buyer to be paid 20, got %d", got)
 	}
 }
