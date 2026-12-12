@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { untrack } from "svelte"
-	import Codearea from "#components/forms/Codearea.svelte"
+	import Textarea from "#components/forms/Textarea.svelte"
 	import Form from "#components/forms/Form.svelte"
 	import { stylingForm } from "./settings.remote.js"
 
@@ -14,7 +14,7 @@
 </script>
 
 <Form formData={stylingForm} submit="<fa fa-save></fa> Save changes">
-	<Codearea
+	<Textarea
 		formData={stylingForm}
 		rows={15}
 		name="css"
