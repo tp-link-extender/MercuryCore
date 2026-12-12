@@ -21,10 +21,8 @@
 
 	let place = $state(untrack(() => data.place))
 	let online = $derived(place.serverPing > Date.now() / 1000 - 35)
-	let currentPath = $derived(`/place/${place.id}/${data.slug}`)
 
 	const statistics = $derived([
-		// ["Activity", "0 visits"],
 		["Created", new Date(place.created).toLocaleDateString()],
 		["Updated", new Date(place.updated).toLocaleDateString()],
 		["Server limit", place.maxPlayers],
@@ -165,6 +163,18 @@
 		untrack(() => TabData(data.url, ["Manual", "Autopilot"], undefined, "tab2"))
 	)
 	let copiedSuccess = $state(false)
+	let copyTimer: ReturnType<typeof setTimeout> | undefined
+
+	const copyLoadCommand = async () => {
+		try {
+			await navigator.clipboard.writeText(loadCommand)
+		} catch {
+			return
+		}
+		copiedSuccess = true
+		clearTimeout(copyTimer)
+		copyTimer = setTimeout(() => (copiedSuccess = false), 4000)
+	}
 </script>
 
 <Head name={data.siteName} title={place.name} />
@@ -345,7 +355,7 @@
 					class="btn btn-sm btn-primary">
 					Join server
 				</button>
-				{#if isOwner && tabs.includes("Selfhosted") || user.permissionLevel === 5}
+				{#if isOwner || user.permissionLevel >= 4}
 					<form {...closeForm.for(place.id)} class="pt-2">
 						<button id="close" class="btn btn-sm btn-red-secondary">
 							Close server
@@ -398,11 +408,7 @@
 					</p>
 					<code class="pr-2">{loadCommand}</code>
 					<button
-						onclick={() => {
-							navigator.clipboard.writeText(loadCommand)
-							copiedSuccess = true
-							setTimeout(() => (copiedSuccess = false), 4000)
-						}}
+						onclick={copyLoadCommand}
 						class="btn btn-sm btn-secondary py-1.5!"
 						aria-label="Copy command to clipboard">
 						<fa fa-copy></fa>
