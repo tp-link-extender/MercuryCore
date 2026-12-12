@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from "svelte"
+	import { onDestroy, untrack } from "svelte"
 	import EllipsisMenu from "#components/EllipsisMenu.svelte"
 	import Head from "#components/Head.svelte"
 	import ReportButton from "#components/ReportButton.svelte"
@@ -43,6 +43,13 @@
 
 	let popover = $state<HTMLDivElement>()
 	let current = $state<State>("not installed")
+	let eventSource: EventSource | undefined
+	let launchTimer: ReturnType<typeof setTimeout> | undefined
+
+	onDestroy(() => {
+		eventSource?.close()
+		clearTimeout(launchTimer)
+	})
 
 	const launch = (joinscripturl: () => string) => {
 		customProtocol(
@@ -50,7 +57,8 @@
 			() => {
 				// this isn't a guarantee that the game has succeeded in launching, but it's a decent guess I guess??
 				current = "success"
-				setTimeout(() => popover?.hidePopover(), 16000)
+				clearTimeout(launchTimer)
+				launchTimer = setTimeout(() => popover?.hidePopover(), 16000)
 			},
 			() => {
 				current = "not installed"
@@ -62,6 +70,7 @@
 	const beginJoining =
 		(joinscripturl: () => string, startServer = false) =>
 		async () => {
+			if (current === "waiting" || current === "starting") return
 			current = "waiting"
 
 			if (!startServer) {
@@ -85,19 +94,28 @@
 				return
 			}
 
+			eventSource?.close()
 			const es = new EventSource(`${data.orbiterURL}/${place.id}`)
+			eventSource = es
+			const done = () => {
+				es.close()
+				if (eventSource === es) eventSource = undefined
+			}
 			es.addEventListener("message", (e: MessageEvent<string>) => {
 				const status = e.data
-				console.log("EVENTSOURCE", status)
 				if (status === "1") current = "starting"
 				else if (status === "2") {
 					current = "ready"
 					launch(joinscripturl)
-					es.close()
+					done()
 				} else if (status === "0") {
 					current = "fail"
-					es.close()
+					done()
 				}
+			})
+			es.addEventListener("error", () => {
+				current = "fail"
+				done()
 			})
 		}
 
@@ -106,6 +124,7 @@
 	)
 
 	async function placeLauncher() {
+		if (current === "waiting" || current === "starting") return
 		current = "waiting"
 
 		// Get the joinscript URL
@@ -121,6 +140,7 @@
 			}
 			ticket = joinTicket
 		} catch {
+			current = "fail"
 			return
 		}
 
