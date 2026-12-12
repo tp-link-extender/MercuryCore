@@ -50,13 +50,13 @@ var placeholderKeys = map[string]struct{}{
 
 // usableKey reports whether a configured key is long enough and isn't an example value.
 func usableKey(key string) bool {
-	if len(key) < minKeyLength {
+	// checked first so the denylist stays live even though its current
+	// entries are also shorter than minKeyLength
+	if _, placeholder := placeholderKeys[key]; placeholder {
 		return false
 	}
 
-	_, placeholder := placeholderKeys[key]
-
-	return !placeholder
+	return len(key) >= minKeyLength
 }
 
 // routes are kept in step with the Route union in client/api.ts
