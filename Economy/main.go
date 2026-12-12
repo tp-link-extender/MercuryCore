@@ -207,6 +207,17 @@ func getItem[T Item](w http.ResponseWriter, r *http.Request) (t T, ok bool) {
 	return o, true
 }
 
+// getUint64 decodes one uint64 from the request body, failing the request with the given label.
+func getUint64(w http.ResponseWriter, r *http.Request, label string) (uint64, bool) {
+	n, err := DeserialiseUint64(r.Body)
+	if err != nil {
+		fail(w, http.StatusBadRequest, "decode %s: %v", label, err)
+		return 0, false
+	}
+
+	return n, true
+}
+
 // readPackageComponents reads a component count and that many package components from the request body.
 func readPackageComponents(w http.ResponseWriter, r *http.Request) ([]PackageComponent, bool) {
 	count, err := DeserialiseUint32(r.Body)
@@ -261,15 +272,13 @@ func (e *EconomyServer) buyLimitedAssetRoute(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	priceEach, err := DeserialiseUint64(r.Body)
-	if err != nil {
-		fail(w, http.StatusBadRequest, "decode priceEach: %v", err)
+	priceEach, ok := getUint64(w, r, "priceEach")
+	if !ok {
 		return
 	}
 
-	qty, err := DeserialiseUint64(r.Body)
-	if err != nil {
-		fail(w, http.StatusBadRequest, "decode quantity: %v", err)
+	qty, ok := getUint64(w, r, "quantity")
+	if !ok {
 		return
 	}
 
@@ -292,9 +301,8 @@ func (e *EconomyServer) buyPackageRoute(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	price, err := DeserialiseUint64(r.Body)
-	if err != nil {
-		fail(w, http.StatusBadRequest, "decode price: %v", err)
+	price, ok := getUint64(w, r, "price")
+	if !ok {
 		return
 	}
 
@@ -317,9 +325,8 @@ func (e *EconomyServer) buyUnlimitedAssetRoute(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	price, err := DeserialiseUint64(r.Body)
-	if err != nil {
-		fail(w, http.StatusBadRequest, "decode price: %v", err)
+	price, ok := getUint64(w, r, "price")
+	if !ok {
 		return
 	}
 
@@ -371,9 +378,8 @@ func (e *EconomyServer) createLimitedSourceRoute(w http.ResponseWriter, r *http.
 		return
 	}
 
-	qty, err := DeserialiseUint64(r.Body)
-	if err != nil {
-		fail(w, http.StatusBadRequest, "decode stock quantity: %v", err)
+	qty, ok := getUint64(w, r, "stock quantity")
+	if !ok {
 		return
 	}
 
@@ -387,8 +393,7 @@ func (e *EconomyServer) createLimitedSourceRoute(w http.ResponseWriter, r *http.
 	SerialiseNumeric(src, w)
 }
 
-// createPackageSourceFreeRoute hands out a package source without charging. The caller must have authorised a staff member (permission level 3+), since the Economy has no permission model.
-func (e *EconomyServer) createPackageSourceFreeRoute(w http.ResponseWriter, r *http.Request) {
+func (e *EconomyServer) createPackageSourceImpl(w http.ResponseWriter, r *http.Request, create func(User, []PackageComponent) (PackageSource, TransferID, error)) {
 	u, ok := getItem[User](w, r)
 	if !ok {
 		return
@@ -399,7 +404,7 @@ func (e *EconomyServer) createPackageSourceFreeRoute(w http.ResponseWriter, r *h
 		return
 	}
 
-	src, _, err := e.CreatePackageSourceFree(u, comps)
+	src, _, err := create(u, comps)
 	if err != nil {
 		fail(w, http.StatusBadRequest, "create package source error: %v", err)
 		return
@@ -409,23 +414,12 @@ func (e *EconomyServer) createPackageSourceFreeRoute(w http.ResponseWriter, r *h
 }
 
 func (e *EconomyServer) createPackageSourceRoute(w http.ResponseWriter, r *http.Request) {
-	u, ok := getItem[User](w, r)
-	if !ok {
-		return
-	}
+	e.createPackageSourceImpl(w, r, e.CreatePackageSource)
+}
 
-	comps, ok := readPackageComponents(w, r)
-	if !ok {
-		return
-	}
-
-	src, _, err := e.CreatePackageSource(u, comps)
-	if err != nil {
-		fail(w, http.StatusBadRequest, "create package source error: %v", err)
-		return
-	}
-
-	SerialiseNumeric(src, w)
+// createPackageSourceFreeRoute hands out a package source without charging. The caller must have authorised a staff member (permission level 3+), since the Economy has no permission model.
+func (e *EconomyServer) createPackageSourceFreeRoute(w http.ResponseWriter, r *http.Request) {
+	e.createPackageSourceImpl(w, r, e.CreatePackageSourceFree)
 }
 
 func (e *EconomyServer) createPlaceRoute(w http.ResponseWriter, r *http.Request) {
@@ -443,14 +437,13 @@ func (e *EconomyServer) createPlaceRoute(w http.ResponseWriter, r *http.Request)
 	SerialiseNumeric(p, w)
 }
 
-// createUnlimitedSourceFreeRoute hands out an unlimited source without charging. The caller must have authorised a staff member (permission level 3+), since the Economy has no permission model.
-func (e *EconomyServer) createUnlimitedSourceFreeRoute(w http.ResponseWriter, r *http.Request) {
+func (e *EconomyServer) createUnlimitedSourceImpl(w http.ResponseWriter, r *http.Request, create func(User) (UnlimitedSource, TransferID, error)) {
 	u, ok := getItem[User](w, r)
 	if !ok {
 		return
 	}
 
-	src, _, err := e.CreateUnlimitedSourceFree(u)
+	src, _, err := create(u)
 	if err != nil {
 		fail(w, http.StatusBadRequest, "create unlimited source error: %v", err)
 		return
@@ -460,18 +453,12 @@ func (e *EconomyServer) createUnlimitedSourceFreeRoute(w http.ResponseWriter, r 
 }
 
 func (e *EconomyServer) createUnlimitedSourceRoute(w http.ResponseWriter, r *http.Request) {
-	u, ok := getItem[User](w, r)
-	if !ok {
-		return
-	}
+	e.createUnlimitedSourceImpl(w, r, e.CreateUnlimitedSource)
+}
 
-	src, _, err := e.CreateUnlimitedSource(u)
-	if err != nil {
-		fail(w, http.StatusBadRequest, "create unlimited source error: %v", err)
-		return
-	}
-
-	SerialiseNumeric(src, w)
+// createUnlimitedSourceFreeRoute hands out an unlimited source without charging. The caller must have authorised a staff member (permission level 3+), since the Economy has no permission model.
+func (e *EconomyServer) createUnlimitedSourceFreeRoute(w http.ResponseWriter, r *http.Request) {
+	e.createUnlimitedSourceImpl(w, r, e.CreateUnlimitedSourceFree)
 }
 
 func (e *EconomyServer) historyOwnerRoute(w http.ResponseWriter, r *http.Request) {
