@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { likePercentage } from "#lib/like2.ts"
 	import { encode } from "#lib/urlName.ts"
 
 	const { place }: { place: import("./$types").PageData["places"][0] } =
@@ -6,9 +7,7 @@
 
 	let slug = $derived(encode(place.name))
 	let ratio = $derived(
-		Math.floor(
-			(place.likeCount / (place.likeCount + place.dislikeCount)) * 100
-		)
+		Math.floor(likePercentage(place.likeCount, place.dislikeCount))
 	)
 </script>
 

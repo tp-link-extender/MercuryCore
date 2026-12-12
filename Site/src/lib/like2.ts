@@ -26,6 +26,10 @@ function unlike(t: Likeable) {
 	t.likes = false
 }
 
+/** Likes as a percentage of all votes. NaN when there are no votes. */
+export const likePercentage = (likes: number, dislikes: number): number =>
+	(likes / (likes + dislikes)) * 100
+
 export const likeFns: { [_: string]: (t: Likeable) => void } = Object.freeze({
 	dislike: t => {
 		if (t.dislikes) return

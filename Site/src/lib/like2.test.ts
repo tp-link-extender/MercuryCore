@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { likeFns, type Scored } from "./like2.ts"
+import { likeFns, likePercentage, type Scored } from "./like2.ts"
 
 const scored = (overrides?: Partial<Scored>): Scored => ({
 	dislikeCount: 0,
@@ -43,5 +43,18 @@ describe("likeFns", () => {
 		const t = scored()
 		likeFns.unlike(t)
 		expect(t.score).toBe(0)
+	})
+})
+
+describe("likePercentage", () => {
+	test("is NaN with no votes", () => {
+		expect(Number.isNaN(likePercentage(0, 0))).toBe(true)
+	})
+
+	test("computes the share of likes", () => {
+		expect(likePercentage(1, 0)).toBe(100)
+		expect(likePercentage(0, 1)).toBe(0)
+		expect(likePercentage(3, 1)).toBe(75)
+		expect(likePercentage(1, 3)).toBe(25)
 	})
 })
