@@ -125,10 +125,7 @@ export function SerialiseUint64(n: bigint): Buf {
 
 // Serialisation helpers for Item (mirrors ledger/items.go)
 function SerialiseNumeric(i: NumericItem): Buf {
-	const idbuf = Buf.alloc(5)
-	idbuf.writeUInt8(i.Type, 0)
-	idbuf.writeUInt32BE(i.ID, 1)
-	return idbuf
+	return Buf.concat([Buf.from([i.Type]), SerialiseUint32(i.ID)])
 }
 
 function SerialiseString(i: StringItem): Buf {
@@ -308,9 +305,7 @@ export class ItemsMany {
 		b.push(lbuf)
 		for (const [i, qty] of this.map) {
 			b.push(SerialiseItem(i))
-			const qtybuf = Buf.alloc(8)
-			qtybuf.writeBigUInt64BE(qty, 0)
-			b.push(qtybuf)
+			b.push(SerialiseUint64(qty))
 		}
 		return Buf.concat(b)
 	}

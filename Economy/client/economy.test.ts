@@ -80,6 +80,26 @@ describe("Send", () => {
 	test("accepts a stipend mint", () => {
 		expect(stipendTransfer().Send0.Valid()).toBeNull()
 	})
+
+	test("rejects owners with string IDs over 255 bytes", () => {
+		const send = new Send(
+			new User("x".repeat(256)),
+			new Items(undefined, new ItemsMany([[new Currency(0), 1n]]))
+		)
+
+		expect(send.Valid()?.message).toContain("owner string id")
+	})
+})
+
+describe("TransferWithID", () => {
+	test("rejects IDs too long for the length byte", () => {
+		const transfer = new TransferWithID(
+			new TransferID(1n, "x".repeat(248)),
+			new Transfer(new Send(null, new Items()), new Send(null, new Items()))
+		)
+
+		expect(() => transfer.Serialise()).toThrow(RangeError)
+	})
 })
 
 describe("Transfer", () => {
