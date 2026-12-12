@@ -31,6 +31,43 @@ const bucketName = "ledger"
 
 var bucketNameBytes = []byte(bucketName)
 
+// ownerHistoryBucketName indexes transfers by owner (serialised owner,
+// then transfer ID) so per-owner history does not scan every transfer.
+const ownerHistoryBucketName = "ownerHistory"
+
+var ownerHistoryBucketNameBytes = []byte(ownerHistoryBucketName)
+
+// ownerIndexPrefix returns the index key prefix for an owner: their
+// serialised item bytes, which sort before every transfer ID suffix.
+func ownerIndexPrefix(o Owner) []byte {
+	buf := &bytes.Buffer{}
+
+	SerialiseItem(o, buf)
+
+	return buf.Bytes()
+}
+
+// indexTransfer records a persisted transfer under each of its owners.
+func indexTransfer(tx *bolt.Tx, tid TransferID, t Transfer) error {
+	bucket, err := tx.CreateBucketIfNotExists(ownerHistoryBucketNameBytes)
+	if err != nil {
+		return fmt.Errorf("create owner history bucket: %w", err)
+	}
+
+	for _, s := range t {
+		if s.Owner == nil {
+			continue
+		}
+
+		key := append(ownerIndexPrefix(s.Owner), tid.Serialise()...)
+		if err := bucket.Put(key, []byte{1}); err != nil {
+			return fmt.Errorf("put owner history entry: %w", err)
+		}
+	}
+
+	return nil
+}
+
 // AllManyItems returns a copy of every many-per-owner item and its owner quantities.
 // It is read-only and intended for administrative snapshots.
 func (l *Ledger) AllManyItems() map[CanOwnMany]OwnersMany {
@@ -135,7 +172,6 @@ func (l *Ledger) transferHistory(n int, keep func(Transfer) bool) (twids []Trans
 				return fmt.Errorf("decode transfer: %w", err)
 			}
 
-			// TODO: find a better way because this could iterate over ALL the transactions
 			if keep != nil && !keep(t) {
 				continue
 			}
@@ -160,8 +196,55 @@ func (l *Ledger) TransferHistory(n int) (twids []TransferWithID, err error) {
 }
 
 func (l *Ledger) TransferHistoryOwner(n int, o Owner) (twids []TransferWithID, err error) {
-	return l.transferHistory(n, func(t Transfer) bool {
-		return t[0].Owner == o || t[1].Owner == o
+	if n <= 0 {
+		return nil, nil
+	}
+
+	prefix := ownerIndexPrefix(o)
+
+	return twids, l.db.View(func(tx *bolt.Tx) error {
+		index := tx.Bucket(ownerHistoryBucketNameBytes)
+		bucket := tx.Bucket(bucketNameBytes)
+		if index == nil || bucket == nil {
+			return nil
+		}
+
+		// Seek past the end of this owner's key range (transfer IDs are at
+		// most 8+255 bytes, so 512 bytes of 0xFF clears them), then walk
+		// backwards collecting the newest n entries.
+		seek := append(append([]byte{}, prefix...), bytes.Repeat([]byte{0xFF}, 512)...)
+		c := index.Cursor()
+		c.Seek(seek)
+
+		for len(twids) < n {
+			k, _ := c.Prev()
+			if k == nil || !bytes.HasPrefix(k, prefix) {
+				break
+			}
+
+			tidBytes := k[len(prefix):]
+			v := bucket.Get(tidBytes)
+			if v == nil {
+				continue
+			}
+
+			t, err := DeserialiseTransfer(bytes.NewReader(v))
+			if err != nil {
+				return fmt.Errorf("decode transfer: %w", err)
+			}
+
+			id, err := DeserialiseTransferID(tidBytes)
+			if err != nil {
+				return fmt.Errorf("decode transfer ID: %w", err)
+			}
+
+			twids = append(twids, TransferWithID{
+				ID: id,
+				Transfer: t,
+			})
+		}
+
+		return nil
 	})
 }
 
@@ -596,6 +679,10 @@ func (l *Ledger) applyLocked(tid TransferID, t Transfer) error {
 			return fmt.Errorf("put transfer: %w", err)
 		}
 
+		if err := indexTransfer(tx, tid, t); err != nil {
+			return err
+		}
+
 		return nil
 	})
 	if err != nil {
@@ -716,10 +803,52 @@ func NewLedgerWithTimeout(dbPath string, timeout time.Duration) (*Ledger, error)
 		return nil, fmt.Errorf("read state: %w", err)
 	}
 
-	return &Ledger{
+	l := &Ledger{
 		db: db,
 		state: s,
-	}, nil
+	}
+
+	if err := l.backfillOwnerIndex(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("backfill owner history index: %w", err)
+	}
+
+	return l, nil
+}
+
+// backfillOwnerIndex builds the owner history index for ledgers written
+// before it existed. Index creation and filling share one transaction,
+// so a crash either leaves no bucket (and the next open retries) or the
+// complete index.
+func (l *Ledger) backfillOwnerIndex() error {
+	return l.db.Update(func(tx *bolt.Tx) error {
+		if tx.Bucket(ownerHistoryBucketNameBytes) != nil {
+			return nil
+		}
+
+		bucket := tx.Bucket(bucketNameBytes)
+		if bucket == nil {
+			return nil
+		}
+
+		if _, err := tx.CreateBucketIfNotExists(ownerHistoryBucketNameBytes); err != nil {
+			return fmt.Errorf("create owner history bucket: %w", err)
+		}
+
+		return bucket.ForEach(func(k, v []byte) error {
+			t, err := DeserialiseTransfer(bytes.NewReader(v))
+			if err != nil {
+				return fmt.Errorf("decode transfer: %w", err)
+			}
+
+			tid, err := DeserialiseTransferID(k)
+			if err != nil {
+				return fmt.Errorf("decode transfer ID: %w", err)
+			}
+
+			return indexTransfer(tx, tid, t)
+		})
+	})
 }
 
 func NewLedger(dbPath string) (*Ledger, error) {
@@ -822,6 +951,10 @@ func (l *Ledger) transferBatchWithOptions(tids []TransferID, transfers []Transfe
 
 			if err := bucket.Put(tids[i].Serialise(), buf.Bytes()); err != nil {
 				return fmt.Errorf("put transfer %d: %w", i, err)
+			}
+
+			if err := indexTransfer(tx, tids[i], t); err != nil {
+				return err
 			}
 		}
 
