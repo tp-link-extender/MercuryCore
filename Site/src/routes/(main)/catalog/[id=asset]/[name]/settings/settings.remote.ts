@@ -27,13 +27,14 @@ import {
 import { ratelimitRemote } from "#lib/server/ratelimit.ts"
 import requestRender from "#lib/server/requestRender.ts"
 import { Record } from "#lib/server/surreal.ts"
+import { idTest } from "#lib/typeTests.ts"
 import type { ClientForm } from "#lib/validate.ts"
 import { form, getRequestEvent } from "$app/server"
 
 const schema = type({
 	"description?": "0 <= string <= 1000",
 	"forSale?": "boolean",
-	id: "string",
+	id: idTest,
 	// This is how I show my love
 	// I made it in my mind because
 	// I blame it on my ADD, baby
@@ -43,7 +44,7 @@ const schema = type({
 
 const reuploadSchema = type({
 	asset: formFile,
-	id: "string",
+	id: idTest,
 })
 
 // Hats, gear, models, animations, heads and limbs
@@ -75,7 +76,7 @@ async function reuploadProblem(
 }
 
 /** Finds an asset the user may edit, failing when it doesn't exist or the user may not edit it. */
-async function editableAssetOf(id: string, user: SessionUser) {
+async function editableAssetOf(id: string | number, user: SessionUser) {
 	const assetId = Number(id)
 	const asset = await assetCheckOf(assetId)
 	if (!asset) error(404, "Not Found")
