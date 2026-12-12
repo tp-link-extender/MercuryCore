@@ -24,14 +24,13 @@ import { editableAsset } from "#lib/server/ownership.ts"
 import { ratelimitRemote } from "#lib/server/ratelimit.ts"
 import requestRender from "#lib/server/requestRender.ts"
 import { Record } from "#lib/server/surreal.ts"
-import { idTest } from "#lib/typeTests.ts"
 import type { ClientForm } from "#lib/validate.ts"
 import { form, getRequestEvent } from "$app/server"
 
 const schema = type({
 	"description?": "0 <= string <= 1000",
 	"forSale?": "boolean",
-	id: idTest,
+	id: "string",
 	// This is how I show my love
 	// I made it in my mind because
 	// I blame it on my ADD, baby
@@ -41,7 +40,7 @@ const schema = type({
 
 const reuploadSchema = type({
 	asset: formFile,
-	id: idTest,
+	id: "string",
 })
 
 // Hats, gear, models, animations, heads and limbs

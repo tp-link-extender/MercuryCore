@@ -25,7 +25,7 @@
 		formData={settingsForm}
 		enctype="multipart/form-data"
 		submit=" <fa fa-save></fa> Save changes">
-		<input {...settingsForm.fields.id.as("hidden", data.id)} />
+		<input {...settingsForm.fields.id.as("hidden", String(data.id))} />
 		<Input
 			formData={settingsForm}
 			name="name"
@@ -76,7 +76,7 @@
 			formData={reuploadForm}
 			enctype="multipart/form-data"
 			submit=" <fa fa-upload></fa> Upload file">
-			<input {...reuploadForm.fields.id.as("hidden", data.id)} />
+			<input {...reuploadForm.fields.id.as("hidden", String(data.id))} />
 			<Input
 				formData={reuploadForm}
 				type="file"
