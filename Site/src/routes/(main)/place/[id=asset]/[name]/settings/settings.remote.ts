@@ -1,21 +1,17 @@
 import fs from "node:fs"
-import { error } from "@sveltejs/kit"
 import { type } from "arktype"
-import { Place as EconPlace } from "economy/types"
 import sharp from "sharp"
-import { authorise } from "#lib/server/auth.ts"
 import {
-	placeSettingsOf,
 	regeneratePrivateTicket,
 	regenerateServerTicket,
 	setPlacePrivacy,
 	updatePlaceNetwork,
 	updatePlaceText,
 } from "#lib/server/db/places.ts"
-import { economyConnFailed, ownsItem } from "#lib/server/economy.ts"
 import filter from "#lib/server/filter.ts"
 import { formFile } from "#lib/server/formFile.ts"
 import { closeGameserver } from "#lib/server/orbiter.ts"
+import { ownedPlace } from "#lib/server/ownership.ts"
 import {
 	idTest,
 	maxPlayersTest,
@@ -55,25 +51,13 @@ const dataSchema = type({
 	id: idTest,
 })
 
-async function getData(id: string) {
-	const { fetch: f, locals } = getRequestEvent()
-	const { user } = await authorise(locals)
-	const placeId = Number(id)
-	const getPlace = await placeSettingsOf(placeId)
-	if (!getPlace) error(404, "Place not found")
-
-	const owns = await ownsItem(f, user.id, new EconPlace(placeId))
-	if (!owns.ok) error(500, economyConnFailed)
-	if (!owns.value && user.permissionLevel < 4)
-		error(403, "You do not have permission to update this page.")
-
-	return placeId
-}
-
 export const viewForm: ClientForm<typeof viewSchema.inferIn> = form(
 	viewSchema,
 	async ({ id, name, icon, description }, issues) => {
-		const placeId = await getData(id)
+		const { placeId } = await ownedPlace(
+			id,
+			"You do not have permission to update this page."
+		)
 
 		// An empty name would leave the place with no page URL to open
 		const nname = name.trim()
@@ -104,7 +88,10 @@ export const viewForm: ClientForm<typeof viewSchema.inferIn> = form(
 export const ticketForm: ClientForm<typeof ticketSchema.inferIn> = form(
 	ticketSchema,
 	async ({ id }) => {
-		const ticketPlaceId = await getData(id)
+		const { placeId: ticketPlaceId } = await ownedPlace(
+			id,
+			"You do not have permission to update this page."
+		)
 
 		await regenerateServerTicket(ticketPlaceId)
 		return { success: "Regenerated!" }
@@ -121,7 +108,10 @@ export const networkForm: ClientForm<typeof networkSchema.inferIn> = form(
 		serverAddress,
 		serverPort,
 	}) => {
-		const placeId = await getData(id)
+		const { placeId } = await ownedPlace(
+			id,
+			"You do not have permission to update this page."
+		)
 
 		await updatePlaceNetwork(placeId, {
 			clientVersion,
@@ -149,7 +139,10 @@ export const networkForm: ClientForm<typeof networkSchema.inferIn> = form(
 export const privacyForm: ClientForm<typeof privacySchema.inferIn> = form(
 	privacySchema,
 	async ({ id, privateServer }) => {
-		const placeId = await getData(id)
+		const { placeId } = await ownedPlace(
+			id,
+			"You do not have permission to update this page."
+		)
 
 		await setPlacePrivacy(placeId, Boolean(privateServer))
 		return { success: "Privacy settings updated successfully!" }
@@ -159,7 +152,10 @@ export const privacyForm: ClientForm<typeof privacySchema.inferIn> = form(
 export const privatelinkForm: ClientForm<typeof ticketSchema.inferIn> = form(
 	ticketSchema,
 	async ({ id }) => {
-		const linkPlaceId = await getData(id)
+		const { placeId: linkPlaceId } = await ownedPlace(
+			id,
+			"You do not have permission to update this page."
+		)
 
 		await regeneratePrivateTicket(linkPlaceId)
 		return { success: "Regenerated!" }
@@ -169,7 +165,10 @@ export const privatelinkForm: ClientForm<typeof ticketSchema.inferIn> = form(
 export const dataForm: ClientForm<typeof dataSchema.inferIn> = form(
 	dataSchema,
 	async ({ id, file }, issues) => {
-		const dataPlaceId = await getData(id)
+		const { placeId: dataPlaceId } = await ownedPlace(
+			id,
+			"You do not have permission to update this page."
+		)
 
 		if (file.size === 0)
 			return issues.file("You must upload a place file")

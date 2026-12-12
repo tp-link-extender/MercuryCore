@@ -1,0 +1,68 @@
+import { error } from "@sveltejs/kit"
+import { Place as EconPlace } from "economy/types"
+import { authorise } from "#lib/server/auth.ts"
+import { assetCheckOf, type AssetCheck } from "#lib/server/db/catalog.ts"
+import {
+	placeSettingsOf,
+	type PlaceSettings,
+} from "#lib/server/db/places.ts"
+import {
+	assetOwner,
+	economyConnFailed,
+	ownsItem,
+} from "#lib/server/economy.ts"
+import { getRequestEvent } from "$app/server"
+
+interface OwnershipOptions {
+	/** Message shown when a non-owner below minLevel tries anyway. */
+	forbidden: string
+	/** Fallback permission level for non-owners. */
+	minLevel: number
+}
+
+/** Loads an asset the signed-in user may act on: their own asset, or one above the given staff level. */
+export async function editableAsset(
+	id: string | number,
+	{ forbidden, minLevel }: OwnershipOptions
+): Promise<{
+	asset: AssetCheck
+	assetId: number
+	user: SessionUser
+}> {
+	const { fetch: f, locals } = getRequestEvent()
+	const { user } = await authorise(locals)
+
+	const assetId = Number(id)
+	const asset = await assetCheckOf(assetId)
+	if (!asset) error(404, "Not Found")
+
+	const owner = await assetOwner(f, assetId, asset.type)
+	if (!owner.ok) error(500, economyConnFailed)
+	if (owner.value?.id !== user.id && user.permissionLevel < minLevel)
+		error(403, forbidden)
+
+	return { asset, assetId, user }
+}
+
+/** Loads a place the signed-in user may configure: their own place, or one above moderator level. Authorisation runs first, so logged-out requests cannot probe which place ids exist. */
+export async function ownedPlace(
+	id: string | number,
+	forbidden: string
+): Promise<{
+	place: PlaceSettings
+	placeId: number
+	user: SessionUser
+}> {
+	const { fetch: f, locals } = getRequestEvent()
+	const { user } = await authorise(locals)
+
+	const placeId = Number(id)
+	const place = await placeSettingsOf(placeId)
+	if (!place) error(404, "Place not found")
+
+	const owns = await ownsItem(f, user.id, new EconPlace(placeId))
+	if (!owns.ok) error(500, economyConnFailed)
+	if (!owns.value && user.permissionLevel < 4) error(403, forbidden)
+
+	return { place, placeId, user }
+}

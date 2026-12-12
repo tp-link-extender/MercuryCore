@@ -1,23 +1,17 @@
 import { error } from "@sveltejs/kit"
-import { authorise } from "#lib/server/auth.ts"
-import { assetCheckOf, assetSettingsOf } from "#lib/server/db/catalog.ts"
-import { assetOwner, economyConnFailed } from "#lib/server/economy.ts"
+import { assetSettingsOf } from "#lib/server/db/catalog.ts"
+import { editableAsset } from "#lib/server/ownership.ts"
 import { encode } from "#lib/urlName.ts"
 import type { PageServerLoadEvent } from "./$types"
 
-export async function load({ fetch: f, locals, params }: PageServerLoadEvent) {
-	const { user } = await authorise(locals)
-	const id = Number(params.id)
-	const check = await assetCheckOf(id)
-	if (!check) error(404, "Not Found")
+export async function load({ params }: PageServerLoadEvent) {
+	// catalog managers (level 3) may view settings; editing needs level 4, enforced by the form handlers
+	const { assetId } = await editableAsset(params.id, {
+		forbidden: "You do not have permission to view this page",
+		minLevel: 3,
+	})
 
-	const owner = await assetOwner(f, id, check.type)
-	if (!owner.ok) error(500, economyConnFailed)
-	const isOwner = owner.value?.id === user.id
-	if (!isOwner && user.permissionLevel < 3)
-		error(403, "You do not have permission to view this page")
-
-	const asset = await assetSettingsOf(id)
+	const asset = await assetSettingsOf(assetId)
 	if (!asset) error(404, "Not Found")
 
 	return {
