@@ -1,6 +1,6 @@
 import { dbQuery, dbQueryOne, txValue } from "#lib/server/db/query.ts"
 import { withPlaceIconVersions } from "#lib/server/images.ts"
-import { db, Record, type RecordId } from "#lib/server/surreal.ts"
+import { Record, type RecordId } from "#lib/server/surreal.ts"
 import accessQuery from "./places/access.surql"
 import createQuery from "./places/create.surql"
 import flagsQuery from "./places/flags.surql"
@@ -8,6 +8,7 @@ import gamesQuery from "./places/games.surql"
 import hostPlaceQuery from "./places/hostPlace.surql"
 import hostPortQuery from "./places/hostPort.surql"
 import idSummaryQuery from "./places/idSummary.surql"
+import networkQuery from "./places/network.surql"
 import ownedPlacesQuery from "./places/owned.surql"
 import pageQuery from "./places/page.surql"
 import pingServerQuery from "./places/pingServer.surql"
@@ -170,7 +171,7 @@ export async function updatePlaceNetwork(
 		serverPort?: number
 	}
 ): Promise<void> {
-	await db.update(Record("place", id)).merge(network)
+	await dbQuery(networkQuery, { network, place: Record("place", id) })
 }
 
 export async function setPlacePrivacy(

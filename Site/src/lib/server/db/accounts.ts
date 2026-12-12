@@ -1,5 +1,5 @@
 import { dbQuery, dbQueryOne, txValue } from "#lib/server/db/query.ts"
-import { db, Record, type RecordId } from "#lib/server/surreal.ts"
+import { Record, type RecordId } from "#lib/server/surreal.ts"
 import adminPasswordQuery from "./accounts/adminPassword.surql"
 import adminUsersQuery from "./accounts/adminUsers.surql"
 import changePasswordQuery from "./accounts/changePassword.surql"
@@ -14,6 +14,7 @@ import recoveryConsumeQuery from "./accounts/recoveryConsume.surql"
 import registeredQuery from "./accounts/registered.surql"
 import regKeyCheckQuery from "./accounts/regKeyCheck.surql"
 import resetQuery from "./accounts/reset.surql"
+import setCssQuery from "./accounts/setCss.surql"
 import updateProfileQuery from "./accounts/updateProfile.surql"
 
 export interface Profile {
@@ -179,7 +180,7 @@ export async function updateProfile(
 }
 
 export async function setCss(id: string, css?: string): Promise<void> {
-	await db.update(Record("user", id)).merge({ css })
+	await dbQuery(setCssQuery, { css, user: Record("user", id) })
 }
 
 /** Lists every user who isn't moderated, for an administrator choosing whose password to change. */
