@@ -83,18 +83,17 @@ export const viewForm: ClientForm<typeof viewSchema.inferIn> = form(
 			if (icon.size > 1e6)
 				return issues.icon("Icon must be less than 1MB in size")
 
-			if (!fs.existsSync("../data/icons")) fs.mkdirSync("../data/icons")
-			void sharp(await icon.arrayBuffer())
-				.resize(270, 270)
-				.avif({ effort: 9 }) // not awaited, so this'll happen in the background (takes a sec or 2)
-				.toFile(`../data/icons/${placeId}.avif`)
-				// An unhandled rejection would end the process, and the icon can fail to decode
-				.catch(err =>
-					console.error(
-						`Failed to save icon for place ${placeId}`,
-						err
-					)
-				)
+			if (!fs.existsSync("../data/icons"))
+				fs.mkdirSync("../data/icons", { recursive: true })
+			try {
+				await sharp(await icon.arrayBuffer())
+					.resize(270, 270)
+					.avif({ effort: 9 })
+					.toFile(`../data/icons/${placeId}.avif`)
+			} catch (err) {
+				console.error(`Failed to save icon for place ${placeId}`, err)
+				return issues.icon("Icon failed to save")
+			}
 		}
 
 		await updatePlaceText(placeId, filter(nname), filter(description || ""))
@@ -173,10 +172,19 @@ export const dataForm: ClientForm<typeof dataSchema.inferIn> = form(
 	async ({ id, file }, issues) => {
 		const dataPlaceId = await getData(id)
 
+		if (file.size === 0)
+			return issues.file("You must upload a place file")
 		if (file.size > 100e6)
 			return issues.file("File must be less than 100MB in size")
 
-		await Bun.write(`../data/places/${dataPlaceId}`, file)
+		if (!fs.existsSync("../data/places"))
+			fs.mkdirSync("../data/places", { recursive: true })
+		try {
+			await Bun.write(`../data/places/${dataPlaceId}`, file)
+		} catch (err) {
+			console.error(err)
+			return issues.file("Failed to save place file")
+		}
 		return { success: "Place data updated successfully!" }
 	}
 )
