@@ -1,8 +1,5 @@
 <script lang="ts">
-	// import { Canvas } from "@threlte/core"
 	import Head from "#components/Head.svelte"
-	import fade from "#lib/fade.ts"
-	// import Cubes from "./Cubes.svelte"
 	import Libraries from "./Libraries.svelte"
 	import Padlock from "./Padlock.svelte"
 	import Pagepart from "./Pagepart.svelte"
@@ -14,32 +11,10 @@
 	let first: HTMLElement
 	let scrollY = $state(0)
 
-	const range = (n: number) =>
-		Array.from({ length: n }, (_, index) => -Math.floor(n / 2) + index)
-
-	const columns = range(37)
-	const rows = range(19)
-
 	const downScroll = () => first.scrollIntoView({ behavior: "smooth" })
 	const upScroll = () => top.scrollIntoView({ behavior: "smooth" })
 
-	let cubesMoved = 0
-	let cubesClicked = 0
-	let completed = $state(false)
-
-	let cubePercentage = $derived(
-		Math.floor((cubesMoved / (columns.length * rows.length)) * 100)
-	)
-	let cubePercentage2 = $derived(
-		Math.floor((cubesClicked / (columns.length * rows.length)) * 100)
-	)
-
-	$effect(() => {
-		if (cubePercentage >= 100 && cubePercentage2 >= 100) {
-			completed = true
-			window.open("https://youtube.com/watch?v=cvh0nX08nRw", "_blank")
-		}
-	})
+	const clamp01 = (n: number) => Math.max(0, Math.min(1, n))
 </script>
 
 <Head
@@ -51,81 +26,29 @@
 
 <svelte:window bind:scrollY />
 
-<!-- todo test -->
-<!-- <div id="cubes" class="absolute h-full w-full -mt-5vh">
-	<Canvas>
-		<Cubes
-			{columns}
-			{rows}
-			onmoved={() => cubesMoved++}
-			onclicked={() => cubesClicked++} />
-	</Canvas>
-</div> -->
-
 <div bind:this={top} id="top" class="absolute top-0"></div>
 
-<Pagepart
-	class="cubes {cubePercentage < 20 ? 'pb-60' : 'pb-[calc(15rem+70vh)]'}">
-	{#if cubePercentage < 20}
-		<div
-			out:fade
-			class="pointer-events-none flex flex-col justify-center items-center relative h-70vh">
-			<h1 class="text-16 font-bold">{data.siteName}</h1>
-			{#if data.longTagline}
-				<p>{data.longTagline}</p>
-			{/if}
-			{#if data.tagline}
-				<h3
-					class="p-3 py-1 rounded-2 font-bold text-lg! bg-neutral-5 opacity-75">
-					{data.tagline}
-				</h3>
-			{/if}
-		</div>
-	{:else}
-		<div
-			in:fade={{ delay: 500 }}
-			class="pointer-events-none absolute top-1/2 left-1/2 translate--1/2 flex flex-col items-center">
-			{#if completed}
-				<h1
-					in:fade
-					class="font-bold pointer-events-none text-white opacity-75">
-					lmao%
-				</h1>
-			{:else}
-				<h1
-					in:fade
-					class="font-bold pointer-events-none text-white opacity-75">
-					{cubePercentage}%
-				</h1>
-				{#if cubePercentage2 > 0}
-					<h1
-						in:fade
-						class="font-bold pointer-events-none text-red-5 opacity-75">
-						{cubePercentage2}%
-					</h1>
-				{/if}
-				{#if cubePercentage >= 60 && cubePercentage < 80}
-					<h3
-						class="font-bold pointer-events-none text-white opacity-75">
-						zoom out
-					</h3>
-				{:else if cubePercentage === 100 && cubePercentage2 < 2}
-					<h3
-						class="font-bold pointer-events-none text-red-5 opacity-75">
-						click the cubes
-					</h3>
-				{/if}
-			{/if}
-		</div>
-	{/if}
+<Pagepart class="cubes pb-60">
+	<div
+		class="pointer-events-none flex flex-col justify-center items-center relative h-70vh">
+		<h1 class="text-16 font-bold">{data.siteName}</h1>
+		{#if data.longTagline}
+			<p>{data.longTagline}</p>
+		{/if}
+		{#if data.tagline}
+			<h3
+				class="p-3 py-1 rounded-2 font-bold text-lg! bg-neutral-5 opacity-75">
+				{data.tagline}
+			</h3>
+		{/if}
+	</div>
 
 	<div class="absolute left-1/2 top-4/5 translate-x--1/2">
 		<button
 			class="btn light-text left-1/2 text-3rem z-3"
 			aria-label="Scroll down"
 			onclick={downScroll}
-			onkeypress={downScroll}
-			style="opacity: {(500 - scrollY) / 300}">
+			style="opacity: {clamp01((500 - scrollY) / 300)}">
 			↓
 		</button>
 	</div>
@@ -133,8 +56,7 @@
 		class="btn light-text fixed pb-4 bottom-0 right-0 z-10 text-2rem"
 		aria-label="Scroll up"
 		onclick={upScroll}
-		onkeypress={upScroll}
-		style="opacity: {(scrollY - 500) / 300}">
+		style="opacity: {clamp01((scrollY - 500) / 300)}">
 		<fa fa-circle-chevron-up></fa>
 	</button>
 </Pagepart>
@@ -267,7 +189,6 @@
 		{/if}
 		{#if !data.user}
 			<a
-				type="button"
 				href="/register"
 				class="btn btn-sm btn-primary inline no-underline">
 				<b>Register</b>
