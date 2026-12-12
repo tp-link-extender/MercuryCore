@@ -32,3 +32,44 @@ export default types
 export const typeToNumber: { [_: string]: number } = Object.fromEntries(
 	Object.entries(types).map(([key, value]) => [value, Number(key)])
 )
+
+/** Catalog browse tabs, by label. Shared entries must agree with characterTabTypes (enforced by test). */
+export const catalogTabTypes: { [_: string]: number } = Object.freeze({
+	Decals: 13,
+	Faces: 18,
+	Gear: 19,
+	Hats: 8,
+	Packages: 32,
+	Pants: 12,
+	Shirts: 11,
+	"T-Shirts": 2
+})
+
+/** Character wardrobe tabs, by label: the catalog tabs the character can wear, plus body parts. */
+export const characterTabTypes: { [_: string]: number } = Object.freeze({
+	Faces: 18,
+	Gear: 19,
+	Hats: 8,
+	Heads: 17,
+	"Left Arm": 29,
+	"Left Leg": 30,
+	Packages: 32,
+	Pants: 12,
+	Recent: 0,
+	"Right Arm": 28,
+	"Right Leg": 31,
+	Shirts: 11,
+	"T-Shirts": 2,
+	Torso: 27
+})
+
+/** The character tabs grouped under Body Parts. */
+export const bodyPartTabTypes: { [_: string]: number } = Object.freeze({
+	Faces: 18,
+	Heads: 17,
+	"Left Arm": 29,
+	"Left Leg": 30,
+	"Right Arm": 28,
+	"Right Leg": 31,
+	Torso: 27
+})
