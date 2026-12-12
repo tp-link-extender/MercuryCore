@@ -1,7 +1,7 @@
 <script lang="ts">
 	import User from "#components/User.svelte"
-	import { closeForm } from "./play.remote"
 	import type { PageData } from "./$types"
+	import { closeForm } from "./play.remote"
 
 	const {
 		canClose,
