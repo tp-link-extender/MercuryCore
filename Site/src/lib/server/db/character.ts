@@ -1,4 +1,4 @@
-import { dbQuery, dbQueryOne } from "#lib/server/db/query.ts"
+import { dbQuery, dbQueryOne, txValue } from "#lib/server/db/query.ts"
 import { withAssetIconVersions } from "#lib/server/images.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
 import equipQuery from "./character/equip.surql"
@@ -72,8 +72,7 @@ export async function equipAsset(args: {
 	user: RecordId<"user">
 }): Promise<boolean> {
 	const results = await dbQuery<boolean[]>(equipQuery, args)
-	// The last result is COMMIT's, so the equipped flag is the one before it
-	return results.at(-2) === true
+	return txValue(results) === true
 }
 
 /** Wears a package's items, replacing anything in the slots they occupy. */

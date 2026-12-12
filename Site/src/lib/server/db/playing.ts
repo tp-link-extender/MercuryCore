@@ -1,4 +1,4 @@
-import { dbQuery } from "#lib/server/db/query.ts"
+import { dbQuery, txValue } from "#lib/server/db/query.ts"
 import { Record } from "#lib/server/surreal.ts"
 import claimQuery from "./playing/claim.surql"
 import pingQuery from "./playing/ping.surql"
@@ -26,8 +26,7 @@ export async function claimPlayingSession(
 	const results = await dbQuery<(PlayingSession | null)[]>(claimQuery, {
 		playing: Record("playing", ticket),
 	})
-	// The last result is COMMIT's, so the session is the one before it
-	return results.at(-2) ?? null
+	return txValue(results) ?? null
 }
 
 /** Records that the client with this ticket is still playing. */

@@ -1,5 +1,5 @@
 import type { Comment } from "#lib/comment.ts"
-import { dbQuery, dbQueryOne } from "#lib/server/db/query.ts"
+import { dbQuery, dbQueryOne, txValue } from "#lib/server/db/query.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
 import createQuery from "./comments/create.surql"
 import pinQuery from "./comments/pin.surql"
@@ -45,8 +45,7 @@ export async function createComment({
 		type,
 		user,
 	})
-	// The last result is COMMIT's, so the comment id is the one before it
-	const id = results.at(-2)
+	const id = txValue(results)
 	if (!id) throw new Error("Failed to create comment record")
 	return id
 }

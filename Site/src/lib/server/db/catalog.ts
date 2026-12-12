@@ -1,5 +1,5 @@
 import type { Comment } from "#lib/comment.ts"
-import { dbQuery, dbQueryOne } from "#lib/server/db/query.ts"
+import { dbQuery, dbQueryOne, txValue } from "#lib/server/db/query.ts"
 import { withAssetIconVersions } from "#lib/server/images.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
 import buyQuery from "./catalog/buy.surql"
@@ -157,8 +157,7 @@ export async function updateAsset(args: {
 	review: boolean
 }): Promise<boolean> {
 	const results = await dbQuery(updateQuery, args)
-	// The last result is COMMIT's, so the changed flag is the one before it
-	return results.at(-2) === true
+	return txValue(results) === true
 }
 
 /** Stores a reuploaded file's visibility and records the upload in the audit log. */
@@ -204,8 +203,7 @@ export async function createAsset(args: {
 	visibility: string
 }): Promise<boolean> {
 	const results = await dbQuery<boolean[]>(createAssetQuery, args)
-	// The last result is COMMIT's, so the stored flag is the one before it
-	return results.at(-2) === true
+	return txValue(results) === true
 }
 
 /** An asset waiting for approval, with the image it's textured with. */
@@ -262,8 +260,7 @@ export async function createStaffAsset(args: {
 	price: number
 }): Promise<boolean> {
 	const results = await dbQuery<boolean[]>(createStaffQuery, args)
-	// The last result is COMMIT's, so the stored flag is the one before it
-	return results.at(-2) === true
+	return txValue(results) === true
 }
 
 /**
@@ -286,6 +283,5 @@ export async function createPackageRecords(args: {
 	price: number
 }): Promise<boolean> {
 	const results = await dbQuery<boolean[]>(createPackageQuery, args)
-	// The last result is COMMIT's, so the stored flag is the one before it
-	return results.at(-2) === true
+	return txValue(results) === true
 }

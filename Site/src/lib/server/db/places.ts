@@ -1,4 +1,4 @@
-import { dbQuery, dbQueryOne } from "#lib/server/db/query.ts"
+import { dbQuery, dbQueryOne, txValue } from "#lib/server/db/query.ts"
 import { withPlaceIconVersions } from "#lib/server/images.ts"
 import { db, Record, type RecordId } from "#lib/server/surreal.ts"
 import accessQuery from "./places/access.surql"
@@ -135,8 +135,7 @@ export async function startPlaying(
 		place,
 		user,
 	})
-	// The last result is COMMIT's, so the ticket is in the one before it
-	return results.at(-2)?.at(0)
+	return txValue(results)?.at(0)
 }
 
 /** Finds the settings of a place. */
