@@ -134,6 +134,22 @@
 		`dofile "http://${data.domain}/game/host?ticket=${place.serverTicket}"`
 	)
 
+	const launcherMessages: { [_ in State]: (name: string) => string } =
+		Object.freeze({
+			fail: name =>
+				`Failed to start the server for "${name}". Please try again later.`,
+			"not installed": () =>
+				`Install the ${data.siteName} client and start playing now!`,
+			ready: name =>
+				`The server for "${name}" is ready! Launching the game...`,
+			starting: name =>
+				`Starting server for "${name}"... This may take a minute.`,
+			success: name => `"${name}" is ready to play! Have fun!`,
+			waiting: name =>
+				`Get ready to join "${name}" by ${place.ownerUser?.username}!`,
+		})
+	const launcherMessage = $derived(launcherMessages[current](place.name))
+
 	async function placeLauncher() {
 		if (current === "waiting" || current === "starting") return
 		current = "waiting"
@@ -458,31 +474,10 @@
 				width="128"
 				height="128" />
 		</div>
-		{#if current === "success"}
-			<span class="text-xl pt-6">
-				"{place.name}" is ready to play! Have fun!
-			</span>
-		{:else if current === "waiting"}
-			<span class="text-xl pt-6">
-				Get ready to join "{place.name}" by {place.ownerUser?.username}!
-			</span>
-		{:else if current === "starting"}
-			<span class="text-xl pt-6">
-				Starting server for "{place.name}"... This may take a minute.
-			</span>
-		{:else if current === "ready"}
-			<span class="text-xl pt-6">
-				The server for "{place.name}" is ready! Launching the game...
-			</span>
-		{:else if current === "fail"}
-			<span class="text-xl pt-6">
-				Failed to start the server for "{place.name}". Please try again
-				later.
-			</span>
-		{:else}
-			<span class="text-xl pt-6">
-				Install the {data.siteName} client and start playing now!
-			</span>
+		<span class="text-xl pt-6">
+			{launcherMessage}
+		</span>
+		{#if current === "not installed"}
 			<a
 				class="btn btn-primary"
 				href="https://setup.{data.domain}/{data.siteName}PlayerLauncher.exe">
