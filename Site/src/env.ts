@@ -9,6 +9,7 @@ export const variables = defineEnvVars({
 	DATABASE_PASSWORD: optional,
 	DATABASE_ROOT_PASSWORD: optional,
 	DATABASE_USER: optional,
+	ECONOMY_KEY: optional,
 	OPEN_CLOUD_KEY: {},
 	ORBITER_KEY: {},
 })

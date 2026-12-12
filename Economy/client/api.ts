@@ -50,19 +50,22 @@ type Route =
 	| "historyOwner"
 
 const url = globalThis.process?.env?.ECONOMY_URL ?? "http://localhost:2009"
-const key = globalThis.process?.env?.ECONOMY_KEY ?? ""
+// read per request, not at module load: hosts that inject env after import (vite dev) still work
+const key = () => globalThis.process?.env?.ECONOMY_KEY ?? ""
 
 // Just use Promise<boolean> if no value is returned
 export type ReturnValue<T> = Promise<{ ok: true; value: T } | { ok: false }>
 
 type Fetch = typeof fetch
 
-const request = (f: Fetch, route: Route, body: Buf): Promise<Response> =>
-	f(`${url}/${route}`, {
+const request = (f: Fetch, route: Route, body: Buf): Promise<Response> => {
+	const k = key()
+	return f(`${url}/${route}`, {
 		method: "POST",
 		body: body.buf,
-		headers: key ? { Authorization: `Bearer ${key}` } : undefined,
+		headers: k ? { Authorization: `Bearer ${k}` } : undefined,
 	})
+}
 
 /** Posts to a route, resolving to the response on a 200 and null on any failure to get one. */
 const post = async (

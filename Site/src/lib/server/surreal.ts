@@ -16,7 +16,12 @@ import {
 	DATABASE_PASSWORD,
 	DATABASE_ROOT_PASSWORD,
 	DATABASE_USER,
+	ECONOMY_KEY,
 } from "$app/env/private"
+
+// the Economy client reads its key from process.env (it is a standalone package); vite dev does not populate it there
+if (ECONOMY_KEY && !process.env.ECONOMY_KEY)
+	process.env.ECONOMY_KEY = ECONOMY_KEY
 
 function credentials(): DatabaseCredentials {
 	try {
