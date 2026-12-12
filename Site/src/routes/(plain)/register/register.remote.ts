@@ -126,9 +126,11 @@ export const register: ClientForm<typeof schema.infer> = form(
 				username,
 			})
 		} catch (err) {
-			// Another request registered this email address first
+			// Another request registered this email address or username first
 			if (err instanceof Error && err.message.includes("emailLowerI"))
 				return issues.email("This email is already in use")
+			if (err instanceof Error && err.message.includes("usernameLowerI"))
+				return issues.username("This username is already in use")
 			throw err
 		}
 		if (!user) {
@@ -146,8 +148,18 @@ export const register: ClientForm<typeof schema.infer> = form(
 export const initialAccount: ClientForm<typeof schemaInitial.infer> = form(
 	schemaInitial,
 	async ({ username, _password, _cpassword }, issues) => {
-		const { fetch: f, locals } = getRequestEvent()
+		const { fetch: f, locals, getClientAddress } = getRequestEvent()
 		if (locals.session) return redirect(302, "/home")
+
+		// limited like register, since each attempt hashes a password
+		const limit = ratelimitRemote(
+			issues,
+			"register",
+			getClientAddress,
+			600,
+			5
+		)
+		if (limit) return limit
 
 		if (_cpassword !== _password) return issues("Passwords do not match")
 		if (await accountRegistered())
