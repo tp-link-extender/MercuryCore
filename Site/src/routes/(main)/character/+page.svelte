@@ -3,6 +3,11 @@
 	import Head from "#components/Head.svelte"
 	import TabData from "#components/TabData.ts"
 	import TabNav from "#components/TabNav.svelte"
+	import {
+		bodyPartTabTypes,
+		catalogTabTypes,
+		characterTabTypes,
+	} from "#lib/assetTypes.ts"
 	import { brickColours, brickToHex } from "#lib/brickColours.ts"
 	import AvatarItem from "./AvatarItem.svelte"
 	import { paintForm, regenForm } from "./character.remote"
@@ -34,35 +39,10 @@
 		avatarPending = pending
 	})
 
-	const tabTypes: { [_: string]: number } = Object.freeze({
-		Faces: 18,
-		Gear: 19,
-		Hats: 8,
-		Heads: 17,
-		"Left Arm": 29,
-		"Left Leg": 30,
-		Packages: 32, 
-		Pants: 12,
-		Recent: 0,
-		"Right Arm": 28,
-		"Right Leg": 31,
-		Shirts: 11,
-		"T-Shirts": 2,
-		Torso: 27
-	})
-	const bodyPartTabs = Object.freeze({
-		Faces: 18,
-		Heads: 17,
-		"Left Arm": 29,
-		"Left Leg": 30,
-		"Right Arm": 28,
-		"Right Leg": 31, 
-		Torso: 27
-	})
 	let tabData = $state(
 		untrack(() =>
-			TabData(data.url, Object.keys(tabTypes), undefined, "tab", [
-				{ name: "Body Parts", tabs: Object.keys(bodyPartTabs) }
+			TabData(data.url, Object.keys(characterTabTypes), undefined, "tab", [
+				{ name: "Body Parts", tabs: Object.keys(bodyPartTabTypes) }
 			])
 		)
 	)
@@ -88,15 +68,7 @@
 	})
 
 	// tabs that exist in the catalog; the rest (Heads, Torso, limbs, Body Parts) have no catalog tab to link to
-	const catalogTabs = new Set([
-		"Faces",
-		"Gear",
-		"Hats",
-		"Packages",
-		"Pants",
-		"Shirts",
-		"T-Shirts"
-	])
+	const catalogTabs = new Set(Object.keys(catalogTabTypes))
 
 	let assets = $derived(
 		data.assets.filter(a =>
@@ -104,8 +76,8 @@
 				? true
 				: tabData.currentTab === "Body Parts"
 					? // all body part types at once
-						(Object.values(bodyPartTabs) as number[]).includes(a.type)
-					: a.type === tabTypes[tabData.currentTab]
+						Object.values(bodyPartTabTypes).includes(a.type)
+					: a.type === characterTabTypes[tabData.currentTab]
 		)
 	)
 </script>

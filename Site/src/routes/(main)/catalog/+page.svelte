@@ -3,22 +3,14 @@
 	import Head from "#components/Head.svelte"
 	import TabData from "#components/TabData.ts"
 	import TabNav from "#components/TabNav.svelte"
+	import { catalogTabTypes } from "#lib/assetTypes.ts"
 	import Assets from "./Assets.svelte"
-
-	const tabTypes = Object.freeze({
-		Decals: 13,
-		Faces: 18,
-		Gear: 19,
-		Hats: 8,
-		Packages: 32, 
-		Pants: 12,
-		Shirts: 11,
-		"T-Shirts": 2
-	} as const)
 
 	const { data } = $props()
 
-	let tabData = $state(untrack(() => TabData(data.url, Object.keys(tabTypes))))
+	let tabData = $state(
+		untrack(() => TabData(data.url, Object.keys(catalogTabTypes)))
+	)
 </script>
 
 <Head name={data.siteName} title="Catalog" />
@@ -94,7 +86,7 @@
 			<TabNav bind:tabData vertical class="sm:hidden pb-4" />
 
 			<svelte:boundary>
-				<Assets {data} {tabTypes} {tabData} />
+				<Assets {data} tabTypes={catalogTabTypes} {tabData} />
 
 				{#snippet failed(_, reset)}
 					<div class="text-center">
