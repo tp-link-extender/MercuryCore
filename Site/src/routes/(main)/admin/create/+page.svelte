@@ -22,7 +22,6 @@
 
 	interface AssetEntry {
 		description: string
-		file: File | undefined
 		name: string
 		type: string
 	}
@@ -36,19 +35,10 @@
 	let assets = $state<AssetEntry[]>([])
 	let isPackage = $derived(formData.fields.type.value() === "Package")
 
-	// each package child gets its own unlimited source, and the package gets a package source
-	let cost = $derived(
-		isPackage
-			? data.unlimitedSourcePrice * BigInt(assets.length) +
-					data.packageSourcePrice
-			: data.unlimitedSourcePrice
-	)
+	// staff creation uses the free source variants, so no charge is shown
+	let submitLabel = $derived(isPackage ? "Create package" : "Create")
 
-	let submitLabel = $derived(
-		`${isPackage ? "Create package" : "Create"} (${data.currencySymbol}${cost})`
-	)
-
-	const addAsset = () => assets.push({ description: "", file: undefined, name: "", type: "Hat" })
+	const addAsset = () => assets.push({ description: "", name: "", type: "Hat" })
 	const removeAsset = (num: number) => assets.splice(num, 1)
 </script>
 
