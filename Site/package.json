@@ -25,7 +25,7 @@
 		"@sveltejs/kit": "^3.5.2",
 		"@sveltejs/vite-plugin-svelte": "^7.3.3",
 		"@threlte/core": "^8.7.0",
-		"@threlte/extras": "^9.23.1",
+		"@threlte/extras": "^9.23.2",
 		"@unocss/extractor-svelte": "^66.14.0",
 		"@unocss/preset-tagify": "^66.14.0",
 		"@unocss/transformer-directives": "^66.14.0",
@@ -33,7 +33,7 @@
 		"arktype": "^2.2.10",
 		"d3-interpolate": "^3.0.2",
 		"economy": "file:../Economy/client",
-		"nodemailer": "^10.6.5",
+		"nodemailer": "^10.6.6",
 		"nprogress": "^0.2.0",
 		"picocolors": "^1.1.1",
 		"sharp": "^0.35.6",
@@ -52,7 +52,7 @@
 		"@types/nprogress": "^0.2.3",
 		"oxlint": "^1.97.0",
 		"oxlint-tsgolint": "^7.0.2009",
-		"svelte-check": "^4.7.9",
+		"svelte-check": "^4.8.0",
 		"vite-plugin-devtools-json": "^1.1.2"
 	},
 	"trustedDependencies": [
