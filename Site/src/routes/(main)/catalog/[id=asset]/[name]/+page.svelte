@@ -18,8 +18,7 @@
 	const { data } = $props()
 
 	let { user } = $derived(data)
-	let totalPrice = $derived(data.asset.price)
-	let itsFree = $derived(totalPrice === 0n) // IT'S FREEEEEEEEEEEEEE
+	let itsFree = $derived(data.asset.price === 0n) // IT'S FREEEEEEEEEEEEEE
 
 	let comments = $derived(data.asset.comments)
 
@@ -159,10 +158,10 @@
 	<Tab bind:tabData class={{ "pb-32": comments.length > 0 }}>
 		<PostReply formData={commentFormFor} />
 		{#if comments.length > 0}
-			{#each comments as _, num}
+			{#each comments as comment, num}
 				<Comment
 					{likeForm}
-					comment={comments[num]}
+					comment={comment}
 					{num}
 					bind:commentsCollapsed
 					bind:replyingTo
@@ -200,7 +199,7 @@
 </div>
 
 <div id="buy" class="light-text p-4 min-w-120" popover="auto">
-	{#if data.balance >= totalPrice}
+	{#if data.balance >= data.asset.price}
 		<h3 class="text-lg font-bold">Purchase {data.asset.name}</h3>
 		<p class="pb-4">
 			Would you like to {itsFree ? "get" : "buy"}
@@ -209,7 +208,7 @@
 				<strong>FREE?</strong>
 			{:else}
 				{data.currencySymbol}
-				{totalPrice}
+				{data.asset.price}
 				?
 			{/if}
 		</p>
@@ -237,7 +236,7 @@
 		</span>
 		<p>
 			You'll need <strong>
-				{totalPrice - data.balance}
+				{data.asset.price - data.balance}
 			</strong>
 			more.
 		</p>
