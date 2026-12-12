@@ -23,7 +23,38 @@
 		avatar: rerenderFormFor.result?.avatar,
 		pending: rerenderFormFor.pending > 0,
 	})
+
+	// copy before sorting: data.comments comes from props and must not be mutated during render
+	const latestComments = $derived(
+		[...data.comments].sort(
+			(a, b) => b.created.getTime() - a.created.getTime()
+		)
+	)
 </script>
+
+{#snippet groupList(title: string, groups: typeof data.groups)}
+	<div class="pt-6">
+		<h2>{title}</h2>
+		{#each groups as group, num}
+			<div class="py-2">
+				<a
+					in:fade={{ num, total: groups.length }}
+					class="card bg-darker no-underline"
+					href="/groups/{group.id}">
+					<div class="p-2">
+						<span class="float-start">
+							{group.name}
+						</span>
+						<span class="float-end">
+							<fa fa-user class="opacity-75"></fa>
+							{group.memberCount}
+						</span>
+					</div>
+				</a>
+			</div>
+		{/each}
+	</div>
+{/snippet}
 
 <Head name={data.siteName} title={data.username} />
 
@@ -189,81 +220,31 @@
 			{/if}
 		</div>
 		{#if data.groupsOwned.length > 0}
-			<div class="pt-6">
-				<div class="pt-6">
-					<h2>Groups owned</h2>
-					{#each data.groupsOwned as group, num}
-						<div class="py-2">
-							<a
-								in:fade={{
-									num,
-									total: data.groupsOwned.length
-								}}
-								class="card bg-darker no-underline"
-								href="/groups/{group.id}">
-								<div class="p-2">
-									<span class="float-start">
-										{group.name}
-									</span>
-									<span class="float-end">
-										<fa fa-user class="opacity-75"></fa>
-										{group.memberCount}
-									</span>
-								</div>
-							</a>
-						</div>
-					{/each}
-				</div>
-			</div>
+			{@render groupList("Groups owned", data.groupsOwned)}
 		{/if}
 		{#if data.groups.length > 0}
-			<div class="pt-6">
-				<div class="pt-6">
-					<h2>Groups in</h2>
-					{#each data.groups as group, num}
-						<div class="py-2">
-							<a
-								in:fade={{
-									num,
-									total: data.groups.length
-								}}
-								class="card bg-darker no-underline"
-								href="/groups/{group.id}">
-								<div class="p-2">
-									<span class="float-start">
-										{group.name}
-									</span>
-									<span class="float-end">
-										<fa fa-user class="opacity-75"></fa>
-										{group.memberCount}
-									</span>
-								</div>
-							</a>
-						</div>
-					{/each}
-				</div>
-			</div>
+			{@render groupList("Groups in", data.groups)}
 		{/if}
 		<div class="col-span-2">
-			{#if data.comments.length > 0}
+			{#if latestComments.length > 0}
 				<h2 class="pt-6">Latest comments</h2>
 				<div class="grid md:grid-cols-2 gap-4">
-					{#each data.comments.sort((a, b) => b.created.getTime() - a.created.getTime()) as comment, num}
+					{#each latestComments as comment, num}
 						<div
 							in:fade={{
 								num,
-								total: data.comments.length,
+								total: latestComments.length,
 								max: 9
 							}}
 							class="card bg-darker p-3 h-full">
-							<div id="user" class="flex pb-2 justify-between">
+							<div class="flex pb-2 justify-between">
 								<User
 									user={data}
 									size="2rem"
 									full
 									image
 									bg="accent" />
-								<span class="italic flex-end">
+								<span class="italic">
 									{comment.created.toLocaleString()}
 								</span>
 							</div>
