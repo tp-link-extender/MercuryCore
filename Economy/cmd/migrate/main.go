@@ -3,7 +3,6 @@ package main
 import (
 	pkgplanner "Economy/internal/planner"
 	sdb "Economy/internal/surreal"
-	"Economy/ledger"
 	"flag"
 	"fmt"
 	"maps"
@@ -174,15 +173,10 @@ func runMigrate(o options, rep *report) error {
 	var removeOut bool
 
 	if o.dryRun {
-		f, err := os.CreateTemp("", "economy-migration-*.db")
+		out, err = pkgplanner.TempOut("economy-migration-*.db")
 		if err != nil {
 			return rep.fail(err)
 		}
-
-		out = f.Name()
-
-		f.Close()
-		os.Remove(out)
 
 		removeOut = true
 	} else {
@@ -201,40 +195,25 @@ func runMigrate(o options, rep *report) error {
 		}
 	}
 
-	l, err := ledger.NewLedger(out)
+	built, err := pkgplanner.Build(out, o.batchSize, "migrate", func(p *pkgplanner.Planner) error {
+		return plan(p, data)
+	}, func(path string) []string {
+		return verifyLedger(path, data)
+	})
 	if err != nil {
-		return rep.fail(fmt.Errorf("create output ledger: %w", err))
+		return rep.fail(err)
 	}
 
-	p := pkgplanner.New(l, o.batchSize, "migrate")
-	planErr := plan(p, data)
-	closeErr := l.Close()
+	maps.Copy(rep.Counts, built.Counts)
 
-	if planErr != nil {
-		os.Remove(out)
-
-		return rep.fail(planErr)
-	}
-
-	if closeErr != nil {
-		os.Remove(out)
-
-		return rep.fail(closeErr)
-	}
-
-	maps.Copy(rep.Counts, p.Counts)
-
-	transfers := p.Total()
+	transfers := built.Total
 	rep.Counts["transfers"] = transfers
-	verification := verifyLedger(out, data)
-	rep.Verification = verification
+	rep.Verification = built.Verification
 
-	if len(verification) > 0 {
-		rep.Errors = append(rep.Errors, verification...)
+	if len(built.Verification) > 0 {
+		rep.Errors = append(rep.Errors, built.Verification...)
 
-		os.Remove(out)
-
-		return fmt.Errorf("migration verification failed with %d errors", len(verification))
+		return fmt.Errorf("migration verification failed with %d errors", len(built.Verification))
 	}
 
 	if removeOut {
