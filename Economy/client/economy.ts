@@ -178,8 +178,6 @@ export class Transfer {
 	}
 }
 
-export const ErrInvalidTransferWithID = new Error("invalid TransferWithID")
-
 export class TransferWithID {
 	constructor(
 		public ID: TransferID,
@@ -210,24 +208,6 @@ export const ErrNoSourceOrDestination = new Error(
 	"transfer has no source or destination"
 )
 export const ErrNoItems = new Error("transfer has no items")
-
-export function TransferValid(t: Transfer): Error | null {
-	if (t.Send0.Owner === null && t.Send1.Owner === null)
-		return ErrNoSourceOrDestination
-	if (t.Send0.Items.IsEmpty() && t.Send1.Items.IsEmpty()) return ErrNoItems
-
-	const err0 = t.Send0.Valid()
-	if (err0) return new Error(`invalid Send0: ${err0.message}`)
-	const err1 = t.Send1.Valid()
-	if (err1) return new Error(`invalid Send1: ${err1.message}`)
-
-	return null
-}
-
-export function DeserialiseTransfer(buf: Buf): Transfer {
-	const r = new BufReader(buf)
-	return new Transfer(Send.Deserialise(r), Send.Deserialise(r))
-}
 
 export class OwnersOne {
 	set = new Set<Owner>()
