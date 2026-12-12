@@ -33,9 +33,10 @@
 				{/if}
 			</div>
 			<button
-				onmousedown={() => {
+				onclick={() => {
 					clicked = !clicked
 				}}
+				aria-pressed={clicked}
 				id="heart"
 				class={[
 					"grey-text border-0 p-0 cursor-pointer text-base bg-transparent",
