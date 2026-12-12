@@ -9,9 +9,8 @@
 	import User from "#components/User.svelte"
 	import fade from "#lib/fade.ts"
 	import { likeFns, likePercentage } from "#lib/like2.ts"
-	import customProtocol from "./customprotocol"
+	import { PlaceLauncher, type LauncherState } from "./launcher.svelte"
 	import { likePlaceForm } from "./like.remote"
-	import { join, start } from "./play.remote"
 	import SelfhostedTab from "./SelfhostedTab.svelte"
 	import ServerList from "./ServerList.svelte"
 	import Thumbnails from "./Thumbnails.svelte"
@@ -43,95 +42,16 @@
 		["Now playing", place.players.length]
 	])
 
-	// Place Launcher
-
-	type State =
-		| "not installed"
-		| "waiting"
-		| "starting"
-		| "ready"
-		| "success"
-		| "fail"
-
-	let popover = $state<HTMLDivElement>()
-	let current = $state<State>("not installed")
-	let eventSource: EventSource | undefined
-	let launchTimer: ReturnType<typeof setTimeout> | undefined
-
-	onDestroy(() => {
-		eventSource?.close()
-		clearTimeout(launchTimer)
+	const launcher = new PlaceLauncher({
+		clientVersion: data.clientVersion,
+		orbiterURL: data.orbiterURL,
+		place: () => place,
+		scheme: data.scheme,
 	})
 
-	const launch = (joinscripturl: () => string) => {
-		customProtocol(
-			joinscripturl(),
-			() => {
-				// this isn't a guarantee that the game has succeeded in launching, but it's a decent guess I guess??
-				current = "success"
-				clearTimeout(launchTimer)
-				launchTimer = setTimeout(() => popover?.hidePopover(), 16000)
-			},
-			() => {
-				current = "not installed"
-			}
-		)
-	}
+	onDestroy(() => launcher.destroy())
 
-	// we don't want to start a server if the user is just opening studio to edit the place
-	const beginJoining =
-		(joinscripturl: () => string, startServer = false) =>
-		async () => {
-			if (current === "waiting" || current === "starting") return
-			current = "waiting"
-
-			if (!startServer) {
-				launch(joinscripturl)
-				return
-			}
-
-			let started: { dedicated: boolean }
-			try {
-				started = await start({
-					id: place.id,
-					privateTicket: place.privateTicket,
-				})
-			} catch {
-				current = "fail"
-				return
-			}
-			// A self-hosted place has no dedicated server to wait for
-			if (!started.dedicated) {
-				launch(joinscripturl)
-				return
-			}
-
-			eventSource?.close()
-			const es = new EventSource(`${data.orbiterURL}/${place.id}`)
-			eventSource = es
-			const done = () => {
-				es.close()
-				if (eventSource === es) eventSource = undefined
-			}
-			es.addEventListener("message", (e: MessageEvent<string>) => {
-				const status = e.data
-				if (status === "1") current = "starting"
-				else if (status === "2") {
-					current = "ready"
-					launch(joinscripturl)
-					done()
-				} else if (status === "0") {
-					current = "fail"
-					done()
-				}
-			})
-			es.addEventListener("error", () => {
-				current = "fail"
-				done()
-			})
-		}
-
-	const launcherMessages: { [_ in State]: (name: string) => string } =
+	const launcherMessages: { [_ in LauncherState]: (name: string) => string } =
 		Object.freeze({
 			fail: name =>
 				`Failed to start the server for "${name}". Please try again later.`,
@@ -145,33 +65,9 @@
 			waiting: name =>
 				`Get ready to join "${name}" by ${place.ownerUser?.username}!`,
 		})
-	const launcherMessage = $derived(launcherMessages[current](place.name))
-
-	async function placeLauncher() {
-		if (current === "waiting" || current === "starting") return
-		current = "waiting"
-
-		// Get the joinscript URL
-		let ticket: string
-		try {
-			const { ticket: joinTicket } = await join({
-				id: place.id,
-				privateTicket: place.privateTicket,
-			})
-			if (!joinTicket) {
-				current = "fail"
-				return
-			}
-			ticket = joinTicket
-		} catch {
-			current = "fail"
-			return
-		}
-
-		// JoinScript is my favourite programming language (-i mean scripting language)
-		const joinUri = data.scheme + data.clientVersion + ticket
-		beginJoining(() => joinUri, true)()
-	}
+	const launcherMessage = $derived(
+		launcherMessages[launcher.current](place.name)
+	)
 
 	const isOwner = untrack(() => data.place.ownerUser?.id === user.id)
 	const tabs = untrack(() => {
@@ -251,7 +147,7 @@
 			</div>
 			<div id="buttons" class="flex flex-col">
 				<button
-					onclick={placeLauncher}
+					onclick={launcher.joinPlace}
 					class="btn btn-primary"
 					popovertarget="ready">
 					<img
@@ -345,14 +241,14 @@
 			canClose={isOwner || user.permissionLevel >= 4}
 			id={place.id}
 			maxPlayers={place.maxPlayers}
-			onJoin={placeLauncher}
+			onJoin={launcher.joinPlace}
 			players={place.players} />
 	</Tab>
 
 	{#if tabs.includes("Selfhosted")}
 		<Tab bind:tabData>
 			<SelfhostedTab
-				{beginJoining}
+				beginJoining={launcher.beginJoining}
 				domain={data.domain}
 				scheme={data.scheme}
 				serverTicket={place.serverTicket}
@@ -372,7 +268,7 @@
 	<hr />
 </div>
 
-<div bind:this={popover} id="ready" popover="auto">
+<div bind:this={launcher.popover} id="ready" popover="auto">
 	<div class="flex flex-col px-6 pt-6 text-center">
 		<div class="self-center size-32 -translate-x-1/2">
 			<img
@@ -386,7 +282,7 @@
 		<span class="text-xl pt-6">
 			{launcherMessage}
 		</span>
-		{#if current === "not installed"}
+		{#if launcher.current === "not installed"}
 			<a
 				class="btn btn-primary"
 				href="https://setup.{data.domain}/{data.siteName}PlayerLauncher.exe">
