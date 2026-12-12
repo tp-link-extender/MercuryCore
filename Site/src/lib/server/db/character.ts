@@ -4,7 +4,6 @@ import { Record, type RecordId } from "#lib/server/surreal.ts"
 import equipQuery from "./character/equip.surql"
 import equipDataQuery from "./character/equipData.surql"
 import equipPackageQuery from "./character/equipPackage.surql"
-import hatsEquippedQuery from "./character/hatsEquipped.surql"
 import unequipQuery from "./character/unequip.surql"
 import unequipPackageQuery from "./character/unequipPackage.surql"
 import wardrobeQuery from "./character/wardrobe.surql"
@@ -64,20 +63,17 @@ export function equipDataOf(id: number): Promise<EquipData | undefined> {
 
 /**
  * Wears an asset. A one-per-slot item (shirts, pants and faces) replaces what's already worn in its slot.
- * @param type The asset's type, for a one-per-slot item, and undefined for anything else.
+ * @returns Whether the asset was equipped. False when the hat cap (3) has been reached.
  */
-export async function equipAsset(
-	asset: RecordId<"asset">,
-	user: RecordId<"user">,
+export async function equipAsset(args: {
+	asset: RecordId<"asset">
+	isHat: boolean
 	type: number | undefined
-): Promise<void> {
-	await dbQuery(equipQuery, { asset, type, user })
-}
-
-/** Counts the hats the user is wearing. */
-export async function hatsWorn(user: RecordId<"user">): Promise<number> {
-	const [hats] = await dbQuery<number[]>(hatsEquippedQuery, { user })
-	return hats
+	user: RecordId<"user">
+}): Promise<boolean> {
+	const results = await dbQuery<boolean[]>(equipQuery, args)
+	// The last result is COMMIT's, so the equipped flag is the one before it
+	return results.at(-2) === true
 }
 
 /** Wears a package's items, replacing anything in the slots they occupy. */
