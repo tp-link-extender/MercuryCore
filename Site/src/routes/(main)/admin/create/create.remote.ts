@@ -10,6 +10,7 @@ import {
 	createStaffAsset,
 } from "#lib/server/db/catalog.ts"
 import { renderTypeOf } from "#lib/server/db/renders.ts"
+import filter from "#lib/server/filter.ts"
 import { formFile } from "#lib/server/formFile.ts"
 import requestRender from "#lib/server/requestRender.ts"
 import { isXML } from "#lib/server/xml.ts"
@@ -107,15 +108,13 @@ export const formData: ClientForm<typeof schema.inferIn> = form(
 
 		let stored = false
 		try {
-			stored = Boolean(
-				await createStaffAsset({
-					assetType,
-					description,
-					id,
-					name,
-					price,
-				})
-			)
+			stored = await createStaffAsset({
+				assetType,
+				description: description && filter(description),
+				id,
+				name: filter(name),
+				price,
+			})
 		} catch (e) {
 			console.error(e)
 		}
@@ -162,6 +161,7 @@ async function createPackage(
 	issues: RemoteFormInvalidField<typeof schema.inferIn>
 ) {
 	const fail = (msg: string) => issues(msg)
+	const filteredName = filter(name)
 
 	// every asset in a package needs a name, description, type and file
 	if (children.length < 2)
@@ -193,9 +193,9 @@ async function createPackage(
 
 		validChildren.push({
 			bytes: buf,
-			description: child.description ?? "",
+			description: filter(child.description || ""),
 			id: 0, // assigned below, from the Economy service
-			name: child.name,
+			name: filter(child.name),
 			type: assetType,
 		})
 	}
@@ -238,7 +238,7 @@ async function createPackage(
 	let stored = false
 	try {
 		stored =
-			(await createPackageRecords({
+			await createPackageRecords({
 				childRows: validChildren.map(c => ({
 					description: [{ text: c.description }],
 					forSale: false, // package items are offsale by default
@@ -248,11 +248,11 @@ async function createPackage(
 					type: c.type,
 					visibility: "Visible", // created by catalog managers, immediately visible
 				})),
-				description,
+				description: description && filter(description),
 				id,
-				name,
+				name: filteredName,
 				price,
-			})) === true
+			})
 	} catch (e) {
 		console.error(e)
 	}
@@ -275,5 +275,5 @@ async function createPackage(
 		console.error(e)
 	}
 
-	redirect(302, `/catalog/${id}/${encode(name)}`)
+	redirect(302, `/catalog/${id}/${encode(filteredName)}`)
 }

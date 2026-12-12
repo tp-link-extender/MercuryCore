@@ -252,7 +252,7 @@ export async function purgeAsset(args: {
 
 /**
  * Creates an asset as a staff member, visible at once.
- * @returns The last statement's result, which is truthy if the asset was created.
+ * @returns Whether the asset was stored.
  */
 export async function createStaffAsset(args: {
 	assetType: number
@@ -260,9 +260,10 @@ export async function createStaffAsset(args: {
 	id: number
 	name: string
 	price: number
-}): Promise<unknown> {
-	const results = await dbQuery(createStaffQuery, args)
-	return results.at(-1)
+}): Promise<boolean> {
+	const results = await dbQuery<boolean[]>(createStaffQuery, args)
+	// The last result is COMMIT's, so the stored flag is the one before it
+	return results.at(-2) === true
 }
 
 /**
@@ -283,8 +284,8 @@ export async function createPackageRecords(args: {
 	id: number
 	name: string
 	price: number
-}): Promise<unknown> {
-	const results = await dbQuery(createPackageQuery, args)
+}): Promise<boolean> {
+	const results = await dbQuery<boolean[]>(createPackageQuery, args)
 	// The last result is COMMIT's, so the stored flag is the one before it
-	return results.at(-2)
+	return results.at(-2) === true
 }
