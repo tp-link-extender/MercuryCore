@@ -5,14 +5,17 @@ import {
 	type Quantity,
 	sameItem,
 	SerialiseItem,
+	SerialiseUint64,
 } from "./items"
 import {
 	Currency,
 	DeserialiseItem,
 	DeserialiseOwner,
+	type Item,
 	IsMintable,
 	IsOwner,
 	IsSource,
+	IsStringItem,
 	type Owner,
 	User,
 } from "./types"
@@ -45,10 +48,8 @@ export class TransferID {
 	}
 
 	Serialise(): Buf {
-		const bs = Buf.alloc(8 + Buf.byteLength(this.id))
-		bs.writeBigUInt64BE(this.timestamp, 0)
-		bs.write(this.id, 8)
-		return bs
+		const id = new TextEncoder().encode(this.id)
+		return Buf.concat([SerialiseUint64(this.timestamp), new Buf(id)])
 	}
 
 	static Deserialise(data: Buf): TransferID {
@@ -58,6 +59,9 @@ export class TransferID {
 		return new TransferID(ts, id)
 	}
 }
+const stringIDTooLong = (i: Item | null): boolean =>
+	i !== null && IsStringItem(i) && Buf.byteLength(i.ID) > 255
+
 // Send and Transfer types ported from ledger/economy.go
 export class Send {
 	constructor(
@@ -71,13 +75,27 @@ export class Send {
 	}
 
 	Valid(): Error | null {
-		for (const i of this.Items.One.set)
+		// String IDs are length-prefixed with a single byte, so anything over
+		// 255 bytes would be truncated on write (mirrors ledger/economy.go)
+		if (stringIDTooLong(this.Owner))
+			return new Error("owner string id is longer than 255 bytes")
+
+		for (const i of this.Items.One.set) {
+			if (stringIDTooLong(i))
+				return new Error(
+					`CanOwnOne ${i.String()} has a string id longer than 255 bytes`
+				)
 			if (this.Owner === null && !IsMintable(i))
 				return new Error(
 					`CanOwnOne ${JSON.stringify(i)} cannot be minted`
 				)
+		}
 
 		for (const [i, qty] of this.Items.Many.map) {
+			if (stringIDTooLong(i))
+				return new Error(
+					`CanOwnMany ${i.String()} has a string id longer than 255 bytes`
+				)
 			if (qty === BigInt(0))
 				return new Error(`CanOwnMany ${i.String()} has zero quantity`)
 			if (this.Owner === null && !IsMintable(i))
@@ -191,6 +209,8 @@ export class TransferWithID {
 
 	Serialise(): Uint8Array<ArrayBuffer> {
 		const idBytes = this.ID.Serialise()
+		if (idBytes.length > 255)
+			throw new RangeError("transfer id cannot be longer than 255 bytes")
 		const idLength = Buf.alloc(1)
 		idLength.writeUInt8(idBytes.length, 0)
 		return Buf.concat([idLength, idBytes, this.Transfer.Serialise()]).buf
@@ -284,9 +304,7 @@ export class OwnersMany {
 		b.push(lbuf)
 		for (const [o, qty] of this.map) {
 			b.push(SerialiseItem(o))
-			const qtybuf = Buf.alloc(8)
-			qtybuf.writeBigUInt64BE(qty, 0)
-			b.push(qtybuf)
+			b.push(SerialiseUint64(qty))
 		}
 		return Buf.concat(b)
 	}

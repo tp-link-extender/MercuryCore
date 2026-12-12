@@ -123,6 +123,12 @@ describe("ItemsMany", () => {
 		expect(many.Equal(new ItemsMany([[new Currency(1), 5n]]))).toBe(true)
 	})
 
+	test("rejects quantities outside uint64 instead of wrapping them", () => {
+		const many = new ItemsMany([[new Currency(1), -5n]])
+
+		expect(() => many.Serialise()).toThrow(RangeError)
+	})
+
 	test("rejects items that can't be owned many at a time", () => {
 		const bytes = Buf.concat([
 			Buf.from([0, 0, 0, 1]),
@@ -133,6 +139,13 @@ describe("ItemsMany", () => {
 		expect(() => ItemsMany.Deserialise(reader)).toThrow(
 			"item is not CanOwnMany"
 		)
+	})
+})
+
+describe("SerialiseItem", () => {
+	test("rejects numeric IDs outside uint32 instead of wrapping them", () => {
+		expect(() => SerialiseItem(new Currency(2 ** 32))).toThrow(RangeError)
+		expect(() => SerialiseItem(new Currency(-1))).toThrow(RangeError)
 	})
 })
 
