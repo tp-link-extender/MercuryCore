@@ -8,7 +8,7 @@
 	import TabNav from "#components/TabNav.svelte"
 	import User from "#components/User.svelte"
 	import fade from "#lib/fade.ts"
-	import { likeFns } from "#lib/like2.ts"
+	import { likeFns, likePercentage } from "#lib/like2.ts"
 	import Autopilot from "./Autopilot.svelte"
 	import customProtocol from "./customprotocol"
 	import { likePlaceForm } from "./like.remote"
@@ -21,6 +21,19 @@
 
 	let place = $state(untrack(() => data.place))
 	let online = $derived(place.serverPing > Date.now() / 1000 - 35)
+
+	const likeTotal = $derived(place.likeCount + place.dislikeCount)
+	const likePct = $derived(
+		likeTotal > 0
+			? likePercentage(place.likeCount, place.dislikeCount)
+			: 0
+	)
+	const likeLabel = $derived(
+		`${place.likeCount} like${place.likeCount === 1 ? "" : "s"}`
+	)
+	const dislikeLabel = $derived(
+		`${place.dislikeCount} dislike${place.dislikeCount === 1 ? "" : "s"}`
+	)
 
 	const statistics = $derived([
 		["Created", new Date(place.created).toLocaleDateString()],
@@ -296,38 +309,27 @@
 							class="bg-emerald-500 transition-width-300"
 							role="progressbar"
 							aria-label="Likes"
-							style="width: {(place.likeCount /
-								(place.dislikeCount + place.likeCount || 1)) *
-								100}%"
+							style="width: {likePct}%"
 							aria-valuenow={place.likeCount}
 							aria-valuemin={0}
-							aria-valuemax={place.dislikeCount +
-								place.likeCount}>
+							aria-valuemax={likeTotal}>
 						</div>
 						<div
 							class="bg-red-500 transition-width-300"
 							role="progressbar"
 							aria-label="Dislikes"
-							style="width: {(place.dislikeCount /
-								(place.dislikeCount + place.likeCount || 1)) *
-								100}%"
+							style="width: {100 - likePct}%"
 							aria-valuenow={place.dislikeCount}
 							aria-valuemin={0}
-							aria-valuemax={place.dislikeCount +
-								place.likeCount}>
+							aria-valuemax={likeTotal}>
 						</div>
 					</div>
 					<div class="flex justify-between">
 						<span class="px-2">
-							{place.likeCount} like{place.likeCount === 1
-								? ""
-								: "s"}
+							{likeLabel}
 						</span>
 						<span class="px-2">
-							{place.dislikeCount} dislike{place.dislikeCount ===
-							1
-								? ""
-								: "s"}
+							{dislikeLabel}
 						</span>
 					</div>
 				</form>
