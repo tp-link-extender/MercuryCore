@@ -33,7 +33,7 @@ import FormField from "#components/forms/FormField.svelte"
 	{help}
 	{issues}
 	forId={name}
-	class="flex flex-wrap {lowpad ? 'pb-4' : 'pb-8'}"
+	class={["flex flex-wrap", lowpad ? "pb-4" : "pb-8"]}
 	contentClass={["w-full", { "md:w-3/4": label }]}>
 	<textarea
 		{...formData.fields[name].as("text", defaultValue)}
