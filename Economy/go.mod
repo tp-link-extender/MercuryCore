@@ -6,7 +6,7 @@ require (
 	github.com/TwiN/go-color v1.4.1
 	github.com/matoous/go-nanoid/v2 v2.1.0
 	github.com/surrealdb/surrealdb.go/v2 v2.0.1
-	go.etcd.io/bbolt v1.5.0
+	go.etcd.io/bbolt v1.5.1
 )
 
 require (
