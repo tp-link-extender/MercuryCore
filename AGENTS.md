@@ -90,7 +90,7 @@ Use these guidelines in documentation or doc-comments. Regular code comments and
 	- colour > color, flavour > flavor
 	- centre > center, metre > meter
 	- fulfil > fulfill
-	- travelled > traveled, cancelled > canceled
+	- travelled > traveled, cancelled > canceled, journalled > journaled
 	- organise > organize, standardise > standardize
 	- dialogue > dialog, catalogue > catalog, analogue > analog
 	- Exceptions:
