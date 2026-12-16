@@ -26,11 +26,13 @@
 		instance.submit()
 	})}
 	class={class_}>
-	<input type="hidden" name="id" value={comment.id} />
+	<input {...likeForm.fields.id.as("hidden", comment.id)} />
 	<span class={{ "flex flex-col": !small }}>
 		<button
-			name="action"
-			value={comment.likes ? "unlike" : "like"}
+			{...likeForm.fields.action.as(
+				"submit",
+				comment.likes ? "unlike" : "like"
+			)}
 			aria-label={comment.likes ? "Unlike" : "Like"}
 			class={["btn", smallClass]}>
 			<fa
@@ -56,8 +58,10 @@
 			{comment.score}
 		</span>
 		<button
-			name="action"
-			value={comment.dislikes ? "undislike" : "dislike"}
+			{...likeForm.fields.action.as(
+				"submit",
+				comment.dislikes ? "undislike" : "dislike"
+			)}
 			aria-label={comment.dislikes ? "Undislike" : "Dislike"}
 			class={["btn", smallClass]}>
 			<fa
