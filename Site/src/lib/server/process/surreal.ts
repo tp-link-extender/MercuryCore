@@ -1,3 +1,5 @@
+import config from "#lib/server/config.ts"
+
 let started = false
 
 function startSurreal(rootPassword: string): void {
@@ -40,7 +42,7 @@ function startSurreal(rootPassword: string): void {
 		console.error(
 			"Failed to start SurrealDB. Please make sure it is installed and accessible as `surreal`."
 		)
-		console.error("https://docs.mercs.dev/install/surrealdb/")
+		console.error(`https://docs.${config.Domain}/install/surrealdb/`)
 		process.exit(1)
 	}
 }
