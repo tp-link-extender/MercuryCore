@@ -5,6 +5,7 @@
 	import Place from "#components/Place.svelte"
 	import User from "#components/User.svelte"
 	import fade from "#lib/fade.ts"
+	import { searchCategoryLabels } from "#lib/searchCategories.ts"
 
 	const { data } = $props()
 </script>
@@ -12,7 +13,7 @@
 <Head name={data.siteName} title="Search for {data.query}" />
 
 <h1 class="text-center">
-	Search for "{data.query}" in {data.category}
+	Search for "{data.query}" in {searchCategoryLabels[data.category]}
 </h1>
 
 <div class="pt-12 px-4">

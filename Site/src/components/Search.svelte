@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { searchCategoryLabels } from "#lib/searchCategories.ts"
 	import { browser } from "$app/env"
 	import { goto } from "$app/navigation"
 
@@ -21,11 +22,12 @@
 
 	const searchCategories = $derived.by((): [string, string][] => {
 		const categories: [string, string][] = [
-			["Users", "users"],
-			["Places", "places"],
-			["Catalog", "assets"]
+			[searchCategoryLabels.users, "users"],
+			[searchCategoryLabels.places, "places"],
+			[searchCategoryLabels.assets, "assets"]
 		]
-		if (pages.includes("Groups")) categories.push(["Groups", "groups"])
+		if (pages.includes("Groups"))
+			categories.push([searchCategoryLabels.groups, "groups"])
 		return categories
 	})
 
