@@ -5,11 +5,11 @@ const cwd = "../Economy"
 const name = `Economy${process.platform === "win32" ? ".exe" : ""}`
 const path = `${cwd}/${name}`
 
-let started = false
-
 const startEconomy = async () => {
-	if (started) return
-	started = true
+	// Kept on globalThis rather than in this module, for the same reason as the SurrealDB start
+	const state: { mercuryEconomyStarted?: boolean } = globalThis
+	if (state.mercuryEconomyStarted) return
+	state.mercuryEconomyStarted = true
 
 	if (!(await Bun.file(path).exists())) {
 		console.log(
