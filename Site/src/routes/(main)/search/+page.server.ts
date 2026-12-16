@@ -15,7 +15,9 @@ export async function load({ fetch: f, url }: PageServerLoadEvent) {
 		.slice(0, 100)
 		.trimEnd()
 	// Without a category, search users, the first category in the header dropdown, so the header form works without JavaScript
-	const category = url.searchParams.get("c")?.toLowerCase() || "users"
+	const requested = url.searchParams.get("c")?.toLowerCase() || "users"
+	// Catalog is the name the header dropdown shows for assets, so it is accepted as an alias
+	const category = requested === "catalog" ? "assets" : requested
 	// An empty search has nothing to look up, so it shows the page with no results rather than an error
 	if (!query) return { category, query }
 
