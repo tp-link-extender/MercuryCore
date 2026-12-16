@@ -1,5 +1,6 @@
 import { error, redirect } from "@sveltejs/kit"
 import { Place as EconPlace } from "economy/types"
+import { launcherPlatform } from "#lib/launcher.ts"
 import { authorise } from "#lib/server/auth.ts"
 import config from "#lib/server/config.ts"
 import { placePageOf } from "#lib/server/db/places.ts"
@@ -15,6 +16,7 @@ export async function load({
 	fetch: f,
 	locals,
 	params,
+	request,
 	url,
 }: PageServerLoadEvent) {
 	const { user } = await authorise(locals)
@@ -48,6 +50,7 @@ export async function load({
 	return {
 		clientVersion: place.clientVersion,
 		hosting: config.Gameservers.Hosting,
+		launcher: launcherPlatform(request.headers.get("user-agent")),
 		orbiterURL: config.Orbiter.PublicURL,
 		place,
 		scheme: config.LauncherURI,

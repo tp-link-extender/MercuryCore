@@ -1,0 +1,21 @@
+/** The platform a visitor's browser runs on, as far as the launcher downloads are concerned. */
+export type LauncherPlatform = "linux" | "windows" | "other"
+
+/** The launcher file for each platform that has one, served from the setup domain. */
+export const launcherFiles = Object.freeze({
+	linux: "MercuryLauncher_linux-x64",
+	windows: "MercuryLauncher_win-x64.exe",
+})
+
+/**
+ * Works out the launcher platform from a User-Agent header. Android and Chrome OS also say "Linux", so they're checked first, and anything else, such as macOS, is "other".
+ * @param userAgent The User-Agent header of the request, if it has one.
+ */
+export const launcherPlatform = (
+	userAgent: string | null | undefined
+): LauncherPlatform => {
+	if (!userAgent || /android|cros/i.test(userAgent)) return "other"
+	if (/windows/i.test(userAgent)) return "windows"
+	if (/linux|x11/i.test(userAgent)) return "linux"
+	return "other"
+}
