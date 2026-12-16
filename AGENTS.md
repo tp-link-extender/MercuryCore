@@ -93,6 +93,8 @@ Use these guidelines in documentation or doc-comments. Regular code comments and
 	- travelled > traveled, cancelled > canceled, journalled > journaled
 	- organise > organize, standardise > standardize
 	- dialogue > dialog, catalogue > catalog, analogue > analog
+	- closeable > closable
+	- manoeuvre > maneuver
 	- Exceptions:
 		- Where required by specification (such as CSS `color`, HTTP `Authorization`) 
 		- When differentiating between homophone words (see below)
