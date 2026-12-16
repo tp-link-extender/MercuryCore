@@ -33,6 +33,9 @@
 	{/key}
 {:else}
 	<h2 class="pt-12 text-center">
-		No {tabData.currentTab} available.
+		There are no {tabData.currentTab} for sale yet.
 	</h2>
+	<p class="pt-2 text-center opacity-75">
+		Items appear here once they have been approved and put up for sale.
+	</p>
 {/if}
