@@ -91,9 +91,9 @@
 		colour.set("white")
 		if (!syncUrl) return
 		// navigates within the page, so the tab is kept in the URL without a full reload, and the scroll position and focus stay put
-		// clicking the open tab again doesn't add a history entry
-		if (page.url.searchParams.get(tabData.name) !== tab)
-			goto(tabHref(tab), { reset: false })
+		// clicking the open tab again doesn't add a history entry, including the default tab, which has no parameter in the URL
+		const openTab = page.url.searchParams.get(tabData.name) || tabData.tabs[0]
+		if (openTab !== tab) goto(tabHref(tab), { reset: false })
 	}
 </script>
 
