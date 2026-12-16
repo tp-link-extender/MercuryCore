@@ -10,14 +10,19 @@
 </script>
 
 <Form formData={profileForm} submit="<fa fa-save></fa> Save changes">
-	<Select
-		formData={profileForm}
-		options={Object.values(data.themes)}
-		selected={data.themes[user.theme]}
-		name="theme"
-		label="Theme" />
+	{#if data.themes.length > 1}
+		<Select
+			formData={profileForm}
+			options={Object.values(data.themes)}
+			selected={data.themes[user.theme]}
+			name="theme"
+			label="Theme" />
 
-	<hr class="grey-text pb-6" />
+		<hr class="grey-text pb-6" />
+	{:else}
+		<!-- The profile schema still requires a theme, so the only one is sent without a dropdown -->
+		<input {...profileForm.fields.theme.as("hidden", data.themes[0])} />
+	{/if}
 
 	<Textarea
 		formData={profileForm}
