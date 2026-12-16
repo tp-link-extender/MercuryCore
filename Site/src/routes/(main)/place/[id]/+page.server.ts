@@ -1,5 +1,6 @@
 import { error, redirect } from "@sveltejs/kit"
 import { Place as EconPlace } from "economy/types"
+import { assetRegex } from "#lib/paramTests.ts"
 import { authorise } from "#lib/server/auth.ts"
 import { placeSummaryOf } from "#lib/server/db/places.ts"
 import { economyConnFailed, ownsItem } from "#lib/server/economy.ts"
@@ -10,6 +11,7 @@ import type { PageServerLoadEvent } from "./$types"
 
 export async function load({ fetch: f, locals, params }: PageServerLoadEvent) {
 	const { user } = await authorise(locals)
+	if (!assetRegex.test(params.id)) error(404, "Place not found")
 	const place = await placeSummaryOf(Number(params.id))
 
 	if (place) {

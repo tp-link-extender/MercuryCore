@@ -1,6 +1,7 @@
 import { error, redirect } from "@sveltejs/kit"
 import { Place as EconPlace } from "economy/types"
 import { launcherPlatform } from "#lib/launcher.ts"
+import { assetRegex } from "#lib/paramTests.ts"
 import { authorise } from "#lib/server/auth.ts"
 import config from "#lib/server/config.ts"
 import { placePageOf } from "#lib/server/db/places.ts"
@@ -19,6 +20,7 @@ export async function load({
 	request,
 	url,
 }: PageServerLoadEvent) {
+	if (!assetRegex.test(params.id)) error(404, "Place not found")
 	const { user } = await authorise(locals)
 	const privateTicket = url.searchParams.get("privateServer")
 	const id = Number(params.id)
