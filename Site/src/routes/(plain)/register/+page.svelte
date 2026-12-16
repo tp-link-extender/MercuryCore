@@ -8,6 +8,18 @@
 
 	const { data } = $props()
 
+	// A failed submit keeps what was typed, but clears the passwords on purpose. A successful one redirects, so it needs no reset.
+	register.enhance(async ({ fields, submit }) => {
+		if (await submit()) return
+		fields._password.set("")
+		fields._cpassword.set("")
+	})
+	initialAccount.enhance(async ({ fields, submit }) => {
+		if (await submit()) return
+		fields._password.set("")
+		fields._cpassword.set("")
+	})
+
 	const descriptions: [string, string][] = $derived.by(() => {
 		const entries: [string, string][] = [
 			[

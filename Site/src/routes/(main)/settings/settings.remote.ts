@@ -1,4 +1,4 @@
-import { redirect } from "@sveltejs/kit"
+import { invalid, redirect } from "@sveltejs/kit"
 import { type } from "arktype"
 import { authorise, cookieName, cookieOptions } from "#lib/server/auth.ts"
 import config from "#lib/server/config.ts"
@@ -59,11 +59,14 @@ export const passwordForm: ClientForm<typeof passwordSchema.infer> = form(
 		const { cookies, locals } = getRequestEvent()
 		const { user } = await authorise(locals)
 
+		// Failures are thrown with invalid rather than returned, as a returned issue counts as a success and resets the form, clearing what was typed
 		if (_npassword !== _cnpassword)
-			return issues._cnpassword("Passwords do not match")
+			invalid(issues._cnpassword("Passwords do not match"))
 		if (_npassword === _cpassword)
-			return issues._npassword(
-				"New password cannot be the same as the current password"
+			invalid(
+				issues._npassword(
+					"New password cannot be the same as the current password"
+				)
 			)
 
 		// Counted per account, shared with the sessions form, so a stolen session can't be used to guess the password
@@ -74,12 +77,12 @@ export const passwordForm: ClientForm<typeof passwordSchema.infer> = form(
 			300,
 			10
 		)
-		if (limit) return limit
+		if (limit) invalid(limit)
 
 		const userR = Record("user", user.id)
 		const hashedPassword = await passwordHashOf(user.id)
 		if (!(await verifyPassword(_cpassword, hashedPassword)))
-			return issues._cpassword("Incorrect password")
+			invalid(issues._cpassword("Incorrect password"))
 
 		await changePassword(user.id, await hashPassword(_npassword))
 		// All sessions, including this one, were just ended
