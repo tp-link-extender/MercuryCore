@@ -12,6 +12,9 @@
 	const pageTitle = $derived(
 		data.query ? `Search for ${data.query}` : "Search"
 	)
+	const results = $derived(
+		data.users ?? data.places ?? data.assets ?? data.groups ?? []
+	)
 </script>
 
 <Head name={data.siteName} title={pageTitle} />
@@ -25,7 +28,9 @@
 </h1>
 
 <div class="pt-12 px-4">
-	{#if data.category === "users" && data.users}
+	{#if data.query && results.length === 0}
+		<p class="text-center light-text">No results for "{data.query}"</p>
+	{:else if data.category === "users" && data.users}
 		<div class="grid">
 			{#each data.users as user, num}
 				<div in:fade={{ num, total: data.users.length }}>
