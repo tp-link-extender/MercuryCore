@@ -1,3 +1,4 @@
+import config from "#lib/server/config.ts"
 import { ECONOMY_KEY } from "$app/env/private"
 
 const cwd = "../Economy"
@@ -23,7 +24,7 @@ const startEconomy = async () => {
 			console.error(
 				"The attempt to automatically build the Economy service failed. Please build the service automatically, by navigating to the Economy folder and running `go build`, or make sure Go is installed and accessible as `go`."
 			)
-			console.error("https://docs.mercs.dev/install/go/")
+			console.error(`https://docs.${config.Domain}/install/go/`)
 			process.exit(1)
 		}
 	}

@@ -18,7 +18,9 @@
 
 	let filepath = $state("")
 
-	let validMap = $derived(filepath === "" || isValidMapName(filepath))
+	const hasMap = $derived(filepath !== "")
+	const validMap = $derived(!hasMap || isValidMapName(filepath))
+	const canHost = $derived(hasMap && validMap)
 
 	const encodeMap = (value: string): string =>
 		btoa(String.fromCodePoint(...new TextEncoder().encode(value)))
@@ -66,7 +68,7 @@
 		class="btn btn-primary"
 		onclick={host}
 		type="button"
-		disabled={!validMap}>
+		disabled={!canHost}>
 		<fa fa-wifi></fa>
 		Begin Hosting
 	</button>
@@ -87,7 +89,7 @@
 					class="btn light-text pl-4 pr-0 text-start"
 					onclick={host}
 					type="button"
-					disabled={!validMap}>
+					disabled={!canHost}>
 					Begin Hosting (no Studio tools)
 				</button>
 			</li>
@@ -95,7 +97,11 @@
 	</Dropdown>
 </div>
 
-{#if !validMap}
+{#if !hasMap}
+	<small class="text-red-500">
+		Enter a map name before beginning to host.
+	</small>
+{:else if !validMap}
 	<small class="text-red-500">
 		Map names may only use letters, numbers, spaces, dots, underscores and
 		hyphens, and must end in .rbxl.

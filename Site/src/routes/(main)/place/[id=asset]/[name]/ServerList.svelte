@@ -1,5 +1,6 @@
 <script lang="ts">
 	import User from "#components/User.svelte"
+	import { successOf } from "#lib/validate.ts"
 	import type { PageData } from "./$types"
 	import { closeForm } from "./play.remote"
 
@@ -7,15 +8,19 @@
 		canClose,
 		id,
 		maxPlayers,
+		online,
 		onJoin,
 		players,
 	}: {
 		canClose: boolean
 		id: string
 		maxPlayers: number
+		online: boolean
 		onJoin: () => void
 		players: PageData["place"]["players"]
 	} = $props()
+
+	const closeFormFor = $derived(closeForm.for(id))
 </script>
 
 <h4>Server list</h4>
@@ -28,16 +33,25 @@
 			Join server
 		</button>
 		{#if canClose}
-			<form {...closeForm.for(id)} class="pt-2">
+			<form {...closeFormFor} class="pt-2">
 				<button id="close" class="btn btn-sm btn-red-secondary">
 					Close server
 				</button>
 			</form>
+			{#if successOf(closeFormFor.result)}
+				<small class="block pt-2 text-emerald-600" role="status">
+					{successOf(closeFormFor.result)}
+				</small>
+			{/if}
 		{/if}
 	</div>
 	<div class="w-5/6 flex gap-3 h-fit">
 		{#each players as player}
 			<User user={player} size="4.5rem" bg="darker" />
+		{:else}
+			<p class="grey-text">
+				{online ? "No one is playing right now" : "No server is running"}
+			</p>
 		{/each}
 	</div>
 </div>

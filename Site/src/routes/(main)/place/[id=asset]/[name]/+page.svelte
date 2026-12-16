@@ -9,6 +9,7 @@
 	import User from "#components/User.svelte"
 	import fade from "#lib/fade.ts"
 	import { likeFns, likePercentage } from "#lib/like2.ts"
+	import { formatPlaceDate } from "./formatPlaceDate.ts"
 	import { type LauncherState, PlaceLauncher } from "./launcher.svelte"
 	import { likePlaceForm } from "./like.remote"
 	import SelfhostedTab from "./SelfhostedTab.svelte"
@@ -36,8 +37,8 @@
 	)
 
 	const statistics = $derived([
-		["Created", new Date(place.created).toLocaleDateString()],
-		["Updated", new Date(place.updated).toLocaleDateString()],
+		["Created", formatPlaceDate(place.created)],
+		["Updated", formatPlaceDate(place.updated)],
 		["Server limit", place.maxPlayers],
 		["Now playing", place.players.length]
 	])
@@ -122,9 +123,6 @@
 						<i>Unknown owner</i>
 					{/if}
 				</span>
-				<div>
-					Gears: <fa fa-circle-xmark></fa>
-				</div>
 				<small
 					class="text-white rounded-2 {online
 						? 'bg-emerald-600'
@@ -164,15 +162,18 @@
 						instance.submit()
 					})}
 					class="w-full pt-4 px-0 pb-2">
-					<input type="hidden" name="id" value={place.id} />
+					<input {...likePlaceForm.fields.id.as("hidden", place.id)} />
 					<input
-						type="hidden"
-						name="privateTicket"
-						value={place.privateTicket} />
+						{...likePlaceForm.fields.privateTicket.as(
+							"hidden",
+							place.privateTicket
+						)} />
 					<div class="flex justify-between pb-2">
 						<button
-							name="action"
-							value={place.likes ? "unlike" : "like"}
+							{...likePlaceForm.fields.action.as(
+								"submit",
+								place.likes ? "unlike" : "like"
+							)}
 							aria-label={place.likes ? "Unlike" : "Like"}
 							class="btn p-0 px-1 text-emerald-500">
 							<fa
@@ -183,8 +184,10 @@
 							</fa>
 						</button>
 						<button
-							name="action"
-							value={place.dislikes ? "undislike" : "dislike"}
+							{...likePlaceForm.fields.action.as(
+								"submit",
+								place.dislikes ? "undislike" : "dislike"
+							)}
 							aria-label={place.dislikes
 								? "Undislike"
 								: "Dislike"}
@@ -241,6 +244,7 @@
 			canClose={isOwner || user.permissionLevel >= 4}
 			id={place.id}
 			maxPlayers={place.maxPlayers}
+			{online}
 			onJoin={launcher.joinPlace}
 			players={place.players} />
 	</Tab>

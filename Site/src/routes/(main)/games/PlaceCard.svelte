@@ -24,10 +24,11 @@
 	} = $props()
 
 	let slug = $derived(encode(place.name))
-	let ratio = $derived(
-		place.likeCount / (place.likeCount + place.dislikeCount)
+	let votes = $derived(place.likeCount + place.dislikeCount)
+	// No percentage without votes, as there is nothing to take a ratio of
+	let percentage = $derived(
+		votes > 0 ? Math.floor((place.likeCount / votes) * 100) : undefined
 	)
-	let percentage = $derived(Math.floor(ratio * 100))
 
 	let online = $derived(place.serverPing > Date.now() / 1000 - 35)
 </script>
@@ -54,7 +55,7 @@
 			<div class="flex justify-between px-3">
 				<span>
 					<fa fa-thumbs-up class="opacity-75"></fa>
-					{Number.isNaN(percentage) ? "--" : percentage}%
+					{percentage === undefined ? "No votes yet" : `${percentage}%`}
 				</span>
 				<span>
 					<fa fa-user class="opacity-75"></fa>
