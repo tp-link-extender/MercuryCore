@@ -24,9 +24,10 @@
 
 	let valid: string | undefined = $derived(successOf(formData.result))
 	let failure: string | undefined = $derived(failureOf(formData.result))
+	// Issues on a field are shown beside that field, so only the issues that belong to no field are listed below the form
 	let issues = $derived(
 		(formData.fields.allIssues() || []).filter(
-			issue => issue.message !== failure
+			issue => issue.path.length === 0
 		)
 	)
 	let pending = $derived(formData.pending > 0)
