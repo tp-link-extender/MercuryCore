@@ -17,21 +17,21 @@ export const lastPage = (pages: number): number =>
  * checkPages(pages)
  */
 const pageQuery = (url: URL) => {
-	// A relative location, so the redirect doesn't depend on knowing the request's origin
-	const location = () => `${url.pathname}${url.search}`
+	// Built from a copy of the query, rather than by changing the request's URL: SvelteKit's URL doesn't reflect changes to its searchParams in its search, so the redirect kept the page that was asked for, and the browser looped on it
+	const redirectTo = (p: number) => {
+		const search = new URLSearchParams(url.searchParams)
+		search.set("p", p.toString())
+		redirect(303, `${url.pathname}?${search.toString()}`)
+	}
 	const pageQ = url.searchParams.get("p") || "1"
 	const parsed = Math.round(Number(pageQ))
 	const page = pageNumber(pageQ)
-	if (page !== parsed) {
-		url.searchParams.set("p", page.toString())
-		redirect(303, location())
-	}
+	if (page !== parsed) redirectTo(page)
 
 	function checkPages(pages: number) {
 		const last = lastPage(pages)
 		if (page <= last) return
-		url.searchParams.set("p", last.toString())
-		redirect(303, location())
+		redirectTo(last)
 	}
 
 	return { checkPages, page }
