@@ -123,9 +123,6 @@
 						<i>Unknown owner</i>
 					{/if}
 				</span>
-				<div>
-					Gears: <fa fa-circle-xmark></fa>
-				</div>
 				<small
 					class="text-white rounded-2 {online
 						? 'bg-emerald-600'
