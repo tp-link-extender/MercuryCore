@@ -1,172 +1,83 @@
-import { brickColours } from "$lib/brickColours.ts"
-import { intRegex } from "$lib/paramTests"
-import { authorise } from "$lib/server/lucia"
-import ratelimit from "$lib/server/ratelimit"
-import requestRender from "$lib/server/requestRender"
-import { Record, equery, surql } from "$lib/server/surreal"
-import { error, fail } from "@sveltejs/kit"
-import type { RequestEvent } from "./$types.d.ts"
+import { error } from "@sveltejs/kit"
+import { inventory } from "economy/api"
+import type { ItemsOne } from "economy/items"
+import {
+	Package as EconPackage,
+	UnlimitedAsset as EconUnlimitedAsset,
+	User as EconUser,
+} from "economy/types"
+import { allowedTypes, packageWearable } from "#lib/character.ts"
+import { authorise } from "#lib/server/auth.ts"
+import { bodyColoursOf } from "#lib/server/db/appearance.ts"
+import {
+	type WardrobeAsset,
+	wardrobeOf,
+	wornStatesOf,
+} from "#lib/server/db/character.ts"
+import { economyConnFailed } from "#lib/server/economy.ts"
+import { packageItems } from "#lib/server/packageItems.ts"
+import { Record } from "#lib/server/surreal.ts"
+import type { PageServerLoadEvent } from "./$types"
 
-// Heads, Faces, T-Shirts, Shirts, Pants, Gear, Hats
-const oneEquippable = Object.freeze([2, 11, 12, 18])
-const allowedTypes = Object.freeze(oneEquippable.concat([8, 17, 19]))
-const bodyParts = Object.freeze([
-	"Head",
-	"LeftArm",
-	"LeftLeg",
-	"RightArm",
-	"RightLeg",
-	"Torso",
-])
+export type Asset = WardrobeAsset
 
-export type Asset = {
-	name: string
-	price: number
-	id: number
-	type: number
-	wearing: boolean
+const ownedAssetIds = (items: ItemsOne) =>
+	[...items.set]
+		.filter(
+			i => i instanceof EconUnlimitedAsset || i instanceof EconPackage
+		)
+		.map(i => i.ID)
+
+async function getOwnedAssetIds(f: typeof globalThis.fetch, userId: string) {
+	const inv = await inventory(f, new EconUser(userId))
+	if (!inv.ok) error(500, economyConnFailed)
+
+	return ownedAssetIds(inv.value.One)
 }
 
-type AssetData = {
-	id: number
-	type: number
-	visibility: string
-}
-
-export const load = async ({ locals }) => {
+export async function load({ fetch: f, locals }: PageServerLoadEvent) {
 	const { user } = await authorise(locals)
+	const bodyColours = await bodyColoursOf(user.username)
+	if (!bodyColours) error(404, "User not found")
 
-	const [assets] = await equery<Asset[][]>(
-		surql`
-		SELECT
-			meta::id(id) AS id,
-			name,
-			price,
-			type,
-			($user IN <-wearing<-user) AS wearing
-		FROM asset WHERE $user IN <-owns<-user
-			AND type IN ${allowedTypes}
-			AND visibility = "Visible"`,
-		{ user: Record("user", user.id) }
-	)
-	return { assets }
-}
+	const ids = await getOwnedAssetIds(f, user.id)
 
-async function getEquipData(e: RequestEvent) {
-	const { user } = await authorise(e.locals)
-	const strId = e.url.searchParams.get("id")
-	if (!strId) error(400, "Missing asset id")
-	if (!intRegex.test(strId)) error(400, `Invalid asset id: ${strId}`)
+	if (ids.length === 0) return { assets: [], bodyColours }
 
-	const limit = ratelimit(null, "equip", e.getClientAddress, 2)
-	if (limit) return { error: limit }
+	const assets = await wardrobeOf({
+		allowedTypes,
+		assets: ids.map(id => Record("asset", id)),
+		user: Record("user", user.id),
+	})
 
-	const id = +strId
-	const [[asset]] = await equery<AssetData[][]>(
-		surql`
-			SELECT meta::id(id) AS id, type, visibility
-			FROM $asset WHERE $user IN <-owns<-user`,
-		{
-			asset: Record("asset", id),
-			user: Record("user", user.id),
+	// A package counts as worn when every item inside it is worn, so that
+	// unequipping anything from it removes its wearing state
+	const contents = new Map<number, number[]>()
+	const wearables: number[] = []
+	for (const asset of assets.filter(a => a.type === 32)) {
+		const items = (await packageItems(f, asset.id, user.id)).filter(
+			i =>
+				i.owned &&
+				i.visibility === "Visible" &&
+				packageWearable.includes(i.type)
+		)
+		if (items.length > 0) {
+			contents.set(
+				asset.id,
+				items.map(i => i.id)
+			)
+			wearables.push(...items.map(i => i.id))
 		}
-	)
-	if (!asset) error(404, "Item not found or not owned")
-	if (!allowedTypes.includes(asset.type))
-		error(400, "Can't equip this type of item")
-	if (asset.visibility !== "Visible")
-		error(400, "This item hasn't been approved yet")
-
-	return { user, id, asset }
-}
-
-async function rerender(user: import("lucia").User) {
-	try {
-		await requestRender("Avatar", user.id, true)
-		return {
-			avatar: `/api/avatar/${user.username}-body?r=${Math.random()}`,
-		}
-	} catch (e) {
-		console.error(e)
-		return fail(500, { msg: "Failed to request render" })
 	}
-}
 
-async function paint({ locals, url }: RequestEvent) {
-	const { user } = await authorise(locals)
-	const bodyPartQuery = url.searchParams.get("p")
-	const bodyColour = url.searchParams.get("c") as string
-
-	if (
-		!bodyPartQuery ||
-		!bodyColour ||
-		!brickColours.includes(+bodyColour) ||
-		!bodyParts.includes(bodyPartQuery)
-	)
-		return fail(400)
-
-	const bodyPart = bodyPartQuery as keyof typeof user.bodyColours
-	const currentColours = user.bodyColours
-
-	currentColours[bodyPart] = +bodyColour
-
-	await equery(surql`UPDATE $user SET bodyColours = ${currentColours}`, {
-		user: Record("user", user.id),
-	})
-
-	return await rerender(user)
-}
-async function regen({ locals, getClientAddress }: RequestEvent) {
-	const { user } = await authorise(locals)
-
-	const limit = ratelimit(null, "regen", getClientAddress, 2)
-	if (limit) return limit
-
-	return await rerender(user)
-}
-async function equip(e: RequestEvent) {
-	const { user, id, asset, error } = await getEquipData(e)
-	if (error) return error
-
-	// Find if there's more than 3 hats equipped, throw an error if there is
-	const [hatsEquipped] = await equery<number[]>(
-		surql`count(SELECT 1 FROM $user->wearing WHERE out.type = 8)`,
-		{ user: Record("user", user.id) }
-	)
-	if (asset.type === 8 && hatsEquipped >= 3)
-		return fail(400, { msg: "You can only wear 3 hats" })
-
-	await equery(
-		surql`
-			# Unequip if there's already a T-Shirt/Shirt/Pants/Face equipped
-			IF $type {
-				DELETE $user->wearing WHERE out.type = $type;
-			};
-			RELATE $user->wearing->$asset SET time = time::now();
-			RELATE $user->recentlyWorn->$asset SET time = time::now()`,
-		{
-			user: Record("user", user.id),
-			asset: Record("asset", id),
-			...(oneEquippable.includes(asset.type) ? asset : {}),
+	if (wearables.length > 0) {
+		const worn = await wornStatesOf(wearables, Record("user", user.id))
+		const wornIds = new Set(worn.filter(w => w.worn).map(w => w.id))
+		for (const [pkgId, items] of contents) {
+			const pkg = assets.find(a => a.id === pkgId)
+			if (pkg && items.every(id => wornIds.has(id))) pkg.wearing = true
 		}
-	)
+	}
 
-	return await rerender(user)
-}
-async function unequip(e: RequestEvent) {
-	const { user, id, error } = await getEquipData(e)
-	if (error) return error
-
-	await equery(surql`DELETE $user->wearing WHERE out = $asset`, {
-		user: Record("user", user.id),
-		asset: Record("asset", id),
-	})
-
-	return await rerender(user)
-}
-export const actions: import("./$types").Actions = {
-	paint,
-	regen,
-	equip,
-	unequip,
+	return { assets, bodyColours }
 }

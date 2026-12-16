@@ -1,28 +1,20 @@
 <script lang="ts">
-	import Head from "$components/Head.svelte"
-	import Form from "$components/forms/Form.svelte"
-	import Input from "$components/forms/Input.svelte"
-	import Textarea from "$components/forms/Textarea.svelte"
-	import beautifyCurrency from "$lib/beautifyCurrency"
-	import { superForm } from "sveltekit-superforms/client"
+	import Form from "#components/forms/Form.svelte"
+	import Input from "#components/forms/Input.svelte"
+	import Select from "#components/forms/Select.svelte"
+	import Textarea from "#components/forms/Textarea.svelte"
+	import Head from "#components/Head.svelte"
+	import clientVersions from "./clientVersions"
+	import { formData } from "./create.remote"
 
-	export let data
-
-	const formData = superForm(data.form)
-	export const snapshot = formData
-
-	const [, c1, c2] = beautifyCurrency(data.price)
+	const { data } = $props()
 </script>
 
 <Head name={data.siteName} title="Create a place" />
 
 <h1 class="text-center">Create a place</h1>
 
-<Form
-	{formData}
-	nopad
-	class="ctnr pt-12 max-w-200 light-text"
-	submit="Create ({data.currencySymbol}{c1}{c2 ? '.' : ''}{c2})">
+<Form {formData} nopad class="ctnr pt-12 max-w-200 light-text" submit="Create">
 	<Input
 		{formData}
 		name="name"
@@ -35,7 +27,7 @@
 		placeholder="Up to 1000 characters" />
 	<Input
 		{formData}
-		name="serverIP"
+		name="serverAddress"
 		label="Server IP"
 		placeholder="You can use a URL instead of an IP if you wish" />
 	<Input
@@ -51,9 +43,14 @@
 		name="maxPlayers"
 		label="Player limit"
 		placeholder="1-99 players" />
+	<Select
+		{formData}
+		options={clientVersions}
+		name="clientVersion"
+		label="Client version " />
 	<Input
 		{formData}
 		type="checkbox"
 		name="privateServer"
-		label="Private server?" />
+		label="Private server" />
 </Form>

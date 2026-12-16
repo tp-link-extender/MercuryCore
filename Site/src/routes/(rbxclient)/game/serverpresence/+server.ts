@@ -1,23 +1,20 @@
-import { equery, surql } from "$lib/server/surreal"
 import { error } from "@sveltejs/kit"
+import { pingServer } from "#lib/server/db/places.ts"
+import type { RequestEvent } from "./$types"
 
-export async function GET({ url, request }) {
-	const ticket = url.searchParams.get("ticket") as string
-
-	if (!ticket) error(400, "Invalid Request")
+export async function GET({ request, url }: RequestEvent) {
 	if (request.headers.get("user-agent") !== "Roblox/WinInet")
 		error(400, "Good one")
 
-	await equery(
-		surql`
-			UPDATE place SET serverPing = time::unix()
-			WHERE serverTicket = ${ticket}`
-	)
+	const ticket = url.searchParams.get("ticket")
+	if (!ticket) error(400, "Invalid Request")
+
+	await pingServer(ticket)
 
 	return new Response("OK", {
 		headers: {
-			Pragma: "no-cache",
 			"Cache-Control": "no-cache",
+			Pragma: "no-cache",
 		},
 	})
 }

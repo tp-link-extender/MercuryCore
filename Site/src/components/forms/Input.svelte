@@ -1,49 +1,59 @@
-<script lang="ts">
-	import SubInput from "$components/forms/SubInput.svelte"
-	import type { HTMLInputTypeAttribute } from "svelte/elements"
+<script lang="ts" generics="T extends RemoteFormInput">
+	import FormField from "#components/forms/FormField.svelte"
+	import SubInput from "#components/forms/SubInput.svelte"
+	import {
+		type ClientForm,
+		type ExtractId,
+		type InputAttributes,
+		plainIssues,
+	} from "#lib/validate.ts"
 
-	export let name: string
-	export let label = ""
-	export let help = ""
-	export let after = ""
-	export let type: HTMLInputTypeAttribute = "text"
+	const {
+		name,
+		label = "",
+		help = "",
+		after = "",
+		defaultValue,
+		type = "text",
+		inline = false,
+		column = false,
+		disabled = false,
+		formData,
+		...rest
+	}: {
+		name: ExtractId<T>
+		label?: string
+		help?: string
+		after?: string
+		defaultValue?: boolean | string
+		type?: "text" | "number" | "color" | "date" | "checkbox" | "file" | "password" | "email"
+		inline?: boolean
+		column?: boolean
+		disabled?: boolean
+		formData: Omit<ClientForm<T>, "for">
+	} & InputAttributes = $props()
 
-	export let inline = false
-	export let column = false
-	export let formData: import("sveltekit-superforms").SuperForm<any>
-	const { errors } = formData
+	let issues = $derived(plainIssues(formData.fields[name]?.issues(), label))
 </script>
 
-<div class="flex flex-wrap {inline ? 'flex-1' : 'pb-8'}">
-	{#if label}
-		<label for={name} class="w-full {column ? '' : 'md:w-1/4'}">
-			{label}
-		</label>
+{#snippet subinput()}
+	<SubInput {name} {type} {disabled} {defaultValue} {formData} {...rest} />
+{/snippet}
+
+<FormField
+	{label}
+	{help}
+	{issues}
+	forId={name}
+	class="flex flex-wrap {inline ? 'flex-1' : 'pb-8'}"
+	labelClass={["w-full", { "md:w-1/4": !column }]}
+	contentClass={["w-full", { "md:w-3/4": label && !column }]}>
+	{#if after}
+		<div class="flex items-center">
+			{@render subinput()}
+			{@html after}
+		</div>
+	{:else}
+		{@render subinput()}
 	{/if}
-	<div
-		class="w-full {label && !column
-			? 'md:w-3/4'
-			: ''} {$$restProps.mainclass || ''}">
-		<!-- welp, boilerplate begets boilerplate -->
-		{#if after}
-			<div class="flex items-center">
-				<SubInput {...$$restProps} {name} {type} {formData} />
-				{@html after}
-			</div>
-		{:else}
-			<SubInput {...$$restProps} {name} {type} {formData} />
-		{/if}
-
-		{#if help}
-			<small class="formhelp">
-				{help}
-			</small>
-		{/if}
-
-		{#if $errors[name]}
-			<small class="block text-red-500">
-				{$errors[name]}
-			</small>
-		{/if}
-	</div>
-</div>
+</FormField>

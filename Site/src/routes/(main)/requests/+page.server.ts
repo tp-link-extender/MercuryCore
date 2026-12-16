@@ -1,17 +1,15 @@
-import { authorise } from "$lib/server/lucia"
-import pageQuery from "$lib/server/pageQuery"
-import { Record, equery } from "$lib/server/surreal"
-import requestsQuery from "./requests.surql"
+import { authorise } from "#lib/server/auth.ts"
+import { requestsOf } from "#lib/server/db/social.ts"
+import pageQuery from "#lib/server/pageQuery.ts"
+import { Record } from "#lib/server/surreal.ts"
+import type { PageServerLoadEvent } from "./$types"
 
-export async function load({ locals, url }) {
+export async function load({ locals, url }: PageServerLoadEvent) {
 	const { user } = await authorise(locals)
 	const { page, checkPages } = pageQuery(url)
 
-	const [users, pages] = await equery<[BasicUser[], number]>(requestsQuery, {
-		user: Record("user", user.id),
-		page,
-	})
+	const { pages, users } = await requestsOf(Record("user", user.id), page)
 	checkPages(pages)
 
-	return { users, pages }
+	return { pages, users }
 }

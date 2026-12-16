@@ -1,26 +1,24 @@
 <script lang="ts">
-	import Codearea from "$components/forms/Codearea.svelte"
-	import Form from "$components/forms/Form.svelte"
-	import { superForm } from "sveltekit-superforms/client"
+	import { untrack } from "svelte"
+	import Form from "#components/forms/Form.svelte"
+	import Textarea from "#components/forms/Textarea.svelte"
+	import { stylingForm } from "./settings.remote.js"
 
-	export let data: import("./$types").PageData
+	const { data }: { data: import("./$types").PageData } = $props()
 
-	const { user } = data
-	const formData = superForm(data.stylingForm)
-	const { form } = formData
+	let { user } = $derived(data)
 
-	$form.css =
-		user.css || "/* Enter your CSS here! Maximum 10 000 characters. */\n"
+	const defaultCss = untrack(
+		() => user.css || "/* Enter your CSS here! Maximum 10 000 characters. */\n"
+	)
 </script>
 
-<Form
-	{formData}
-	action="?/styling"
-	submit="<fa fa-save class='pr-2'></fa> Save changes">
-	<Codearea
-		{formData}
+<Form formData={stylingForm} submit="<fa fa-save></fa> Save changes">
+	<Textarea
+		formData={stylingForm}
 		rows={15}
 		name="css"
+		defaultValue={defaultCss}
 		label="Custom CSS"
 		placeholder="Maximum 10000 characters"
 		help="This styling will be applied to every page, only for you. Maximum 10 000 characters." />
@@ -28,14 +26,16 @@
 	<span class="pr-2">
 		<button
 			class="btn btn-secondary"
-			on:click|preventDefault={() => {
-				if (!$form.css) return
-				const style = document.getElementById("custom-css")
-				console.log(style)
-				if (!style) return
+			type="button"
+			onclick={() => {
+				const css = stylingForm.fields.css.value()
+				if (!css) return
+				let style = document.getElementById("custom-css")
+				if (!style) style = document.createElement("style")
+
 				style.id = "custom-css"
-				style.innerHTML = $form.css.replaceAll(";", " !important;")
-				document.head.appendChild(style)
+				style.textContent = css
+				document.body.appendChild(style)
 			}}>
 			Preview
 		</button>

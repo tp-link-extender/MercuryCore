@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { enhance } from "$app/forms"
-	import { page } from "$app/stores"
-	import Head from "$components/Head.svelte"
-	import Pagination from "$components/Pagination.svelte"
-	import User from "$components/User.svelte"
-	import fade from "$lib/fade"
+	import Head from "#components/Head.svelte"
+	import Pagination from "#components/Pagination.svelte"
+	import User from "#components/User.svelte"
+	import fade from "#lib/fade.ts"
+	import { acceptForm, declineForm } from "#lib/interactions.remote.ts"
+	import { page } from "$app/state"
 
-	export let data
+	const { data } = $props()
 </script>
 
 <Head name={data.siteName} title="Friend requests" />
@@ -30,18 +30,14 @@
 					</div>
 					<div class="flex gap-2 px-2">
 						<form
-							use:enhance
-							method="POST"
-							action="/user/{user.username}?/accept"
+							{...acceptForm.for(user.username)}
 							class="w-full">
 							<button class="btn btn-secondary w-full">
 								Accept
 							</button>
 						</form>
 						<form
-							use:enhance
-							method="POST"
-							action="/user/{user.username}?/decline"
+							{...declineForm.for(user.username)}
 							class="w-full">
 							<button class="btn btn-red-secondary w-full">
 								Decline
@@ -51,11 +47,11 @@
 				</div>
 			{/each}
 		</div>
-		{#key $page.url}
+		{#key page.url}
 			<Pagination totalPages={data.pages} />
 		{/key}
 	{:else}
-		<h2 class="pt-12 text-center">No friend requests found</h2>
+		<h2 class="pt-12 text-center">No friend requests.</h2>
 	{/if}
 </div>
 

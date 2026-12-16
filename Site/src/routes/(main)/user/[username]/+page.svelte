@@ -1,36 +1,61 @@
 <script lang="ts">
-	import { applyAction, enhance } from "$app/forms"
-	import { invalidateAll } from "$app/navigation"
-	import Accordion from "$components/Accordion.svelte"
-	import AccordionItem from "$components/AccordionItem.svelte"
-	import Head from "$components/Head.svelte"
-	import ReportButton from "$components/ReportButton.svelte"
-	import User from "$components/User.svelte"
-	import fade from "$lib/fade"
-	import permissionLevels from "$lib/permissionLevels"
+
+	import Accordion from "#components/Accordion.svelte"
+	import AccordionItem from "#components/AccordionItem.svelte"
+	import EllipsisMenu from "#components/EllipsisMenu.svelte"
+	import Head from "#components/Head.svelte"
+	import ReportButton from "#components/ReportButton.svelte"
+	import User from "#components/User.svelte"
+	import fade from "#lib/fade.ts"
+	import { rerenderForm } from "#lib/interactions.remote.ts"
+	import permissionLevels from "#lib/permissionLevels.ts"
+	import { plainIssues } from "#lib/validate.ts"
 	import Interactions from "./Interactions.svelte"
 	import ProfilePlace from "./ProfilePlace.svelte"
 
-	export let data
-	export let form // ghoofy ahh types
+	const { data } = $props()
 
-	const { user } = data
+	let { user } = $derived(data)
 
-	const perms = permissionLevels(user.permissionLevel)
+	let perms = $derived(permissionLevels(data.permissionLevel))
 
-	let regenerating = false
+	const rerenderFormFor = $derived(rerenderForm.for(data.username))
+	const rerenderState = $derived({
+		avatar: rerenderFormFor.result?.avatar,
+		pending: rerenderFormFor.pending > 0,
+	})
 
-	const enhanceRegen: import("./$types").SubmitFunction = () => {
-		regenerating = true
-		return async ({ result }) => {
-			if (result.type === "success") await invalidateAll()
-			await applyAction(result)
-			regenerating = false
-		}
-	}
-
-	let accordion: import("@melt-ui/svelte").Accordion // Sometimes undefined for some probably crazy reason
+	// copy before sorting: data.comments comes from props and must not be mutated during render
+	const latestComments = $derived(
+		[...data.comments].sort(
+			(a, b) => b.created.getTime() - a.created.getTime()
+		)
+	)
 </script>
+
+{#snippet groupList(title: string, groups: typeof data.groups)}
+	<div class="pt-6">
+		<h2>{title}</h2>
+		{#each groups as group, num}
+			<div class="py-2">
+				<a
+					in:fade={{ num, total: groups.length }}
+					class="card bg-darker no-underline"
+					href="/groups/{group.id}">
+					<div class="p-2">
+						<span class="float-start">
+							{group.name}
+						</span>
+						<span class="float-end">
+							<fa fa-user class="opacity-75"></fa>
+							{group.memberCount}
+						</span>
+					</div>
+				</a>
+			</div>
+		{/each}
+	</div>
+{/snippet}
 
 <Head name={data.siteName} title={data.username} />
 
@@ -43,7 +68,7 @@
 					size="7rem"
 					bg="accent"
 					image
-					rerender={{ form, regenerating }} />
+					rerender={rerenderState} />
 			</span>
 			<span class="lg:hidden pr-4">
 				<User
@@ -51,7 +76,7 @@
 					size="6rem"
 					bg="accent"
 					image
-					rerender={{ form, regenerating }} />
+					rerender={rerenderState} />
 			</span>
 			<div class="w-full">
 				<div class="flex mb-2 justify-between">
@@ -67,7 +92,7 @@
 					</div>
 					<div class="flex self-start">
 						<b style="color: {perms[0]}">
-							<fa class="{perms[1]} pr-1" />
+							<fa class="{perms[1]} pr-1"></fa>
 							{perms[2]}
 						</b>
 					</div>
@@ -107,54 +132,51 @@
 					{/if}
 				</div>
 				{#if data.username !== user.username}
-					<span class="dropdown float-end">
-						<fa fa-ellipsis-h class="dropdown-ellipsis" />
-						<div class="dropdown-content pt-2">
-							<ul class="p-2 rounded-3">
-								<ReportButton
-									user={data.username}
-									url="/user/{data.username}" />
-							</ul>
-						</div>
-					</span>
+					<EllipsisMenu class="<lg:hidden float-end">
+						<ul class="p-2 rounded-3">
+							<ReportButton
+								user={data.username}
+								url="/user/{data.username}" />
+						</ul>
+					</EllipsisMenu>
 				{/if}
 			</div>
 		</div>
 		{#if data.username !== user.username}
 			<span class="lg:hidden flex justify-between items-end pt-2">
 				<Interactions {data} />
-				<span class="dropdown float-end">
-					<fa fa-ellipsis-h class="dropdown-ellipsis" />
-					<div class="dropdown-content pt-2">
-						<ul class="p-2 rounded-3">
-							<ReportButton
-								user={data.username}
-								url="/user/{data.username}" />
-						</ul>
-					</div>
-				</span>
+				<EllipsisMenu class="float-end">
+					<ul class="p-2 rounded-3">
+						<ReportButton
+							user={data.username}
+							url="/user/{data.username}" />
+					</ul>
+				</EllipsisMenu>
 			</span>
 		{/if}
 	</div>
 	<div class="sm:grid grid-cols-2 gap-4">
 		<div>
-			{#if data.bio && data.bio.text}
+			{#if data.description}
 				<div class="pt-6">
 					<div class="flex justify-between">
-						<h2>Bio</h2>
+						<h2>Description</h2>
 						{#if data.username === user.username}
 							<a
 								href="/settings"
-								class="btn light-text text-lg p-0 px-2">
-								<fa fa-pencil />
+								class="btn light-text text-lg p-0 px-2"
+								aria-label="Edit description">
+								<fa fa-pencil></fa>
 							</a>
 						{/if}
 					</div>
-					<p class="pl-2">{data.bio.text}</p>
+					<p class="pl-2 pt-4 whitespace-pre-line">
+						{data.description}
+					</p>
 				</div>
 			{:else if data.username === user.username}
 				<p class="pt-6 text-center">
-					Add a bio in
+					Add a description in
 					<a href="/settings">Settings</a>
 					to tell others about yourself! It will display here.
 				</p>
@@ -163,25 +185,25 @@
 				<h2>Avatar</h2>
 				<div class="card bg-darker p-4">
 					<img
-						class="transition-opacity duration-300"
-						class:opacity-50={regenerating}
-						src={form?.avatarBody ||
+						class={[
+							"transition-opacity duration-300",
+							{ "opacity-50": rerenderFormFor.pending > 0 }
+						]}
+						src={rerenderFormFor.result?.avatarBody ||
 							`/api/avatar/${data.username}-body`}
 						alt={data.username} />
 					{#if user?.permissionLevel >= 5}
 						<form
-							use:enhance={enhanceRegen}
+							{...rerenderFormFor}
 							in:fade
-							method="POST"
-							action="?/rerender"
 							class="absolute text-right end-0 pr-4">
 							<button class="btn btn-sm btn-tertiary">
-								<fa fa-arrows-rotate />
+								<fa fa-arrows-rotate></fa>
 								Rerender
 							</button>
-							<small class="text-red-500 block">
-								{form?.msg || ""}
-							</small>
+							{#each plainIssues(rerenderFormFor.fields.allIssues()) as issue}
+								<p class="text-red-500 pt-2">{issue.message}</p>
+							{/each}
 						</form>
 					{/if}
 				</div>
@@ -191,92 +213,47 @@
 			{#if data.places.length > 0}
 				<div class="pt-6">
 					<h2>Creations</h2>
-					<Accordion bind:accordion>
-						<div class="flex flex-col gap-2">
-							{#each accordion ? data.places : [] as place}
-								<AccordionItem {accordion} title={place.name}>
-									<ProfilePlace {place} />
-								</AccordionItem>
-							{/each}
-						</div>
+					<Accordion id="creations" class="flex flex-col gap-2">
+						{#each data.places as place, id}
+							<AccordionItem id={String(id)} title={place.name}>
+								<ProfilePlace {place} />
+							</AccordionItem>
+						{/each}
 					</Accordion>
 				</div>
 			{/if}
 		</div>
 		{#if data.groupsOwned.length > 0}
-			<div class="pt-6">
-				<div class="pt-6">
-					<h2>Groups owned</h2>
-					{#each data.groupsOwned as group, num}
-						<div class="py-2">
-							<a
-								in:fade={{
-									num,
-									total: data.groupsOwned.length
-								}}
-								class="card bg-darker no-underline"
-								href="/groups/{group.name}">
-								<div class="p-2">
-									<span class="float-start">
-										{group.name}
-									</span>
-									<span class="float-end">
-										<fa fa-user class="opacity-75" />
-										{group.memberCount}
-									</span>
-								</div>
-							</a>
-						</div>
-					{/each}
-				</div>
-			</div>
+			{@render groupList("Groups owned", data.groupsOwned)}
 		{/if}
 		{#if data.groups.length > 0}
-			<div class="pt-6">
-				<div class="pt-6">
-					<h2>Groups in</h2>
-					{#each data.groups as group, num}
-						<div class="py-2">
-							<a
-								in:fade={{ num, total: data.groups.length }}
-								class="card bg-darker no-underline"
-								href="/groups/{group.name}">
-								<div class="p-2">
-									<span class="float-start">
-										{group.name}
-									</span>
-									<span class="float-end">
-										<fa fa-user class="opacity-75" />
-										{group.memberCount}
-									</span>
-								</div>
-							</a>
-						</div>
-					{/each}
-				</div>
-			</div>
+			{@render groupList("Groups in", data.groups)}
 		{/if}
 		<div class="col-span-2">
-			{#if data.posts.length > 0}
-				<h2 class="pt-6">Latest feed posts</h2>
+			{#if latestComments.length > 0}
+				<h2 class="pt-6">Latest comments</h2>
 				<div class="grid md:grid-cols-2 gap-4">
-					{#each data.posts.sort((a, b) => new Date(b.posted).getTime() - new Date(a.posted).getTime()) as status, num}
+					{#each latestComments as comment, num}
 						<div
-							in:fade={{ num, total: data.posts.length, max: 9 }}
+							in:fade={{
+								num,
+								total: latestComments.length,
+								max: 9
+							}}
 							class="card bg-darker p-3 h-full">
-							<div id="user" class="flex pb-2 justify-between">
+							<div class="flex pb-2 justify-between">
 								<User
 									user={data}
 									size="2rem"
 									full
 									image
 									bg="accent" />
-								<span class="italic flex-end">
-									{new Date(status.posted).toLocaleString()}
+								<span class="italic">
+									{comment.created.toLocaleString()}
 								</span>
 							</div>
 							<p class="text-start mb-0">
-								{status.content[0].text}
+								{comment.content}
 							</p>
 						</div>
 					{/each}

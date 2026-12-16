@@ -1,22 +1,30 @@
 <script lang="ts">
 	// Link to a place used on the homepage and the search page.
 
-	import fade from "$lib/fade"
-	import { encode } from "$lib/urlName"
+	import fade from "#lib/fade.ts"
+	import { likePercentage } from "#lib/like2.ts"
+	import { encode } from "#lib/urlName.ts"
 
-	export let place: {
-		id: number
-		name: string
-		likeCount: number
-		dislikeCount: number
-		playerCount: number
-	}
-	export let num: number
-	export let total: number
+	const {
+		place,
+		num,
+		total
+	}: {
+		place: {
+			id: number
+			name: string
+			likeCount: number
+			dislikeCount: number
+			playerCount: number
+			iconVersion: string
+		}
+		num: number
+		total: number
+	} = $props()
 
-	const slug = encode(place.name)
-	const ratio = Math.floor(
-		(place.likeCount / (place.likeCount + place.dislikeCount)) * 100
+	let slug = $derived(encode(place.name))
+	let ratio = $derived(
+		Math.floor(likePercentage(place.likeCount, place.dislikeCount))
 	)
 </script>
 
@@ -26,7 +34,8 @@
 	href="/place/{place.id}/{slug}">
 	<div id="shadow" class="rounded-1 mb-2 overflow-hidden bg-black">
 		<img
-			src="/place/{place.id}/{slug}/icon"
+			src="/place/{place.id}/{slug}/icon?v={place.iconVersion}"
+			loading="lazy"
 			alt={place.name}
 			class="w-full h-full" />
 	</div>
@@ -34,11 +43,11 @@
 		{place.name}
 	</p>
 	<span class="float-start pl-1 pt-1">
-		<fa fa-thumbs-up class="opacity-75" />
+		<fa fa-thumbs-up class="opacity-75"></fa>
 		{Number.isNaN(ratio) ? "--" : ratio}%
 	</span>
 	<span class="float-end pr-1 pt-1">
-		<fa fa-user class="opacity-75" />
+		<fa fa-user class="opacity-75"></fa>
 		{place.playerCount}
 	</span>
 </a>

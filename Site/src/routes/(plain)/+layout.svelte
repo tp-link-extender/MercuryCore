@@ -1,7 +1,11 @@
-<!--
-	Plain pages (login and register) do not have a navbar or footer.
--->
+<script lang="ts">
+	import type { Snippet } from "svelte"
+
+	const { children }: { children: Snippet } = $props()
+</script>
+
+<!-- Plain pages (login and register) do not have a navbar or footer. -->
 
 <main>
-	<slot />
+	{@render children()}
 </main>

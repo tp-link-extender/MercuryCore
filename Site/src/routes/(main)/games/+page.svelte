@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { page } from "$app/stores"
-	import Head from "$components/Head.svelte"
-	import Pagination from "$components/Pagination.svelte"
+	import Head from "#components/Head.svelte"
+	import Pagination from "#components/Pagination.svelte"
+	import { page } from "$app/state"
 	import PlaceCard from "./PlaceCard.svelte"
 
-	export let data
+	const { data } = $props()
 </script>
 
 <Head name={data.siteName} title="Discover" />
@@ -14,7 +14,7 @@
 		<div class="flex w-full sm:w-1/2">
 			<h1 class="pr-6">Games</h1>
 			<a href="/games/create" class="btn btn-primary">
-				<fa fa-plus class="pr-2" />
+				<fa fa-plus class="pr-2"></fa>
 				Create
 			</a>
 		</div>
@@ -25,10 +25,11 @@
 				<PlaceCard {place} {num} total={data.places.length} />
 			{/each}
 		</div>
-		{#key $page.url}
+		{#key page.url}
 			<Pagination totalPages={data.pages} />
 		{/key}
 	{:else}
-		<h2 class="text-center">No games yet. Be the first to create one!</h2>
+		<h2 class="text-center">No games yet.</h2>
+		<h3 class="pt-4 text-center">Be the first to create one!</h3>
 	{/if}
 </div>

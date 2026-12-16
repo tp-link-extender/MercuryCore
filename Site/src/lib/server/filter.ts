@@ -1,4 +1,4 @@
-import config from "$lib/server/config"
+import config from "#lib/server/config.ts"
 
 const { FilteredWords, ReplaceType, ReplaceWith } = config.Filtering
 const replaceChar = ReplaceType === "Character"
@@ -12,8 +12,12 @@ const replace = (word: string) =>
  * @example
  * filter("FUCK!!!")
  */
-export default (text: string) =>
+const filter = (text: string) =>
 	// Replace all words in the text with #s proportional to the length of the word
-	text.replaceAll(/\b(\w+)\b/g, (_, word) =>
-		FilteredWords.indexOf(word.toLowerCase()) !== -1 ? replace(word) : word
+	text.replaceAll(/\b(\w+)\b/g, (_, word: string) =>
+		(FilteredWords as string[]).includes(word.toLowerCase())
+			? replace(word)
+			: word
 	)
+
+export default filter

@@ -1,13 +1,11 @@
-import { equery } from "$lib/server/surreal"
-import { json } from "@sveltejs/kit"
-import type { Asset } from "../+page.server"
-import catalogQuery from "../catalog.surql"
+import { error } from "@sveltejs/kit"
+import { searchAssets } from "#lib/server/db/search.ts"
+import { packageItemIds } from "#lib/server/packageItems.ts"
+import type { RequestEvent } from "./$types"
 
-export async function GET({ url }) {
-	const query = url.searchParams.get("q")?.trim() as string
-	const pageQ = url.searchParams.get("p") || "1"
-	const page = Number.isNaN(+pageQ) ? 1 : Math.max(1, Math.round(+pageQ))
+export async function GET({ fetch: f, url }: RequestEvent) {
+	const query = url.searchParams.get("q")?.trim().slice(0, 100)
+	if (!query) error(400, "Missing search query")
 
-	const [assets] = await equery<Asset[][]>(catalogQuery, { query, page })
-	return json(assets)
+	return Response.json(await searchAssets(query, await packageItemIds(f)))
 }

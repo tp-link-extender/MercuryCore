@@ -1,20 +1,13 @@
-import exclude from "$lib/server/exclude"
-import pageQuery from "$lib/server/pageQuery"
-import { equery } from "$lib/server/surreal"
-import groupsQuery from "./groups.surql"
+import { groupsPage } from "#lib/server/db/groups.ts"
+import exclude from "#lib/server/exclude.ts"
+import pageQuery from "#lib/server/pageQuery.ts"
+import type { PageServerLoadEvent } from "./$types"
 
-export type Group = {
-	name: string
-	memberCount: number
-}
-
-export async function load({ url }) {
+export async function load({ url }: PageServerLoadEvent) {
 	exclude("Groups")
 	const { page, checkPages } = pageQuery(url)
 
-	const [groups, pages] = await equery<[Group[], number]>(groupsQuery, {
-		page,
-	})
+	const { groups, pages } = await groupsPage(page)
 	checkPages(pages)
 
 	return { groups, pages }

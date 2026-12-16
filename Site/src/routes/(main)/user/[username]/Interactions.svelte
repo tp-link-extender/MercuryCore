@@ -1,22 +1,36 @@
 <script lang="ts">
-	import { enhance } from "$app/forms"
-	import fade from "$lib/fade"
+	import fade from "#lib/fade.ts"
+	import {
+		acceptForm,
+		cancelForm,
+		declineForm,
+		followForm,
+		requestForm,
+		unfollowForm,
+		unfriendForm,
+	} from "#lib/interactions.remote.ts"
 
-	export let data: import("./$types").PageData
+	const { data }: { data: import("./$types").PageData } = $props()
+
+	const friendForm = $derived(
+		(data.friends
+			? unfriendForm
+			: data.outgoingRequest
+				? cancelForm
+				: data.incomingRequest
+					? acceptForm
+					: requestForm
+		).for(data.username)
+	)
+	const followFormFor = $derived(
+		(data.following ? unfollowForm : followForm).for(data.username)
+	)
 </script>
 
 <div class="flex gap-2">
 	<form
-		use:enhance
+		{...friendForm}
 		in:fade
-		method="POST"
-		action="?/{data.friends
-			? 'unfriend'
-			: data.outgoingRequest
-				? 'cancel'
-				: data.incomingRequest
-					? 'accept'
-					: 'request'}"
 		class="flex gap-2">
 		<button
 			class="btn {data.friends || data.outgoingRequest
@@ -36,23 +50,12 @@
 		</button>
 	</form>
 	{#if data.incomingRequest}
-		<form
-			use:enhance
-			in:fade
-			method="POST"
-			action="?/decline"
-			class="flex gap-2">
+		<form {...declineForm.for(data.username)} in:fade class="flex gap-2">
 			<button class="btn btn-red-secondary">Decline request</button>
 		</form>
 	{/if}
-	<form
-		use:enhance
-		in:fade
-		method="POST"
-		action="?/{data.following ? 'unfollow' : 'follow'}"
-		class="flex gap-2">
+	<form {...followFormFor} in:fade class="flex gap-2">
 		<button
-			name="action"
 			class="btn h-full {data.following
 				? 'btn-red-tertiary'
 				: 'btn-tertiary'}">

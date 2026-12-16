@@ -1,13 +1,16 @@
 <script lang="ts">
-	import Head from "$components/Head.svelte"
-	import SidebarShell from "$components/SidebarShell.svelte"
-	import TabData from "$components/TabData"
-	import User from "$components/User.svelte"
+	import { untrack } from "svelte"
+	import Head from "#components/Head.svelte"
+	import SidebarShell from "#components/SidebarShell.svelte"
+	import TabData from "#components/TabData.ts"
+	import User from "#components/User.svelte"
 	import Report from "./Report.svelte"
 
-	export let data
+	const { data } = $props()
 
-	let tabData = TabData(data.url, ["Abuse reports"], ["fa-list"])
+	let tabData = $state(
+		untrack(() => TabData(data.url, ["Abuse reports"], ["fa-list"]))
+	)
 </script>
 
 <Head name={data.siteName} title="Abuse reports - Admin" />
@@ -15,7 +18,7 @@
 <div class="ctnr max-w-280 pb-6">
 	<h1>Abuse reports &ndash; Admin</h1>
 	<a href="/admin" class="no-underline">
-		<fa fa-caret-left />
+		<fa fa-caret-left></fa>
 		Back to panel
 	</a>
 </div>
@@ -45,6 +48,10 @@
 					<td><User user={report.reporter} full thin /></td>
 					<td><User user={report.reportee} full thin /></td>
 					<td>{new Date(report.time).toLocaleString()}</td>
+				</tr>
+			{:else}
+				<tr>
+					<td colspan="5">No reports to review.</td>
 				</tr>
 			{/each}
 		</tbody>

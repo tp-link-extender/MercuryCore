@@ -1,88 +1,87 @@
 import fs from "node:fs"
-import config from "$lib/server/config"
-import { equery, surql } from "$lib/server/surreal"
+import config from "#lib/server/config.ts"
+import {
+	activeRenderStatus,
+	createRender,
+	failRender,
+	type RenderType,
+} from "#lib/server/db/renders.ts"
+import { buildLoadscript } from "#lib/server/loadscript.ts"
+import { submitRender } from "#lib/server/orbiter.ts"
+import { waitForChange } from "#lib/server/waitForChange.ts"
+import { renderFileMatcher } from "./renderFileMatch.ts"
 
-export type Status = "Pending" | "Rendering" | "Completed" | "Error"
-export type RenderType = "Clothing" | "Avatar" | "Model" | "Mesh"
+export type { RenderType, Status } from "#lib/server/db/renders.ts"
 
-type Render = {
-	status: Status
-}
+// How long a caller waits for a render to finish
+const renderTimeout = 60_000
 
 /**
- * Requests a render from RCCService
- * @param renderType The type of render to request, "Clothing", "Avatar", "Model", or "Mesh".
- * @param relativeId If "Avatar", the number of the user to render their avatar, otherwise the id of the asset to render.
+ * Requests a render from the Orbiter
+ * @param renderType The type of render to request: "Clothing", "Avatar", "Model", "Mesh", "Package", "Torso", "LeftArm", "RightArm", "LeftLeg", or "RightLeg".
+ * @param relativeId If "Avatar", the id of the user to render their avatar, otherwise the id of the asset to render.
+ * @param relativeName If "Avatar", the name of the user to render their avatar.
  * @param wait Whether to wait for the render to be completed before resolving.
  */
-export default async function (
+export default async function requestRender(
+	f: typeof globalThis.fetch,
 	renderType: RenderType,
 	relativeId: string | number,
+	relativeName = relativeId,
 	wait = false
 ) {
-	const [, , render] = await equery<Render[]>(
-		surql`
-			LET $render = (SELECT status, created, id FROM render
-				WHERE status IN ["Pending", "Rendering"]
-					AND type = ${renderType}
-					AND relativeId = ${relativeId})[0];
-			IF $render AND $render.created + 1s < time::now() {
-				UPDATE $render.id SET status = "Error"
-			};
-			# need the updated one
-			SELECT status, created, id FROM $render.id`
-	)
-	if (render && render.status !== "Error") return
+	// console.log(
+	// 	`Requesting render of type ${renderType} for ${relativeId} (${relativeName})`
+	// )
 
-	// If the render doesn't exist or if the last one errored, create a new render
+	const status = await activeRenderStatus(relativeId, renderType)
+	if (status && status !== "Error") return
 
-	const [, renderId] = await equery<string[]>(
-		surql`
-			LET $render = CREATE render CONTENT {
-				type: ${renderType},
-				status: "Pending",
-				created: time::now(),
-				completed: NONE, # hmm..
-				relativeId: ${relativeId}
-			};
-			meta::id($render[0].id)`
-	)
+	// Check the script exists before creating a render record, otherwise a
+	// pending render would be created that blocks all future retries
+	const scriptFile = Bun.file(`../data/server/render/render${renderType}.lua`)
+	if (!(await scriptFile.exists()))
+		throw new Error(`Script file for ${renderType} does not exist`)
+
+	const scriptText = await scriptFile.text()
+	const renderId = await createRender(relativeId, renderType)
+
+	// console.log(`Created new render with ID ${renderId}`)
 
 	// Tap in rcc
-	const scriptFile = Bun.file(`../Corescripts/render${renderType}.lua`)
-	const script = (await scriptFile.text())
-		.replaceAll("_BASE_URL", config.Domain)
-		.replaceAll("_THUMBNAIL_KEY", process.env.RCC_KEY)
-		.replaceAll("_RENDER_TYPE", renderType)
-		.replaceAll("_ASSET_ID", relativeId.toString())
-
 	const path =
-		renderType === "Avatar"
-			? `../data/avatars/${relativeId}.png`
-			: `../data/thumbnails/${relativeId}`
+		renderType === "Avatar" ? "../data/avatars" : "../data/thumbnails"
+	if (!fs.existsSync(path)) fs.mkdirSync(path)
 
-	// If the file doesn't exist, wait for it to be created
-	// if it does exist, wait for it to be modified
+	// Wait for the render's file to be created or modified, but not forever
 	const waiter =
 		wait &&
-		new Promise<void>(resolve => {
-			try {
-				const watcher = fs.watch(path, () => {
-					watcher.close()
-					resolve()
-				})
-			} catch {
-				resolve()
-			}
-		})
+		waitForChange(
+			path,
+			renderTimeout,
+			renderFileMatcher(renderType, relativeId)
+		)
 
-	// Send the script to the RCCService proxy
-	await Promise.all([
-		waiter,
+	// The Orbiter's loopback callback, which RCC posts render progress to (see the Orbiter contract)
+	const pingUrl = `http://127.0.0.1:64990/ping/${renderId}`
+
+	const script = buildLoadscript(scriptText, {
+		ASSET_ID: relativeName.toString(), // TODO: make not string
+		BASE_URL: config.Domain,
+		PING_URL: pingUrl,
+		RENDER_TYPE: renderType,
+	})
+
+	// console.log(
+	// 	`Sending render request to the Orbiter for render ID ${renderId}`
+	// )
+	try {
 		// Uhh carrot just got the
-		fetch(`${config.RCCServiceProxyURL}/${renderId}`, {
-			method: "POST",
-			body: script,
-		}),
-	])
+		await Promise.all([waiter, submitRender(f, renderId, script)])
+	} catch (e) {
+		// Mark the render as errored so that a retry can try again, rather
+		// than early-returning forever
+		await failRender(renderId)
+		throw e
+	}
 }

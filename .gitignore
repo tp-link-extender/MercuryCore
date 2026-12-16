@@ -2,4 +2,10 @@
 .env
 /data
 /keys
-/Assets/PrivateKey.pem
+/Economy/Economy
+/Economy/Economy.exe
+/Economy/prune
+/Economy/migrate
+prune-report.json
+migration-report.json
+/fa-*.woff2

@@ -1,42 +1,64 @@
 <script lang="ts">
-	import Head from "$components/Head.svelte"
-	import SidebarShell from "$components/SidebarShell.svelte"
-	import TabData from "$components/TabData"
-	import Form from "$components/forms/Form.svelte"
-	import Input from "$components/forms/Input.svelte"
-	import { superForm } from "sveltekit-superforms/client"
+	import { untrack } from "svelte"
+	import Form from "#components/forms/Form.svelte"
+	import Input from "#components/forms/Input.svelte"
+	import Head from "#components/Head.svelte"
+	import SidebarShell from "#components/SidebarShell.svelte"
+	import Tab from "#components/Tab.svelte"
+	import TabData from "#components/TabData.ts"
+	import User from "#components/User.svelte"
+	import { formData } from "./accounts.remote.js"
 
-	export let data
+	const { data } = $props()
 
-	const formData = superForm(data.form)
-	export const snapshot = formData
-
-	let tabData = TabData(data.url, ["Change User Password"], ["fa-key"])
+	let tabData = $state(
+		untrack(() =>
+			TabData(
+				data.url,
+				["Change user password", "Users"],
+				["fa-key", "fa-user"]
+			)
+		)
+	)
 </script>
 
 <Head name={data.siteName} title="Accounts - Admin" />
 
-<div class="ctnr max-w-240">
+<div class="ctnr max-w-240 pb-6">
 	<h1>Accounts &ndash; Admin</h1>
 	<a href="/admin" class="no-underline">
-		<fa fa-caret-left />
+		<fa fa-caret-left></fa>
 		Back to panel
 	</a>
 </div>
 
-<div class="px-4 pt-6">
-	<SidebarShell bind:tabData>
-		<Form
-			{formData}
-			submit="<fa fa-key></fa> Change password"
-			action="?/changePassword">
+<SidebarShell bind:tabData>
+	<Tab bind:tabData>
+		<Form {formData} submit="<fa fa-key></fa> Change password">
 			<Input {formData} name="username" label="Username" />
 			<Input
 				{formData}
-				name="password"
+				name="_password"
 				label="New password"
 				type="password"
 				placeholder={"•".repeat(20)} />
 		</Form>
-	</SidebarShell>
-</div>
+	</Tab>
+	<Tab bind:tabData>
+		<table class="w-full">
+			<tbody>
+				{#each data.users as user}
+					<tr>
+						<td><User {user} full thin bg="accent" /></td>
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+	</Tab>
+</SidebarShell>
+
+<style>
+	tbody tr:nth-child(2n-1) {
+		background: var(--darker);
+	}
+</style>

@@ -3,12 +3,26 @@
 
 export default {
 	Name: "Mercury",
-	Domain: "mercury2.com",
-	DatabaseURL: "http://localhost:8000",
-	RCCServiceProxyURL: "http://localhost:64990",
-	LauncherURI: "mercury-player:",
+	Domain: "mercs.dev",
+	DomainInsecure: "www.mercs.dev",
+	LauncherURI: "mercury-launcher:",
 	CurrencySymbol: "屌",
-	Pages: ["Statistics", "Forum"],
+	Pages: ["Statistics", "Forum", "Groups"],
+	AllowedMD5Hashes: ["edffc9dc18a3088d0c0e7b65c5188298"],
+
+	Database: {
+		AutoStart: true,
+		Domain: "localhost:8000",
+	},
+
+	Economy: {
+		AutoStart: true,
+	},
+
+	Orbiter: {
+		PrivateURL: "http://localhost:64991",
+		PublicURL: "http://localhost:64992",
+	},
 
 	// 'noob' colours
 	DefaultBodyColors: {
@@ -24,14 +38,16 @@ export default {
 		Requests: true,
 		FormattedErrors: false,
 		Time: true,
+		DiscordModerationWebhook: "https://discord.com/api/webhooks/123456789012345678/abcdefghijklmnopqrstuvwxyz",
 	},
 
 	Branding: {
 		Favicon: "Branding/Favicon.svg",
 		Icon: "Branding/Icon.svg",
 		Tagline: "Revival tagline",
+		LongTagline: "Endless possibilities. New features. Same nostalgia.",
 		Descriptions: {
-			"Endless possibilites":
+			"Endless possibilities":
 				"Create or play your favourite games and customise your character with items on our catalog.",
 			"New features":
 				"In addition to full client usability, additional features such as security fixes, QoL fixes and an easy to use website make your experience better.",
@@ -62,8 +78,22 @@ export default {
 		ReplaceType: "Character",
 	},
 
-	RegistrationKeys: {
-		Enabled: true,
-		Prefix: "mercurkey-",
+	Registration: {
+		Keys: {
+			Enabled: true,
+			Prefix: "mercurkey-",
+		},
+		Emails: true,
+	},
+
+	Email: {
+		Host: "smtp.example.com",
+		Port: 465,
+		Secure: true,
+		Username: "username",
+	},
+
+	Gameservers: {
+		Hosting: "Both",
 	},
 } satisfies import("./Assets/schema.ts").Config

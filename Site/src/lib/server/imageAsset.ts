@@ -1,4 +1,5 @@
-import sharp, { type ResizeOptions } from "sharp"
+import sharp from "sharp"
+import { readSafeImageBuffer } from "./imagePixels"
 
 /**
  * Creates an image asset based off a file object
@@ -10,19 +11,17 @@ import sharp, { type ResizeOptions } from "sharp"
  * const id = // Load from database
  * save(id)
  */
-export async function imageAsset(file: File, sharpOptions?: ResizeOptions) {
-	const { buffer } = await sharp(await file.arrayBuffer())
-		.resize(256, 256, {
-			fit: "contain",
-			...sharpOptions,
-		})
-		.png()
-		.toBuffer()
-		.catch(() => {
-			throw new Error("Image asset failed to upload")
-		})
-
-	return (id: number) => Bun.write(`../data/assets/${id}`, buffer)
+// Async by contract: callers await the returned save function
+export async function imageAsset(file: File) {
+	try {
+		const img = new Bun.Image(await readSafeImageBuffer(file))
+			.resize(256, 256, { fit: "inside" })
+			.png()
+		return (id: number) => img.write(`../data/assets/${id}`)
+	} catch (err) {
+		console.error(err)
+		throw new Error("Image asset failed to upload", { cause: err })
+	}
 }
 
 /**
@@ -35,24 +34,22 @@ export async function imageAsset(file: File, sharpOptions?: ResizeOptions) {
  * const id = // Load from database
  * save(id)
  */
-export async function clothingAsset(file: File, sharpOptions?: ResizeOptions) {
-	const { buffer } = await sharp(await file.arrayBuffer())
-		.resize(585, 559, {
-			fit: "fill",
-			...sharpOptions,
-		})
-		.png()
-		.toBuffer()
-		.catch(() => {
-			throw new Error("Image asset failed to upload")
-		})
-
-	return (id: number) => Bun.write(`../data/assets/${id}`, buffer)
+// Async by contract: callers await the returned save function
+export async function clothingAsset(file: File) {
+	try {
+		const img = new Bun.Image(await readSafeImageBuffer(file))
+			.resize(585, 559, { fit: "fill" })
+			.png()
+		return (id: number) => img.write(`../data/assets/${id}`)
+	} catch (err) {
+		console.error(err)
+		throw new Error("Clothing asset failed to upload", { cause: err })
+	}
 }
 
 /**
  * Creates an image thumbnail based off a file object
- * @param file A File object for the image to save
+ * @param b An ArrayBuffer for the image to save
  * @param sharpOptions Extra options to pass to sharp
  * @returns A function that saves the image to data/assets
  * @example
@@ -60,25 +57,23 @@ export async function clothingAsset(file: File, sharpOptions?: ResizeOptions) {
  * const id = // Load from database
  * save(id)
  */
-export async function thumbnail(file: File, sharpOptions?: ResizeOptions) {
-	const { buffer } = await sharp(await file.arrayBuffer())
-		.resize(420, 420, {
-			fit: "fill",
-			...sharpOptions,
-		})
-		.webp() // sorry avif, but webp is just magic (just here)
-		.toBuffer()
-		.catch(() => {
-			throw new Error("Thumbnail failed to upload")
-		})
-
-	return (id: number) => Bun.write(`../data/thumbnails/${id}`, buffer)
+// Async by contract: callers await the returned save function
+export async function thumbnail(b: ArrayBuffer) {
+	try {
+		const img = new Bun.Image(await readSafeImageBuffer(b))
+			.resize(420, 420, { fit: "fill" })
+			.webp()
+		return (id: number) => img.write(`../data/thumbnails/${id}`)
+	} catch (err) {
+		console.error(err)
+		throw new Error("Thumbnail failed to upload", { cause: err })
+	}
 }
 
 const tShirtOpts = Object.freeze({
+	background: { alpha: 0, b: 0, g: 0, r: 0 },
 	fit: "contain",
 	position: "top",
-	background: { r: 0, g: 0, b: 0, alpha: 0 },
 })
 
 /**
@@ -91,7 +86,7 @@ const tShirtOpts = Object.freeze({
  * save(id)
  */
 export async function tShirt(file: File) {
-	const { buffer } = await sharp(await file.arrayBuffer())
+	const { buffer } = await sharp(await readSafeImageBuffer(file))
 		.resize(420, 420, tShirtOpts)
 		.png()
 		.toBuffer()
@@ -104,7 +99,7 @@ export async function tShirt(file: File) {
 
 /**
  * Creates a T-Shirt thumbnail based off a file object
- * @param file A File object for the image to save
+ * @param b An ArrayBuffer for the image to save
  * @returns A function that saves the image to data/assets
  * @example
  * const save = await tShirtThumbnail(image)
@@ -112,7 +107,9 @@ export async function tShirt(file: File) {
  * save(id)
  */
 export async function tShirtThumbnail(b: ArrayBuffer) {
-	const input = await sharp(b).resize(250, 250, tShirtOpts).toBuffer() // ok
+	const input = await sharp(await readSafeImageBuffer(b))
+		.resize(250, 250, tShirtOpts)
+		.toBuffer() // ok
 	const { buffer } = await sharp("../Assets/tShirtTemplate.webp")
 		.composite([{ input }])
 		.avif()

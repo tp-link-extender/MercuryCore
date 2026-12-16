@@ -1,0 +1,87 @@
+.dropdown-content {
+	right: 0;
+	z-index: 1000;
+	/* biome-ignore lint/complexity/noImportantStyles: overrides dropdown defaults */
+	max-height: 25rem !important;
+	padding-left: 0.5rem;
+	overflow-y: auto;
+	filter: drop-shadow(0 10px 8px rgba(255, 255, 255, 0.04))
+		drop-shadow(0 0px 3px rgba(255, 255, 255, 0.1));
+	@apply transition transition-all duration-300 ease-in-out;
+
+	& ul {
+		width: 10rem;
+		margin: 0;
+		list-style: none;
+		background: var(--darker);
+	}
+
+	& a,
+	& button {
+		width: 100%;
+		/* biome-ignore lint/complexity/noImportantStyles: overrides dropdown defaults */
+		text-align: start !important;
+		border: none;
+		/* biome-ignore lint/complexity/noImportantStyles: overrides dropdown defaults */
+		transition: background 0.2s !important;
+	}
+
+	& a:hover,
+	& button:hover,
+	& a:focus,
+	& button:focus,
+	& a[data-highlighted],
+	& button[data-highlighted] {
+		/* biome-ignore lint/complexity/noImportantStyles: overrides dropdown defaults */
+		color: var(--grey-text) !important;
+		background: rgba(119, 51, 255, 0.5);
+	}
+
+	& a:active,
+	& button:active {
+		background: rgba(102, 26, 255, 0.4);
+	}
+
+	& li {
+		padding: 0px;
+		transition: background 0.2s;
+	}
+}
+
+.dropdown-ellipsis {
+	padding: 0 0.5rem;
+	cursor: pointer;
+	opacity: 0.5;
+	transition: opacity 0.2s;
+}
+
+.dropdown {
+	position: relative;
+	display: inline-block;
+
+	& > *:focus {
+		outline: 2px solid transparent;
+		outline-offset: 2px;
+	}
+
+	& .dropdown-content {
+		position: absolute;
+		visibility: hidden;
+		opacity: 0;
+	}
+
+	/* data-closed is set by the Dropdown component after Escape or choosing a menu item, so hover/focus-within do not immediately reopen it */
+	&:not([data-closed]):focus-within .dropdown-content,
+	&:not([data-closed]):hover .dropdown-content {
+		visibility: visible;
+		opacity: 1;
+	}
+
+	&:hover .dropdown-ellipsis {
+		opacity: 1;
+	}
+
+	&:is(details) summary::-webkit-details-marker {
+		display: none;
+	}
+}

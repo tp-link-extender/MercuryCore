@@ -1,21 +1,8 @@
-import exclude from "$lib/server/exclude"
-import { equery } from "$lib/server/surreal"
-import forumQuery from "./forum.surql"
-
-type Category = {
-	description: string
-	name: string
-	postCount: number
-	latestPost: {
-		author: BasicUser
-		id: string
-		posted: string
-		title: string
-	}
-}
+import { categoriesOf } from "#lib/server/db/forums.ts"
+import exclude from "#lib/server/exclude.ts"
 
 export async function load() {
 	exclude("Forum")
-	const [categories] = await equery<Category[][]>(forumQuery)
+	const categories = await categoriesOf()
 	return { categories }
 }

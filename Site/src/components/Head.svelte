@@ -1,12 +1,21 @@
 <script lang="ts">
-	export let name: string
-	export let title = name
-	export let description = ""
-	export let ogImage = ""
+	let {
+		name,
+		title,
+		description = "",
+		ogImage = ""
+	}: {
+		name: string
+		title?: string
+		description?: string
+		ogImage?: string
+	} = $props()
+
+	let t = $derived(title || name)
 </script>
 
 <svelte:head>
-	<title>{title} - {name}</title>
+	<title>{t} - {name}</title>
 	{#if description}
 		<meta name="description" content={description} />
 	{/if}

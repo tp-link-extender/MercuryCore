@@ -1,32 +1,42 @@
 <script lang="ts">
-	import { enhance } from "$app/forms"
-	import Search from "$components/Search.svelte"
-	import User from "$components/User.svelte"
 	import { slide } from "svelte/transition"
+	import Dropdown from "#components/Dropdown.svelte"
+	import Search from "#components/Search.svelte"
+	import User from "#components/User.svelte"
+	import { logoutForm } from "#lib/session.remote.ts"
 
-	export let data: import("../routes/$types").LayoutData
+	const { data }: { data: import("../routes/$types").LayoutData } = $props()
 
-	const { user } = data
-	const nav1 = [
-		// ["Home", "/", "fa-house-chimney"],
-		["Games", "/games", "fa-mountain-sun"],
-		["Catalog", "/catalog", "fa-book-open-cover"],
-		["Create", "/develop", "fa-plus"]
-	]
-	if (data.pages.includes("Forum"))
-		nav1.push(["Forum", "/forum", "fa-messages"])
-	if (data.pages.includes("Groups"))
-		nav1.push(["Groups", "/groups", "fa-people-group"])
+	let { user } = $derived(data)
 
-	const usernav = [
-		["fa-money-bill-transfer", "Economy", "/economy"],
-		["fa-user-group", "Friends", "/requests"],
-		["fa-box-open-full", "Inventory", "/inventory"],
-		["fa-user-pen", "Character", "/character"],
-		["fa-gears", "Settings", "/settings"]
-	]
-	if (user && user.permissionLevel >= 4)
-		usernav.unshift(["fa-diamond-half-stroke", "Admin", "/admin"])
+	type NavEntry = [title: string, href: string, icon: string]
+	type UserNavEntry = [icon: string, title: string, href: string]
+
+	const nav1 = $derived.by((): NavEntry[] => {
+		const nav: NavEntry[] = [
+			["Games", "/games", "fa-mountain-sun"],
+			["Catalog", "/catalog", "fa-book-open-cover"],
+			["Create", "/develop", "fa-plus"]
+		]
+		if (data.pages.includes("Forum"))
+			nav.push(["Forum", "/forum", "fa-messages"])
+		if (data.pages.includes("Groups"))
+			nav.push(["Groups", "/groups", "fa-people-group"])
+		return nav
+	})
+
+	const usernav = $derived.by((): UserNavEntry[] => {
+		const nav: UserNavEntry[] = [
+			["fa-money-bill-transfer", "Economy", "/economy"],
+			["fa-user-group", "Friends", "/requests"],
+			["fa-box-open-full", "Inventory", "/inventory"],
+			["fa-user-pen", "Character", "/character"],
+			["fa-gears", "Settings", "/settings"]
+		]
+		if (user && user.permissionLevel >= 3)
+			nav.unshift(["fa-diamond-half-stroke", "Admin", "/admin"])
+		return nav
+	})
 </script>
 
 <nav class="py-0 justify-start z-11">
@@ -44,7 +54,7 @@
 		{#if user}
 			<div class="<lg:hidden pl-6 pr-2 flex flex-row pl-3">
 				{#each nav1 as [title, href]}
-					<a class="btn light-text px-1 border-0" {href}>
+					<a class="btn light-text border-0" {href}>
 						{title}
 					</a>
 				{/each}
@@ -55,48 +65,46 @@
 					href="/notifications"
 					aria-label="Notifications"
 					class="tooltip <lg:hidden font-bold light-text">
-					<fa fa-bell />
+					<fa fa-bell></fa>
 				</a>
-				<div class="dropdown">
-					<User
-						{user}
-						class="<sm:hidden"
-						thin
-						bg="background"
-						size="2.4rem"
-						full />
-					<User
-						{user}
-						class="sm:hidden"
-						thin
-						bg="background"
-						size="2.4rem" />
-					<div class="dropdown-content pt-2">
+				<Dropdown>
+					{#snippet trigger()}
+						<User
+							{user}
+							class="<sm:hidden"
+							thin
+							bg="background"
+							size="2.4rem"
+							full />
+						<User
+							{user}
+							class="sm:hidden"
+							thin
+							bg="background"
+							size="2.4rem" />
+					{/snippet}
 						<ul class="p-2 rounded-3">
 							{#each usernav as [icon, title, href]}
 								<li class="rounded-2">
 									<a class="btn light-text pl-4 pr-0" {href}>
-										<fa class="{icon} pr-2" />
+										<fa class="{icon} pr-2"></fa>
 										{title}
 									</a>
 								</li>
 							{/each}
 							<li class="rounded-2">
-								<form
-									use:enhance
-									method="POST"
-									action="/api?/logout">
+								<form {...logoutForm}>
 									<button class="btn text-red-500 pl-4 pr-0">
 										<fa
 											fa-arrow-right-from-bracket
-											class="pr-2" />
+											class="pr-2">
+										</fa>
 										<b>Log out</b>
 									</button>
 								</form>
 							</li>
 						</ul>
-					</div>
-				</div>
+				</Dropdown>
 			</div>
 		{:else}
 			<div class="flex w-full gap-4 justify-end items-center py-1">
@@ -130,7 +138,7 @@
 				<a
 					{href}
 					class="btn light-text border-0 flex flex-col items-center text-0.9rem px-0.2rem sm:(text-base px-2)">
-					<fa class="{icon} pb-1 text-1.2rem sm:text-1.5rem" />
+					<fa class="{icon} pb-1 text-1.2rem sm:text-1.5rem"></fa>
 					{title}
 				</a>
 			{/each}

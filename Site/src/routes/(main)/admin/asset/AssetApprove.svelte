@@ -1,46 +1,60 @@
 <script lang="ts">
-	import { enhance } from "$app/forms"
-	import User from "$components/User.svelte"
-	import fade from "$lib/fade"
+	import User from "#components/User.svelte"
+	import fade from "#lib/fade.ts"
+	import {
+		approveForm,
+		denyForm,
+		purgeForm,
+		rerenderForm,
+	} from "./actions.remote.js"
 
-	export let asset: import("./$types").PageData["assets"][0]
-	export let num: number
-	export let total: number
+	const {
+		asset,
+		num,
+		total
+	}: {
+		asset: import("./$types").PageData["assets"][0]
+		num: number
+		total: number
+	} = $props()
+
+	const approveFormFor = $derived(approveForm.for(asset.id))
+	const denyFormFor = $derived(denyForm.for(asset.id))
+	const rerenderFormFor = $derived(rerenderForm.for(asset.id))
+	const purgeFormFor = $derived(purgeForm.for(asset.id))
 </script>
 
-<div in:fade|global={{ num, total }} class="card duration-300">
-	<button
-		id="open"
-		class="bg-transparent p-0 border-0 cursor-pointer p-3"
-		popovertarget="modal{asset.id}">
-		<div class="text-center pb-2">
+<div in:fade|global={{ num, total }} class="card">
+	<div id="open" class="light-text p-3">
+		<button
+			class="text-center bg-transparent duration-300 border-0 cursor-pointer pb-2 rounded-1"
+			popovertarget="modal{asset.id}">
 			<img
 				src="/catalog/{asset.id}/{asset.name}/icon"
+				loading="lazy"
 				alt={asset.name}
 				class="w-85%" />
-		</div>
+		</button>
 		{asset.name}
 		<span class="flex">
 			<strong class="pr-2">by</strong>
-			<User
-				user={asset.creator}
-				size="1.5rem"
-				thin
-				full
-				bg="background" />
+			{#if asset.owner}
+				<User
+					user={asset.owner}
+					size="1.5rem"
+					thin
+					full
+					bg="background" />
+			{:else}
+				<i>Unknown user</i>
+			{/if}
 		</span>
-	</button>
+	</div>
 	<div class="flex flex-col gap-1 p-3">
-		<form
-			use:enhance
-			method="POST"
-			action="/admin/asset?/approve&id={asset.id}">
+		<form {...approveFormFor}>
 			<button class="btn btn-sm btn-secondary w-full">Approve</button>
 		</form>
-		<form
-			use:enhance
-			method="POST"
-			action="/admin/asset?/deny&id={asset.id}">
+		<form {...denyFormFor}>
 			<button class="btn btn-sm btn-red-secondary w-full">Deny</button>
 		</form>
 	</div>
@@ -58,23 +72,22 @@
 				class="image aspect-1 md:w-80 w-60"
 				src="/catalog/{asset.imageAsset.id}/{asset.imageAsset
 					.name}/icon"
+				loading="lazy"
 				alt={asset.imageAsset.name} />
 		</div>
 
-		<form
-			use:enhance
-			method="POST"
-			action="/admin/asset?/rerender&id={asset.id}"
-			class="w-full pb-3">
-			<button class="btn btn-lg btn-primary w-full">
-				<fa fa-arrows-rotate class="pr-1" />
-				Rerender
-			</button>
-		</form>
+		{#if [11, 12].includes(asset.type)}
+			<form {...rerenderFormFor} class="w-full pb-3">
+				<button class="btn btn-lg btn-primary w-full">
+					<fa fa-arrows-rotate class="pr-1"></fa>
+					Rerender
+				</button>
+			</form>
+		{/if}
 		<button
 			popovertarget="purge{asset.id}"
 			class="btn btn-lg btn-red-tertiary w-full">
-			<fa fa-trash-xmark class="pr-1" />
+			<fa fa-trash-xmark class="pr-1"></fa>
 			Purge
 		</button>
 	{/if}
@@ -93,10 +106,7 @@
 	</p>
 
 	<div class="flex flex-wrap gap-3">
-		<form
-			use:enhance
-			method="POST"
-			action="/admin/asset?/purge&id={asset.id}">
+		<form {...purgeFormFor}>
 			<button class="btn btn-danger bg-red-900 border-red-900">
 				Yes, do as I say!
 			</button>
@@ -113,9 +123,9 @@
 <style>
 	.card {
 		border: 1px solid var(--accent2);
-	}
-	.card:has(#open:hover) {
-		background: var(--darker);
+		button:hover {
+			background: var(--darker);
+		}
 	}
 
 	.image {

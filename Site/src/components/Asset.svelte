@@ -1,17 +1,26 @@
 <script lang="ts">
 	// A catalog item component, used in the catalog and inventory pages.
 
-	import fade from "$lib/fade"
+	import fade from "#lib/fade.ts"
 
-	export let asset: {
-		id: number
-		name: string
-		price: number
+	const {
+		asset,
+		num,
+		total,
+		symbol
+	}: {
+		asset: {
+			iconVersion: string
+			id: number
+			name: string
+			price: number | bigint
+			// ratio?: string | number
+		}
 		// ratio?: string | number
-	}
-	export let num: number
-	export let total: number
-	export let symbol: string
+		num: number
+		total: number
+		symbol: string
+	} = $props()
 </script>
 
 <a
@@ -20,7 +29,8 @@
 	class="card bg-a h-full p-4 no-underline">
 	<div class="text-center pb-4">
 		<img
-			src="/catalog/{asset.id}/{asset.name}/icon"
+			src="/catalog/{asset.id}/{asset.name}/icon?v={asset.iconVersion}"
+			loading="lazy"
 			alt={asset.name}
 			class="w-85%" />
 	</div>

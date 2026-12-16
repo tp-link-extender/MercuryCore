@@ -1,12 +1,25 @@
 <script lang="ts">
-	import fade from "$lib/fade"
+	import type { Snippet } from "svelte"
+	import type { ClassValue } from "svelte/elements"
+	import fade from "#lib/fade.ts"
 
-	export let num: number
-	export let total: number
-	export let href: string
-	export let iconClass = ""
-	export let emoji = ""
-	export let name: string
+	const {
+		num,
+		total,
+		href,
+		iconClass = "",
+		emoji = "",
+		name,
+		children
+	}: {
+		num: number
+		total: number
+		href: string
+		iconClass?: ClassValue
+		emoji?: string
+		name: string
+		children?: Snippet
+	} = $props()
 </script>
 
 <a
@@ -17,12 +30,12 @@
 		{#if emoji}
 			<span class="text-10">{emoji}</span>
 		{:else}
-			<fa class="text-10 {iconClass}" />
+			<fa class={["text-10", iconClass]}></fa>
 		{/if}
 		<div class="text-xl pt-4">
 			{name}
 		</div>
-		<slot />
+		{@render children?.()}
 	</div>
 </a>
 

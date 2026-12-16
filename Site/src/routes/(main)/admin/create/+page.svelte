@@ -1,27 +1,46 @@
 <script lang="ts">
-	import Head from "$components/Head.svelte"
-	import SidebarShell from "$components/SidebarShell.svelte"
-	import Tab from "$components/Tab.svelte"
-	import TabData from "$components/TabData"
-	import TabNav from "$components/TabNav.svelte"
-	import Form from "$components/forms/Form.svelte"
-	import Input from "$components/forms/Input.svelte"
-	import Select from "$components/forms/Select.svelte"
-	import Textarea from "$components/forms/Textarea.svelte"
-	import types from "$lib/assetTypes"
-	import fade from "$lib/fade"
-	import { superForm } from "sveltekit-superforms/client"
+	import { untrack } from "svelte"
+	import Form from "#components/forms/Form.svelte"
+	import FormField from "#components/forms/FormField.svelte"
+	import Input from "#components/forms/Input.svelte"
+	import Select from "#components/forms/Select.svelte"
+	import Textarea from "#components/forms/Textarea.svelte"
+	import Head from "#components/Head.svelte"
+	import SidebarShell from "#components/SidebarShell.svelte"
+	import Tab from "#components/Tab.svelte"
+	import TabData from "#components/TabData.ts"
+	import types from "#lib/assetTypes.ts"
+	import { plainIssues } from "#lib/validate.ts"
+	import { formData } from "./create.remote.js"
 
-	export let data
+	const { data } = $props()
 
-	const formDataManual = superForm(data.formManual)
-	const formDataAutopilot = superForm(data.formAuto)
+	let tabData = $state(
+		untrack(() =>
+			TabData(data.url, ["Asset creation"], ["fa-file-circle-plus"])
+		)
+	)
 
-	let tabData = TabData(data.url, ["Asset creation"], ["fa-file-circle-plus"])
-	let tabData2 = TabData(data.url, ["Manual", "Autopilot"], [], "tab2")
+	interface AssetEntry {
+		description: string
+		name: string
+		type: string
+	}
 
-	const aan = (word: string) =>
-		"aeiou".includes(word[0].toLowerCase()) ? "an" : "a"
+	// a package can't contain another package, matching the server handler
+	const packageChildTypes = Object.freeze(
+		Object.values(types).filter(type => type !== "Package")
+	)
+
+	// for packages: uploads to include in the package
+	let assets = $state<AssetEntry[]>([])
+	let isPackage = $derived(formData.fields.type.value() === "Package")
+
+	// staff creation uses the free source variants, so no charge is shown
+	let submitLabel = $derived(isPackage ? "Create package" : "Create")
+
+	const addAsset = () => assets.push({ description: "", name: "", type: "Hat" })
+	const removeAsset = (num: number) => assets.splice(num, 1)
 </script>
 
 <Head name={data.siteName} title="Asset creation - Admin" />
@@ -29,171 +48,167 @@
 <div class="ctnr max-w-280 pb-6">
 	<h1>Asset creation &ndash; Admin</h1>
 	<a href="/admin" class="no-underline">
-		<fa fa-caret-left />
+		<fa fa-caret-left></fa>
 		Back to panel
 	</a>
 </div>
 
 <SidebarShell bind:tabData class="max-w-280">
-	<Tab {tabData}>
-		<TabNav bind:tabData={tabData2} justify />
-		{((tabData2.num = 0), "")}
-		<Tab tabData={tabData2}>
-			<div class="alert alert-primary" role="alert">
-				<fa class="pr-2" fa-circle-info />
-				Manual uploading mode is for shared assets (ie. requires textures)
-			</div>
-			<Form
-				formData={formDataManual}
-				nopad
-				enctype="multipart/form-data"
-				submit="Create"
-				class="pt-8 light-text">
-				<Select
-					formData={formDataManual}
-					options={Object.entries(types)}
-					name="type"
-					label="Asset type" />
+	<Tab bind:tabData>
+		<Form
+			formData={formData}
+			nopad
+			enctype="multipart/form-data"
+			submit={submitLabel}>
+			<Select
+				formData={formData}
+				options={Object.values(types)}
+				name="type"
+				label="Asset type" />
+			<Input
+				formData={formData}
+				name="name"
+				label="Asset name"
+				placeholder="Make sure to make it accurate" />
+			<Textarea
+				formData={formData}
+				name="description"
+				label="Asset description"
+				placeholder="Up to 1000 characters" />
+			<Input
+				formData={formData}
+				name="price"
+				label="Asset price"
+				type="number" />
+
+			{#if isPackage}
+				<div class="pb-4">
+					<h2 class="pb-2">Package contents</h2>
+					<small class="formhelp block pb-4">
+						Every item added will be offsale by default (and only
+						obtainable by buying this package).
+						<b>A package must contain at least 2 assets.</b>
+					</small>
+
+					{#each assets as asset, num}
+						{const child = formData.fields.children[num]}
+						<div class="package-asset card bg-a p-4 mb-6">
+							<div class="flex justify-between pb-2">
+								<h3>Asset #{num + 1}</h3>
+								<button
+									type="button"
+									class="btn btn-sm no-underline text-red-500 my-0"
+									onclick={() => removeAsset(num)}
+									aria-label="Remove asset #{num + 1}">
+									<fa fa-trash></fa>
+									Remove
+								</button>
+							</div>
+							<!-- Only the name comes from the form fields: the values are bound locally, as removing a row shifts the indexes the form's values are keyed by -->
+							<FormField
+								label="Asset name"
+								forId={"childName-" + num}
+								issues={plainIssues(child.name.issues(), "Asset name")}
+								class="flex flex-wrap pb-4"
+								labelClass="w-full"
+								contentClass="w-full">
+								<input
+									name={child.name.as("text").name}
+									id={"childName-" + num}
+									maxlength="50"
+									bind:value={asset.name} />
+							</FormField>
+							<FormField
+								label="Asset description"
+								forId={"childDescription-" + num}
+								issues={plainIssues(child.description.issues(), "Asset description")}
+								class="flex flex-wrap pb-4"
+								labelClass="w-full"
+								contentClass="w-full">
+								<textarea
+									name={child.description.as("text").name}
+									id={"childDescription-" + num}
+									maxlength="1000"
+									bind:value={asset.description}></textarea>
+							</FormField>
+							<FormField
+								label="Asset type"
+								forId={"childType-" + num}
+								issues={plainIssues(child.type.issues(), "Asset type")}
+								class="flex flex-wrap pb-4"
+								labelClass="w-full"
+								contentClass="w-full">
+								<select
+									name={child.type.as("text").name}
+									id={"childType-" + num}
+									bind:value={asset.type}>
+									{#each packageChildTypes as option}
+										<option value={option}>{option}</option>
+									{/each}
+								</select>
+							</FormField>
+							<FormField
+								label="Asset"
+								forId={"childAsset-" + num}
+								issues={plainIssues(child.asset.issues(), "Asset")}
+								class="flex flex-wrap"
+								labelClass="w-full"
+								contentClass="w-full">
+								<input
+									type="file"
+									name={child.asset.as("file").name}
+									id={"childAsset-" + num}
+									accept=".png,.jpg,.bmp,.rbxm,.xml" />
+							</FormField>
+						</div>
+					{/each}
+
+					<div class="flex justify-center">
+						<button
+							type="button"
+							class="add-asset no-underline"
+							onclick={addAsset}
+							aria-label="Add asset">
+							<fa fa-plus></fa>
+						</button>
+					</div>
+				</div>
+			{:else}
 				<Input
-					formData={formDataManual}
-					name="name"
-					label="Asset name"
-					placeholder="Make sure to make it accurate" />
-				<Textarea
-					formData={formDataManual}
-					name="description"
-					label="Asset description"
-					placeholder="Up to 1000 characters" />
-				<Input
-					formData={formDataManual}
-					name="price"
-					label="Asset price"
-					type="number" />
-				<Input
-					formData={formDataManual}
+					formData={formData}
 					type="file"
 					name="asset"
 					label="Asset"
 					help="Max image size: 20MB. Supported file types: .png, .jpg, .bmp, .rbxm, .xml" />
-			</Form>
-		</Tab>
-		<Tab tabData={tabData2}>
-			<div class="alert alert-primary" role="alert">
-				<fa class="pr-2" fa-circle-info />
-				Use manual uploading mode for shared assets (ie. mesh)
-			</div>
-			{#if data.stage >= 2}
-				<div class="py-4 flex gap-6 items-center">
-					<a
-						href="/admin/create?tab2=Autopilot"
-						class="btn btn-secondary">
-						Reset
-					</a>
-					<span>
-						You are uploading
-						{#if data.type && types[data.type]}
-							{aan(types[data.type])}
-							<b>{types[data.type]}</b>
-						{:else}
-							an unknown
-						{/if}
-						asset with asset id
-						<b>{data.assetId}</b>
-						{#if data.stage === 3}
-							and version <b>{data.version}</b>
-						{/if}
-					</span>
-				</div>
 			{/if}
-
-			{#if data.stage === 2 && data.getVersions}
-				<p>
-					{#await data.getVersions}
-						Getting asset versions, please wait...
-					{:then versions}
-						{#if versions.list.length > 0}
-							Found {versions.list.length} versions of asset {data.assetId}
-							{#if versions.cached}
-								(Using cached data)
-							{/if}
-						{:else}
-							No versions found for asset {data.assetId}
-						{/if}
-					{/await}
-				</p>
-			{/if}
-			{#if data.stage === 3 && data.getSharedAssets}
-				<p>
-					{#await data.getSharedAssets}
-						Getting asset versions, please wait...
-					{:then sharedAssets}
-						{#if sharedAssets.length > 0}
-							Found {sharedAssets.length} shared assets related to
-							{data.assetId}
-						{:else}
-							No versions found for asset {data.assetId}
-						{/if}
-					{/await}
-				</p>
-			{/if}
-			<Form
-				formData={formDataAutopilot}
-				method={data.stage === 3 ? "POST" : "GET"}
-				action="?/autopilot"
-				submit="Create"
-				class="pt-8 light-text">
-				<input type="hidden" name="tab2" value={tabData2.currentTab} />
-				{#if data.stage === 1}
-					<Input
-						formData={formDataAutopilot}
-						name="assetId"
-						label="Asset Id"
-						type="number"
-						placeholder="33866846"
-						required />
-				{:else if data.stage === 2 && data.getVersions}
-					<input type="hidden" name="assetId" value={data.assetId} />
-					{#await data.getVersions then versions}
-						{#if versions.list.length > 0}
-							<Select
-								formData={formDataAutopilot}
-								options={versions.list}
-								name="version"
-								label="Asset version" />
-						{/if}
-					{/await}
-				{:else if data.stage === 3}
-					<input type="hidden" name="assetId" value={data.assetId} />
-					<input type="hidden" name="version" value={data.version} />
-					<Input
-						formData={formDataAutopilot}
-						name="name"
-						label="Asset name"
-						placeholder="Make sure to make it accurate" />
-					<Textarea
-						formData={formDataAutopilot}
-						name="description"
-						label="Asset description"
-						placeholder="Up to 1000 characters" />
-					<Input
-						formData={formDataAutopilot}
-						name="price"
-						label="Asset price"
-						type="number" />
-					{#await data.getSharedAssets then sharedAssets}
-						{#if sharedAssets && sharedAssets.length > 0}
-							<div in:fade|global>
-								<Select
-									multiple
-									formData={formDataAutopilot}
-									options={sharedAssets.map(a => [a, a])}
-									name="shared"
-									label="Shared assets" />
-							</div>
-						{/if}
-					{/await}
-				{/if}
-			</Form>
-		</Tab>
+		</Form>
 	</Tab>
 </SidebarShell>
+
+<style>
+	.package-asset {
+		border: 1px solid var(--accent2);
+		border-radius: var(--rounding);
+	}
+
+	.add-asset {
+		@apply flex items-center justify-center size-10 no-underline mt-4;
+		border-radius: 50%;
+		border: none;
+		background: hsl(var(--hue) 85 55);
+		color: hsl(0 0% 100%);
+		transition: all 0.2s ease-out;
+
+		&:hover:not(:disabled),
+		&:focus:not(:active) {
+			background: hsl(var(--hue) 100 60);
+		}
+
+		&:focus,
+		&:focus-visible,
+		&:active {
+			outline: none;
+			box-shadow: none;
+		}
+	}
+</style>

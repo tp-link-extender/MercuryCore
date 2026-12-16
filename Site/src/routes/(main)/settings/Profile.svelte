@@ -1,41 +1,35 @@
 <script lang="ts">
-	import Form from "$components/forms/Form.svelte"
-	import Select from "$components/forms/Select.svelte"
-	import Textarea from "$components/forms/Textarea.svelte"
-	import { superForm } from "sveltekit-superforms/client"
+	import Form from "#components/forms/Form.svelte"
+	import Select from "#components/forms/Select.svelte"
+	import Textarea from "#components/forms/Textarea.svelte"
+	import { profileForm } from "./settings.remote.js"
 
-	export let data: import("./$types").PageData
+	const { data }: { data: import("./$types").PageData } = $props()
 
-	const { user } = data
-	const formData = superForm(data.profileForm)
-	const { form } = formData
-
-	const themes: [string, string][] = data.themes.map((theme, i) => [
-		i.toString(),
-		theme
-	])
-
-	if (user.bio) $form.bio = user.bio.text || ""
+	let { user } = $derived(data)
 </script>
 
-<Form
-	{formData}
-	action="?/profile"
-	submit="<fa fa-save class='pr-2'></fa> Save changes">
-	<Select
-		{formData}
-		options={themes}
-		selected={user.theme.toString()}
-		name="theme"
-		label="Theme" />
+<Form formData={profileForm} submit="<fa fa-save></fa> Save changes">
+	{#if data.themes.length > 1}
+		<Select
+			formData={profileForm}
+			options={Object.values(data.themes)}
+			selected={data.themes[user.theme]}
+			name="theme"
+			label="Theme" />
 
-	<hr class="grey-text pb-6" />
+		<hr class="grey-text pb-6" />
+	{:else}
+		<!-- The profile schema still requires a theme, so the only one is sent without a dropdown -->
+		<input {...profileForm.fields.theme.as("hidden", data.themes[0])} />
+	{/if}
 
 	<Textarea
-		{formData}
-		name="bio"
-		label="Bio"
+		formData={profileForm}
+		name="description"
+		defaultValue={data.profile.description || ""}
+		label="Description"
 		placeholder="Maximum 1000 characters"
-		help="Your bio will appear on your profile and allow other users to know who you are."
+		help="Your description will appear on your profile and allow other users to know who you are.<br />Don't put any personally identifiable information here. It's the internet, and the ORC no less. You know the deal."
 		rows={3} />
 </Form>

@@ -35,25 +35,25 @@
 }
 
 code {
-	font-size: 1rem;
 	font-family: Azeret, monospace;
+	font-size: 1rem;
 	font-feature-settings: "ss09", "ss12", "ss15", "ss16";
-	word-wrap: break-word;
 	color: #d63384;
+	word-wrap: break-word;
 }
 
 p {
-	margin: 0;
 	padding-bottom: 1rem;
+	margin: 0;
 }
 
 body {
-	background: var(--background);
-	margin: 0;
 	display: flex;
 	flex-direction: column;
 	min-height: 100vh;
+	margin: 0;
 	line-height: 1.5;
+	background: var(--background);
 }
 
 main {
@@ -83,10 +83,6 @@ h1 {
 	font-weight: 300;
 }
 
-p {
-	margin-top: 0;
-}
-
 *,
 *::before,
 *::after {
@@ -103,12 +99,12 @@ p {
 	background-color: var(--accent);
 	background-clip: border-box;
 	border-radius: var(--rounding);
-	/* border 1px solid var(--accent) */
+	/* border: 1px solid var(--accent); */
 }
 
 textarea {
-	resize: vertical;
 	font-family: inherit;
+	resize: vertical;
 }
 
 fieldset {
@@ -135,6 +131,11 @@ table {
 select,
 input {
 	font-family: inherit;
+
+	&[disabled] {
+		cursor: not-allowed;
+		opacity: 0.6;
+	}
 }
 
 .light-text {
@@ -155,18 +156,21 @@ a {
 	transition: 0.2s color;
 }
 
-a:hover:not(.btn):not(.light-text) {
+a:hover:not(.btn) {
 	color: hsl(var(--hue) 100 60);
 }
 
 a:hover.light-text {
+	/* biome-ignore lint/complexity/noImportantStyles: overrides UnoCSS text utilities */
 	color: var(--grey-text) !important;
 }
 
 .bg-background {
+	/* biome-ignore lint/complexity/noImportantStyles: overrides UnoCSS background utilities */
 	background: var(--background) !important;
 }
 .bg-darker {
+	/* biome-ignore lint/complexity/noImportantStyles: overrides UnoCSS background utilities */
 	background: var(--darker) !important;
 }
 .bg-a {
@@ -182,7 +186,11 @@ a:hover.light-text {
 	background: var(--accent3);
 }
 
-a.light-text,
+p,
+span {
+	color: var(--light-text);
+}
+
 a > p {
 	transition: 0.2s color;
 }
@@ -200,20 +208,20 @@ img[src^="/api/avatar"] {
 }
 
 ::-webkit-scrollbar {
-	width: 0.8rem;
-	height: 0.8rem;
 	position: absolute;
 	z-index: 1;
+	width: 0.8rem;
+	height: 0.8rem;
 }
 ::-webkit-scrollbar-track,
 ::-webkit-scrollbar-corner {
 	background: var(--accent);
 }
 ::-webkit-scrollbar-thumb {
-	border-radius: 1rem;
+	width: 0.5rem;
 	background: var(--background);
 	border: 0.15rem solid var(--accent);
-	width: 0.5rem;
+	border-radius: 1rem;
 	&:hover {
 		background: var(--accent3);
 	}
@@ -230,29 +238,21 @@ img[src^="/api/avatar"] {
 }
 
 .btn {
-	@apply transition no-underline bg-transparent;
+	display: inline-block;
+	padding: 0.7rem 1rem;
+	font-size: 0.9rem;
+	cursor: pointer;
 	outline: transparent;
 	border: 1px solid transparent;
-	display: inline-block;
-	font-size: 0.9rem;
 	border-radius: var(--rounding);
-	cursor: pointer;
-}
-
-.btn:not(.btn-sm) {
-	padding: 0.7rem 1rem;
+	@apply transition no-underline bg-transparent;
 }
 
 .btn-sm {
-	font-size: 0.8rem;
 	padding: 0.25rem 0.5rem;
-	border-radius: 0.25rem;
+	font-size: 0.8rem;
 	font-weight: 400;
-}
-
-p,
-span {
-	color: var(--light-text);
+	border-radius: 0.25rem;
 }
 
 .form-select {
@@ -261,50 +261,49 @@ span {
 }
 
 .btn-primary {
-	background: hsl(var(--hue) 85 55);
 	--un-ring-color: hsl(var(--hue) 75 55);
+	background: hsl(var(--hue) 85 55);
+
 	&:hover:not(:disabled),
 	&:focus:not(:active):not(:disabled) {
 		background: hsl(var(--hue) 100 60);
 	}
 }
 .btn-secondary {
+	--un-ring-color: hsl(var(--hue) 75 55);
 	background: hsl(var(--hue) 66 15);
 	border-color: hsl(var(--hue) 100 60);
-	--un-ring-color: hsl(var(--hue) 75 55);
+
 	&:hover:not(:disabled),
 	&:focus:not(:active):not(:disabled) {
 		background: hsl(var(--hue) 65 20);
 		border-color: hsl(var(--hue) 100 60);
 	}
 }
-.input-group > .btn-secondary {
-	@apply border-l-0;
-}
 .btn-tertiary {
-	background: hsl(0 0 12%);
-	color: hsl(var(--hue) 100 66);
 	--un-ring-color: hsl(var(--hue) 75 55);
+	color: hsl(var(--hue) 100 66);
+	background: hsl(0 0 12%);
+
 	&:hover:not(:disabled),
 	&:focus:not(:active):not(:disabled) {
-		background: hsl(var(--hue) 55 20);
 		color: white;
+		background: hsl(var(--hue) 55 20);
 	}
 }
 .btn-quatenary {
-	color: hsl(var(--hue) 100 66);
 	--un-ring-color: hsl(var(--hue) 55 35);
+	color: hsl(var(--hue) 100 66);
+
 	&:hover:not(:disabled),
 	&:focus:not(:active):not(:disabled) {
-		background: hsl(0 0 10);
 		color: hsl(var(--hue) 100 70);
-	}
-	&:active:not(:disabled) {
-		background: hsl(var(--hue) 66 15);
+		background: hsl(0 0 10);
 	}
 }
 .btn-red-secondary {
 	@apply bg-red-950/60 border-red-700/80 ring-red-700/50;
+
 	&:hover:not(:disabled),
 	&:focus:not(:active):not(:disabled) {
 		@apply bg-red-950 border-red-600;
@@ -313,6 +312,7 @@ span {
 .btn-red-tertiary {
 	background: #1f1f1f;
 	@apply text-red-500 ring-red-800/50;
+
 	&:hover:not(:disabled),
 	&:focus:not(:active):not(:disabled) {
 		@apply bg-red-950/80 text-white;
@@ -320,6 +320,7 @@ span {
 }
 .btn-success {
 	@apply bg-emerald-600 ring-emerald-700/50;
+
 	&:hover:not(:disabled),
 	&:focus:not(:active):not(:disabled) {
 		@apply bg-emerald-700;
@@ -327,6 +328,7 @@ span {
 }
 .btn-danger {
 	@apply bg-red-500 ring-red-700/50;
+
 	&:hover:not(:disabled),
 	&:focus:not(:active):not(:disabled) {
 		@apply bg-red-600;
@@ -334,50 +336,101 @@ span {
 }
 .btn-dark {
 	@apply bg-neutral-800 ring-neutral-600/50;
+
 	&:hover:not(:disabled),
 	&:focus:not(:active):not(:disabled) {
 		@apply bg-neutral-700;
 	}
 }
 
-.btn-primary,
-.btn-secondary,
-.btn-tertiary,
-.btn-quatenary,
-.btn-red-secondary,
-.btn-red-tertiary,
-.btn-success,
-.btn-danger,
-.btn-light,
-.btn-dark {
+:is(
+	.btn-primary,
+	.btn-secondary,
+	.btn-tertiary,
+	.btn-quatenary,
+	.btn-red-secondary,
+	.btn-red-tertiary,
+	.btn-success,
+	.btn-danger,
+	.btn-light,
+	.btn-dark
+) {
+	transition:
+		all 0.3s,
+		box-shadow 0.15s;
 	@apply border-1 ring-offset-neutral-900;
-	transition: all 0.3s, box-shadow 0.15s;
-	&:active:not(:disabled) {
-		@apply ring-2;
-	}
-	&:focus:not(:active):not(:disabled) {
-		@apply ring-1 ring-offset-2;
-	}
-	&:disabled {
-		opacity: 0.5;
-	}
 }
 
-.btn-primary,
-.btn-secondary,
-.btn-red-secondary,
-.btn-first,
-.btn-success,
-.btn-danger,
-.btn-dark {
+:is(
+	.btn-primary,
+	.btn-secondary,
+	.btn-red-secondary,
+	.btn-success,
+	.btn-danger,
+	.btn-dark
+) {
 	color: #fff;
+}
+
+:is(
+	.btn-primary,
+	.btn-secondary,
+	.btn-tertiary,
+	.btn-quatenary,
+	.btn-red-secondary,
+	.btn-red-tertiary,
+	.btn-success,
+	.btn-danger,
+	.btn-light,
+	.btn-dark
+):disabled {
+	opacity: 0.5;
+}
+
+/* biome-ignore lint/style/noDescendingSpecificity: the focus rules above are :not(:active), so they never compete with this rule */
+.btn-quatenary:active:not(:disabled) {
+	background: hsl(var(--hue) 66 15);
+}
+
+:is(
+	.btn-primary,
+	.btn-secondary,
+	.btn-tertiary,
+	.btn-quatenary,
+	.btn-red-secondary,
+	.btn-red-tertiary,
+	.btn-success,
+	.btn-danger,
+	.btn-light,
+	.btn-dark
+):active:not(:disabled) {
+	@apply ring-2;
+}
+
+:is(
+	.btn-primary,
+	.btn-secondary,
+	.btn-tertiary,
+	.btn-quatenary,
+	.btn-red-secondary,
+	.btn-red-tertiary,
+	.btn-success,
+	.btn-danger,
+	.btn-light,
+	.btn-dark
+):focus:not(:active):not(:disabled) {
+	@apply ring-1 ring-offset-2;
+}
+
+.input-group > .btn-secondary {
+	@apply border-l-0;
 }
 
 /* Tables */
 
 table {
-	vertical-align: top;
 	margin-bottom: 0.5rem;
+	vertical-align: top;
 	& th,
 	& td {
 		padding: 0.5rem;
@@ -395,22 +448,56 @@ thead th {
 
 .ctnr {
 	max-width: 75rem;
-	margin: 0 auto;
-	padding-left: 1rem;
 	padding-right: 1rem;
+	padding-left: 1rem;
+	margin: 0 auto;
 }
 
-ul {
+ul,
+ol,
+dl,
+dd,
+dt {
+	padding: 0;
 	margin: 0;
 }
 
+dd,
+dt {
+	display: inline;
+}
+
+dt::after {
+	padding-right: 0.5rem;
+	content: ":";
+}
+
+summary {
+	cursor: pointer;
+	user-select: none;
+
+	&::before {
+		display: none;
+	}
+}
+
+details[open] summary {
+	@apply rounded-b-0;
+}
+
+[aria-invalid="true"],
 .is-invalid {
-	border-color: hsl(354 70 55) !important;
 	padding-right: 2.2rem;
 	background-image: url(/invalid.svg);
 	background-repeat: no-repeat;
 	background-position: right 0.5rem center;
 	background-size: 1.2rem;
+	/* biome-ignore lint/complexity/noImportantStyles: overrides UnoCSS border utilities */
+	border-color: hsl(354 70 55) !important;
+}
+
+[aria-invalid="true"] {
+	--un-ring-color: hsl(354 70 45);
 }
 
 @keyframes checkmark {
@@ -425,19 +512,19 @@ ul {
 	}
 }
 
+/* .cm-editor, */
 input,
-select,
 textarea,
-.fakeselect,
-.cm-editor {
-	background-color: var(--accent);
+select,
+.fakeselect {
+	--un-ring-color: #5c29c2;
+	font-size: 0.875rem;
 	color: var(--light-text);
-	border: 1px solid var(--accent2);
 	appearance: none;
 	outline: transparent;
+	background-color: var(--accent);
+	border: 1px solid var(--accent2);
 	border-radius: var(--rounding);
-	font-size: 0.875rem;
-	--un-ring-color: #5c29c2;
 	@apply ring-offset-neutral-9;
 	@media (prefers-reduced-motion: no-preference) {
 		transition: box-shadow 0.15s ease-in-out;
@@ -451,48 +538,74 @@ textarea,
 	}
 }
 
-input[type="checkbox"] {
-	width: 1.5rem;
-	height: 1.5rem;
-	margin: 0;
-	cursor: pointer;
-
-	&:checked {
-		background-image: url(/check.svg);
-		animation: checkmark 0.15s ease-out;
-	}
-
-	&:indeterminate {
-		background-image: url(/indeterminate.svg);
-		animation: checkmark 0.15s ease-out;
-	}
-}
-
-input[type="radio"] {
-	width: 1rem;
-	height: 1rem;
-	margin: 0;
-	border-radius: 50%;
-	cursor: pointer;
-
-	&:checked {
-		background-image: url(/radio.svg);
-	}
-}
-
 select,
 .fakeselect {
 	width: 100%;
 	padding: 0.7rem 1rem;
+	cursor: pointer;
 	background-image: url(/select.svg);
 	background-repeat: no-repeat;
 	background-position: right 0.75rem center;
 	background-size: 1rem 0.75rem;
-	cursor: pointer;
 }
 
 .fakeselect {
 	text-align: left;
+}
+
+[data-select-content] {
+	max-height: min(50vh, 20rem);
+	background: var(--darker);
+	filter: drop-shadow(0 10px 8px rgba(255, 255, 255, 0.04))
+		drop-shadow(0 0px 3px rgba(255, 255, 255, 0.1));
+	@apply m-0 border-none transition-opacity duration-300 rounded-xl p-2;
+
+	@starting-style {
+		opacity: 0;
+		translate: 0 2rem;
+	}
+
+	& ul {
+		width: 10rem;
+		margin: 0;
+		list-style: none;
+		background: var(--darker);
+	}
+
+	& a:not(.btn),
+	& button {
+		width: 100%;
+		/* biome-ignore lint/complexity/noImportantStyles: overrides UnoCSS/daisyUI dropdown styles */
+		text-align: start !important;
+		border: none;
+		/* biome-ignore lint/complexity/noImportantStyles: overrides UnoCSS/daisyUI dropdown styles */
+		transition: background 0.2s !important;
+	}
+
+	& a:hover,
+	& button:hover,
+	& a:focus,
+	& button:focus,
+	& a[data-highlighted],
+	& button[data-highlighted] {
+		/* biome-ignore lint/complexity/noImportantStyles: overrides UnoCSS/daisyUI dropdown styles */
+		color: var(--grey-text) !important;
+		background: rgba(119, 51, 255, 0.5);
+	}
+
+	& a:active,
+	& button:active {
+		background: rgba(102, 26, 255, 0.4);
+	}
+
+	& li {
+		padding: 0px;
+		transition: background 0.2s;
+	}
+}
+
+input {
+	margin: 0;
 }
 
 input[type="text"],
@@ -512,20 +625,53 @@ input[type="file"] {
 	padding: 0;
 	cursor: pointer;
 
+	/* (following works on webkit and webkit-compatible browsers, so not firefox afaict) */
 	/* disable default choose file button... */
 	&::-webkit-file-upload-button {
 		display: none;
 	}
 	/* ...and make our own */
 	&::before {
-		content: "Choose file";
 		display: inline-block;
 		padding: 0.7rem 1rem;
 		margin-right: 0.7rem;
+		content: "Choose file";
 		background-color: var(--background);
 		border-radius: var(--rounding) 0 0 var(--rounding);
 	}
 }
+
+input[type="checkbox"] {
+	width: 1.5rem;
+	height: 1.5rem;
+	cursor: pointer;
+
+	&:checked {
+		background-image: url(/check.svg);
+		animation: checkmark 0.15s ease-out;
+	}
+
+	&:indeterminate {
+		background-image: url(/indeterminate.svg);
+		animation: checkmark 0.15s ease-out;
+	}
+}
+
+input[type="number"] {
+	width: 10rem;
+}
+
+/* unused atm */
+/* input[type="radio"] {
+	width: 1rem;
+	height: 1rem;
+	border-radius: 50%;
+	cursor: pointer;
+
+	&:checked {
+		background-image: url(/radio.svg);
+	}
+} */
 
 .input-group {
 	position: relative;
@@ -546,54 +692,48 @@ input[type="file"] {
 		}
 	}
 
-	& > button {
+	/* The duplicated parent class raises these to (0,2,1), at or above the button and input state rules earlier in this file, which they would otherwise descend from. */
+	&.input-group > button {
 		position: relative;
 		z-index: 2;
 	}
 
-	& > input {
-		width: 1%;
+	&.input-group > input {
 		flex: 1 1 auto;
+		width: 1%;
 	}
-}
-
-summary {
-	cursor: pointer;
-	user-select: none;
-	&::before {
-		display: none;
-	}
-}
-
-details[open] summary {
-	@apply rounded-b-0;
 }
 
 .alert {
+	border-style: solid;
+	border-width: 1px;
 	@apply p-4 px-6 rounded-2;
 	&.alert-primary {
 		background: #2c145d;
-		border: 1px solid #73f;
+		border-color: #73f;
+	}
+	&.alert-red {
+		@apply bg-red-950 border-red-700;
 	}
 }
 
-[popover]:not(#results) {
-	@apply border-none p-0 transition-all duration-300 ease-in-out overflow-y-auto rounded-2 py-6;
-	background: var(--darker);
+[popover="auto"] {
+	max-height: calc(100vh - 5rem);
 	outline: transparent;
+	background: var(--darker);
+	border: 1px solid var(--accent);
 	filter: drop-shadow(0 20px 13px rgba(255, 255, 255, 0.02))
 		drop-shadow(0 8px 5px rgba(255, 255, 255, 0.05));
-	max-height: calc(100vh - 5rem);
-	border: 1px solid var(--accent);
+	@apply border-none transition-all duration-300 ease-in-out overflow-y-auto rounded-2 py-6;
 	@starting-style {
 		opacity: 0;
 		translate: 0 2rem;
 	}
 
 	&::backdrop {
-		transition: all 0.3s;
 		background: black;
 		opacity: 0.5;
+		transition: all 0.3s;
 	}
 }
 

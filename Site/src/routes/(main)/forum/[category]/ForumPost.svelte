@@ -1,105 +1,48 @@
 <script lang="ts">
-	import { enhance } from "$app/forms"
-	import User from "$components/User.svelte"
-	import fade from "$lib/fade"
+	import CommentLike from "#components/CommentLike.svelte"
+	import User from "#components/User.svelte"
+	import fade from "#lib/fade.ts"
+	import type { LikeForm } from "#lib/like2.ts"
+	import type { getCategory } from "./category.remote"
 
-	export let post: import("./$types").PageData["posts"][number]
-	export let num: number
-	export let total: number
-	export let categoryName: string
+	const {
+		likeForm,
+		num,
+		post,
+		total
+	}: {
+		likeForm: Omit<LikeForm, "for">
+		num: number
+		post: Awaited<ReturnType<typeof getCategory>>["posts"][number]
+		total: number
+	} = $props()
 
-	let likesDisabled = false
-	let dislikesDisabled = false
-
-	const likeEnhance: import("./$types").SubmitFunction = ({ formData }) => {
-		const action = formData.get("action")
-
-		if (action === "like") {
-			post.likes = true
-
-			if (post.dislikes) post.score++
-			post.dislikes = false
-			post.score++
-		} else if (action === "dislike") {
-			post.dislikes = true
-
-			if (post.likes) post.score--
-			post.likes = false
-			post.score--
-		} else if (action === "unlike") {
-			post.likes = false
-			post.score--
-		} else if (action === "undislike") {
-			post.dislikes = false
-			post.score++
-		}
-
-		return () => {}
-	}
+	let hidden = $derived(post.visibility !== "Visible")
 </script>
 
 <div
 	in:fade|global={{ num, total }}
-	class="card bg-darker flex-row overflow-hidden h-40 {post.pinned
-		? 'border-(solid 1px green-5)!'
-		: ''}">
-	<form
-		use:enhance={likeEnhance}
-		method="POST"
-		action="?/like&id={post.id}"
-		class="bg-a p-1 z-1">
-		<div class="flex flex-col">
-			<button
-				name="action"
-				value={post.likes ? "unlike" : "like"}
-				aria-label={post.likes ? "Unlike" : "Like"}
-				disabled={likesDisabled}
-				class="btn p-1">
-				<fa
-					class="{post.likes
-						? 'text-emerald-600 hover:text-emerald-300'
-						: 'text-neutral-600 hover:text-neutral-400'}
-					fa-thumbs-up transition text-lg" />
-			</button>
-			<span
-				class="py-2 text-center {post.likes
-					? 'text-emerald-600 font-bold'
-					: post.dislikes
-						? 'text-red-500 font-bold'
-						: ''}">
-				{post.score}
-			</span>
-			<button
-				name="action"
-				value={post.dislikes ? "undislike" : "dislike"}
-				aria-label={post.dislikes ? "Undislike" : "Dislike"}
-				disabled={dislikesDisabled}
-				class="btn p-1">
-				<fa
-					class="{post.dislikes
-						? 'text-red-500 hover:text-red-300'
-						: 'text-neutral-600 hover:text-neutral-400'}
-					fa-thumbs-down transition text-lg" />
-			</button>
-		</div>
-	</form>
-	<div class="pl-2 flex flex-col w-full">
-		<div class="flex pt-2 pl-4">
+	class={[
+		"card bg-darker flex-row overflow-hidden h-40 border-(1px solid)",
+		{ "border-green-5!": post.pinned }
+	]}>
+	<CommentLike
+		class={["bg-a p-1 z-1", { "opacity-33": hidden }]}
+		{likeForm}
+		comment={post} />
+	<div class={["pl-2 flex flex-col w-full", { "opacity-33": hidden }]}>
+		<div class="flex pt-4 px-4 justify-between items-center w-full">
 			<User user={post.author} full />
-			<em class="light-text pl-4 self-center">
-				{new Date(post.posted).toLocaleString()}
+			<em class="light-text px-4">
+				{post.created.toLocaleString()}
 			</em>
 		</div>
 		<a
-			href="/forum/{categoryName.toLowerCase()}/{post.id}"
+			href="/comment/{post.id}"
 			class="light-text px-4 pt-2 no-underline w-full">
-			<h2 class="pt-2">
-				{post.title}
-			</h2>
-
-			<div class="gradient w-full h-20 absolute bottom-0 left-0" />
-			<p class="break-all">
-				{post.content[0].text || ""}
+			<div class="gradient w-full h-20 absolute bottom-0 left-0"></div>
+			<p class="break-all text-lg whitespace-pre-line">
+				{post.currentContent}
 			</p>
 		</a>
 	</div>
@@ -107,7 +50,7 @@
 
 <style>
 	.card {
-		border: 1px solid var(--accent2);
+		border-color: var(--accent2);
 		transition: all 0.3s ease-out;
 		&:hover {
 			background: var(--background);

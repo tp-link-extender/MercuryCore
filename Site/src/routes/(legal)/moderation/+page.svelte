@@ -1,18 +1,15 @@
 <script lang="ts">
-	import { enhance } from "$app/forms"
-	import Head from "$components/Head.svelte"
+	import Head from "#components/Head.svelte"
+	import { reactivateForm } from "./reactivate.remote"
 
-	export let data
+	const { data } = $props()
 
-	let checked = false
-
-	const moderationAction: { [k: string]: string } = {
-		Warning: "Warning",
+	const moderationAction: { [_: string]: string } = {
 		Ban: "Ban",
-		Termination: "Termination",
-		AccountDeleted: "Account Deleted"
+		Termination: "Termination", 
+		Warning: "Warning"
 	}
-	const actionType = moderationAction[data.type]
+	let actionType = $derived(moderationAction[data.type])
 
 	const s = (n: number) => (n > 1 ? "s" : "")
 	function formatDateDiff(date: number) {
@@ -35,8 +32,8 @@
 <div class="ctnr pt-8 max-w-200">
 	<div class="card">
 		<div class="light-text p-4">
-			<h1>
-				{actionType == "Ban"
+			<h1 class="pb-6">
+				{actionType === "Ban"
 					? `${actionType}ned for ${formatDateDiff(
 							new Date(data.timeEnds).getTime()
 						)}`
@@ -49,64 +46,48 @@
 			</p>
 
 			<p>
-				Reviewed: <code>{new Date(data.time)}</code>
+				Reviewed <b>{new Date(data.time)}</b>
 			</p>
 
 			<p>
-				Moderator note: <code>{data.note}</code>
+				Moderator note: <b>{data.note}</b>
 			</p>
 
 			{#if actionType === "Warning"}
-				<form use:enhance method="POST">
-					<p class="mb-12">
-						Please make sure to follow the {data.siteName} Terms of Service
-						to prevent further action to be taken on your account.
-					</p>
-					<p>
-						You may reactivate your account by agreeing to our Terms
-						of Service.
-					</p>
-					<div class="form-check mb-2">
-						<input
-							class="form-check-input"
-							type="checkbox"
-							bind:checked
-							id="agree" />
-						<label class="form-check-label" for="agree">
-							I understand
-						</label>
-					</div>
-					<button class="btn btn-primary" class:disabled={!checked}>
-						Reactivate
-					</button>
+				<p class="pb-10">
+					Please make sure to follow the {data.siteName} Terms of Service
+					to prevent further action being taken on your account.
+				</p>
+				<p>
+					You may reactivate your account if you agree to follow our
+					Terms of Service.
+				</p>
+				<form {...reactivateForm}>
+					<button class={["btn btn-primary"]}>Reactivate</button>
 				</form>
 			{:else if actionType === "Ban"}
-				<form use:enhance method="POST">
-					<p class="mb-12">
-						Please make sure to follow the {data.siteName} Terms of Service
-						to prevent further action to be taken on your account.
-					</p>
-					<p>
-						You may reactivate your account after your ban ends in {formatDateDiff(
-							new Date(data.timeEnds).getTime()
-						)}.
-					</p>
+				{@const ended = new Date(data.timeEnds).getTime() < Date.now()}
+				<p class="pb-10">
+					Please make sure to follow the {data.siteName} Terms of Service
+					to prevent further action being taken on your account.
+				</p>
+				<p>
+					You may reactivate your account after your ban ends in {formatDateDiff(
+						new Date(data.timeEnds).getTime()
+					)} if you agree to follow our Terms of Service.
+				</p>
+				<form {...reactivateForm}>
 					<button
-						class="btn btn-primary {new Date(
-							data.timeEnds
-						).getTime() < Date.now()
-							? ''
-							: 'disabled'}">
+						class={[
+							"btn btn-primary",
+							{ "pointer-events-none": !ended }
+						]}
+						disabled={!ended}>
 						Reactivate
 					</button>
 				</form>
-			{:else if actionType === "Termination"}
-				<p>You may not reactivate your account.</p>
 			{:else}
-				<p>
-					Your account has been deleted, but you may create another in
-					the future.
-				</p>
+				<p>You may not reactivate your account.</p>
 			{/if}
 		</div>
 	</div>

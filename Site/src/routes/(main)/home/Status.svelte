@@ -1,34 +1,35 @@
 <script lang="ts">
-	import ReportButton from "$components/ReportButton.svelte"
-	import User from "$components/User.svelte"
+	import User from "#components/User.svelte"
 
-	export let status: import("./$types").PageData["feed"][0]
+	const { status }: { status: import("./$types").PageData["feed"][number] } =
+		$props()
+
+	let hidden = $derived(status.visibility !== "Visible")
 </script>
 
-<div class="card p-3">
-	<div class="flex <md:flex-col pb-2 justify-between">
+<div class={["card overflow-clip", { "opacity-33": hidden }]}>
+	<div class="flex <md:flex-col pb-2 justify-between p-3 pb-1.5">
 		<div class="flex items-center">
-			<User user={status.authorUser} size="2rem" full bg="darker" />
+			<User user={status.author} size="2rem" full bg="darker" />
 		</div>
-		<span class="self-center <md:(w-full pt-2 flex justify-between)">
-			<small class="pr-2">
-				<em>{new Date(status.posted).toLocaleString()}</em>
-			</small>
-			<span class="dropdown">
-				<fa fa-ellipsis-h class="dropdown-ellipsis" />
-				<div class="dropdown-content pt-2">
-					<ul class="p-2 rounded-3">
-						<ReportButton
-							user={status.authorUser.username}
-							url="status:{status.id}" />
-					</ul>
-				</div>
-			</span>
-		</span>
+		<small>
+			<i>{status.created.toLocaleString()}</i>
+		</small>
 	</div>
-	<p class="text-start">
-		{status.content[0].text}
-	</p>
+	<a
+		href="/comment/{status.id}"
+		class="light-text text-start no-underline p-3 pt-1.5 flex flex-wrap justify-between">
+		<p class="p-0">
+			{status.currentContent}
+		</p>
+		{#if status.replies > 0}
+			<!-- ughh auto margins... but it works -->
+			<span class="grey-text ml-auto">
+				<fa fa-message class="pe-2"></fa>
+				{status.replies}
+			</span>
+		{/if}
+	</a>
 </div>
 
 <style>

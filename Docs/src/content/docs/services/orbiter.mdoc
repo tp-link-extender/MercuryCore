@@ -1,0 +1,54 @@
+---
+title: Orbiter
+description: Details on the Orbiter service, Mercury's gameserver management system.
+---
+
+This page provides information about Mercury's Orbiter service, responsible for managing, starting, and stopping gameserver instances for the revival platform, and for running the RCCService jobs that render images. The Orbiter combines the gameserver manager and the RCCService proxy into one service. An implementation of the Orbiter is available at the [tp-link-extender/RCCService](https://github.com/tp-link-extender/RCCService) repository.
+
+## Starting
+
+Upon starting the Orbiter, it will attempt to download the latest version of the Setup package, as distributed on the Setup domain configured in the **.env** file. If this is successful, or if the latest version is already downloaded, the Orbiter will start accepting connections on 3 listeners: a private API for communication with the Site (by default on port 64991), which requires the shared `ORBITER_KEY` as a bearer token; a loopback listener on 127.0.0.1 port 64990, where RCC and Studio report back to the Orbiter; and a public status port for accepting connections from browsers to report the status of gameserver instances (on port 64992 in dev, and on normal HTTP/HTTPS ports of 80 and 443 in production). The routes on each listener are described in the [Orbiter contract](/design/orbiter-contract).
+
+The Orbiter's **.env** file, placed in the same directory as its running executable, should have contents similar to the following:
+
+```
+ENV=dev
+DOMAIN=localhost:5173
+SITE_URL=http://localhost:5173
+SETUPDOMAIN=setup.mercs.dev
+ORBITER_KEY=change-me
+```
+
+## Gameservers
+
+The process for starting a gameserver with the Orbiter is very similar to that of manually starting a selfhosted gameserver. Gameservers are simply Studio sessions that are started with a Host/Serve loadscript, which starts a network server on a specific port and listens for incoming player connections. The gameserver will load a specific place, and if the server's port is forwarded correctly, players can connect to the server with their Clients and play the game. The Serve loadscript, a similar version of the Host loadscript which runs in dedicated servers, includes a few functions that run periodically for server upkeep, including checking for inactive players to shut down the server once it has been empty for a certain amount of time.
+
+Mercury Core includes [configuration options](https://github.com/tp-link-extender/MercuryCore/blob/main/mercury.core.ts#L94-L96) for declaring whether selfhosted or dedicated servers should be used. When using dedicated servers, the Orbiter service is used to manage the gameserver instances, and the Orbiter is given special permissions to carry out required operations, for example getting place files in order to load them. When using selfhosted servers, gameservers are started manually by the server owner, and the Orbiter is not used.
+
+{% aside type="tip" title="Gameserver trust" %}
+	In the near future, Mercury Core will include support for gameservers to access certain API routes to enable ingame features such as friending/following other users and chat history. This will only be possible when using dedicated servers with the Orbiter, as selfhosted servers cannot be trusted to send legitimate requests.
+{% /aside %}
+
+## Platforms
+
+The Orbiter service has been successfully tested on Windows and Linux operating systems. If the host OS is Linux, it will use [Wine](https://www.winehq.org) to run the Studio executable. As such, make sure it is installed, configured correctly to run 32-bit Windows applications, allows access to a virtual desktop if needed, and that it is accessible from the command line as `wine`.
+
+By default, the Orbiter will start a display server with Wayland (using Weston in headless mode) on Linux, and specify a suitable `DISPLAY` environment variable (:0) for the Studio session to use. This can be replaced with Xvfb or a physical/non-headless display if issues are encountered.
+
+It is possible to disable the Studio 3D view by navigating to File > Settings (or Tools > Settings if using the legacy SystemMenu UI instead of the RibbonBar) > Rendering and setting the "graphicsMode" option to "NoGraphics". This can help reduce resource usage on the host machine, especially when running multiple gameservers, and prevent crashes on systems where hardware-accelerated graphics support is unavailable. This replaces the 3D view with the diagnostics window, and does not affect server functionality. Audio and other UI elements will still function as normal.
+
+![Changing graphicsMode option to NoGraphics, with Mercury Studio running on Linux](../../../assets/nographics.png)
+
+## Management
+
+The Orbiter service needs to know the status of the gameservers that it is managing, in order to ensure they are running smoothly, to take action if any issues arise, and to shut them down once they have completed. There are multiple ways this can be achieved:
+
+- Sending HTTP requests from the gameserver to the Orbiter at regular intervals, indicating that the server is still running and healthy, and when the server is starting up and shutting down.
+- Checking whether the server process is unresponsive, as the Studio session does not respond while a place file is loading. This system was used in [Polygon's Gameserver Arbiter](https://github.com/ProjectPolygon/PolygonGSArbiter-foss/blob/eddfd8fb5ab7b3500a5e1130fa43d35d203c698f/PolygonGSArbiter/JobManager.cs#L103-L132) while starting a server.
+- Getting the window title of the Studio session, which changes to no longer include the place name once the place has been closed with `DataModel:Shutdown()`. This system was also used in [Polygon's Gameserver Arbiter](https://github.com/ProjectPolygon/PolygonGSArbiter-foss/blob/eddfd8fb5ab7b3500a5e1130fa43d35d203c698f/PolygonGSArbiter/JobManager.cs#L27-L33), which periodically checked the window title once the server is running.
+- Creating a loop to use lots of memory or CPU once the server shuts down, and relying on the Orbiter to detect that the memory or CPU usage is too high and terminate the server. In the absence of other methods, this does work, though it is possibly the least efficient solution.
+- Periodically attempting to start a network server on the same port as the gameserver &ndash; once the server fails to start, we know that the gameserver has started successfully. Once the gameserver shuts down, a server can successfully be started on that port again, indicating that the gameserver has stopped.
+
+Since the Mercury Client and Studio currently do not support sending HTTP requests (either with HttpService methods, which are currently disabled, or through methods on the DataModel class, which are not accessible due to permissions issues or are also disabled), systems that send requests directly from the gameserver to the Orbiter cannot be used. APIs that check for server responsiveness and window title also do not work properly on operating systems other than Windows (processes always seem to be responsive, and window titles appear to be empty), so cannot be relied on for cross-platform support. Using a memory or CPU loop and detecting usage spikes was found to work reliably, though it is extremely inefficient.
+
+It may be possible to check for the network server status by connecting to the Studio session's port from the Orbiter. However, this may provide false positives due to the connection protocol being UDP-based, meaning that the connection may seem to be successful even if no response is received from the server or if the server is not running on that port. Further testing is required to determine whether this method is reliable enough to be used for server management. At the moment, the Orbiter attempts to start a server on the same port as the gameserver to check whether the gameserver is running or not. There are concerns that the server may not be able to start if the Orbiter is attempting to check the gameserver status at the same time as the gameserver is starting up, though in practice this does not seem to be an issue.

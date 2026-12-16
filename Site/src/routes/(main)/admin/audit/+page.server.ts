@@ -1,23 +1,11 @@
-import { authorise } from "$lib/server/lucia"
-import { equery, surql } from "$lib/server/surreal"
+import { authorise } from "#lib/server/auth.ts"
+import { auditLogs } from "#lib/server/db/audit.ts"
+import type { PageServerLoadEvent } from "./$types"
 
-type Log = {
-	action: "Account" | "Administration" | "Moderation" | "Economy"
-	note: string
-	time: Date
-	user: BasicUser
-}
-
-export async function load({ locals }) {
+export async function load({ locals }: PageServerLoadEvent) {
 	await authorise(locals, 5)
 
-	const [logs] = await equery<Log[][]>(surql`
-		SELECT
-			action,
-			note,
-			time,
-			(SELECT status, username FROM user)[0] AS user
-		FROM auditLog ORDER BY time DESC
-	`)
+	// grubhub perks give you deals on the food you love
+	const logs = await auditLogs()
 	return { logs }
 }

@@ -1,211 +1,130 @@
-import { Record, equery, surql } from "$lib/server/surreal"
+import { ownersOne } from "economy/api"
+import type { TransferWithID } from "economy/economy"
+import {
+	type CanOwnOne,
+	Group,
+	type Item,
+	LimitedSource,
+	type NumericItem,
+	PackageSource,
+	UnlimitedSource,
+	User,
+} from "economy/types"
+import { isAssetLike, type OwnerData } from "#lib/economy.ts"
+import { ownerRecordsOf, ownerUserOf } from "#lib/server/db/owners.ts"
+import { Record } from "#lib/server/surreal.ts"
 
-const economyUrl = "localhost:2009"
+export const economyConnFailed = "Cannot connect to Economy service"
 
-export const economyConnFailed = "Cannot connect to economy service"
+export type ReturnValue<T> = Promise<{ ok: true; value: T } | { ok: false }>
+export type ReturnErr = { ok: true } | { ok: false; msg: string }
 
-type ReturnValue<T> = Promise<{ ok: true; value: T } | { ok: false }>
-type ReturnErr = { ok: true } | { ok: false; msg: string }
+export type OwnedUser = BasicUser & { id: string }
 
-const tryFetch =
-	<T>(transform: (req: Response) => Promise<T>) =>
-	async (url: string): Promise<ReturnValue<T>> => {
-		try {
-			const req = await fetch(url)
-			return { ok: true, value: await transform(req) }
-		} catch {
-			return { ok: false }
-		}
+const ownerUser = (id: string): Promise<OwnedUser | null> => ownerUserOf(id)
+
+async function itemOwnerSeen(
+	f: typeof globalThis.fetch,
+	i: CanOwnOne,
+	seen: Set<number>
+): Promise<ReturnValue<OwnedUser | null>> {
+	const owners = await ownersOne(f, i)
+	if (!owners.ok) return { ok: false }
+
+	const list = [...owners.value.set]
+
+	// a user owner resolves directly; a package source owner means the item is nested inside a bundle
+	const user = list.find(o => o instanceof User)
+	if (user) return { ok: true, value: await ownerUser(user.ID) }
+
+	const pkg = list.find(o => o instanceof PackageSource)
+	if (pkg) {
+		if (seen.has(pkg.ID)) return { ok: true, value: null }
+		seen.add(pkg.ID)
+		return itemOwnerSeen(f, pkg, seen)
 	}
 
-const tryFetchValue = tryFetch(async req => +(await req.text()))
-const tryFetchJson = <T>() => tryFetch(async req => (await req.json()) as T) // type assertion much?¿
-
-export const getCurrentFee = () => tryFetchValue(`${economyUrl}/currentFee`)
-export const getStipend = () => tryFetchValue(`${economyUrl}/currentStipend`)
-export const getBalance = (user: string) =>
-	tryFetchValue(`${economyUrl}/balance/${user}`)
-
-type BaseTx = {
-	Note: string
-	Time: number
-	Id: string
+	return { ok: true, value: null }
 }
 
-type TxTypes =
-	| {
-			Type: "Transaction"
-			From: string
-			To: string
-			Amount: number
-			Link: string
-			Returns: number[]
-			Fee: number
-	  }
-	| {
-			Type: "Mint"
-			To: string
-			Amount: number
-	  }
-	| {
-			Type: "Burn"
-			From: string
-			Amount: number
-			Link: string
-			Returns: number[]
-	  }
-
-type ReceivedTx = BaseTx & TxTypes
-
-export const getTransactions = (user: string) =>
-	tryFetchJson<ReceivedTx[]>()(`${economyUrl}/transactions/${user}`)
-export const getAdminTransactions = () =>
-	tryFetchJson<ReceivedTx[]>()(`${economyUrl}/transactions`)
-
-// doin nothing with returns rn
-export async function stipend(To: string) {
-	try {
-		await fetch(`${economyUrl}/stipend/${To}`, {
-			method: "POST",
-		})
-	} catch {}
+/** Resolves the owning user of an item from the Economy service, or null if nobody owns it. */
+export function itemOwner(
+	f: typeof globalThis.fetch,
+	i: CanOwnOne
+): Promise<ReturnValue<OwnedUser | null>> {
+	return itemOwnerSeen(f, i, new Set())
 }
 
-export async function transact(
-	From: string,
-	To: string,
-	Amount: number,
-	Note: string,
-	Link: string,
-	Returns: number[]
-): Promise<ReturnErr> {
-	try {
-		const res = await fetch(`${economyUrl}/transact`, {
-			method: "POST",
-			body: JSON.stringify({ From, To, Amount, Note, Link, Returns }),
-		})
-		if (res.status === 200) return { ok: true }
-		return { ok: false, msg: await res.text() }
-	} catch (err) {
-		const e = err as Error
-		return { ok: false, msg: e.message }
-	}
-}
-
-export async function burn(
-	From: string,
-	Amount: number,
-	Note: string,
-	Link: string,
-	Returns: number[]
-): Promise<ReturnErr> {
-	try {
-		const res = await fetch(`${economyUrl}/burn`, {
-			method: "POST",
-			body: JSON.stringify({ From, Amount, Note, Link, Returns }),
-		})
-		if (res.status === 200) return { ok: true }
-		return { ok: false, msg: await res.text() }
-	} catch (err) {
-		const e = err as Error
-		return { ok: false, msg: e.message }
-	}
-}
-
-async function geFeeBasedPrice(
-	multiplier: number
-): Promise<{ ok: true; value: number } | { ok: false; msg: string }> {
-	const currentFee = await getCurrentFee()
-	if (!currentFee.ok) return { ok: false, msg: economyConnFailed }
-	const value = Math.round(currentFee.value * multiplier * 1e6) // increases when economy 2 large
-	return { ok: true, value }
-}
-
-export const getAssetPrice = () => geFeeBasedPrice(75)
-export const getGroupPrice = () => geFeeBasedPrice(50)
-export const getPlacePrice = () => geFeeBasedPrice(50)
-
-export async function createAsset(
-	To: string,
+/**
+ * Resolves an asset's owner from the source that issues it.
+ * Packages use a package source; other assets normally use an unlimited source, with a limited-source fallback.
+ */
+export async function assetOwner(
+	f: typeof globalThis.fetch,
 	id: number,
-	name: string,
-	slug: string
-): Promise<ReturnErr> {
-	const price = await getAssetPrice()
-	if (!price.ok) return price
-	return await burn(
-		To,
-		price.value,
-		`Created asset ${name}`,
-		`/catalog/${id}/${slug}`,
-		[id]
-	)
+	type: number
+): Promise<ReturnValue<OwnedUser | null>> {
+	if (type === 32) return itemOwner(f, new PackageSource(id))
+
+	const unlimited = await itemOwner(f, new UnlimitedSource(id))
+	if (!unlimited.ok) return unlimited
+	if (unlimited.value) return unlimited
+
+	return itemOwner(f, new LimitedSource(id))
 }
 
-export async function createPlace(
-	To: string,
-	id: number,
-	name: string,
-	slug: string
-): Promise<ReturnErr> {
-	const price = await getPlacePrice()
-	if (!price.ok) return price
-	return await burn(
-		To,
-		price.value,
-		`Created place ${name}`,
-		`/place/${id}/${slug}`,
-		[id]
-	)
-}
-
-export async function createGroup(
-	To: string,
-	name: string
-): Promise<ReturnErr> {
-	const price = await getGroupPrice()
-	if (!price.ok) return price
-	return await burn(
-		To,
-		price.value,
-		`Created group ${name}`,
-		`/groups/${name}`,
-		[]
-	)
-}
-
-export async function transformTransactions(list: ReceivedTx[]) {
-	// Awful no-good terrible code for transforming this stuff. Feels like we're back in the double-database days of Mercury 2
-
-	const users = new Set<string>()
-	for (const tx of list) {
-		if (tx.Type !== "Mint") users.add(tx.From)
-		if (tx.Type !== "Burn") users.add(tx.To)
-	}
-	const usersList = Array.from(users).map(u => Record("user", u))
-	const [queryUsers] = await equery<(BasicUser & { id: string })[][]>(surql`
-		SELECT meta::id(id) AS id, status, username FROM ${usersList}`)
-
-	const idsMap = new Map<string, BasicUser>()
-	const usersMap = new Map<string, BasicUser>()
-	for (const user of queryUsers) {
-		idsMap.set(user.id, {
-			username: user.username,
-			status: user.status,
-		})
-		usersMap.set(user.username, {
-			username: user.username,
-			status: user.status,
-		})
-	}
-
-	for (const tx of list) {
-		if (tx.Type !== "Mint") tx.From = idsMap.get(tx.From)?.username || ""
-		if (tx.Type !== "Burn") tx.To = idsMap.get(tx.To)?.username || ""
-	}
+/** Whether a user owns an item, without resolving the owner's profile data. */
+export async function ownsItem(
+	f: typeof globalThis.fetch,
+	userId: string,
+	i: CanOwnOne
+): Promise<ReturnValue<boolean>> {
+	const owners = await ownersOne(f, i)
+	if (!owners.ok) return { ok: false }
 
 	return {
-		transactions: list,
-		users: Object.fromEntries(usersMap),
+		ok: true,
+		value: [...owners.value.set].some(
+			o => o instanceof User && o.ID === userId
+		),
+	}
+}
+
+/** Collects every owner and item in a list of transfers, since items are named too, such as the sources a transfer creates. */
+const partiesOf = (list: TransferWithID[]): Item[] => {
+	const parties: Item[] = []
+	for (const { Transfer: t } of list)
+		for (const s of [t.Send0, t.Send1]) {
+			if (s.Owner) parties.push(s.Owner)
+			for (const i of s.Items.One) parties.push(i)
+			for (const [i] of s.Items.Many) parties.push(i)
+		}
+	return parties
+}
+
+// names come from the records the ids point at, so each kind of party is looked up in its own table
+export async function ownerData(list: TransferWithID[]): Promise<OwnerData> {
+	const parties = partiesOf(list)
+
+	const assetIDs = new Set(
+		parties.filter(isAssetLike).map(i => (i as NumericItem).ID)
+	)
+	const groupIDs = new Set(
+		parties.filter((i): i is Group => i instanceof Group).map(g => g.ID)
+	)
+	const userIDs = new Set(
+		parties.filter((i): i is User => i instanceof User).map(u => u.ID)
+	)
+
+	const [users, groups, assets] = await ownerRecordsOf({
+		assets: [...assetIDs].map(id => Record("asset", id)),
+		groups: [...groupIDs].map(id => Record("group", id)),
+		users: [...userIDs].map(id => Record("user", id)),
+	})
+
+	return {
+		assets: Object.fromEntries(assets.map(a => [a.id, a])),
+		groups: Object.fromEntries(groups.map(g => [g.id, g])),
+		users: Object.fromEntries(users.map(u => [u.id, u])),
 	}
 }

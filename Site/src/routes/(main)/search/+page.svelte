@@ -1,28 +1,36 @@
 <script lang="ts">
-	import Asset from "$components/Asset.svelte"
-	import Group from "$components/Group.svelte"
-	import Head from "$components/Head.svelte"
-	import Place from "$components/Place.svelte"
-	import User from "$components/User.svelte"
-	import fade from "$lib/fade"
+	import Asset from "#components/Asset.svelte"
+	import Group from "#components/Group.svelte"
+	import Head from "#components/Head.svelte"
+	import Place from "#components/Place.svelte"
+	import User from "#components/User.svelte"
+	import fade from "#lib/fade.ts"
+	import { searchCategoryLabels } from "#lib/searchCategories.ts"
 
-	export let data
+	const { data } = $props()
+
+	const pageTitle = $derived(
+		data.query ? `Search for ${data.query}` : "Search"
+	)
+	const results = $derived(
+		data.users ?? data.places ?? data.assets ?? data.groups ?? []
+	)
 </script>
 
-<Head name={data.siteName} title="Search for {data.query}" />
+<Head name={data.siteName} title={pageTitle} />
 
-{#if data.category}
-	<h1 class="text-center">
-		Search for "{data.query}" in {data.category}
-	</h1>
-{:else}
-	<h1 class="text-center text-2xl">
-		Choose a category to search for "{data.query}"
-	</h1>
-{/if}
+<h1 class="text-center">
+	{#if data.query}
+		Search for "{data.query}" in {searchCategoryLabels[data.category]}
+	{:else}
+		Search
+	{/if}
+</h1>
 
 <div class="pt-12 px-4">
-	{#if data.category === "users" && data.users}
+	{#if data.query && results.length === 0}
+		<p class="text-center light-text">No results for "{data.query}"</p>
+	{:else if data.category === "users" && data.users}
 		<div class="grid">
 			{#each data.users as user, num}
 				<div in:fade={{ num, total: data.users.length }}>
@@ -58,18 +66,6 @@
 				</div>
 			{/each}
 		</div>
-	{:else}
-		<div id="buttons" class="flex justify-center gap-4">
-			<a class="btn btn-primary" href="/search?q={data.query}&c=users">
-				Users
-			</a>
-			<a class="btn btn-primary" href="/search?q={data.query}&c=places">
-				Places
-			</a>
-			<a class="btn btn-primary" href="/search?q={data.query}&c=assets">
-				Catalog
-			</a>
-		</div>
 	{/if}
 </div>
 
@@ -77,10 +73,5 @@
 	.grid {
 		grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
 		grid-gap: 0 1rem;
-
-		& div a {
-			width: 8rem;
-			margin: auto;
-		}
 	}
 </style>

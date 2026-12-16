@@ -1,38 +1,51 @@
 <script lang="ts">
 	// Link to a place used on Games page.
 
-	import fade from "$lib/fade"
-	import { encode } from "$lib/urlName"
+	import fade from "#lib/fade.ts"
+	import { encode } from "#lib/urlName.ts"
 
-	export let place: {
-		id: number
-		name: string
-		likeCount: number
-		dislikeCount: number
-		serverPing: number
-		playerCount: number
-	}
-	export let num: number
-	export let total: number
+	const {
+		place,
+		num,
+		total
+	}: {
+		place: {
+			id: number
+			name: string
+			likeCount: number
+			dislikeCount: number
+			serverPing: number
+			playerCount: number
+			clientVersion: number
+			iconVersion: string
+		}
+		num: number
+		total: number
+	} = $props()
 
-	const slug = encode(place.name)
-	const ratio = place.likeCount / (place.likeCount + place.dislikeCount)
-	const percentage = Math.floor(ratio * 100)
+	let slug = $derived(encode(place.name))
+	let votes = $derived(place.likeCount + place.dislikeCount)
+	// No percentage without votes, as there is nothing to take a ratio of
+	let percentage = $derived(
+		votes > 0 ? Math.floor((place.likeCount / votes) * 100) : undefined
+	)
 
-	$: online = place.serverPing > Date.now() / 1000 - 35
+	let online = $derived(place.serverPing > Date.now() / 1000 - 35)
 </script>
 
 <a
 	in:fade|global={{ num, total }}
 	class="card text-center no-underline rounded-4 w-90 md:w-82 lg:w-78 light-text bg-darker"
 	href="/place/{place.id}/{slug}">
-	<div class="flex" class:opacity-50={!online}>
+	<div class={["flex", { "opacity-50": !online }]}>
 		<div class="w-1/2">
 			<div class="shadow overflow-hidden bg-black relative rounded-l-4">
 				<img
-					src="/place/{place.id}/{slug}/icon"
+					src="/place/{place.id}/{slug}/icon?v={place.iconVersion}"
+					loading="lazy"
 					alt={place.name}
-					class="w-full" />
+					class="relative z-[1] w-full" />
+				<small class="absolute bottom-2 left-2 z-10 text-white text-xs rounded-2 bg-purple-600 p-2 py-1">{place.clientVersion}</small>
 			</div>
 		</div>
 		<div class="w-1/2 flex flex-col justify-between py-2">
@@ -41,11 +54,11 @@
 			</span>
 			<div class="flex justify-between px-3">
 				<span>
-					<fa fa-thumbs-up class="opacity-75" />
-					{Number.isNaN(percentage) ? "--" : percentage}%
+					<fa fa-thumbs-up class="opacity-75"></fa>
+					{percentage === undefined ? "No votes yet" : `${percentage}%`}
 				</span>
 				<span>
-					<fa fa-user class="opacity-75" />
+					<fa fa-user class="opacity-75"></fa>
 					{place.playerCount}
 				</span>
 			</div>
@@ -73,5 +86,6 @@
 		left: 0;
 		width: 100%;
 		height: 100%;
+		z-index: 0;
 	}
 </style>

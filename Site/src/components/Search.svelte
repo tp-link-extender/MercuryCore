@@ -1,33 +1,40 @@
 <script lang="ts">
-	import { browser } from "$app/environment"
+	import { searchCategoryLabels } from "#lib/searchCategories.ts"
+	import { browser } from "$app/env"
 	import { goto } from "$app/navigation"
 
-	export let pages: string[]
+	const { pages }: { pages: string[] } = $props()
 
-	let search = ""
-	let searchCompleted = true
-	let searchFocus = -1
-	$: if (search === "") {
-		searchCompleted = true
-		searchFocus = -1
-	}
+	let search = $state("")
+	let searchFocus = $state(-1)
+	$effect(() => {
+		if (search === "") searchFocus = -1
+	})
 
-	let searchText = "Search"
+	let searchText = $state("Search")
 
 	// only show after JS loads to allow for ctrl+k to be detected
-	new Promise(r => r(0)).then(() => {
+	queueMicrotask(() => {
 		if (browser) searchText += " (ctrl+k)"
 	})
 
-	let searchInput: HTMLInputElement
-	const searchResults: HTMLElement[] = []
+	let searchInput = $state<HTMLInputElement>()
 
-	const searchCategories = [
-		["Users", "users"],
-		["Places", "places"],
-		["Catalog", "assets"]
-	]
-	if (pages.includes("Groups")) searchCategories.push(["Groups", "groups"])
+	const searchCategories = $derived.by((): [string, string][] => {
+		const categories: [string, string][] = [
+			[searchCategoryLabels.users, "users"],
+			[searchCategoryLabels.places, "places"],
+			[searchCategoryLabels.assets, "assets"]
+		]
+		if (pages.includes("Groups"))
+			categories.push([searchCategoryLabels.groups, "groups"])
+		return categories
+	})
+
+	const gotoSearch = (value: string) => {
+		const query = search.trim()
+		if (query) goto(`/search?q=${encodeURIComponent(query)}&c=${value}`)
+	}
 
 	function keydown(
 		e: KeyboardEvent & {
@@ -35,44 +42,38 @@
 		}
 	) {
 		switch (e.key) {
-			case "Enter":
+			case "Enter": {
 				e.preventDefault()
-				if (!searchCompleted && searchFocus >= 0)
-					searchResults[searchFocus].click()
+				if (!search.trim()) return
+				const category = searchCategories[Math.max(0, searchFocus)]
+				if (category) gotoSearch(category[1])
 
-				searchCompleted = true
 				searchFocus = -1
 				break
+			}
 			case "ArrowDown":
 			case "ArrowUp": {
 				e.preventDefault()
-
-				// Focus first result
-				searchResults[searchFocus]?.classList.remove("pseudofocus")
 
 				searchFocus += e.key === "ArrowDown" ? 1 : -1
 				if (searchFocus >= searchCategories.length) searchFocus = 0
 				else if (searchFocus < 0)
 					searchFocus = searchCategories.length - 1
 
-				searchResults[searchFocus]?.classList.add("pseudofocus")
 				break
 			}
 			case "Escape":
 				search = ""
-				break
-			default:
-				searchCompleted = false
 		}
 	}
 </script>
 
 <svelte:window
-	on:keydown={e => {
+	onkeydown={e => {
 		// the right way (actually works on different keyboard layouts, lookin at you {insert several docs sites})
 		if (!e.ctrlKey || e.key !== "k") return
 		e.preventDefault()
-		searchInput.focus()
+		searchInput?.focus()
 	}} />
 
 <form action="/search" role="search" class="mx-auto px-2 pb-1">
@@ -81,7 +82,7 @@
 		<input
 			bind:this={searchInput}
 			bind:value={search}
-			on:keydown={keydown}
+			onkeydown={keydown}
 			class="bg-background h-10 pl-4 w-full"
 			name="q"
 			type="search"
@@ -93,12 +94,15 @@
 			class="bg-darker absolute p-2 rounded-3 min-w-25vw max-w-full -translate-x-1/2 transition-all duration-300 ease-in-out z-10">
 			{#each searchCategories as [name, value], num}
 				<button
-					bind:this={searchResults[num]}
-					on:click|preventDefault={() =>
-						goto(`/search?q=${search}&c=${value}`)}
-					class="btn light-text block w-full py-2 text-start"
-					name="c"
-					{value}
+					type="button"
+					onclick={e => {
+						e.preventDefault()
+						gotoSearch(value)
+					}}
+					class={[
+						"btn light-text block w-full py-2 text-start",
+						{ pseudofocus: num === searchFocus }
+					]}
 					title="Search {name}">
 					Search <b class="break-all">{search}</b>
 					in {name}

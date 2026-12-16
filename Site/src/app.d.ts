@@ -1,65 +1,43 @@
-import type { AvailableLanguageTag } from "$lib/paraglide/runtime"
-import type { ParaglideLocals } from "@inlang/paraglide-sveltekit"
 //  Prevents TypeScript from complaining about missing types.
 
-/// <reference types="lucia" />
 /// <reference types="@types/bun" />
 
-declare namespace svelteHTML {
-	import type { AttributifyAttributes } from "@unocss/preset-attributify"
-
-	type HTMLAttributes = AttributifyAttributes
-}
-
-declare module "lucia" {
-	interface Register {
-		Lucia: typeof import("$lib/server/lucia").auth
-		DatabaseUserAttributes: {
-			id: string
-			bio: {
-				text: string
-				updated: string
-			}[]
-			bodyColours: {
-				Head: number
-				LeftArm: number
-				LeftLeg: number
-				RightArm: number
-				RightLeg: number
-				Torso: number
-			}
-			created: string
-			email: string
-			lastOnline: string
-			permissionLevel: number
-			css: string
-			theme: number
-		} & BasicUser
-	}
-}
+import type { AttributifyAttributes } from "@unocss/preset-attributify"
+import type { RemoteFormInput as RFI } from "$app/server"
 
 declare global {
+	namespace svelteHTML {
+		type HTMLAttributes = AttributifyAttributes
+	}
+
 	/**
 	 * All that's needed to show a user's information/link to their profile.
 	 */
-	declare type BasicUser = {
+	interface BasicUser {
 		status: "Playing" | "Online" | "Offline"
 		username: string
 	}
 
-	declare module "*.surql" {
-		const value: string
-		export default value
+	/**
+	 * The user of the current session, as loaded on every request. Pages that need more about the user load it themselves.
+	 */
+	interface SessionUser extends BasicUser {
+		css: string
+		id: string
+		permissionLevel: number
+		theme: number
 	}
+
+	// just useful in form component generics
+	// can't export straight from the package right here, it'll cause the other types (such as Locals) to not be global
+	type RemoteFormInput = RFI
 
 	namespace App {
 		interface Locals {
-			paraglide: ParaglideLocals<AvailableLanguageTag>
-
-			user: import("lucia").User | null
-			session: import("lucia").Session | null
+			// Whether the user has an active moderation, checked once per request in hooks.server.ts
+			moderated: boolean
+			session: string | null
+			user: SessionUser | null
 		}
 	}
 }
-
-export type {}

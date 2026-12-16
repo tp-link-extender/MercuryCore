@@ -1,104 +1,375 @@
-# formatting seems.. fine? for now
+# Overwrites are needed to ensure that the schema is correct when changing in dev mode/on deployment
+# The namespace and database are defined by the database setup (dbSetup.ts), as the Site's user can't define them
 
-DEFINE TABLE auditLog SCHEMAFULL;
-	DEFINE FIELD action ON auditLog TYPE string;
-	DEFINE FIELD note ON auditLog TYPE string;
-	DEFINE FIELD time ON auditLog TYPE datetime;
-	DEFINE FIELD user ON auditLog TYPE record;
+DEFINE TABLE OVERWRITE asset SCHEMAFULL TYPE NORMAL;
+	# privileged assets are 8 digits, user-uploaded assets are 9 (max is 2^31-1 = 2147483647 (usually), we need numeric ids for reasons... eugh)
+	DEFINE FIELD OVERWRITE id ON asset TYPE int;
+	DEFINE FIELD OVERWRITE created ON asset TYPE datetime DEFAULT ALWAYS time::now();
+	DEFINE FIELD OVERWRITE description ON asset TYPE array<object> DEFAULT ALWAYS [];
+		DEFINE FIELD OVERWRITE description.*.text ON asset TYPE string;
+		DEFINE FIELD OVERWRITE description.*.updated ON asset TYPE datetime DEFAULT ALWAYS time::now();
+	DEFINE FIELD OVERWRITE forSale ON asset TYPE bool DEFAULT true;
+	DEFINE FIELD OVERWRITE name ON asset TYPE string;
+	DEFINE FIELD OVERWRITE price ON asset TYPE int DEFAULT 0;
+	DEFINE FIELD OVERWRITE type ON asset TYPE int;
+	DEFINE FIELD OVERWRITE updated ON asset TYPE datetime DEFAULT ALWAYS time::now();
+	DEFINE FIELD OVERWRITE visibility ON asset TYPE string DEFAULT "Pending";
 
-DEFINE TABLE banner SCHEMAFULL;
-	DEFINE FIELD active ON banner TYPE bool;
-	DEFINE FIELD bgColour ON banner TYPE string;
-	DEFINE FIELD body ON banner TYPE string;
-	DEFINE FIELD creator ON banner TYPE record;
-	DEFINE FIELD deleted ON banner TYPE bool;
-	DEFINE FIELD textLight ON banner TYPE bool;
+DEFINE TABLE OVERWRITE auditLog SCHEMAFULL TYPE NORMAL;
+	DEFINE FIELD OVERWRITE id ON auditLog TYPE string;
+	DEFINE FIELD OVERWRITE action ON auditLog TYPE string;
+	DEFINE FIELD OVERWRITE created ON auditLog TYPE datetime DEFAULT ALWAYS time::now();
+	DEFINE FIELD OVERWRITE note ON auditLog TYPE string;
+	DEFINE FIELD OVERWRITE user ON auditLog TYPE record<user>;
 
-DEFINE TABLE forumCategory SCHEMAFULL;
-	DEFINE FIELD created ON forumCategory TYPE datetime;
-	DEFINE FIELD description ON forumCategory TYPE string;
-	DEFINE FIELD name ON forumCategory TYPE string;
+DEFINE TABLE OVERWRITE banner SCHEMAFULL TYPE NORMAL;
+	DEFINE FIELD OVERWRITE id ON banner TYPE string;
+	DEFINE FIELD OVERWRITE active ON banner TYPE bool DEFAULT ALWAYS true;
+	DEFINE FIELD OVERWRITE bgColour ON banner TYPE string;
+	DEFINE FIELD OVERWRITE body ON banner TYPE string;
+	DEFINE FIELD OVERWRITE created ON banner TYPE datetime DEFAULT ALWAYS time::now();
+	DEFINE FIELD OVERWRITE creator ON banner TYPE record<user>;
+	DEFINE FIELD OVERWRITE deleted ON banner TYPE bool;
+	DEFINE FIELD OVERWRITE textLight ON banner TYPE bool;
 
-DEFINE TABLE forumPost SCHEMAFULL;
-	DEFINE FIELD content ON forumPost FLEXIBLE TYPE array;
-	DEFINE FIELD pinned ON forumPost TYPE bool;
-	DEFINE FIELD posted ON forumPost TYPE datetime;
-	DEFINE FIELD title ON forumPost TYPE string;
-	DEFINE FIELD visibility ON forumPost TYPE string;
+DEFINE TABLE OVERWRITE comment SCHEMAFULL TYPE NORMAL;
+	DEFINE FIELD OVERWRITE id ON comment TYPE string;
+	DEFINE FIELD OVERWRITE author ON comment COMPUTED
+		(SELECT status, username FROM $this<-createdComment<-user)[0];
+	DEFINE FIELD OVERWRITE content ON comment TYPE array<object> DEFAULT ALWAYS [];
+		DEFINE FIELD OVERWRITE content.*.text ON comment TYPE string;
+		DEFINE FIELD OVERWRITE content.*.updated ON comment TYPE datetime DEFAULT ALWAYS time::now();
+	DEFINE FIELD OVERWRITE created ON comment TYPE datetime DEFAULT ALWAYS time::now();
+	DEFINE FIELD OVERWRITE dislikes ON comment COMPUTED
+		($user IN $this<-dislikes<-user.id);
+	DEFINE FIELD OVERWRITE likes ON comment COMPUTED
+		($user IN $this<-likes<-user.id);
+	DEFINE FIELD OVERWRITE pinned ON comment TYPE bool DEFAULT ALWAYS false;
+	DEFINE FIELD OVERWRITE score ON comment COMPUTED
+		count(<-likes) - count(<-dislikes);
+	DEFINE FIELD OVERWRITE type ON comment TYPE array;
+		# ["status"] -> status post
+		# ["status", "{status id}"] -> status post comment
+		# ["forum", "{category id}"] -> forum post
+		# ["forum", "{category id}", "{post id}"] -> forum post comment
+		# ["asset", "{asset id}"] -> asset comment
+		# ["asset", "{asset id}", "{comment id}"] -> asset comment comment
+	DEFINE FIELD OVERWRITE visibility ON comment TYPE string DEFAULT "Visible";
 
-DEFINE TABLE forumReply SCHEMAFULL;
-	DEFINE FIELD content ON forumReply FLEXIBLE TYPE array;
-	DEFINE FIELD pinned ON forumReply TYPE bool;
-	DEFINE FIELD posted ON forumReply TYPE datetime;
-	DEFINE FIELD visibility ON forumReply TYPE string;
+DEFINE TABLE OVERWRITE commentLink SCHEMAFULL TYPE RELATION FROM comment TO comment ENFORCED;
+	DEFINE FIELD OVERWRITE id ON commentLink TYPE string;
 
-DEFINE TABLE render SCHEMAFULL;
-	DEFINE FIELD created ON render TYPE datetime;
-	DEFINE FIELD relativeId ON render TYPE any; # todo: uh
-	DEFINE FIELD status ON render TYPE string;
-	DEFINE FIELD type ON render TYPE string;
+DEFINE TABLE OVERWRITE createdComment SCHEMAFULL TYPE RELATION FROM user TO comment ENFORCED;
+	DEFINE FIELD OVERWRITE id ON createdComment TYPE string;
 
-DEFINE TABLE session SCHEMAFULL;
-	DEFINE FIELD expiresAt ON session TYPE number;
+DEFINE TABLE OVERWRITE dislikes SCHEMAFULL TYPE RELATION FROM user TO asset | comment | place ENFORCED;
+	DEFINE FIELD OVERWRITE id ON dislikes TYPE string;
+	DEFINE FIELD OVERWRITE created ON dislikes TYPE datetime DEFAULT ALWAYS time::now();
 
-DEFINE TABLE statusPost SCHEMAFULL;
-	DEFINE FIELD content ON statusPost FLEXIBLE TYPE array;
-	DEFINE FIELD posted ON statusPost TYPE datetime;
-	DEFINE FIELD visibility ON statusPost TYPE string;
+DEFINE TABLE OVERWRITE follows SCHEMAFULL TYPE RELATION FROM user TO user ENFORCED;
+	DEFINE FIELD OVERWRITE id ON follows TYPE string;
+	DEFINE FIELD OVERWRITE created ON follows TYPE datetime DEFAULT ALWAYS time::now();
 
-DEFINE TABLE stuff SCHEMALESS;
+DEFINE TABLE OVERWRITE forumCategory SCHEMAFULL TYPE NORMAL;
+	DEFINE FIELD OVERWRITE id ON forumCategory TYPE string;
+	DEFINE FIELD OVERWRITE created ON forumCategory TYPE datetime DEFAULT ALWAYS time::now();
+	DEFINE FIELD OVERWRITE description ON forumCategory TYPE string;
+	DEFINE FIELD OVERWRITE name ON forumCategory TYPE string;
 
-DEFINE TABLE user SCHEMAFULL;
-	DEFINE FIELD bio ON user FLEXIBLE TYPE array;
-	DEFINE FIELD bodyColours ON user FLEXIBLE TYPE object;
-	DEFINE FIELD created ON user TYPE string;
-	DEFINE FIELD css ON user TYPE string;
-	DEFINE FIELD email ON user TYPE string
-		ASSERT string::is::email($value) OR $value == ""; # admin account uh yeah
-	DEFINE FIELD hashedPassword ON user TYPE string;
-	DEFINE FIELD lastOnline ON user TYPE datetime;
-	DEFINE FIELD permissionLevel ON user TYPE number;
-	DEFINE FIELD status ON user TYPE any; # future ig
-	DEFINE FIELD theme ON user TYPE number;
-	DEFINE FIELD username ON user TYPE string;
-DEFINE INDEX usernameI ON user COLUMNS username UNIQUE;
-DEFINE INDEX emailI ON user COLUMNS email UNIQUE;
+DEFINE TABLE OVERWRITE friends SCHEMAFULL TYPE RELATION FROM user TO user ENFORCED;
+	DEFINE FIELD OVERWRITE id ON friends TYPE string;
+	DEFINE FIELD OVERWRITE created ON friends TYPE datetime DEFAULT ALWAYS time::now();
 
-DEFINE FUNCTION fn::auditLog($action: string, $note: string, $user: record) {
+DEFINE TABLE OVERWRITE group SCHEMAFULL TYPE NORMAL;
+	DEFINE FIELD OVERWRITE id ON group TYPE string;
+	DEFINE FIELD OVERWRITE created ON group TYPE datetime DEFAULT ALWAYS time::now();
+	DEFINE FIELD OVERWRITE name ON group TYPE string;
+
+DEFINE TABLE OVERWRITE hasSession SCHEMAFULL TYPE RELATION FROM user TO session ENFORCED;
+	DEFINE FIELD OVERWRITE id ON hasSession TYPE string;
+
+DEFINE TABLE OVERWRITE imageAsset SCHEMAFULL TYPE RELATION FROM asset TO asset ENFORCED;
+	DEFINE FIELD OVERWRITE id ON imageAsset TYPE string;
+
+DEFINE TABLE OVERWRITE likes SCHEMAFULL TYPE RELATION FROM user TO asset | comment | place ENFORCED;
+	DEFINE FIELD OVERWRITE id ON likes TYPE string;
+	DEFINE FIELD OVERWRITE created ON likes TYPE datetime DEFAULT ALWAYS time::now();
+
+DEFINE TABLE OVERWRITE member SCHEMAFULL TYPE RELATION FROM user TO group ENFORCED;
+	DEFINE FIELD OVERWRITE id ON member TYPE string;
+	DEFINE FIELD OVERWRITE created ON member TYPE datetime DEFAULT ALWAYS time::now();
+
+DEFINE TABLE OVERWRITE moderation SCHEMAFULL TYPE RELATION FROM user TO user ENFORCED;
+	DEFINE FIELD OVERWRITE id ON moderation TYPE string;
+	DEFINE FIELD OVERWRITE active ON moderation TYPE bool;
+	DEFINE FIELD OVERWRITE note ON moderation TYPE string;
+	DEFINE FIELD OVERWRITE time ON moderation TYPE datetime DEFAULT ALWAYS time::now();
+	DEFINE FIELD OVERWRITE timeEnds ON moderation TYPE datetime;
+	DEFINE FIELD OVERWRITE type ON moderation TYPE string;
+
+DEFINE TABLE OVERWRITE notification SCHEMAFULL TYPE RELATION FROM user TO user ENFORCED;
+	DEFINE FIELD OVERWRITE id ON notification TYPE string;
+	DEFINE FIELD OVERWRITE created ON notification TYPE datetime DEFAULT ALWAYS time::now();
+	DEFINE FIELD OVERWRITE note ON notification TYPE string;
+	DEFINE FIELD OVERWRITE read ON notification TYPE bool;
+	DEFINE FIELD OVERWRITE relativeId ON notification TYPE string;
+	DEFINE FIELD OVERWRITE type ON notification TYPE string;
+
+DEFINE TABLE OVERWRITE place SCHEMAFULL TYPE NORMAL;
+	DEFINE FIELD OVERWRITE id ON place TYPE int;
+	DEFINE FIELD OVERWRITE created ON place TYPE datetime DEFAULT ALWAYS time::now();
+	DEFINE FIELD OVERWRITE dedicated ON place TYPE bool DEFAULT ALWAYS false;
+	DEFINE FIELD OVERWRITE clientVersion ON place TYPE int DEFAULT ALWAYS 2013;
+	DEFINE FIELD OVERWRITE deleted ON place TYPE bool DEFAULT false;
+	DEFINE FIELD OVERWRITE description ON place TYPE array<object> DEFAULT ALWAYS [];
+	DEFINE FIELD OVERWRITE description.*.text ON place TYPE string;
+	DEFINE FIELD OVERWRITE description.*.updated ON place TYPE datetime DEFAULT ALWAYS time::now();
+	DEFINE FIELD OVERWRITE maxPlayers ON place TYPE int DEFAULT 0;
+	DEFINE FIELD OVERWRITE name ON place TYPE string DEFAULT "";
+	DEFINE FIELD OVERWRITE privateServer ON place TYPE bool DEFAULT false;
+	DEFINE FIELD OVERWRITE privateTicket ON place TYPE string DEFAULT rand::id();
+	DEFINE FIELD OVERWRITE serverAddress ON place TYPE string DEFAULT "";
+	DEFINE FIELD OVERWRITE serverPing ON place TYPE int DEFAULT 0;
+	DEFINE FIELD OVERWRITE serverPort ON place TYPE int;
+	DEFINE FIELD OVERWRITE serverTicket ON place TYPE string DEFAULT rand::id();
+	DEFINE FIELD OVERWRITE updated ON place TYPE datetime DEFAULT ALWAYS time::now();
+
+DEFINE TABLE OVERWRITE playing SCHEMAFULL TYPE RELATION FROM user TO place ENFORCED;
+	DEFINE FIELD OVERWRITE id ON playing TYPE string;
+	# A play ticket can only be used shortly after it's created. Tickets from before this field existed get the epoch, so they are never accepted.
+	DEFINE FIELD OVERWRITE created ON playing TYPE datetime DEFAULT time::now()
+		MIGRATE EXISTING ROWS AS playingCreated USING <datetime> $value FALLBACK d'1970-01-01T00:00:00Z';
+	DEFINE FIELD OVERWRITE ping ON playing TYPE datetime DEFAULT ALWAYS time::now();
+	DEFINE FIELD OVERWRITE valid ON playing TYPE bool DEFAULT true;
+
+DEFINE TABLE OVERWRITE recentlyWorn SCHEMAFULL TYPE RELATION FROM user TO asset ENFORCED;
+	DEFINE FIELD OVERWRITE id ON recentlyWorn TYPE string;
+	DEFINE FIELD OVERWRITE time ON recentlyWorn TYPE datetime DEFAULT ALWAYS time::now();
+
+# Only a SHA-256 hash of each recovery token is stored, so read access to the database doesn't give access to accounts. Tokens are deleted once used.
+DEFINE TABLE OVERWRITE recoveryCode SCHEMAFULL TYPE NORMAL;
+	# Clears out codes from before tokens were hashed, along with any that have expired. This must run before the hash field is defined, as SurrealDB won't add a required field to a table with rows that don't have it.
+	DELETE recoveryCode WHERE hash IS NONE OR expires < time::now();
+	DEFINE FIELD OVERWRITE id ON recoveryCode TYPE string;
+	DEFINE FIELD OVERWRITE created ON recoveryCode TYPE datetime DEFAULT ALWAYS time::now();
+	DEFINE FIELD OVERWRITE expires ON recoveryCode TYPE datetime DEFAULT ALWAYS time::now() + 1h;
+	DEFINE FIELD OVERWRITE hash ON recoveryCode TYPE string;
+	DEFINE FIELD OVERWRITE user ON recoveryCode TYPE record<user>;
+	REMOVE FIELD IF EXISTS code ON recoveryCode;
+	REMOVE FIELD IF EXISTS used ON recoveryCode;
+DEFINE INDEX IF NOT EXISTS recoveryCodeHashI ON recoveryCode COLUMNS hash UNIQUE;
+
+DEFINE TABLE OVERWRITE regKey SCHEMAFULL TYPE NORMAL;
+	DEFINE FIELD OVERWRITE id ON regKey TYPE string;
+	DEFINE FIELD OVERWRITE created ON regKey TYPE datetime DEFAULT ALWAYS time::now();
+	DEFINE FIELD OVERWRITE creator ON regKey TYPE record<user>;
+	DEFINE FIELD OVERWRITE expiry ON regKey TYPE option<datetime>; # null -> NULL, undefined -> NONE
+	DEFINE FIELD OVERWRITE usesLeft ON regKey TYPE int;
+
+DEFINE TABLE OVERWRITE render SCHEMAFULL TYPE NORMAL;
+	DEFINE FIELD OVERWRITE id ON render TYPE string;
+	DEFINE FIELD OVERWRITE created ON render TYPE datetime DEFAULT ALWAYS time::now();
+	DEFINE FIELD OVERWRITE completed ON render TYPE option<datetime>; # hmm...
+	DEFINE FIELD OVERWRITE relativeId ON render TYPE string | int;
+	DEFINE FIELD OVERWRITE status ON render TYPE string DEFAULT "Pending";
+	DEFINE FIELD OVERWRITE type ON render TYPE string;
+
+DEFINE TABLE OVERWRITE thumbnailCache SCHEMAFULL TYPE NORMAL;
+	DEFINE FIELD OVERWRITE id ON thumbnailCache TYPE int;
+	DEFINE FIELD OVERWRITE height ON thumbnailCache TYPE int;
+	DEFINE FIELD OVERWRITE url ON thumbnailCache TYPE string;
+	DEFINE FIELD OVERWRITE width ON thumbnailCache TYPE int;
+
+DEFINE TABLE OVERWRITE report SCHEMAFULL TYPE RELATION FROM user TO user ENFORCED;
+	DEFINE FIELD OVERWRITE id ON report TYPE string;
+	DEFINE FIELD OVERWRITE category ON report TYPE string;
+	DEFINE FIELD OVERWRITE note ON report TYPE string;
+	DEFINE FIELD OVERWRITE time ON report TYPE datetime DEFAULT ALWAYS time::now();
+	DEFINE FIELD OVERWRITE url ON report TYPE string;
+
+DEFINE TABLE OVERWRITE request SCHEMAFULL TYPE RELATION FROM user TO user ENFORCED;
+	DEFINE FIELD OVERWRITE id ON request TYPE string;
+	DEFINE FIELD OVERWRITE created ON request TYPE datetime DEFAULT ALWAYS time::now();
+
+DEFINE TABLE OVERWRITE session SCHEMAFULL TYPE NORMAL;
+	DEFINE FIELD OVERWRITE id ON session TYPE string;
+	DEFINE FIELD OVERWRITE created ON session TYPE datetime DEFAULT ALWAYS time::now();
+	DEFINE FIELD OVERWRITE expires ON session TYPE datetime DEFAULT ALWAYS time::now() + 30d;
+
+# the awesomest table in Mercury Core
+# What's in it? Nobody knooooowssssssss
+DEFINE TABLE OVERWRITE stuff SCHEMALESS;
+
+DEFINE TABLE OVERWRITE user SCHEMAFULL TYPE NORMAL;
+	DEFINE FIELD OVERWRITE id ON user TYPE string;
+	DEFINE FIELD OVERWRITE admin ON user TYPE bool DEFAULT count(SELECT 1 FROM user) == 0; # Only the first account should be admin
+	DEFINE FIELD OVERWRITE bodyColours ON user TYPE object;
+		DEFINE FIELD OVERWRITE bodyColours.Head ON user TYPE int;
+		DEFINE FIELD OVERWRITE bodyColours.LeftArm ON user TYPE int;
+		DEFINE FIELD OVERWRITE bodyColours.LeftLeg ON user TYPE int;
+		DEFINE FIELD OVERWRITE bodyColours.RightArm ON user TYPE int;
+		DEFINE FIELD OVERWRITE bodyColours.RightLeg ON user TYPE int;
+		DEFINE FIELD OVERWRITE bodyColours.Torso ON user TYPE int;
+	DEFINE FIELD OVERWRITE created ON user TYPE datetime DEFAULT ALWAYS time::now();
+	DEFINE FIELD OVERWRITE css ON user TYPE string DEFAULT ALWAYS "";
+	DEFINE FIELD OVERWRITE description ON user TYPE array<object> DEFAULT ALWAYS [];
+		DEFINE FIELD OVERWRITE description.*.text ON user TYPE string;
+		DEFINE FIELD OVERWRITE description.*.updated ON user TYPE datetime DEFAULT ALWAYS time::now();
+	DEFINE FIELD OVERWRITE email ON user TYPE string
+		ASSERT string::is_email($value) OR $value == "";
+	DEFINE FIELD OVERWRITE hashedPassword ON user TYPE string;
+	DEFINE FIELD OVERWRITE lastOnline ON user TYPE datetime DEFAULT ALWAYS time::now();
+	DEFINE FIELD OVERWRITE permissionLevel ON user TYPE int;
+	DEFINE FIELD OVERWRITE status ON user TYPE string COMPUTED
+		IF ->playing[WHERE valid AND ping > time::now() - 35s] {
+			"Playing"
+		} ELSE IF lastOnline > time::now() - 35s {
+			"Online"
+		} ELSE {
+			"Offline"
+		}; # parens no longer needed
+	DEFINE FIELD OVERWRITE theme ON user TYPE int DEFAULT 0;
+	DEFINE FIELD OVERWRITE username ON user TYPE string;
+# SurrealDB won't redefine a field while an index reads it, so the index is rebuilt each time
+REMOVE INDEX IF EXISTS usernameLowerI ON user;
+	# Lowercased copy of username, kept up to date on every write. Usernames are matched case-insensitively at login and password reset, so they need to be unique case-insensitively too. This can't be a COMPUTED field (those can't be indexed), and existing rows start empty and are filled in below, since the migration expression can't read other fields.
+	DEFINE FIELD OVERWRITE usernameLower ON user TYPE string VALUE string::lowercase(username)
+		MIGRATE EXISTING ROWS AS userUsernameLower USING $value ?? "" FALLBACK "";
+DEFINE INDEX IF NOT EXISTS usernameI ON user COLUMNS username UNIQUE;
+# Accounts whose usernames differ only in case must be renamed or removed by hand before the site can start
+LET $usernameCollisions = SELECT string::lowercase(username) AS name, count() AS n FROM user GROUP BY name;
+IF array::len($usernameCollisions.filter(|$c| $c.n > 1)) > 0 {
+	THROW "Several users have usernames that differ only in case: " + <string> $usernameCollisions.filter(|$c| $c.n > 1).map(|$c| $c.name) + ". Rename or remove all but one of each before starting the site.";
+};
+UPDATE user SET usernameLower = string::lowercase(username) WHERE usernameLower = "";
+DEFINE INDEX IF NOT EXISTS usernameLowerI ON user COLUMNS usernameLower UNIQUE;
+# SurrealDB won't redefine a field while an index reads it, so the index is rebuilt each time
+REMOVE INDEX IF EXISTS emailLowerI ON user;
+	# Lowercased, trimmed copy of email, or NONE when the address is empty. Unique indexes ignore NONE, so accounts without an email never collide while real addresses stay unique.
+	DEFINE FIELD OVERWRITE emailLower ON user TYPE option<string> VALUE IF string::trim(email ?? "") == "" { NONE } ELSE { string::lowercase(string::trim(email)) }
+		MIGRATE EXISTING ROWS AS userEmailLower USING $value ?? "" FALLBACK "";
+# Accounts whose emails differ only in case or surrounding whitespace must be changed or removed by hand before the site can start
+LET $emailCollisions = SELECT string::lowercase(string::trim(email ?? "")) AS address, count() AS n FROM user WHERE string::trim(email ?? "") != "" GROUP BY address;
+IF array::len($emailCollisions.filter(|$c| $c.n > 1)) > 0 {
+	THROW "Several users have emails that differ only in case or surrounding whitespace: " + <string> $emailCollisions.filter(|$c| $c.n > 1).map(|$c| $c.address) + ". Change or remove all but one of each before starting the site.";
+};
+UPDATE user SET emailLower = IF string::trim(email ?? "") == "" { NONE } ELSE { string::lowercase(string::trim(email)) } WHERE emailLower = "";
+DEFINE INDEX IF NOT EXISTS emailLowerI ON user COLUMNS emailLower UNIQUE;
+
+DEFINE TABLE OVERWRITE used SCHEMAFULL TYPE RELATION FROM user TO regKey ENFORCED;
+	DEFINE FIELD OVERWRITE id ON used TYPE string;
+
+DEFINE TABLE OVERWRITE wearing SCHEMAFULL TYPE RELATION FROM user TO asset ENFORCED;
+	DEFINE FIELD OVERWRITE id ON wearing TYPE string;
+	DEFINE FIELD OVERWRITE time ON wearing TYPE datetime DEFAULT ALWAYS time::now();
+
+DEFINE FUNCTION OVERWRITE fn::assetId() {
+	RETURN rand::int(100_000_000, 999_999_999);
+};
+
+DEFINE FUNCTION OVERWRITE fn::auditLog($action: string, $note: string, $user: record<user>) {
 	CREATE auditLog CONTENT {
 		action: $action,
 		note: $note,
 		user: $user,
-		time: time::now()
-	}
+	};
 };
 
-DEFINE FUNCTION fn::id() {
-	RETURN function((UPDATE ONLY stuff:increment SET ids += 1).ids) {
-		return arguments[0].toString(36) // jar var script in muh dayta bayse
-	}
-};
-
-DEFINE FUNCTION fn::clampPages($count: number, $pages: number) {
+DEFINE FUNCTION OVERWRITE fn::clampPages($count: number, $pages: number) {
 	RETURN math::max([math::ceil(<float> $count / 50), 1]);
 };
 
-DEFINE EVENT bannerCreateLog ON TABLE banner WHEN $event = "CREATE" THEN
+DEFINE FUNCTION OVERWRITE fn::currentContent($thing: array) {
+	RETURN (SELECT text, updated FROM $thing
+	ORDER BY updated)[$].text
+};
+
+DEFINE FUNCTION OVERWRITE fn::getComments($comment: record<comment>, $depth: number, $user: record<user>) {
+    IF $depth > 9 {
+        RETURN [];
+    };
+
+	RETURN SELECT
+		record::id(id) AS id,
+		author,
+		# Only the newest version: earlier ones include the text of deleted and moderated comments
+		(SELECT text, updated FROM $parent.content
+		ORDER BY updated DESC LIMIT 1) AS content,
+		array::flatten(
+			(SELECT 
+				fn::getComments($this.id, $depth + 1, $user) AS comments,
+				pinned,
+				score
+			FROM $comment<-commentLink<-comment
+			ORDER BY pinned DESC, score DESC).comments
+		) AS comments,
+		created,
+		dislikes,
+		likes,
+		SELECT VALUE record::id(id)
+		FROM $comment->commentLink->comment AS parentId,
+		pinned,
+		score,
+		type,
+		visibility,
+		(IF type[0] == "forum" {
+			{
+				type: "forum", // for easier switching n things
+				category: (SELECT VALUE name
+					FROM ONLY type::record("forumCategory", $this.type[1])),
+				post: IF type[2] {
+					(SELECT fn::currentContent($this.content) AS currentContent
+						FROM ONLY type::record("comment", $this.type[2])).currentContent
+				},
+			}
+		} ELSE IF type[0] == "asset" {
+			{
+				type: "asset",
+				asset: (SELECT VALUE name
+					FROM ONLY type::record("asset", $this.type[1])),
+				slug: "", // replaced l8r
+			}
+		}) AS info
+	FROM $comment;
+};
+
+DEFINE FUNCTION OVERWRITE fn::notify($sender: record, $receiver: record, $type: string, $note: string, $relativeId: string) {
+	RETURN RELATE $sender->notification->$receiver CONTENT {
+		note: $note,
+		read: false,
+		relativeId: $relativeId,
+		type: $type,
+	};
+};
+
+# Events are mad awesome but they result in bugs that are FUCKING IMPOSSIBLE TO TRACK DOWN
+# IF SOMETHING INSANE IS HAPPENING TO THE DATABASE THE CAUSE IS PROBABLY HERE
+DEFINE EVENT OVERWRITE bannerCreateLog ON TABLE banner
+WHEN $event = "CREATE" THEN
 	fn::auditLog("Administration", string::concat('Create banner "', $after.body, '"'), $after.creator);
-DEFINE EVENT bannerDeleteLog ON TABLE banner WHEN $event = "UPDATE" AND !$before.deleted AND $after.deleted THEN
-	fn::auditLog("Administration", string::concat('Delete banner "', $after.body, '"'), $after.creator);
-DEFINE EVENT regKeyCreateLog ON TABLE regKey WHEN $event = "CREATE" THEN
-	fn::auditLog("Administration", string::concat("Create registration key ", meta::id($after.id)), $after.creator);
-DEFINE EVENT regKeyDisableLog ON TABLE regKey WHEN $event = "UPDATE" AND $after.usesLeft = 0 THEN
-	fn::auditLog("Administration", string::concat("Disable registration key ", meta::id($after.id)), $after.disabledBy);
+# Banner changes are logged by the admin actions instead, so the log names the admin who made them
+REMOVE EVENT IF EXISTS bannerDeleteLog ON TABLE banner;
+DEFINE EVENT OVERWRITE regKeyCreateLog ON TABLE regKey
+WHEN $event = "CREATE" THEN
+	fn::auditLog("Administration", string::concat("Create registration key ", record::id($after.id)), $after.creator);
 
 # separation of concerns, maaaan
 
-DEFINE FUNCTION fn::filterInventory($thing: object) {
-	RETURN $user IN $thing<-owns<-user
-		AND $thing.type IN [2, 8, 11, 12, 17, 18, 19]
-};
-
-DEFINE FUNCTION fn::filterGames($thing: object) {
+DEFINE FUNCTION OVERWRITE fn::filterGames($thing: object) {
 	RETURN !$thing.privateServer AND !$thing.deleted
 };
+
+# remember to get ya parameters in the right order here
+# A bare fuzzy score also matches scattered letters ("the" scores 50 against "Something Else Entirely"), so substrings match directly and anything else needs a score above the measured noise
+DEFINE FUNCTION OVERWRITE fn::search($query: string, $match: string) {
+	LET $needle = string::trim($match);
+	RETURN string::len($needle) > 0 AND (string::contains(string::lowercase($query), string::lowercase($needle)) OR string::similarity::fuzzy($query, $needle) > 60);
+};
+
+# client settings (FFlags), one row per flag. Seeded once from src/routes/api/settings.json, then edited here
+DEFINE TABLE OVERWRITE fflag SCHEMAFULL TYPE NORMAL;
+DEFINE FIELD OVERWRITE name ON fflag TYPE string;
+DEFINE FIELD OVERWRITE value ON fflag TYPE string | number | bool;
+DEFINE INDEX OVERWRITE fflagName ON fflag FIELDS name UNIQUE;
+DEFINE TABLE OVERWRITE fflagSeed SCHEMAFULL TYPE NORMAL;
+DEFINE FIELD OVERWRITE seededAt ON fflagSeed TYPE datetime;

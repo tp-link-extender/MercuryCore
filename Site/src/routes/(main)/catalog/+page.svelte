@@ -1,26 +1,16 @@
 <script lang="ts">
-	import { enhance } from "$app/forms"
-	import { page } from "$app/stores"
-	import Asset from "$components/Asset.svelte"
-	import Head from "$components/Head.svelte"
-	import Pagination from "$components/Pagination.svelte"
-	import TabData from "$components/TabData"
-	import TabNav from "$components/TabNav.svelte"
+	import { untrack } from "svelte"
+	import Head from "#components/Head.svelte"
+	import TabData from "#components/TabData.ts"
+	import TabNav from "#components/TabNav.svelte"
+	import { catalogTabTypes } from "#lib/assetTypes.ts"
+	import Assets from "./Assets.svelte"
 
-	export let data
+	const { data } = $props()
 
-	const tabTypes: { [k: string]: number } = {
-		Hats: 8,
-		"T-Shirts": 2,
-		Shirts: 11,
-		Pants: 12,
-		Decals: 13,
-		Faces: 18
-	}
-
-	let tabData = TabData(data.url, Object.keys(tabTypes))
-
-	$: assets = data.assets.filter(a => a.type === tabTypes[tabData.currentTab])
+	let tabData = $state(
+		untrack(() => TabData(data.url, Object.keys(catalogTabTypes)))
+	)
 </script>
 
 <Head name={data.siteName} title="Catalog" />
@@ -37,31 +27,26 @@
 			<div class="text-neutral-400 pt-4 pb-2">Sort by</div>
 			<div class="grid grid-cols-[1fr_9fr] items-center gap-1">
 				<input
-					class="form-check-input"
 					type="radio"
 					name="sort"
 					id="bestselling" />
 				<label for="bestselling">Best selling</label>
 				<input
-					class="form-check-input"
 					type="radio"
 					name="sort"
 					id="recent" />
 				<label for="recent">Recently created</label>
 				<input
-					class="form-check-input"
 					type="radio"
 					name="sort"
 					id="official" />
 				<label for="official">By {data.siteName}</label>
 				<input
-					class="form-check-input"
 					type="radio"
 					name="sort"
 					id="highToLow" />
 				<label for="highToLow">Price (high to low)</label>
 				<input
-					class="form-check-input"
 					type="radio"
 					name="sort"
 					id="lowToHigh" />
@@ -70,14 +55,13 @@
 			<div class="text-neutral-400 pt-4 pb-2">Price</div>
 			<div class="grid grid-cols-[1fr_9fr] items-center gap-1">
 				<input
-					class="form-check-input"
 					type="radio"
 					name="price"
 					id="any"
 					checked />
 				<label for="any">Any price</label>
 				<input
-					class="form-check-input self-start"
+					class="self-start"
 					type="radio"
 					name="price" />
 				<div>
@@ -98,27 +82,23 @@
 			</div>
 		</div> -->
 		<div>
-			<TabNav bind:tabData justify class="<sm:hidden" />
-			<TabNav bind:tabData vertical class="sm:hidden pb-4" />
-			{#if assets.length > 0}
-				<div
-					class="grid gap-4 grid-cols-2 xl:grid-cols-7 md:grid-cols-6 sm:grid-cols-3">
-					{#each assets as asset, num (asset.id)}
-						<Asset
-							{asset}
-							{num}
-							total={data.assets.length}
-							symbol={data.currencySymbol} />
-					{/each}
-				</div>
-				{#key $page.url}
-					<Pagination totalPages={data.pages} />
-				{/key}
-			{:else}
-				<h2 class="pt-12 text-center">
-					No assets exist in this category yet.
-				</h2>
-			{/if}
+			<TabNav bind:tabData justify syncUrl class="<sm:hidden" />
+			<TabNav bind:tabData vertical syncUrl class="sm:hidden pb-4" />
+
+			<svelte:boundary>
+				<Assets {data} tabTypes={catalogTabTypes} {tabData} />
+
+				{#snippet failed(_, reset)}
+					<div class="text-center">
+						<p class="text-red-600 pt-12 pb-2">
+							An error occurred while loading the assets.
+						</p>
+						<button class="btn btn-tertiary btn-sm" onclick={reset}>
+							Retry
+						</button>
+					</div>
+				{/snippet}
+			</svelte:boundary>
 		</div>
 	</div>
 </div>

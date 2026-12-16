@@ -1,29 +1,16 @@
-import { authorise } from "$lib/server/lucia"
-import type { RenderType, Status } from "$lib/server/requestRender"
-import { equery, surql } from "$lib/server/surreal"
-import renderQueueQuery from "./renderqueue.surql"
+import { authorise } from "#lib/server/auth.ts"
+import { renderCounts, renderQueueOf } from "#lib/server/db/renders.ts"
+import { orbiterResponds } from "#lib/server/orbiter.ts"
+import type { PageServerLoadEvent } from "./$types"
 
-type Render = {
-	id: number
-	type: RenderType
-	status: Status
-	created: string
-	completed: string | null
-	relativeId: number
-	user?: BasicUser
-	asset?: {
-		id: number
-		name: string
-	}
-}
-
-export async function load({ locals }) {
+export async function load({ fetch: f, locals }: PageServerLoadEvent) {
 	await authorise(locals, 3)
 
-	const [[status], [queue]] = await Promise.all([
-		equery<string[]>(surql`stuff:ping.render`),
-		equery<Render[][]>(renderQueueQuery),
+	const [active, counts, queue] = await Promise.all([
+		orbiterResponds(f),
+		renderCounts(),
+		renderQueueOf(),
 	])
 
-	return { status, queue }
+	return { active, counts, queue }
 }

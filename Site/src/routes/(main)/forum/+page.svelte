@@ -1,11 +1,11 @@
 <script lang="ts">
-	import Head from "$components/Head.svelte"
-	import User from "$components/User.svelte"
-	import fade from "$lib/fade"
+	import Head from "#components/Head.svelte"
+	import User from "#components/User.svelte"
+	import fade from "#lib/fade.ts"
 
-	export let data
+	const { data } = $props()
 
-	const { user } = data
+	let { user } = $derived(data)
 </script>
 
 <Head name={data.siteName} title="Forum" />
@@ -19,15 +19,13 @@
 				class="category card bg-darker p-4">
 				<div class="flex flex-wrap">
 					<a
-						class="flex w-full lg:w-3/4 md:w-7/12 light-text no-underline"
-						href="/forum/{category.name.toLowerCase()}">
+						class="light-text flex w-full lg:w-3/4 md:w-7/12 no-underline"
+						href="/forum/{encodeURIComponent(category.name)}">
 						<div class="w-3/4">
 							<h2>
 								{category.name}
 							</h2>
-							<p>
-								{category.description}
-							</p>
+							{category.description}
 						</div>
 						<h3 class="w-1/4">
 							{category.postCount || "No"} post{category.postCount ==
@@ -38,13 +36,16 @@
 					</a>
 					<div class="w-full lg:w-1/4 md:w-5/12">
 						{#if category.latestPost}
+							{@const content =
+								category.latestPost.currentContent}
 							<a
-								href="/forum/{category.name.toLowerCase()}/{category
-									.latestPost.id}"
+								href="/comment/{category.latestPost.id}"
 								class="light-text no-underline">
 								Latest post:
 								<h3>
-									{category.latestPost.title}
+									{content.slice(0, 30)}{content.length > 30
+										? "..."
+										: ""}
 								</h3>
 							</a>
 							<span class="flex gap-2">
@@ -65,9 +66,9 @@
 			There are no categories available in the forum yet.
 		</h2>
 		{#if user.permissionLevel === 5}
-			<div class="text-center">
+			<h3 class="text-center">
 				Why not <a href="/forum/create/category">create one?</a>
-			</div>
+			</h3>
 		{/if}
 	{/if}
 </div>

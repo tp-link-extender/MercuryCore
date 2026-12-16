@@ -1,53 +1,132 @@
-import { building } from "$app/environment"
-import initQuery from "$lib/server/init.surql"
-import logo from "$lib/server/logo"
-import CustomHttpEngine, { realUrl } from "$lib/server/surrealEngine"
-import { error } from "@sveltejs/kit"
-import pc from "picocolors"
+import { Surreal, RecordId as SurrealRecordId, Table } from "surrealdb"
+import config from "#lib/server/config.ts"
+import { retryOnConflict } from "#lib/server/db/retry.ts"
 import {
-	type PreparedQuery,
-	type QueryResult,
-	RecordId,
-	Surreal,
-	surql,
-} from "surrealdb.js"
+	type DatabaseCredentials,
+	databaseCredentials,
+	rootPassword,
+} from "#lib/server/dbCredentials.ts"
+import { setupDatabase } from "#lib/server/dbSetup.ts"
+import initQuery from "#lib/server/init.surql"
+import logo from "#lib/server/logo.ts" // because this is usually one of the first files loaded
+import startEconomy from "#lib/server/process/economy.ts"
+import startSurreal from "#lib/server/process/surreal.ts"
+import { building } from "$app/env"
+import {
+	DATABASE_PASSWORD,
+	DATABASE_ROOT_PASSWORD,
+	DATABASE_USER,
+	ECONOMY_KEY,
+} from "$app/env/private"
 
-const { green, red } = pc
-const db = new Surreal({ engines: { http: CustomHttpEngine } })
+// the Economy client reads its key from process.env (it is a standalone package); vite dev does not populate it there
+if (ECONOMY_KEY && !process.env.ECONOMY_KEY)
+	process.env.ECONOMY_KEY = ECONOMY_KEY
 
-export const version = db.version.bind(db)
-
-async function reconnect() {
+function credentials(): DatabaseCredentials {
 	try {
-		await db.close() // doesn't do anything if not connected
-		console.log("connecting")
-		await db.connect(realUrl)
-		console.log("reloaded", await version())
-		logo()
-	} catch (e) {
-		console.error(e)
-		error(500, "Failed to reconnect to database")
+		return databaseCredentials({ DATABASE_PASSWORD, DATABASE_USER })
+	} catch (err) {
+		console.error(err instanceof Error ? err.message : err)
+		console.error(
+			"Set DATABASE_PASSWORD (and optionally DATABASE_USER) in Site/.env. See Site/.env.example."
+		)
+		process.exit(1)
 	}
 }
 
-export const failed = "The query was not executed due to a failed transaction"
-export const failedConn = "There is no connection available at this moment"
+const site = building ? null : credentials()
+const url = new URL(`ws://${config.Database.Domain}`) // must be ws:// to prevent token expiration, http:// will expire after 1 hour by default
 
-export { surql, RecordId } from "surrealdb.js"
+if (site) {
+	if (config.Database.AutoStart)
+		try {
+			const root = rootPassword({ DATABASE_ROOT_PASSWORD })
+			startSurreal(root)
+			// The Site owns this instance, so it sets up its own user too
+			await setupDatabase({
+				addOnly: false,
+				rootPassword: root,
+				site,
+				url,
+			})
+		} catch (e) {
+			console.error(e instanceof Error ? e.message : e)
+			console.error(
+				"Failed to start or set up SurrealDB. Make sure it is installed and accessible as `surreal`, and that DATABASE_ROOT_PASSWORD is set in Site/.env."
+			)
+			process.exit(1)
+		}
+	if (config.Economy.AutoStart)
+		try {
+			await startEconomy()
+		} catch (e) {
+			console.log(e)
+			console.error(
+				"Failed to start the Economy service. Make sure it is built and accessible at Economy/Economy."
+			)
+			process.exit(1)
+		}
+}
 
-export type RecordIdTypes = {
+await Bun.sleep(500)
+
+export const db = new Surreal({
+	codecOptions: {
+		// SurrealDB dates would require custom serialisation/transformers, and we don't need the precision they provide
+		useNativeDates: true,
+	},
+})
+
+export const version = db.version.bind(db)
+
+async function reconnect(creds: DatabaseCredentials) {
+	for (let attempt = 0; ; attempt++)
+		try {
+			await db.close() // doesn't do anything if not connected
+			console.log("connecting to database")
+			await db.connect(url, {
+				authentication: {
+					database: "main",
+					namespace: "main",
+					password: creds.password,
+					username: creds.user,
+				},
+				database: "main",
+				namespace: "main",
+			})
+			console.log("reloaded", (await version()).version)
+			break
+		} catch (err) {
+			console.error(
+				"Failed to connect to database:",
+				err instanceof Error ? err.message : err
+			)
+			if (attempt === 4)
+				console.log(
+					`Multiple connection attempts failed. Make sure the database is running, either locally or in a container, and is accessible at ${url}.`
+				)
+			console.log("Retrying connection in 1 second...")
+			await Bun.sleep(1000)
+		}
+}
+
+if (site) {
+	await reconnect(site)
+	await retryOnConflict(() => db.query(initQuery))
+	logo()
+}
+
+export interface RecordIdTypes {
 	asset: number
-	assetCache: [number, number]
-	assetComment: string
 	auditLog: string
 	banner: string
+	comment: string
 	created: string
 	createdAsset: string
 	dislikes: string
 	follows: string
 	forumCategory: string
-	forumPost: string
-	forumReply: string
 	friends: string
 	group: string
 	hasSession: string
@@ -56,27 +135,27 @@ export type RecordIdTypes = {
 	likes: string
 	moderation: string
 	notification: string
-	owns: string
 	place: number
 	playing: string
 	posted: string
 	recentlyWorn: string
 	regKey: string
 	render: string
-	replyToAsset: string
-	replyToComment: string
-	replyToPost: string
-	replyToReply: string
 	report: string
 	request: string
 	session: string
-	statusPost: string
 	stuff: string
 	thumbnailCache: number
 	used: string
 	user: string
 	wearing: string
 }
+
+// only Banner is used as a table handle; other tables go through Record() or surql
+export const Banner = new Table("banner")
+
+// Ensure type safety when creating record ids
+export type RecordId<T extends keyof RecordIdTypes> = SurrealRecordId<T>
 
 /**
  * Returns a record id object for a given table and id.
@@ -87,102 +166,4 @@ export type RecordIdTypes = {
 export const Record = <T extends keyof RecordIdTypes>(
 	table: T,
 	id: RecordIdTypes[T]
-) => new RecordId(table, id)
-
-type Prepared = PreparedQuery<(result: unknown[]) => unknown>
-
-async function fixError<T>(q: () => Promise<T>) {
-	try {
-		return await q()
-	} catch (err) {
-		const e = err as Error
-		if (
-			!e.message.startsWith(failed) &&
-			!e.message.startsWith(failedConn)
-		) {
-			console.error(e)
-			await reconnect()
-		}
-	}
-	return undefined as unknown as T
-}
-
-// Make the query error/return/watever more readable, so we can see which are errors and which statement of the query failed
-const makeReadable = (r: QueryResult<unknown>) =>
-	r.status === "ERR"
-		? red(r.result)
-		: green(JSON.stringify(r.result, null, 2))
-
-/**
- * Executes a query in SurrealDB and returns its results. Errors if the query failed.
- * @param query The query to execute.
- * @param bindings An object of parameters to pass to SurrealDB.
- * @returns the result of the query. Errors if unsuccessful.
- */
-export const equery = async <T>(
-	query: string | Promise<string> | Prepared,
-	bindings?: { [k: string]: unknown }
-): Promise<T> =>
-	await fixError(async () => {
-		const result = await db.query_raw(await query, bindings)
-		const final: unknown[] = []
-		let hasErrors = false
-
-		for (const res of result) {
-			if (res.status === "ERR" && !res.result.startsWith(failed))
-				hasErrors = true
-			final.push(res.result)
-		}
-		if (hasErrors) {
-			const qerrors = result
-				// zero indexing booooo (whatevr)
-				.map((r, i) => `${i}  ${makeReadable(r)}`)
-				.join("\n")
-			throw new Error(`Query errors occurred\n${qerrors}`)
-		}
-
-		return final as T
-	})
-
-if (!building) {
-	await reconnect()
-	await db.query(initQuery)
-}
-
-/**
- * Finds whether a record exists in the database.
- * @param id The id of the record to find.
- * @returns Whether the record exists.
- * @example
- * await find("user:1")
- */
-export async function find<T extends keyof RecordIdTypes>(
-	table: T,
-	id: RecordIdTypes[T]
-) {
-	const [result] = await equery<boolean[]>(
-		surql`!!SELECT 1 FROM ${Record(table, id)}`
-	)
-	return result
-}
-
-/**
- * Finds whether a record exists in the database matching a given condition.
- * @param table The table to search in.
- * @param where The condition to match.
- * @param params An object of parameters to pass to SurrealDB.
- * @returns Whether the record exists.
- * @example
- * await findWhere("user", "username = $username", { username: "Heliodex" })
- */
-export async function findWhere(
-	table: keyof RecordIdTypes,
-	where: string,
-	params?: { [k: string]: unknown }
-) {
-	const [res] = await equery<boolean[]>(
-		`!!SELECT 1 FROM type::table($table) WHERE ${where}`,
-		{ ...params, table }
-	)
-	return res
-}
+) => new SurrealRecordId(table, id)

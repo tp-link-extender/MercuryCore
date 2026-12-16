@@ -1,29 +1,33 @@
 <script lang="ts">
-	import { enhance } from "$app/forms"
-	import { invalidate } from "$app/navigation"
-	import { page } from "$app/stores"
-	import Head from "$components/Head.svelte"
-	import SidebarShell from "$components/SidebarShell.svelte"
-	import Tab from "$components/Tab.svelte"
-	import TabData from "$components/TabData"
-	import User from "$components/User.svelte"
-	import Form from "$components/forms/Form.svelte"
-	import Input from "$components/forms/Input.svelte"
-	import Textarea from "$components/forms/Textarea.svelte"
-	import { superForm } from "sveltekit-superforms/client"
+	import { untrack } from "svelte"
+	import Form from "#components/forms/Form.svelte"
+	import FormResult from "#components/forms/FormResult.svelte"
+	import Input from "#components/forms/Input.svelte"
+	import Textarea from "#components/forms/Textarea.svelte"
+	import Head from "#components/Head.svelte"
+	import SidebarShell from "#components/SidebarShell.svelte"
+	import Tab from "#components/Tab.svelte"
+	import TabData from "#components/TabData.ts"
+	import User from "#components/User.svelte"
+	import {
+		bodyForm,
+		deleteForm,
+		formData,
+		textLightForm,
+		visibilityForm,
+	} from "./banners.remote.js"
 
-	export let data
+	const { data } = $props()
 
-	let tabData = TabData(
-		data.url,
-		["Create Banner", "Banner List"],
-		["fa-plus", "fa-list"]
+	let tabData = $state(
+		untrack(() =>
+			TabData(
+				data.url,
+				["Create Banner", "Banner List"],
+				["fa-plus", "fa-list"]
+			)
+		)
 	)
-	let textLightForms: { [k: string]: HTMLFormElement } = {}
-
-	const formData = superForm(data.form)
-	export const snapshot = formData
-	const { message } = formData
 </script>
 
 <Head name={data.siteName} title="Banners - Admin" />
@@ -31,14 +35,14 @@
 <div class="ctnr max-w-280 pb-6">
 	<h1>Banners &ndash; Admin</h1>
 	<a href="/admin" class="no-underline">
-		<fa fa-caret-left />
+		<fa fa-caret-left></fa>
 		Back to panel
 	</a>
 </div>
 
 <SidebarShell bind:tabData class="max-w-280">
-	<Tab {tabData}>
-		<Form {formData} submit="<fa fa-plus></fa> Create" action="?/create">
+	<Tab bind:tabData>
+		<Form {formData} submit="<fa fa-plus></fa> Create">
 			<Textarea
 				{formData}
 				name="bannerText"
@@ -57,7 +61,7 @@
 		</Form>
 	</Tab>
 
-	<Tab {tabData}>
+	<Tab bind:tabData>
 		<table class="w-full light-text">
 			<thead>
 				<tr>
@@ -70,25 +74,26 @@
 				</tr>
 			</thead>
 			<tbody>
-				{#each data.banners as banner}
+				{#each data.banners as banner, num (banner.id)}
+					{const remove = untrack(() => deleteForm.for(banner.id))}
+					{const visibility = untrack(() => visibilityForm.for(banner.id))}
+					{const textLight = untrack(() => textLightForm.for(banner.id))}
 					<tr>
 						<td>
-							<form
-								use:enhance
-								method="POST"
-								action="?/delete&id={banner.id}">
+							<form {...remove}>
 								<button
 									class="btn py-0 no-underline text-red-500">
-									<fa fa-trash class="pr-1" />
+									<fa fa-trash class="pr-1"></fa>
 									Delete Banner
 								</button>
 							</form>
-							<form
-								use:enhance
-								method="POST"
-								action="?/{banner.active
-									? 'hide'
-									: 'show'}&id={banner.id}">
+							<FormResult result={remove.result} />
+							<form {...visibility}>
+								<input
+									{...visibility.fields.action.as(
+										"hidden",
+										banner.active ? "hide" : "show"
+									)} />
 								<button
 									class="btn py-0 no-underline {banner.active
 										? 'text-yellow-500'
@@ -96,10 +101,12 @@
 									<fa
 										class={banner.active
 											? "fa-eye-slash"
-											: "fa-eye"} />
+											: "fa-eye"}>
+									</fa>
 									{banner.active ? "Deactivate" : "Activate"}
 								</button>
 							</form>
+							<FormResult result={visibility.result} />
 						</td>
 						<td>{banner.active ? "Yes" : "No"}</td>
 						<td>
@@ -118,57 +125,53 @@
 								class="valid" />
 						</td>
 						<td class="flex items-center">
-							<form
-								use:enhance
-								bind:this={textLightForms[banner.id]}
-								method="POST"
-								action="?/updateTextLight&id={banner.id}"
-								class="px-2">
+							<form {...textLight} class="px-2">
 								<input
-									on:change={async () => {
-										textLightForms[
-											banner.id
-										].requestSubmit()
-										await invalidate(window.location.href)
-									}}
+									{...textLight.fields.bannerTextLight.as(
+										"checkbox"
+									)}
+									aria-label="Light text for banner #{num + 1}"
 									checked={banner.textLight}
-									type="checkbox"
-									name="bannerTextLight"
-									value="true"
+									onchange={e =>
+										e.currentTarget.form?.requestSubmit()}
 									id="bannerTextLight"
-									class="form-check-input valid" />
+									class="valid" />
 							</form>
 							{banner.textLight ? "Light" : "Dark"}
+							<FormResult result={textLight.result} />
 						</td>
 						<td>
 							<User user={banner.creator} full thin bg="accent" />
 						</td>
 					</tr>
+				{:else}
+					<tr>
+						<td colspan="6">
+							No banners yet. Create one on the Create Banner tab.
+						</td>
+					</tr>
 				{/each}
 			</tbody>
 		</table>
-		<p
-			class:text-emerald-600={$page.status === 200}
-			class:text-red-500={$page.status >= 400}>
-			{$message || ""}
-		</p>
 	</Tab>
 </SidebarShell>
 
-{#each data.banners as banner}
+{#each data.banners as banner, num (banner.id)}
+	{const body = untrack(() => bodyForm.for(banner.id))}
 	<div id={banner.id} popover="auto" class="light-text p-4 pb-2 w-100">
-		<h1 class="text-lg pb-2">Banner #{banner.id}</h1>
+		<h1 class="text-lg pb-2">Banner #{num + 1}</h1>
 
 		<Form
-			{formData}
-			submit="<fa fa-save class='pr-2'></fa> Save changes"
-			action="?/updateBody&id={banner.id}">
+			formData={body}
+			submit="<fa fa-save></fa> Save changes">
 			<Textarea
-				{formData}
+				formData={body}
 				name="bannerBody"
+				label="Banner text"
 				rows={1}
 				placeholder="3-100 characters"
 				lowpad
+				defaultValue={banner.body}
 				class="text-{banner.textLight ? 'light' : 'dark'}"
 				style="background: {banner.bgColour} !important" />
 		</Form>

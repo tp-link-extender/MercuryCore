@@ -1,40 +1,44 @@
-<script lang="ts">
-	export let name: string
-	export let label = ""
-	export let help = ""
-	export let placeholder = ""
-	export let rows = 3
-	export let lowpad = false
+<script lang="ts" generics="T extends RemoteFormInput">
+	
+	import type { HTMLTextareaAttributes } from "svelte/elements"
+import FormField from "#components/forms/FormField.svelte"
+	import { type ClientForm, type ExtractId, plainIssues } from "#lib/validate.ts"
 
-	export let formData: import("sveltekit-superforms").SuperForm<any>
-	const { form, errors, constraints } = formData
+	const {
+		name,
+		label = "",
+		help = "",
+		placeholder = "",
+		rows = 3,
+		lowpad = false,
+		defaultValue = "",
+		formData,
+		...rest
+	}: {
+		name: ExtractId<T>
+		label?: string
+		help?: string
+		placeholder?: string
+		rows?: number
+		lowpad?: boolean
+		defaultValue?: string
+		formData: Omit<ClientForm<T>, "for">
+	} & Omit<HTMLTextareaAttributes, "children" | "disabled"> & { disabled?: boolean } = $props()
+
+	let issues = $derived(plainIssues(formData.fields[name]?.issues(), label))
 </script>
 
-<div class="flex flex-wrap {lowpad ? 'pb-4' : 'pb-8'}">
-	{#if label}
-		<label for={name} class="w-full md:w-1/4">
-			{label}
-		</label>
-	{/if}
-	<div class="w-full {label ? 'md:w-3/4' : ''}">
-		<textarea
-			{...$$restProps}
-			bind:value={$form[name]}
-			{...$constraints[name]}
-			{name}
-			id={name}
-			{rows}
-			placeholder={placeholder || null}
-			class:is-invalid={$errors[name]} />
-
-		{#if help}
-			<small class="formhelp">
-				{help}
-			</small>
-		{/if}
-
-		<small class="pb-4 text-red-500">
-			{$errors[name] || ""}
-		</small>
-	</div>
-</div>
+<FormField
+	{label}
+	{help}
+	{issues}
+	forId={name}
+	class={["flex flex-wrap", lowpad ? "pb-4" : "pb-8"]}
+	contentClass={["w-full", { "md:w-3/4": label }]}>
+	<textarea
+		{...formData.fields[name].as("text", defaultValue)}
+		{...rest}
+		id={name}
+		{rows}
+		placeholder={placeholder || null}></textarea>
+</FormField>

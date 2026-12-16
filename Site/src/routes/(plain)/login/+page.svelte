@@ -1,15 +1,12 @@
 <script lang="ts">
-	import Head from "$components/Head.svelte"
-	import Form from "$components/forms/Form.svelte"
-	import Input from "$components/forms/Input.svelte"
-	import { superForm } from "sveltekit-superforms/client"
+	import Form from "#components/forms/Form.svelte"
+	import Input from "#components/forms/Input.svelte"
+	import Head from "#components/Head.svelte"
 	import LoginShell from "../LoginShell.svelte"
 	import Waves from "../Waves.svelte"
+	import { formData } from "./login.remote.js"
 
-	export let data
-
-	const formData = superForm(data.form)
-	export const snapshot = formData
+	const { data } = $props()
 </script>
 
 <Head
@@ -19,10 +16,10 @@
 
 <Waves reverse />
 
-<LoginShell 
+<LoginShell
 	name={data.siteName}
 	tagline={data.tagline}
-	descriptions={data.descriptions} 
+	descriptions={data.descriptions}
 	pad>
 	{#if data.users}
 		<h2>Log into your account</h2>
@@ -43,10 +40,15 @@
 				{formData}
 				column
 				autocomplete="current-password"
-				name="password"
+				name="_password"
 				label="Password"
 				type="password"
-				placeholder="Password" />
+				placeholder={"•".repeat(18)} />
+
+			<p>
+				Forgotten your password?
+				<a href="/recover" class="no-underline">Recover</a>
+			</p>
 		</Form>
 	{:else}
 		<h2>There are no users registered in the database yet!</h2>

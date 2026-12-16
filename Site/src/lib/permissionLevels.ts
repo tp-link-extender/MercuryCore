@@ -1,4 +1,3 @@
-// warning: fa classes not scanned by unocss
 const permissions = Object.freeze([
 	["white", "fa-user", "User"],
 	["aqua", "fa-check", "Verified"],
@@ -7,4 +6,17 @@ const permissions = Object.freeze([
 	["crimson", "fa-scale-balanced", "Administrator"],
 ])
 
-export default (permissionLevel: number) => permissions[permissionLevel - 1]
+const permissionMembershipTypes = Object.freeze([
+	"None",
+	"BuildersClub", // ig since we have little use for this @tm
+	"BuildersClub",
+	"TurboBuildersClub",
+	"OutrageousBuildersClub",
+])
+
+export const membershipType = (permissionLevel: number) =>
+	`Enum.MembershipType.${permissionMembershipTypes[permissionLevel - 1]}`
+
+const permissionLevel = (level: number) => permissions[level - 1]
+
+export default permissionLevel

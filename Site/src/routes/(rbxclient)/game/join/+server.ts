@@ -1,63 +1,56 @@
-import config from "$lib/server/config"
-import { SignData } from "$lib/server/sign"
-import { Record, equery, findWhere, surql } from "$lib/server/surreal"
 import { error } from "@sveltejs/kit"
-import joinQuery from "./join.surql"
+import { membershipType } from "#lib/permissionLevels.ts"
+import config from "#lib/server/config.ts"
+import { luaId, luaName } from "#lib/server/loadscript.ts"
+import { buildNamedLoadscript } from "#lib/server/loadscriptFile.ts"
+import { SignScript } from "#lib/server/sign.ts"
+import type { RequestEvent } from "./$types"
+import { claimSession } from "./session.ts"
 
-type Session = {
-	place: {
-		id: number
-		ownerUser: {
-			username: string
-		}
-		serverIP: string
-		serverPort: number
-	}
-	user: {
-		permissionLevel: number
-		username: string
-	}
+const scriptHeaders = {
+	"Cache-Control": "no-store",
+	"Content-Type": "text/plain; charset=utf-8",
+	"X-Content-Type-Options": "nosniff",
 }
 
-export async function GET({ url }) {
+export async function GET({ url }: RequestEvent) {
 	const clientTicket = url.searchParams.get("ticket")
-	const privateServer = url.searchParams.get("privateServer") as string
 
-	if (!clientTicket) error(400, "Invalid Request")
+	if (!clientTicket) {
+		const script = await buildNamedLoadscript("join", {
+			CHAR_APPEARANCE: "",
+			CREATOR_ID: 0,
+			MEMBERSHIP_TYPE: luaName(membershipType(0)),
+			PING_URL: "",
+			PLACE_ID: 0,
+			SERVER_ADDRESS: "localhost",
+			SERVER_PORT: 53640,
+			USER_ID: 0,
+			USERNAME: "Player1",
+		})
 
-	const playing = Record("playing", clientTicket)
-	const [[gameSession]] = await equery<Session[][]>(joinQuery, { playing })
-	if (!gameSession) error(400, "Invalid Game Session")
+		return new Response(await SignScript(script), {
+			headers: scriptHeaders,
+		})
+	}
 
-	const foundPrivatePlace = await findWhere(
-		"place",
-		"privateTicket = $privateServer",
-		{ privateServer }
-	)
-	if (privateServer && !foundPrivatePlace)
-		error(400, "Invalid Private Server")
+	const session = await claimSession(clientTicket)
+	if (!session) error(400, "Invalid Game Session")
+	const { place, serverAddress, serverPort, user } = session
 
-	await equery(surql`UPDATE ${playing} SET valid = false`)
+	const charApp = `http://${config.DomainInsecure}/asset/characterfetch/${user.username}`
+	const pingUrl = `http://${config.DomainInsecure}/game/clientpresence?ticket=${clientTicket}`
+	const script = await buildNamedLoadscript("join", {
+		CHAR_APPEARANCE: charApp,
+		CREATOR_ID: 0, // todo: the place's creator
+		MEMBERSHIP_TYPE: luaName(membershipType(user.permissionLevel)),
+		PING_URL: pingUrl,
+		PLACE_ID: luaId(place.id),
+		SERVER_ADDRESS: serverAddress,
+		SERVER_PORT: serverPort,
+		USER_ID: Math.floor(Math.random() * 1e9), // todo: tho not rly used 4 much atm
+		USERNAME: user.username,
+	})
 
-	const placeId = gameSession.place.id
-	const creatorUsername = gameSession.place.ownerUser?.username
-	const charApp = `http://${config.Domain}/asset/characterfetch/${gameSession.user.username}`
-	const pingUrl = `http://${config.Domain}/game/clientpresence?ticket=${clientTicket}`
-	const membershipType =
-		gameSession.user.permissionLevel >= 2
-			? "Enum.MembershipType.BuildersClub"
-			: "Enum.MembershipType.None"
-
-	const file = (await Bun.file("../Corescripts/join.lua").text())
-		.replaceAll("_PLACE_ID", placeId.toString())
-		.replaceAll("_SERVER_ADDRESS", gameSession.place.serverIP)
-		.replaceAll("_SERVER_PORT", gameSession.place.serverPort.toString())
-		.replaceAll("_CREATOR_ID", creatorUsername)
-		.replaceAll("_USER_ID", Math.floor(Math.random() * 1e9).toString()) // todo: tho not rly used 4 much atm
-		.replaceAll("_USER_NAME", gameSession.user.username)
-		.replaceAll("_MEMBERSHIP_TYPE", membershipType)
-		.replaceAll("_CHAR_APPEARANCE", charApp)
-		.replaceAll("_PING_URL", pingUrl)
-
-	return new Response(await SignData(file))
+	return new Response(await SignScript(script), { headers: scriptHeaders })
 }

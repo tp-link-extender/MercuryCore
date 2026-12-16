@@ -1,18 +1,16 @@
 <script lang="ts">
-	import Head from "$components/Head.svelte"
-	import Place from "$components/Place.svelte"
-	import User from "$components/User.svelte"
-	import Form from "$components/forms/Form.svelte"
-	import Input from "$components/forms/Input.svelte"
-	import fade from "$lib/fade"
-	import { superForm } from "sveltekit-superforms/client"
+	import Form from "#components/forms/Form.svelte"
+	import Input from "#components/forms/Input.svelte"
+	import Head from "#components/Head.svelte"
+	import Place from "#components/Place.svelte"
+	import User from "#components/User.svelte"
+	import fade from "#lib/fade.ts"
+	import { formData } from "./home.remote"
 	import Status from "./Status.svelte"
 
-	export let data
+	const { data } = $props()
 
-	const { user } = data
-	const formData = superForm(data.form)
-	export const snapshot = formData
+	let { user } = $derived(data)
 </script>
 
 <Head name={data.siteName} title="Home" />
@@ -37,17 +35,17 @@
 				Post your status &ndash; your friends and followers can view how
 				you're doing!
 			</p>
-			<!-- fa-paper-plane-top (for unocss) -->
 			<Form
 				{formData}
 				inline
 				nopad
-				submit="<fa fa-paper-plane-top />"
+				submit="<fa fa-paper-plane-top></fa>"
 				working="...">
 				<Input
 					{formData}
 					inline
 					name="status"
+					aria-label="Status"
 					placeholder="Post a status" />
 			</Form>
 			{#if data.feed.length > 0}

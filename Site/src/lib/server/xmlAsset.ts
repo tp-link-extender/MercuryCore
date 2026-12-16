@@ -1,12 +1,15 @@
-import config from "$lib/server/config.ts"
+import config from "#lib/server/config.ts"
+import { fillXmlTemplate } from "#lib/server/xmlTemplate.ts"
 
 const strings = Object.freeze({
-	"T-Shirt": ["ShirtGraphic", "Graphic", "Shirt Graphic"],
-	Shirt: ["Shirt", "ShirtTemplate", "Shirt"],
-	Pants: ["Pants", "PantsTemplate", "Pants"],
 	Decal: ["Decal", "Texture", "Decal"],
 	Face: ["Decal", "Texture", "face"],
+	Pants: ["Pants", "PantsTemplate", "Pants"],
+	Shirt: ["Shirt", "ShirtTemplate", "Shirt"],
+	"T-Shirt": ["ShirtGraphic", "Graphic", "Shirt Graphic"],
 })
+
+type GraphicType = keyof typeof strings
 
 /**
  * Creates a new XML graphic asset and saves it in ../data/assets
@@ -17,18 +20,22 @@ const strings = Object.freeze({
  * graphicAsset("T-Shirt", imageAssetId, id)
  */
 export async function graphicAsset(
-	type: string,
-	imageAssetId: string | number,
-	graphicAssetId: string | number
+	type: GraphicType,
+	imageAssetId: number,
+	graphicAssetId: number
 ) {
-	const stringType = strings[type as keyof typeof strings]
-	const assetType = type === "Face" || type === "Decal" ? "Image" : "Other"
-	const assetUrl = `${config.Domain}/asset?id=${imageAssetId.toString()}`
+	const stringType = strings[type]
+	const assetType = ["Decal", "Face"].includes(type) ? "Image" : "Other"
+	const assetUrl = `http://${config.DomainInsecure}/asset?id=${imageAssetId}`
 
-	const asset = (await Bun.file(`xml/graphicAsset${assetType}.xml`).text())
-		.replaceAll("_CLASS", stringType[0])
-		// .replaceAll("_CONTENT_NAME", stringType[1]) // Unused at the moment
-		.replaceAll("_STRING_NAME", stringType[2])
-		.replaceAll("_ASSET_URL", assetUrl)
+	const assetFile = Bun.file(`xml/graphicAsset${assetType}.xml`)
+	const asset = fillXmlTemplate(await assetFile.text(), {
+		ASSET_URL: assetUrl,
+		CLASS: stringType[0],
+		// The image template hardcodes its content name, so only the other one takes a value
+		...(assetType === "Other" ? { CONTENT_NAME: stringType[1] } : {}),
+		STRING_NAME: stringType[2],
+	})
+
 	await Bun.write(`../data/assets/${graphicAssetId}`, asset)
 }
