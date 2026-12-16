@@ -2,9 +2,8 @@ import config from "#lib/server/config.ts"
 
 function startSurreal(rootPassword: string): void {
 	// Kept on globalThis rather than in this module: dev-server reloads re-run the module, and a second start would fail on the database's lock and exit the server
-	const state: { mercurySurrealStarted?: boolean } = globalThis
-	if (state.mercurySurrealStarted) return
-	state.mercurySurrealStarted = true
+	if (globalThis.mercurySurrealStarted) return
+	globalThis.mercurySurrealStarted = true
 	console.log("Starting SurrealDB...")
 
 	try {
@@ -48,3 +47,7 @@ function startSurreal(rootPassword: string): void {
 }
 
 export default startSurreal
+
+declare global {
+	var mercurySurrealStarted: boolean | undefined
+}

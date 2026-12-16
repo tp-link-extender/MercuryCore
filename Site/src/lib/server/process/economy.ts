@@ -7,9 +7,8 @@ const path = `${cwd}/${name}`
 
 const startEconomy = async () => {
 	// Kept on globalThis rather than in this module, for the same reason as the SurrealDB start
-	const state: { mercuryEconomyStarted?: boolean } = globalThis
-	if (state.mercuryEconomyStarted) return
-	state.mercuryEconomyStarted = true
+	if (globalThis.mercuryEconomyStarted) return
+	globalThis.mercuryEconomyStarted = true
 
 	if (!(await Bun.file(path).exists())) {
 		console.log(
@@ -51,3 +50,7 @@ const startEconomy = async () => {
 }
 
 export default startEconomy
+
+declare global {
+	var mercuryEconomyStarted: boolean | undefined
+}
