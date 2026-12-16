@@ -101,6 +101,8 @@ export const visibilityForm = form(
 		const name = active ? "Show" : "Hide"
 		if (!(await updateBanner(user, id, name, { active })))
 			return issues("Banner not found")
+
+		return { success: active ? "Banner activated" : "Banner deactivated" }
 	}
 )
 
@@ -114,6 +116,8 @@ export const bodyForm = form(bodySchema, async ({ bannerBody, id }, issues) => {
 	const detail = ` text to "${bannerBody}"`
 	if (!(await updateBanner(user, id, "Edit", changes, detail)))
 		return issues("Banner not found")
+
+	return { success: "Banner text saved" }
 })
 
 export const textLightForm = form(
@@ -126,5 +130,7 @@ export const textLightForm = form(
 		const detail = ` text colour to ${textLight ? "light" : "dark"}`
 		if (!(await updateBanner(user, id, "Edit", { textLight }, detail)))
 			return issues("Banner not found")
+
+		return { success: "Text colour saved" }
 	}
 )

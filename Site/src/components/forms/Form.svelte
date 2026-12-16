@@ -1,7 +1,7 @@
 <script lang="ts" generics="T extends RemoteFormInput">
 	import type { Snippet } from "svelte"
 	import type { HTMLFormAttributes } from "svelte/elements"
-	import { type ClientForm, successOf } from "#lib/validate.ts"
+	import { type ClientForm, failureOf, successOf } from "#lib/validate.ts"
 
 	const {
 		working = "Working...",
@@ -21,15 +21,6 @@
 		formData: Omit<ClientForm<T>, "for">
 		children: Snippet
 	} & HTMLFormAttributes = $props()
-
-	// A handler can report a failure by returning an issue, which arrives as the result rather than in `fields`
-	const failureOf = (result: unknown): string | undefined =>
-		typeof result === "object" &&
-		result !== null &&
-		"message" in result &&
-		typeof result.message === "string"
-			? result.message
-			: undefined
 
 	let valid: string | undefined = $derived(successOf(formData.result))
 	let failure: string | undefined = $derived(failureOf(formData.result))

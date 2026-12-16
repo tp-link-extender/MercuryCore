@@ -30,6 +30,15 @@ export const successOf = (result: unknown): string | undefined =>
 		? result.success
 		: undefined
 
+// A handler can report a failure by returning an issue, which arrives as the result rather than in `fields`
+export const failureOf = (result: unknown): string | undefined =>
+	typeof result === "object" &&
+	result !== null &&
+	"message" in result &&
+	typeof result.message === "string"
+		? result.message
+		: undefined
+
 // Svelte allows null in input attributes, which the input elements reject
 export type InputAttributes = {
 	[K in keyof Omit<HTMLInputAttributes, "children" | "size">]?: Exclude<

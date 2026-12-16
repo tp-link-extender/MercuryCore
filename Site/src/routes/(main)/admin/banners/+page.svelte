@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from "svelte"
 	import Form from "#components/forms/Form.svelte"
+	import FormResult from "#components/forms/FormResult.svelte"
 	import Input from "#components/forms/Input.svelte"
 	import Textarea from "#components/forms/Textarea.svelte"
 	import Head from "#components/Head.svelte"
@@ -8,7 +9,6 @@
 	import Tab from "#components/Tab.svelte"
 	import TabData from "#components/TabData.ts"
 	import User from "#components/User.svelte"
-	import { successOf } from "#lib/validate.ts"
 	import {
 		bodyForm,
 		deleteForm,
@@ -87,6 +87,7 @@
 									Delete Banner
 								</button>
 							</form>
+							<FormResult result={remove.result} />
 							<form {...visibility}>
 								<input
 									{...visibility.fields.action.as(
@@ -105,6 +106,7 @@
 									{banner.active ? "Deactivate" : "Activate"}
 								</button>
 							</form>
+							<FormResult result={visibility.result} />
 						</td>
 						<td>{banner.active ? "Yes" : "No"}</td>
 						<td>
@@ -135,6 +137,7 @@
 									class="valid" />
 							</form>
 							{banner.textLight ? "Light" : "Dark"}
+							<FormResult result={textLight.result} />
 						</td>
 						<td>
 							<User user={banner.creator} full thin bg="accent" />
@@ -143,9 +146,6 @@
 				{/each}
 			</tbody>
 		</table>
-		<p class="text-emerald-600">
-			{successOf(formData.result) || ""}
-		</p>
 	</Tab>
 </SidebarShell>
 
@@ -169,6 +169,7 @@
 				Save changes
 			</button>
 		</form>
+		<FormResult result={body.result} />
 	</div>
 {/each}
 
