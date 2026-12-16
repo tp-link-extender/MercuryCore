@@ -1,3 +1,4 @@
+import { invalid } from "@sveltejs/kit"
 import { type } from "arktype"
 import { authorise } from "#lib/server/auth.ts"
 import { moderate, moderateeOf, unban } from "#lib/server/db/moderation.ts"
@@ -24,6 +25,7 @@ const schema = type({
 	username: "3 <= string <= 21",
 })
 
+// Rejections are thrown with invalid rather than returned, so the form keeps the values that were submitted. A returned issue counts as a success to the client, which resets the form
 export const formData: ClientForm<typeof schema.inferIn> = form(
 	schema,
 	async ({ username, action, banDate, reason }, issues) => {
@@ -33,7 +35,7 @@ export const formData: ClientForm<typeof schema.inferIn> = form(
 		// Rejections are logged with their reason: they write nothing and throw nothing, so without a line here a refused moderation is indistinguishable from a lost request in the server logs
 		if (action === "Ban" && (banDate?.getTime() || 0) < Date.now()) {
 			console.log(`Moderation of ${username} rejected: invalid ban date`)
-			return issues.banDate("Invalid date")
+			invalid(issues.banDate("Invalid date"))
 		}
 
 		const getModeratee = await moderateeOf(username)
@@ -41,15 +43,15 @@ export const formData: ClientForm<typeof schema.inferIn> = form(
 			console.log(
 				`Moderation of ${username} rejected: user does not exist`
 			)
-			return issues.username("User does not exist")
+			invalid(issues.username("User does not exist"))
 		}
 		if (getModeratee.permissionLevel > 2) {
 			console.log(`Moderation of ${username} rejected: staff target`)
-			return issues.username("You cannot moderate staff members")
+			invalid(issues.username("You cannot moderate staff members"))
 		}
 		if (getModeratee.id === user.id) {
 			console.log(`Moderation of ${username} rejected: self-moderation`)
-			return issues.username("You cannot moderate yourself")
+			invalid(issues.username("You cannot moderate yourself"))
 		}
 
 		const limit = ratelimitRemote(
@@ -58,7 +60,7 @@ export const formData: ClientForm<typeof schema.inferIn> = form(
 			getClientAddress,
 			30
 		)
-		if (limit) return limit
+		if (limit) invalid(limit)
 
 		const qParams = Object.freeze({
 			moderatee: Record("user", getModeratee.id),
@@ -74,8 +76,10 @@ export const formData: ClientForm<typeof schema.inferIn> = form(
 		if (action === "Unban") {
 			if (!moderated) {
 				console.log(`Moderation of ${username} rejected: not moderated`)
-				return issues.action(
-					"You cannot unban a user that has not been moderated yet"
+				invalid(
+					issues.action(
+						"You cannot unban a user that has not been moderated yet"
+					)
 				)
 			}
 
@@ -91,7 +95,7 @@ export const formData: ClientForm<typeof schema.inferIn> = form(
 
 		if (moderated) {
 			console.log(`Moderation of ${username} rejected: already moderated`)
-			return issues.username("User has already been moderated")
+			invalid(issues.username("User has already been moderated"))
 		}
 
 		const actionLabels: { [_: string]: () => [string, string] } = {
