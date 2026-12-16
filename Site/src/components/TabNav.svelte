@@ -35,16 +35,15 @@
 		interpolate: interpolateLab
 	})
 
-	// Tabs belonging to a group are rendered inside a dropdown tab,
-	// which shows up in the position of the first tab of the group
+	// Tabs belonging to a group are rendered inside a dropdown tab, which shows up in the position of the first tab of the group
 	type NavItem =
-		| { type: "tab", tab: string, icons?: string[] }
+		| { type: "tab", tab: string, icon?: string }
 		| { type: "group", name: string, tabs: string[] }
 
 	let items = $derived.by(() => {
 		const out: NavItem[] = []
 		const emitted = new Set<string>()
-		for (const tab of tabData.tabs) {
+		for (const [index, tab] of tabData.tabs.entries()) {
 			const group = (tabData.groups ?? []).find(
 				g => g.name === tab || (g.tabs ?? []).includes(tab)
 			)
@@ -55,7 +54,7 @@
 				}
 				continue
 			}
-			out.push({ icons: tabData.icons, tab, type: "tab" })
+			out.push({ icon: tabData.icons?.[index], tab, type: "tab" })
 		}
 		return out
 	})
@@ -97,7 +96,7 @@
 					<a
 						class={[
 							"tab block bg-transparent no-underline rounded-2 cursor-pointer px-3 py-1",
-							{ "disabled active": groupActive }
+							{ active: groupActive }
 						]}
 						href={tabHref(item.name)}
 						tabindex="0"
@@ -146,12 +145,12 @@
 					class={[
 						"block tab no-underline rounded-2",
 						vertical ? "pl-4 py-2" : "px-3 py-1",
-						{ "disabled active": tabData.currentTab === item.tab }
+						{ active: tabData.currentTab === item.tab }
 					]}
 					href={tabHref(item.tab)}
 					onclick={e => switchTab(item.tab, e)}>
-					{#if item.icons}
-						<fa class="{item.icons[tabData.tabs.indexOf(item.tab)]} pr-2"></fa>
+					{#if item.icon}
+						<fa class="{item.icon} pr-2"></fa>
 					{/if}
 					{item.tab}
 				</a>

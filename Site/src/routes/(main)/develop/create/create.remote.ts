@@ -6,6 +6,7 @@ import { User } from "economy/types"
 import { typeToNumber } from "#lib/assetTypes.ts"
 import { authorise } from "#lib/server/auth.ts"
 import { createAsset } from "#lib/server/db/catalog.ts"
+import filter from "#lib/server/filter.ts"
 import { formFile } from "#lib/server/formFile.ts"
 import {
 	clothingAsset,
@@ -130,14 +131,16 @@ export const formData: ClientForm<typeof schema.infer> = form(
 		const imageAssetId = createdImageAsset.value.ID
 		const id = createdAsset.value.ID
 
+		const filteredName = filter(name)
+
 		let stored = false
 		try {
 			stored = await createAsset({
 				assetType: typeToNumber[assetType],
-				description,
+				description: description && filter(description),
 				id,
 				imageAssetId,
-				name,
+				name: filteredName,
 				price,
 				visibility: user.permissionLevel < 3 ? "Pending" : "Visible",
 			})
@@ -167,6 +170,6 @@ export const formData: ClientForm<typeof schema.infer> = form(
 				console.error(e)
 			}
 
-		redirect(302, `/catalog/${id}/${encode(name)}`)
+		redirect(302, `/catalog/${id}/${encode(filteredName)}`)
 	}
 )

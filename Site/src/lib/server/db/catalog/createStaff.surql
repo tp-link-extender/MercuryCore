@@ -1,4 +1,5 @@
-CREATE ONLY asset CONTENT {
+BEGIN TRANSACTION;
+LET $asset = CREATE ONLY asset CONTENT {
 	id: $id,
 	description: [{
 		text: $description ?? "",
@@ -8,3 +9,7 @@ CREATE ONLY asset CONTENT {
 	type: $assetType,
 	visibility: "Visible", # admin, immediately visible
 };
+
+# Lets the caller check that the asset was actually created
+RETURN $asset != NONE;
+COMMIT TRANSACTION;

@@ -1,4 +1,4 @@
-import { dbQuery, dbQueryOne } from "#lib/server/db/query.ts"
+import { dbQuery, dbQueryOne, txValue } from "#lib/server/db/query.ts"
 import { db, Record } from "#lib/server/surreal.ts"
 import completeQuery from "./renders/complete.surql"
 import createQuery from "./renders/create.surql"
@@ -86,8 +86,7 @@ export async function createRender(
 		relativeId,
 		renderType,
 	})
-	// The last result is COMMIT's, so the render id is the one before it
-	const renderId = results.at(-2)
+	const renderId = txValue(results)
 	if (!renderId) throw new Error("Failed to create render record")
 	return renderId
 }

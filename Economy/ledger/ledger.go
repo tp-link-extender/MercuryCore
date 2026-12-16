@@ -31,6 +31,43 @@ const bucketName = "ledger"
 
 var bucketNameBytes = []byte(bucketName)
 
+// ownerHistoryBucketName indexes transfers by owner (serialised owner,
+// then transfer ID) so per-owner history does not scan every transfer.
+const ownerHistoryBucketName = "ownerHistory"
+
+var ownerHistoryBucketNameBytes = []byte(ownerHistoryBucketName)
+
+// ownerIndexPrefix returns the index key prefix for an owner: their
+// serialised item bytes, which sort before every transfer ID suffix.
+func ownerIndexPrefix(o Owner) []byte {
+	buf := &bytes.Buffer{}
+
+	SerialiseItem(o, buf)
+
+	return buf.Bytes()
+}
+
+// indexTransfer records a persisted transfer under each of its owners.
+func indexTransfer(tx *bolt.Tx, tid TransferID, t Transfer) error {
+	bucket, err := tx.CreateBucketIfNotExists(ownerHistoryBucketNameBytes)
+	if err != nil {
+		return fmt.Errorf("create owner history bucket: %w", err)
+	}
+
+	for _, s := range t {
+		if s.Owner == nil {
+			continue
+		}
+
+		key := append(ownerIndexPrefix(s.Owner), tid.Serialise()...)
+		if err := bucket.Put(key, []byte{1}); err != nil {
+			return fmt.Errorf("put owner history entry: %w", err)
+		}
+	}
+
+	return nil
+}
+
 // AllManyItems returns a copy of every many-per-owner item and its owner quantities.
 // It is read-only and intended for administrative snapshots.
 func (l *Ledger) AllManyItems() map[CanOwnMany]OwnersMany {
@@ -135,7 +172,6 @@ func (l *Ledger) transferHistory(n int, keep func(Transfer) bool) (twids []Trans
 				return fmt.Errorf("decode transfer: %w", err)
 			}
 
-			// TODO: find a better way because this could iterate over ALL the transactions
 			if keep != nil && !keep(t) {
 				continue
 			}
@@ -160,12 +196,59 @@ func (l *Ledger) TransferHistory(n int) (twids []TransferWithID, err error) {
 }
 
 func (l *Ledger) TransferHistoryOwner(n int, o Owner) (twids []TransferWithID, err error) {
-	return l.transferHistory(n, func(t Transfer) bool {
-		return t[0].Owner == o || t[1].Owner == o
+	if n <= 0 {
+		return nil, nil
+	}
+
+	prefix := ownerIndexPrefix(o)
+
+	return twids, l.db.View(func(tx *bolt.Tx) error {
+		index := tx.Bucket(ownerHistoryBucketNameBytes)
+		bucket := tx.Bucket(bucketNameBytes)
+		if index == nil || bucket == nil {
+			return nil
+		}
+
+		// Seek past the end of this owner's key range (transfer IDs are at
+		// most 8+255 bytes, so 512 bytes of 0xFF clears them), then walk
+		// backwards collecting the newest n entries.
+		seek := append(append([]byte{}, prefix...), bytes.Repeat([]byte{0xFF}, 512)...)
+		c := index.Cursor()
+		c.Seek(seek)
+
+		for len(twids) < n {
+			k, _ := c.Prev()
+			if k == nil || !bytes.HasPrefix(k, prefix) {
+				break
+			}
+
+			tidBytes := k[len(prefix):]
+			v := bucket.Get(tidBytes)
+			if v == nil {
+				continue
+			}
+
+			t, err := DeserialiseTransfer(bytes.NewReader(v))
+			if err != nil {
+				return fmt.Errorf("decode transfer: %w", err)
+			}
+
+			id, err := DeserialiseTransferID(tidBytes)
+			if err != nil {
+				return fmt.Errorf("decode transfer ID: %w", err)
+			}
+
+			twids = append(twids, TransferWithID{
+				ID: id,
+				Transfer: t,
+			})
+		}
+
+		return nil
 	})
 }
 
-func (s *State) GetInventory(id Owner) *Items {
+func (s *State) getInventory(id Owner) *Items {
 	inv, ok := s.ownerItems[id]
 	if !ok {
 		inv = &Items{}
@@ -185,7 +268,7 @@ func (s *State) GetInventory(id Owner) *Items {
 	return inv
 }
 
-func (s *State) GetOwnersMany(i CanOwnMany) *OwnersMany {
+func (s *State) getOwnersMany(i CanOwnMany) *OwnersMany {
 	om, ok := s.itemOwnersMany[i]
 	if !ok {
 		om = &OwnersMany{}
@@ -195,7 +278,7 @@ func (s *State) GetOwnersMany(i CanOwnMany) *OwnersMany {
 	return om
 }
 
-func (s *State) GetOwnersOne(i CanOwnOne) *OwnersOne {
+func (s *State) getOwnersOne(i CanOwnOne) *OwnersOne {
 	oo, ok := s.itemOwnersOne[i]
 	if !ok {
 		oo = &OwnersOne{}
@@ -209,16 +292,16 @@ func (s *State) addToSourceOwner(src CanOwnOne, i CanOwnMany, qty Quantity) {
 	// add currency to to source owner
 	var o Owner
 
-	for oo := range *s.GetOwnersOne(src) {
+	for oo := range *s.getOwnersOne(src) {
 		o = oo
 		break
 	}
 
-	rdst := s.GetInventory(o)
+	rdst := s.getInventory(o)
 
 	rdst.Many.Add(i, qty)
 
-	oMany := s.GetOwnersMany(i)
+	oMany := s.getOwnersMany(i)
 
 	oMany.Add(o, qty)
 }
@@ -229,19 +312,19 @@ func (s *State) ForceApply(t Transfer) {
 
 	for i, send := range t {
 		if send.Owner != nil {
-			src := s.GetInventory(send.Owner)
+			src := s.getInventory(send.Owner)
 
 			for item := range send.Items.One {
 				delete(src.One, item)
 
-				oOne := s.GetOwnersOne(item)
+				oOne := s.getOwnersOne(item)
 
 				delete(*oOne, send.Owner)
 			}
 
 			for item, qty := range send.Items.Many {
 				src.Many[item] -= qty
-				oMany := s.GetOwnersMany(item)
+				oMany := s.getOwnersMany(item)
 				(*oMany)[send.Owner] -= qty
 			}
 		}
@@ -252,13 +335,13 @@ func (s *State) ForceApply(t Transfer) {
 			continue
 		}
 
-		dst := s.GetInventory(other.Owner)
+		dst := s.getInventory(other.Owner)
 
 		// fmt.Printf("Starting inventory for %v: %v\n", other.Owner, dst)
 		for item := range send.Items.One {
 			dst.One.Add(item)
 
-			oOne := s.GetOwnersOne(item)
+			oOne := s.getOwnersOne(item)
 
 			oOne.Add(other.Owner)
 		}
@@ -274,16 +357,16 @@ func (s *State) ForceApply(t Transfer) {
 
 			dst.Many.Add(item, qty)
 
-			oMany := s.GetOwnersMany(item)
+			oMany := s.getOwnersMany(item)
 
 			oMany.Add(other.Owner, qty)
 		}
 		// fmt.Printf("Ending inventory for %v: %v\n", other.Owner, dst)
-		// fmt.Printf("Ending inventory for %v: %v\n", other.Owner, s.GetInventory(other.Owner))
+		// fmt.Printf("Ending inventory for %v: %v\n", other.Owner, s.getInventory(other.Owner))
 	}
 }
 
-// inventoryOne is the read-only counterpart to GetInventory, used while walking package contents.
+// inventoryOne is the read-only counterpart to getInventory, used while walking package contents.
 func (s *State) inventoryOne(id Owner) ItemsOne {
 	inv, ok := s.ownerItems[id]
 	if !ok {
@@ -369,17 +452,12 @@ func (s *State) packageContents(src Source) ItemsOne {
 	return contents
 }
 
-// PackageContents returns everything a package source will hand over to a buyer: the package itself, plus every asset inside it, nested packages included.
-func (s *State) PackageContents(src PackageSource) ItemsOne {
-	return s.packageContents(src)
-}
-
 func (l *Ledger) PackageContents(src PackageSource) ItemsOne {
 	l.mu.RLock()
 
 	defer l.mu.RUnlock()
 
-	return l.state.PackageContents(src)
+	return l.state.packageContents(src)
 }
 
 // PackageItems returns every asset that is inside some package, across every package in the ledger.
@@ -489,7 +567,7 @@ func (s State) CanApply(t Transfer) error {
 	return nil
 }
 
-func (s *State) TryApply(t Transfer) error {
+func (s *State) tryApply(t Transfer) error {
 	if err := s.CanApply(t); err != nil {
 		return err
 	}
@@ -601,6 +679,10 @@ func (l *Ledger) applyLocked(tid TransferID, t Transfer) error {
 			return fmt.Errorf("put transfer: %w", err)
 		}
 
+		if err := indexTransfer(tx, tid, t); err != nil {
+			return err
+		}
+
 		return nil
 	})
 	if err != nil {
@@ -670,7 +752,7 @@ func (s *State) applyKVPair() func(k, v []byte) error {
 		}
 
 		// apply transfer to state
-		if err := s.TryApply(t); err != nil {
+		if err := s.tryApply(t); err != nil {
 			return fmt.Errorf("apply transfer %v: %w", tid, err)
 		}
 
@@ -691,7 +773,7 @@ func makeState() State {
 	}
 }
 
-func ReadState(db *bolt.DB) (State, error) {
+func readState(db *bolt.DB) (State, error) {
 	s := makeState()
 	err := db.View(func(tx *bolt.Tx) error {
 		bucket := tx.Bucket(bucketNameBytes)
@@ -715,16 +797,58 @@ func NewLedgerWithTimeout(dbPath string, timeout time.Duration) (*Ledger, error)
 		return nil, fmt.Errorf("open db: %w", err)
 	}
 
-	s, err := ReadState(db)
+	s, err := readState(db)
 	if err != nil {
 		db.Close()
 		return nil, fmt.Errorf("read state: %w", err)
 	}
 
-	return &Ledger{
+	l := &Ledger{
 		db: db,
 		state: s,
-	}, nil
+	}
+
+	if err := l.backfillOwnerIndex(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("backfill owner history index: %w", err)
+	}
+
+	return l, nil
+}
+
+// backfillOwnerIndex builds the owner history index for ledgers written
+// before it existed. Index creation and filling share one transaction,
+// so a crash either leaves no bucket (and the next open retries) or the
+// complete index.
+func (l *Ledger) backfillOwnerIndex() error {
+	return l.db.Update(func(tx *bolt.Tx) error {
+		if tx.Bucket(ownerHistoryBucketNameBytes) != nil {
+			return nil
+		}
+
+		bucket := tx.Bucket(bucketNameBytes)
+		if bucket == nil {
+			return nil
+		}
+
+		if _, err := tx.CreateBucketIfNotExists(ownerHistoryBucketNameBytes); err != nil {
+			return fmt.Errorf("create owner history bucket: %w", err)
+		}
+
+		return bucket.ForEach(func(k, v []byte) error {
+			t, err := DeserialiseTransfer(bytes.NewReader(v))
+			if err != nil {
+				return fmt.Errorf("decode transfer: %w", err)
+			}
+
+			tid, err := DeserialiseTransferID(k)
+			if err != nil {
+				return fmt.Errorf("decode transfer ID: %w", err)
+			}
+
+			return indexTransfer(tx, tid, t)
+		})
+	})
 }
 
 func NewLedger(dbPath string) (*Ledger, error) {
@@ -799,7 +923,7 @@ func (l *Ledger) transferBatchWithOptions(tids []TransferID, transfers []Transfe
 			return fmt.Errorf("validate transfer %d (%v): %w", i, tids[i], err)
 		}
 
-		if err := tmp.TryApply(t); err != nil {
+		if err := tmp.tryApply(t); err != nil {
 			return fmt.Errorf("validate transfer %d (%v): %w", i, tids[i], err)
 		}
 	}
@@ -827,6 +951,10 @@ func (l *Ledger) transferBatchWithOptions(tids []TransferID, transfers []Transfe
 
 			if err := bucket.Put(tids[i].Serialise(), buf.Bytes()); err != nil {
 				return fmt.Errorf("put transfer %d: %w", i, err)
+			}
+
+			if err := indexTransfer(tx, tids[i], t); err != nil {
+				return err
 			}
 		}
 

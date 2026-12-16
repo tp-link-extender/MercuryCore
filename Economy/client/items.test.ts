@@ -7,7 +7,13 @@ import {
 	ItemsOne,
 	SerialiseItem,
 } from "./items"
-import { Currency, LimitedAsset, Place, UnlimitedSource } from "./types"
+import {
+	Currency,
+	LimitedAsset,
+	Place,
+	UnlimitedAsset,
+	UnlimitedSource,
+} from "./types"
 
 const roundTrip = (items: Items): Items => {
 	const reader = new BufReader(items.Serialise())
@@ -68,6 +74,20 @@ describe("ItemsOne", () => {
 		expect(one.Has(item)).toBe(true)
 	})
 
+	test("compares items by type and ID, not reference", () => {
+		const one = new ItemsOne([new UnlimitedAsset(1)])
+		const roundTripped = ItemsOne.Deserialise(
+			new BufReader(one.Serialise())
+		)
+
+		one.Add(new UnlimitedAsset(1))
+		expect(one.set.size).toBe(1)
+		expect(one.Has(new UnlimitedAsset(1))).toBe(true)
+		expect(one.Has(new UnlimitedAsset(2))).toBe(false)
+		expect(roundTripped.Equal(one)).toBe(true)
+		expect(roundTripped.Has(new UnlimitedAsset(1))).toBe(true)
+	})
+
 	test("rejects items that can't be owned one at a time", () => {
 		const bytes = Buf.concat([
 			Buf.from([0, 0, 0, 1]),
@@ -92,6 +112,23 @@ describe("ItemsMany", () => {
 		expect(many.map.get(item)).toBe(5n)
 	})
 
+	test("sums quantities across equal instances", () => {
+		const many = new ItemsMany()
+
+		many.Add(new Currency(1), 2n)
+		many.Add(new Currency(1), 3n)
+
+		expect(many.map.size).toBe(1)
+		expect([...many.map.values()][0]).toBe(5n)
+		expect(many.Equal(new ItemsMany([[new Currency(1), 5n]]))).toBe(true)
+	})
+
+	test("rejects quantities outside uint64 instead of wrapping them", () => {
+		const many = new ItemsMany([[new Currency(1), -5n]])
+
+		expect(() => many.Serialise()).toThrow(RangeError)
+	})
+
 	test("rejects items that can't be owned many at a time", () => {
 		const bytes = Buf.concat([
 			Buf.from([0, 0, 0, 1]),
@@ -102,6 +139,13 @@ describe("ItemsMany", () => {
 		expect(() => ItemsMany.Deserialise(reader)).toThrow(
 			"item is not CanOwnMany"
 		)
+	})
+})
+
+describe("SerialiseItem", () => {
+	test("rejects numeric IDs outside uint32 instead of wrapping them", () => {
+		expect(() => SerialiseItem(new Currency(2 ** 32))).toThrow(RangeError)
+		expect(() => SerialiseItem(new Currency(-1))).toThrow(RangeError)
 	})
 })
 

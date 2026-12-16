@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Dropdown from "#components/Dropdown.svelte"
 	import { isValidMapName, mapNamePattern } from "#lib/mapName.ts"
 
 	const {
@@ -70,24 +71,28 @@
 		Begin Hosting
 	</button>
 
-	<div class="dropdown">
-		<div
-			class="btn btn-tertiary dropdown-toggle border-[--accent2] rounded-l-0">
-		</div>
-		<div class="dropdown-content pt-2">
-			<ul class="p-2 rounded-3">
-				<li class="rounded-2">
-					<button
-						class="btn light-text pl-4 pr-0 text-start"
-						onclick={host}
-						type="button"
-						disabled={!validMap}>
-						Begin Hosting (no Studio tools)
-					</button>
-				</li>
-			</ul>
-		</div>
-	</div>
+	<Dropdown>
+		{#snippet trigger({ expanded, toggle })}
+			<button
+				type="button"
+				class="btn btn-tertiary dropdown-toggle border-[--accent2] rounded-l-0"
+				aria-haspopup="menu"
+				aria-expanded={expanded}
+				aria-label="More hosting options"
+				onclick={toggle}></button>
+		{/snippet}
+		<ul class="p-2 rounded-3">
+			<li class="rounded-2">
+				<button
+					class="btn light-text pl-4 pr-0 text-start"
+					onclick={host}
+					type="button"
+					disabled={!validMap}>
+					Begin Hosting (no Studio tools)
+				</button>
+			</li>
+		</ul>
+	</Dropdown>
 </div>
 
 {#if !validMap}

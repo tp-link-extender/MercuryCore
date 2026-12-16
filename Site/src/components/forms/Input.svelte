@@ -1,5 +1,6 @@
 <script lang="ts" generics="T extends RemoteFormInput">
-		import SubInput from "#components/forms/SubInput.svelte"
+	import FormField from "#components/forms/FormField.svelte"
+	import SubInput from "#components/forms/SubInput.svelte"
 	import type { ClientForm, ExtractId, InputAttributes } from "#lib/validate.ts"
 
 	const {
@@ -20,7 +21,6 @@
 		help?: string
 		after?: string
 		defaultValue?: boolean | string
-		// type?: HTMLInputTypeAttribute
 		type?: "text" | "number" | "color" | "date" | "checkbox" | "file" | "password" | "email"
 		inline?: boolean
 		column?: boolean
@@ -35,33 +35,20 @@
 	<SubInput {name} {type} {disabled} {defaultValue} {formData} {...rest} />
 {/snippet}
 
-<div class="flex flex-wrap {inline ? 'flex-1' : 'pb-8'}">
-	{#if label}
-		<label for={name} class={["w-full", { "md:w-1/4": !column }]}>
-			{label}
-		</label>
-	{/if}
-	<div class={["w-full", { "md:w-3/4": label && !column }]}>
-		<!-- welp, boilerplate begets boilerplate -->
-		{#if after}
-			<div class="flex items-center">
-				{@render subinput()}
-				{@html after}
-			</div>
-		{:else}
+<FormField
+	{label}
+	{help}
+	{issues}
+	forId={name}
+	class="flex flex-wrap {inline ? 'flex-1' : 'pb-8'}"
+	labelClass={["w-full", { "md:w-1/4": !column }]}
+	contentClass={["w-full", { "md:w-3/4": label && !column }]}>
+	{#if after}
+		<div class="flex items-center">
 			{@render subinput()}
-		{/if}
-
-		{#if help}
-			<small class="formhelp">
-				{@html help}
-			</small>
-		{/if}
-
-		{#each issues as issue}
-			<small class="block text-red-500">
-				{issue.message}
-			</small>
-		{/each}
-	</div>
-</div>
+			{@html after}
+		</div>
+	{:else}
+		{@render subinput()}
+	{/if}
+</FormField>

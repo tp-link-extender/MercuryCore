@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { untrack } from "svelte"
+	import { onDestroy, untrack } from "svelte"
+	import EllipsisMenu from "#components/EllipsisMenu.svelte"
 	import Head from "#components/Head.svelte"
 	import ReportButton from "#components/ReportButton.svelte"
 	import Tab from "#components/Tab.svelte"
@@ -7,11 +8,11 @@
 	import TabNav from "#components/TabNav.svelte"
 	import User from "#components/User.svelte"
 	import fade from "#lib/fade.ts"
-	import { likeFns } from "#lib/like2.ts"
-	import Autopilot from "./Autopilot.svelte"
-	import customProtocol from "./customprotocol"
+	import { likeFns, likePercentage } from "#lib/like2.ts"
+	import { type LauncherState, PlaceLauncher } from "./launcher.svelte"
 	import { likePlaceForm } from "./like.remote"
-	import { closeForm, join, start } from "./play.remote"
+	import SelfhostedTab from "./SelfhostedTab.svelte"
+	import ServerList from "./ServerList.svelte"
 	import Thumbnails from "./Thumbnails.svelte"
 
 	const { data } = $props()
@@ -20,113 +21,53 @@
 
 	let place = $state(untrack(() => data.place))
 	let online = $derived(place.serverPing > Date.now() / 1000 - 35)
-	let currentPath = $derived(`/place/${place.id}/${data.slug}`)
+
+	const likeTotal = $derived(place.likeCount + place.dislikeCount)
+	const likePct = $derived(
+		likeTotal > 0
+			? likePercentage(place.likeCount, place.dislikeCount)
+			: 0
+	)
+	const likeLabel = $derived(
+		`${place.likeCount} like${place.likeCount === 1 ? "" : "s"}`
+	)
+	const dislikeLabel = $derived(
+		`${place.dislikeCount} dislike${place.dislikeCount === 1 ? "" : "s"}`
+	)
 
 	const statistics = $derived([
-		// ["Activity", "0 visits"],
 		["Created", new Date(place.created).toLocaleDateString()],
 		["Updated", new Date(place.updated).toLocaleDateString()],
 		["Server limit", place.maxPlayers],
 		["Now playing", place.players.length]
 	])
 
-	// Place Launcher
+	const launcher = new PlaceLauncher({
+		clientVersion: data.clientVersion,
+		orbiterURL: data.orbiterURL,
+		place: () => place,
+		scheme: data.scheme,
+	})
 
-	type State =
-		| "not installed"
-		| "waiting"
-		| "starting"
-		| "ready"
-		| "success"
-		| "fail"
+	onDestroy(() => launcher.destroy())
 
-	let popover = $state<HTMLDivElement>()
-	let current = $state<State>("not installed")
-
-	const launch = (joinscripturl: () => string) => {
-		customProtocol(
-			joinscripturl(),
-			() => {
-				// this isn't a guarantee that the game has succeeded in launching, but it's a decent guess I guess??
-				current = "success"
-				setTimeout(() => popover?.hidePopover(), 16000)
-			},
-			() => {
-				current = "not installed"
-			}
-		)
-	}
-
-	// we don't want to start a server if the user is just opening studio to edit the place
-	const beginJoining =
-		(joinscripturl: () => string, startServer = false) =>
-		async () => {
-			current = "waiting"
-
-			if (!startServer) {
-				launch(joinscripturl)
-				return
-			}
-
-			let started: { dedicated: boolean }
-			try {
-				started = await start({
-					id: place.id,
-					privateTicket: place.privateTicket,
-				})
-			} catch {
-				current = "fail"
-				return
-			}
-			// A self-hosted place has no dedicated server to wait for
-			if (!started.dedicated) {
-				launch(joinscripturl)
-				return
-			}
-
-			const es = new EventSource(`${data.orbiterURL}/${place.id}`)
-			es.addEventListener("message", (e: MessageEvent<string>) => {
-				const status = e.data
-				console.log("EVENTSOURCE", status)
-				if (status === "1") current = "starting"
-				else if (status === "2") {
-					current = "ready"
-					launch(joinscripturl)
-					es.close()
-				} else if (status === "0") {
-					current = "fail"
-					es.close()
-				}
-			})
-		}
-
-	let loadCommand = $derived(
-		`dofile "http://${data.domain}/game/host?ticket=${place.serverTicket}"`
+	const launcherMessages: { [_ in LauncherState]: (name: string) => string } =
+		Object.freeze({
+			fail: name =>
+				`Failed to start the server for "${name}". Please try again later.`,
+			"not installed": () =>
+				`Install the ${data.siteName} client and start playing now!`,
+			ready: name =>
+				`The server for "${name}" is ready! Launching the game...`,
+			starting: name =>
+				`Starting server for "${name}"... This may take a minute.`,
+			success: name => `"${name}" is ready to play! Have fun!`,
+			waiting: name =>
+				`Get ready to join "${name}" by ${place.ownerUser?.username}!`,
+		})
+	const launcherMessage = $derived(
+		launcherMessages[launcher.current](place.name)
 	)
-
-	async function placeLauncher() {
-		current = "waiting"
-
-		// Get the joinscript URL
-		let ticket: string
-		try {
-			const { ticket: joinTicket } = await join({
-				id: place.id,
-				privateTicket: place.privateTicket,
-			})
-			if (!joinTicket) {
-				current = "fail"
-				return
-			}
-			ticket = joinTicket
-		} catch {
-			return
-		}
-
-		// JoinScript is my favourite programming language (-i mean scripting language)
-		const joinUri = data.scheme + data.clientVersion + ticket
-		beginJoining(() => joinUri, true)()
-	}
 
 	const isOwner = untrack(() => data.place.ownerUser?.id === user.id)
 	const tabs = untrack(() => {
@@ -140,10 +81,6 @@
 	})
 
 	let tabData = $state(untrack(() => TabData(data.url, tabs)))
-	let tabData2 = $state(
-		untrack(() => TabData(data.url, ["Manual", "Autopilot"], undefined, "tab2"))
-	)
-	let copiedSuccess = $state(false)
 </script>
 
 <Head name={data.siteName} title={place.name} />
@@ -199,21 +136,18 @@
 					{place.clientVersion}
 				</small>
 				<span class="float-end">
-					<span class="dropdown">
-						<fa fa-ellipsis-h class="dropdown-ellipsis"></fa>
-						<div class="dropdown-content pt-2">
-							<ul class="p-2 rounded-3">
-								<ReportButton
-									user={place.ownerUser?.username || ""}
-									url="/place/{place.id}/{data.slug}" />
-							</ul>
-						</div>
-					</span>
+					<EllipsisMenu>
+						<ul class="p-2 rounded-3">
+							<ReportButton
+								user={place.ownerUser?.username || ""}
+								url="/place/{place.id}/{data.slug}" />
+						</ul>
+					</EllipsisMenu>
 				</span>
 			</div>
 			<div id="buttons" class="flex flex-col">
 				<button
-					onclick={placeLauncher}
+					onclick={launcher.joinPlace}
 					class="btn btn-primary"
 					popovertarget="ready">
 					<img
@@ -268,38 +202,27 @@
 							class="bg-emerald-500 transition-width-300"
 							role="progressbar"
 							aria-label="Likes"
-							style="width: {(place.likeCount /
-								(place.dislikeCount + place.likeCount || 1)) *
-								100}%"
+							style="width: {likePct}%"
 							aria-valuenow={place.likeCount}
 							aria-valuemin={0}
-							aria-valuemax={place.dislikeCount +
-								place.likeCount}>
+							aria-valuemax={likeTotal}>
 						</div>
 						<div
 							class="bg-red-500 transition-width-300"
 							role="progressbar"
 							aria-label="Dislikes"
-							style="width: {(place.dislikeCount /
-								(place.dislikeCount + place.likeCount || 1)) *
-								100}%"
+							style="width: {100 - likePct}%"
 							aria-valuenow={place.dislikeCount}
 							aria-valuemin={0}
-							aria-valuemax={place.dislikeCount +
-								place.likeCount}>
+							aria-valuemax={likeTotal}>
 						</div>
 					</div>
 					<div class="flex justify-between">
 						<span class="px-2">
-							{place.likeCount} like{place.likeCount === 1
-								? ""
-								: "s"}
+							{likeLabel}
 						</span>
 						<span class="px-2">
-							{place.dislikeCount} dislike{place.dislikeCount ===
-							1
-								? ""
-								: "s"}
+							{dislikeLabel}
 						</span>
 					</div>
 				</form>
@@ -314,99 +237,23 @@
 	</Tab>
 
 	<Tab bind:tabData>
-		<h4>Server list</h4>
-		<!-- {#if online} -->
-		<div class="card p-4 flex flex-row">
-			<div class="w-1/6">
-				<div class="pb-2">
-					{place.players.length}/{place.maxPlayers} currently playing
-				</div>
-				<button
-					onclick={placeLauncher}
-					id="join"
-					class="btn btn-sm btn-primary">
-					Join server
-				</button>
-				{#if isOwner && tabs.includes("Selfhosted") || user.permissionLevel === 5}
-					<form {...closeForm.for(place.id)} class="pt-2">
-						<button id="close" class="btn btn-sm btn-red-secondary">
-							Close server
-						</button>
-					</form>
-				{/if}
-			</div>
-			<div class="w-5/6 flex gap-3 h-fit">
-				{#each place.players as user}
-					<User {user} size="4.5rem" bg="darker" />
-				{/each}
-			</div>
-		</div>
-		<!-- {:else}
-			This server is offline.
-		{/if} -->
+		<ServerList
+			canClose={isOwner || user.permissionLevel >= 4}
+			id={place.id}
+			maxPlayers={place.maxPlayers}
+			onJoin={launcher.joinPlace}
+			players={place.players} />
 	</Tab>
 
 	{#if tabs.includes("Selfhosted")}
 		<Tab bind:tabData>
-			<h3 class="pb-2">Hosting on {data.siteName}</h3>
-			<p>
-				To begin hosting your map for everybody to play, you need to
-				make sure that you are forwarding the port you wish to run the
-				server on. If you are unsure on how to host, there are many
-				resources available online on how to port forward on your
-				router.
-			</p>
-			<p>
-				If you have port forwarded already, it's time to get your server
-				running. Below are two methods of hosting &ndash; we recommend
-				using Autopilot to get started easily.
-			</p>
-			<div class="flex items-start mb-4">
-				<TabNav bind:tabData={tabData2} vertical class="pr-4 pl-0" />
-				<Tab bind:tabData={tabData2}>
-					<p>
-						You can host your server by opening your map in
-						<span class="px-1">
-							<button
-								class="btn btn-sm btn-tertiary"
-								onclick={beginJoining(
-									() => `${data.scheme}20131+launchmode:ide`
-								)}>
-								<fa fa-arrow-up-right-from-square></fa>
-								Studio
-							</button>
-						</span>
-						and then paste the following command into the command bar:
-					</p>
-					<code class="pr-2">{loadCommand}</code>
-					<button
-						onclick={() => {
-							navigator.clipboard.writeText(loadCommand)
-							copiedSuccess = true
-							setTimeout(() => (copiedSuccess = false), 4000)
-						}}
-						class="btn btn-sm btn-secondary py-1.5!"
-						aria-label="Copy command to clipboard">
-						<fa fa-copy></fa>
-					</button>
-					{#if copiedSuccess}
-						<small
-							id="copiedSuccess"
-							transition:fade
-							class="block text-yellow-500">
-							Successfully copied command to clipboard
-						</small>
-					{/if}
-				</Tab>
-				<Tab bind:tabData={tabData2}>
-					<Autopilot
-						{beginJoining}
-						scheme={data.scheme}
-						serverTicket={place.serverTicket}
-						domain={data.domain}
-						siteName={data.siteName} />
-				</Tab>
-			</div>
+			<SelfhostedTab
+				beginJoining={launcher.beginJoining}
+				domain={data.domain}
+				scheme={data.scheme}
+				serverTicket={place.serverTicket}
+				siteName={data.siteName}
+				url={data.url} />
 		</Tab>
 	{/if}
 	<hr />
@@ -421,7 +268,7 @@
 	<hr />
 </div>
 
-<div bind:this={popover} id="ready" popover="auto">
+<div bind:this={launcher.popover} id="ready" popover="auto">
 	<div class="flex flex-col px-6 pt-6 text-center">
 		<div class="self-center size-32 -translate-x-1/2">
 			<img
@@ -432,31 +279,10 @@
 				width="128"
 				height="128" />
 		</div>
-		{#if current === "success"}
-			<span class="text-xl pt-6">
-				"{place.name}" is ready to play! Have fun!
-			</span>
-		{:else if current === "waiting"}
-			<span class="text-xl pt-6">
-				Get ready to join "{place.name}" by {place.ownerUser?.username}!
-			</span>
-		{:else if current === "starting"}
-			<span class="text-xl pt-6">
-				Starting server for "{place.name}"... This may take a minute.
-			</span>
-		{:else if current === "ready"}
-			<span class="text-xl pt-6">
-				The server for "{place.name}" is ready! Launching the game...
-			</span>
-		{:else if current === "fail"}
-			<span class="text-xl pt-6">
-				Failed to start the server for "{place.name}". Please try again
-				later.
-			</span>
-		{:else}
-			<span class="text-xl pt-6">
-				Install the {data.siteName} client and start playing now!
-			</span>
+		<span class="text-xl pt-6">
+			{launcherMessage}
+		</span>
+		{#if launcher.current === "not installed"}
 			<a
 				class="btn btn-primary"
 				href="https://setup.{data.domain}/{data.siteName}PlayerLauncher.exe">

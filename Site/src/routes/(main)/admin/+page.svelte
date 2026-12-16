@@ -12,13 +12,6 @@
 	let { user, totalmem, freemem } = $derived(data)
 
 	let perms = $derived(permissionLevels(user.permissionLevel))
-	const _uno = [
-		"fa-user",
-		"fa-check",
-		"fa-hammer",
-		"fa-shield-alt",
-		"fa-scale-balanced"
-	]
 
 	interface PanelLink {
 		icon: string

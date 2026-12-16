@@ -1,3 +1,5 @@
+import { ECONOMY_KEY } from "$app/env/private"
+
 const cwd = "../Economy"
 const name = `Economy${process.platform === "win32" ? ".exe" : ""}`
 const path = `${cwd}/${name}`
@@ -29,6 +31,8 @@ const startEconomy = async () => {
 	console.log(`Starting Economy service (${path})...`)
 	const proc = Bun.spawn([`./${name}`], {
 		cwd,
+		// Explicit rather than inherited: vite dev does not forward .env values to spawned children
+		env: { ...process.env, ECONOMY_KEY: ECONOMY_KEY ?? "" },
 		// Inherited rather than piped, so a busy service can never fill an unread pipe and block
 		stderr: "inherit",
 		stdout: "inherit",

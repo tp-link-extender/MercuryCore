@@ -3,15 +3,19 @@ import {
 	BufReader,
 	Items,
 	type Quantity,
+	sameItem,
 	SerialiseItem,
+	SerialiseUint64,
 } from "./items"
 import {
 	Currency,
 	DeserialiseItem,
 	DeserialiseOwner,
+	type Item,
 	IsMintable,
 	IsOwner,
 	IsSource,
+	IsStringItem,
 	type Owner,
 	User,
 } from "./types"
@@ -44,10 +48,8 @@ export class TransferID {
 	}
 
 	Serialise(): Buf {
-		const bs = Buf.alloc(8 + Buf.byteLength(this.id))
-		bs.writeBigUInt64BE(this.timestamp, 0)
-		bs.write(this.id, 8)
-		return bs
+		const id = new TextEncoder().encode(this.id)
+		return Buf.concat([SerialiseUint64(this.timestamp), new Buf(id)])
 	}
 
 	static Deserialise(data: Buf): TransferID {
@@ -57,6 +59,9 @@ export class TransferID {
 		return new TransferID(ts, id)
 	}
 }
+const stringIDTooLong = (i: Item | null): boolean =>
+	i !== null && IsStringItem(i) && Buf.byteLength(i.ID) > 255
+
 // Send and Transfer types ported from ledger/economy.go
 export class Send {
 	constructor(
@@ -70,13 +75,26 @@ export class Send {
 	}
 
 	Valid(): Error | null {
-		for (const i of this.Items.One.set)
+		// String IDs are length-prefixed with a single byte, so anything over 255 bytes would be truncated on write (mirrors ledger/economy.go)
+		if (stringIDTooLong(this.Owner))
+			return new Error("owner string id is longer than 255 bytes")
+
+		for (const i of this.Items.One.set) {
+			if (stringIDTooLong(i))
+				return new Error(
+					`CanOwnOne ${i.String()} has a string id longer than 255 bytes`
+				)
 			if (this.Owner === null && !IsMintable(i))
 				return new Error(
 					`CanOwnOne ${JSON.stringify(i)} cannot be minted`
 				)
+		}
 
 		for (const [i, qty] of this.Items.Many.map) {
+			if (stringIDTooLong(i))
+				return new Error(
+					`CanOwnMany ${i.String()} has a string id longer than 255 bytes`
+				)
 			if (qty === BigInt(0))
 				return new Error(`CanOwnMany ${i.String()} has zero quantity`)
 			if (this.Owner === null && !IsMintable(i))
@@ -178,8 +196,6 @@ export class Transfer {
 	}
 }
 
-export const ErrInvalidTransferWithID = new Error("invalid TransferWithID")
-
 export class TransferWithID {
 	constructor(
 		public ID: TransferID,
@@ -192,6 +208,8 @@ export class TransferWithID {
 
 	Serialise(): Uint8Array<ArrayBuffer> {
 		const idBytes = this.ID.Serialise()
+		if (idBytes.length > 255)
+			throw new RangeError("transfer id cannot be longer than 255 bytes")
 		const idLength = Buf.alloc(1)
 		idLength.writeUInt8(idBytes.length, 0)
 		return Buf.concat([idLength, idBytes, this.Transfer.Serialise()]).buf
@@ -211,28 +229,11 @@ export const ErrNoSourceOrDestination = new Error(
 )
 export const ErrNoItems = new Error("transfer has no items")
 
-export function TransferValid(t: Transfer): Error | null {
-	if (t.Send0.Owner === null && t.Send1.Owner === null)
-		return ErrNoSourceOrDestination
-	if (t.Send0.Items.IsEmpty() && t.Send1.Items.IsEmpty()) return ErrNoItems
-
-	const err0 = t.Send0.Valid()
-	if (err0) return new Error(`invalid Send0: ${err0.message}`)
-	const err1 = t.Send1.Valid()
-	if (err1) return new Error(`invalid Send1: ${err1.message}`)
-
-	return null
-}
-
-export function DeserialiseTransfer(buf: Buf): Transfer {
-	const r = new BufReader(buf)
-	return new Transfer(Send.Deserialise(r), Send.Deserialise(r))
-}
-
 export class OwnersOne {
 	set = new Set<Owner>()
 
 	Add(o: Owner) {
+		for (const existing of this.set) if (sameItem(existing, o)) return
 		this.set.add(o)
 	}
 
@@ -255,22 +256,44 @@ export class OwnersOne {
 			if (!i) throw new Error("item is not Owner: null")
 			if (!IsOwner(i))
 				throw new Error(`item is not Owner: ${JSON.stringify(i)}`)
-			oo.set.add(i)
+			oo.Add(i)
 		}
 		return oo
 	}
+}
+
+const ownerQtyOf = (
+	map: Map<Owner, Quantity>,
+	o: Owner
+): Quantity | undefined => {
+	for (const [key, qty] of map) if (sameItem(key, o)) return qty
+	return undefined
+}
+
+const setOwnerQty = (
+	map: Map<Owner, Quantity>,
+	o: Owner,
+	qty: Quantity
+): void => {
+	for (const key of map.keys())
+		if (sameItem(key, o)) {
+			map.set(key, qty)
+			return
+		}
+	map.set(o, qty)
 }
 
 export class OwnersMany {
 	map: Map<Owner, Quantity>
 
 	constructor(initial?: Iterable<[Owner, Quantity]>) {
-		this.map = new Map(initial)
+		this.map = new Map()
+		if (initial)
+			for (const [o, qty] of initial) setOwnerQty(this.map, o, qty)
 	}
 
 	Add(o: Owner, qty: Quantity) {
-		const prev = this.map.get(o) ?? BigInt(0)
-		this.map.set(o, prev + qty)
+		setOwnerQty(this.map, o, (ownerQtyOf(this.map, o) ?? 0n) + qty)
 	}
 
 	Serialise(): Buf {
@@ -280,9 +303,7 @@ export class OwnersMany {
 		b.push(lbuf)
 		for (const [o, qty] of this.map) {
 			b.push(SerialiseItem(o))
-			const qtybuf = Buf.alloc(8)
-			qtybuf.writeBigUInt64BE(qty, 0)
-			b.push(qtybuf)
+			b.push(SerialiseUint64(qty))
 		}
 		return Buf.concat(b)
 	}
@@ -296,7 +317,7 @@ export class OwnersMany {
 			if (!IsOwner(i))
 				throw new Error(`item is not Owner: ${JSON.stringify(i)}`)
 			const qty = reader.readUint64()
-			om.map.set(i, qty)
+			setOwnerQty(om.map, i, qty)
 		}
 		return om
 	}

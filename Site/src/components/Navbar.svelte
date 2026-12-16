@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { untrack } from "svelte"
 	import { slide } from "svelte/transition"
+	import Dropdown from "#components/Dropdown.svelte"
 	import Search from "#components/Search.svelte"
 	import User from "#components/User.svelte"
 	import { logoutForm } from "#lib/session.remote.ts"
@@ -9,43 +9,34 @@
 
 	let { user } = $derived(data)
 
-	let nav1: [string, string, string][] = $state([])
-	function updNav1() {
-		nav1 = [
-			// ["Home", "/", "fa-house-chimney"],
+	type NavEntry = [title: string, href: string, icon: string]
+	type UserNavEntry = [icon: string, title: string, href: string]
+
+	const nav1 = $derived.by((): NavEntry[] => {
+		const nav: NavEntry[] = [
 			["Games", "/games", "fa-mountain-sun"],
 			["Catalog", "/catalog", "fa-book-open-cover"],
 			["Create", "/develop", "fa-plus"]
 		]
-		untrack(() => {
-			if (data.pages.includes("Forum"))
-				nav1.push(["Forum", "/forum", "fa-messages"])
-			if (data.pages.includes("Groups"))
-				nav1.push(["Groups", "/groups", "fa-people-group"])
-		})
-	}
-	updNav1()
-	$effect(updNav1)
+		if (data.pages.includes("Forum"))
+			nav.push(["Forum", "/forum", "fa-messages"])
+		if (data.pages.includes("Groups"))
+			nav.push(["Groups", "/groups", "fa-people-group"])
+		return nav
+	})
 
-	// sing, sing, sing (https://www.youtube.com/watch?v=c0pJzW8pxWU)
-	let usernav: [string, string, string][] = $state([])
-	function updUsernav() {
-		usernav = [
+	const usernav = $derived.by((): UserNavEntry[] => {
+		const nav: UserNavEntry[] = [
 			["fa-money-bill-transfer", "Economy", "/economy"],
 			["fa-user-group", "Friends", "/requests"],
 			["fa-box-open-full", "Inventory", "/inventory"],
 			["fa-user-pen", "Character", "/character"],
 			["fa-gears", "Settings", "/settings"]
 		]
-		untrack(() => {
-			// have fun with your infinite effect loops lmaooo
-			// "Why is my Mercury Core suddenly running really slow?"
-			if (user && user.permissionLevel >= 3)
-				usernav.unshift(["fa-diamond-half-stroke", "Admin", "/admin"])
-		})
-	}
-	updUsernav()
-	$effect(updUsernav)
+		if (user && user.permissionLevel >= 3)
+			nav.unshift(["fa-diamond-half-stroke", "Admin", "/admin"])
+		return nav
+	})
 </script>
 
 <nav class="py-0 justify-start z-11">
@@ -76,21 +67,22 @@
 					class="tooltip <lg:hidden font-bold light-text">
 					<fa fa-bell></fa>
 				</a>
-				<div class="dropdown">
-					<User
-						{user}
-						class="<sm:hidden"
-						thin
-						bg="background"
-						size="2.4rem"
-						full />
-					<User
-						{user}
-						class="sm:hidden"
-						thin
-						bg="background"
-						size="2.4rem" />
-					<div class="dropdown-content pt-2">
+				<Dropdown>
+					{#snippet trigger()}
+						<User
+							{user}
+							class="<sm:hidden"
+							thin
+							bg="background"
+							size="2.4rem"
+							full />
+						<User
+							{user}
+							class="sm:hidden"
+							thin
+							bg="background"
+							size="2.4rem" />
+					{/snippet}
 						<ul class="p-2 rounded-3">
 							{#each usernav as [icon, title, href]}
 								<li class="rounded-2">
@@ -112,8 +104,7 @@
 								</form>
 							</li>
 						</ul>
-					</div>
-				</div>
+				</Dropdown>
 			</div>
 		{:else}
 			<div class="flex w-full gap-4 justify-end items-center py-1">

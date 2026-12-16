@@ -1,7 +1,13 @@
 <script lang="ts">
 	import { untrack } from "svelte"
+	import Head from "#components/Head.svelte"
 	import TabData from "#components/TabData.ts"
 	import TabNav from "#components/TabNav.svelte"
+	import {
+		bodyPartTabTypes,
+		catalogTabTypes,
+		characterTabTypes,
+	} from "#lib/assetTypes.ts"
 	import { brickColours, brickToHex } from "#lib/brickColours.ts"
 	import AvatarItem from "./AvatarItem.svelte"
 	import { paintForm, regenForm } from "./character.remote"
@@ -16,35 +22,26 @@
 		`/api/avatar/${user.username}-body?r=${avatarVersion}`
 	)
 
-	const tabTypes: { [_: string]: number } = Object.freeze({
-		Faces: 18,
-		Gear: 19,
-		Hats: 8,
-		Heads: 17,
-		"Left Arm": 29,
-		"Left Leg": 30,
-		Packages: 32, 
-		Pants: 12,
-		Recent: 0,
-		"Right Arm": 28,
-		"Right Leg": 31,
-		Shirts: 11,
-		"T-Shirts": 2,
-		Torso: 27
+	// swatch forms are created up front so their pending state can be watched together
+	const paintForms: { [_: string]: ReturnType<typeof paintForm.for> } = {}
+	for (const part of ["Head", "LeftArm", "LeftLeg", "RightArm", "RightLeg", "Torso"])
+		for (const colour of brickColours)
+			paintForms[`${part}-${colour}`] = paintForm.for(`${part}-${colour}`)
+
+	// the version must only bump once a render has actually finished server-side: bumping on submit fetches the old avatar and caches it under the new URL
+	let avatarPending = false
+	$effect(() => {
+		const pending =
+			regenForm.pending > 0 ||
+			Object.values(paintForms).some(f => f.pending > 0)
+		if (avatarPending && !pending) avatarVersion++
+		avatarPending = pending
 	})
-	const bodyPartTabs = Object.freeze({
-		Faces: 18,
-		Heads: 17,
-		"Left Arm": 29,
-		"Left Leg": 30,
-		"Right Arm": 28,
-		"Right Leg": 31, 
-		Torso: 27
-	})
+
 	let tabData = $state(
 		untrack(() =>
-			TabData(data.url, Object.keys(tabTypes), undefined, "tab", [
-				{ name: "Body Parts", tabs: Object.keys(bodyPartTabs) }
+			TabData(data.url, Object.keys(characterTabTypes), undefined, "tab", [
+				{ name: "Body Parts", tabs: Object.keys(bodyPartTabTypes) }
 			])
 		)
 	)
@@ -69,28 +66,29 @@
 		Torso: "left-12 top-14 size-22"
 	})
 
+	// tabs that exist in the catalog; the rest (Heads, Torso, limbs, Body Parts) have no catalog tab to link to
+	const catalogTabs = new Set(Object.keys(catalogTabTypes))
+
 	let assets = $derived(
 		data.assets.filter(a =>
 			tabData.currentTab === "Recent"
 				? true
 				: tabData.currentTab === "Body Parts"
 					? // all body part types at once
-						(Object.values(bodyPartTabs) as number[]).includes(a.type)
-					: a.type === tabTypes[tabData.currentTab]
+						Object.values(bodyPartTabTypes).includes(a.type)
+					: a.type === characterTabTypes[tabData.currentTab]
 		)
 	)
 </script>
+
+<Head name={data.siteName} title="Character" />
 
 <div class="ctnr light-text">
 	<h1>Character</h1>
 	<div class="grid lg:grid-cols-4 gap-4 pt-6">
 		<div class="<md:col-span-3 flex lg:flex-col gap-4">
 			<div class="card w-full p-4">
-				<form
-					{...regenForm}
-					onsubmit={() => {
-						avatarVersion++
-					}}>
+				<form {...regenForm}>
 					<button class="btn btn-secondary w-full">
 						<fa fa-rotate></fa>
 						Regenerate
@@ -129,11 +127,11 @@
 			{#if assets.length > 0}
 				<div
 					class="grid xl:grid-cols-6 sm:grid-cols-4 grid-cols-3 gap-4">
-					{#each assets || [] as asset, num}
+					{#each assets as asset, num}
 						<AvatarItem
 							{asset}
 							{num}
-							total={(assets || []).length}
+							total={assets.length}
 							bumpAvatar={() => avatarVersion++} />
 					{/each}
 				</div>
@@ -143,11 +141,13 @@
 				<h2 class="text-center">
 					You don't have any {tabData.currentTab} yet.
 				</h2>
-				<h3 class="pt-4 text-center">
-					Head to the
-					<a href="/catalog?tab={tabData.currentTab}">Catalog</a>
-					to get some!
-				</h3>
+				{#if catalogTabs.has(tabData.currentTab)}
+					<h3 class="pt-4 text-center">
+						Head to the
+						<a href="/catalog?tab={tabData.currentTab}">Catalog</a>
+						to get some!
+					</h3>
+				{/if}
 			{/if}
 		</div>
 	</div>
@@ -162,14 +162,11 @@
 		<h1 class="text-lg pb-2">Choose a {bodyPart} color</h1>
 		<div class="text-left max-w-108 flex flex-wrap gap-2">
 			{#each brickColours as colour}
-				{@const swatchForm = paintForm.for(
-					`${bodyPart}-${colour}`
-				)}
+				{@const swatchForm = paintForms[`${bodyPart}-${colour}`]}
 				<form
 					{...swatchForm}
 					onsubmit={() => {
 						bodyParts[bodyPart] = colour
-						avatarVersion++
 						bodyPartPopovers[bodyPart].hidePopover()
 					}}
 					class="inline">

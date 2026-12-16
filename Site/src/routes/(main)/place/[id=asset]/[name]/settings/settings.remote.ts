@@ -1,21 +1,17 @@
 import fs from "node:fs"
-import { error } from "@sveltejs/kit"
 import { type } from "arktype"
-import { Place as EconPlace } from "economy/types"
 import sharp from "sharp"
-import { authorise } from "#lib/server/auth.ts"
 import {
-	placeSettingsOf,
 	regeneratePrivateTicket,
 	regenerateServerTicket,
 	setPlacePrivacy,
 	updatePlaceNetwork,
 	updatePlaceText,
 } from "#lib/server/db/places.ts"
-import { economyConnFailed, ownsItem } from "#lib/server/economy.ts"
 import filter from "#lib/server/filter.ts"
 import { formFile } from "#lib/server/formFile.ts"
 import { closeGameserver } from "#lib/server/orbiter.ts"
+import { ownedPlace } from "#lib/server/ownership.ts"
 import {
 	idTest,
 	maxPlayersTest,
@@ -55,25 +51,13 @@ const dataSchema = type({
 	id: idTest,
 })
 
-async function getData(id: string) {
-	const { fetch: f, locals } = getRequestEvent()
-	const { user } = await authorise(locals)
-	const placeId = Number(id)
-	const getPlace = await placeSettingsOf(placeId)
-	if (!getPlace) error(404, "Place not found")
-
-	const owns = await ownsItem(f, user.id, new EconPlace(placeId))
-	if (!owns.ok) error(500, economyConnFailed)
-	if (!owns.value && user.permissionLevel < 4)
-		error(403, "You do not have permission to update this page.")
-
-	return placeId
-}
-
 export const viewForm: ClientForm<typeof viewSchema.inferIn> = form(
 	viewSchema,
 	async ({ id, name, icon, description }, issues) => {
-		const placeId = await getData(id)
+		const { placeId } = await ownedPlace(
+			id,
+			"You do not have permission to update this page."
+		)
 
 		// An empty name would leave the place with no page URL to open
 		const nname = name.trim()
@@ -83,18 +67,17 @@ export const viewForm: ClientForm<typeof viewSchema.inferIn> = form(
 			if (icon.size > 1e6)
 				return issues.icon("Icon must be less than 1MB in size")
 
-			if (!fs.existsSync("../data/icons")) fs.mkdirSync("../data/icons")
-			void sharp(await icon.arrayBuffer())
-				.resize(270, 270)
-				.avif({ effort: 9 }) // not awaited, so this'll happen in the background (takes a sec or 2)
-				.toFile(`../data/icons/${placeId}.avif`)
-				// An unhandled rejection would end the process, and the icon can fail to decode
-				.catch(err =>
-					console.error(
-						`Failed to save icon for place ${placeId}`,
-						err
-					)
-				)
+			if (!fs.existsSync("../data/icons"))
+				fs.mkdirSync("../data/icons", { recursive: true })
+			try {
+				await sharp(await icon.arrayBuffer())
+					.resize(270, 270)
+					.avif({ effort: 9 })
+					.toFile(`../data/icons/${placeId}.avif`)
+			} catch (err) {
+				console.error(`Failed to save icon for place ${placeId}`, err)
+				return issues.icon("Icon failed to save")
+			}
 		}
 
 		await updatePlaceText(placeId, filter(nname), filter(description || ""))
@@ -105,7 +88,10 @@ export const viewForm: ClientForm<typeof viewSchema.inferIn> = form(
 export const ticketForm: ClientForm<typeof ticketSchema.inferIn> = form(
 	ticketSchema,
 	async ({ id }) => {
-		const ticketPlaceId = await getData(id)
+		const { placeId: ticketPlaceId } = await ownedPlace(
+			id,
+			"You do not have permission to update this page."
+		)
 
 		await regenerateServerTicket(ticketPlaceId)
 		return { success: "Regenerated!" }
@@ -122,7 +108,10 @@ export const networkForm: ClientForm<typeof networkSchema.inferIn> = form(
 		serverAddress,
 		serverPort,
 	}) => {
-		const placeId = await getData(id)
+		const { placeId } = await ownedPlace(
+			id,
+			"You do not have permission to update this page."
+		)
 
 		await updatePlaceNetwork(placeId, {
 			clientVersion,
@@ -133,8 +122,7 @@ export const networkForm: ClientForm<typeof networkSchema.inferIn> = form(
 			...(serverPort === undefined ? {} : { serverPort }),
 		})
 
-		// engine / port settings changed, so any running server for this place is now
-		// invalid (wrong 2013/2016 flow, wrong bind port etc.) - shut it down
+		// engine / port settings changed, so any running server for this place is now invalid (wrong 2013/2016 flow, wrong bind port etc.) - shut it down
 		const { fetch: f } = getRequestEvent()
 		const res = await closeGameserver(f, placeId)
 		if (!res.ok)
@@ -151,7 +139,10 @@ export const networkForm: ClientForm<typeof networkSchema.inferIn> = form(
 export const privacyForm: ClientForm<typeof privacySchema.inferIn> = form(
 	privacySchema,
 	async ({ id, privateServer }) => {
-		const placeId = await getData(id)
+		const { placeId } = await ownedPlace(
+			id,
+			"You do not have permission to update this page."
+		)
 
 		await setPlacePrivacy(placeId, Boolean(privateServer))
 		return { success: "Privacy settings updated successfully!" }
@@ -161,7 +152,10 @@ export const privacyForm: ClientForm<typeof privacySchema.inferIn> = form(
 export const privatelinkForm: ClientForm<typeof ticketSchema.inferIn> = form(
 	ticketSchema,
 	async ({ id }) => {
-		const linkPlaceId = await getData(id)
+		const { placeId: linkPlaceId } = await ownedPlace(
+			id,
+			"You do not have permission to update this page."
+		)
 
 		await regeneratePrivateTicket(linkPlaceId)
 		return { success: "Regenerated!" }
@@ -171,12 +165,23 @@ export const privatelinkForm: ClientForm<typeof ticketSchema.inferIn> = form(
 export const dataForm: ClientForm<typeof dataSchema.inferIn> = form(
 	dataSchema,
 	async ({ id, file }, issues) => {
-		const dataPlaceId = await getData(id)
+		const { placeId: dataPlaceId } = await ownedPlace(
+			id,
+			"You do not have permission to update this page."
+		)
 
+		if (file.size === 0) return issues.file("You must upload a place file")
 		if (file.size > 100e6)
 			return issues.file("File must be less than 100MB in size")
 
-		await Bun.write(`../data/places/${dataPlaceId}`, file)
+		if (!fs.existsSync("../data/places"))
+			fs.mkdirSync("../data/places", { recursive: true })
+		try {
+			await Bun.write(`../data/places/${dataPlaceId}`, file)
+		} catch (err) {
+			console.error(err)
+			return issues.file("Failed to save place file")
+		}
 		return { success: "Place data updated successfully!" }
 	}
 )

@@ -2,6 +2,8 @@ package planner
 
 import (
 	"Economy/ledger"
+	"errors"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -89,5 +91,65 @@ func TestPlannerBatchesAndCounts(t *testing.T) {
 		if !strings.Contains(transfer.ID.String(), "-test-") {
 			t.Fatalf("expected the transfer id to use the prefix, got %s", transfer.ID)
 		}
+	}
+}
+
+func TestBuildKeepsLedgerAndReportsCounts(t *testing.T) {
+	out := filepath.Join(t.TempDir(), "built.db")
+
+	res, err := Build(out, 500, "test", func(p *Planner) error {
+		return p.Emit("mint", mint("alice", 10))
+	}, func(string) []string {
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("build: %v", err)
+	}
+
+	if res.Path != out || res.Total != 1 || res.Counts["mint"] != 1 {
+		t.Fatalf("unexpected result: %+v", res)
+	}
+
+	if _, err := os.Stat(out); err != nil {
+		t.Fatalf("built ledger missing: %v", err)
+	}
+}
+
+func TestBuildRemovesLedgerOnEmitFailure(t *testing.T) {
+	out := filepath.Join(t.TempDir(), "built.db")
+	boom := errors.New("boom")
+
+	_, err := Build(out, 500, "test", func(*Planner) error {
+		return boom
+	}, func(string) []string {
+		return nil
+	})
+	if err == nil {
+		t.Fatal("expected the emit error")
+	}
+
+	if _, statErr := os.Stat(out); !os.IsNotExist(statErr) {
+		t.Fatalf("partial ledger should be removed, stat err: %v", statErr)
+	}
+}
+
+func TestBuildRemovesLedgerOnVerificationFailure(t *testing.T) {
+	out := filepath.Join(t.TempDir(), "built.db")
+
+	res, err := Build(out, 500, "test", func(*Planner) error {
+		return nil
+	}, func(string) []string {
+		return []string{"bad"}
+	})
+	if err != nil {
+		t.Fatalf("verification problems should not be errors: %v", err)
+	}
+
+	if len(res.Verification) != 1 {
+		t.Fatalf("expected one verification problem, got %v", res.Verification)
+	}
+
+	if _, statErr := os.Stat(out); !os.IsNotExist(statErr) {
+		t.Fatalf("unverified ledger should be removed, stat err: %v", statErr)
 	}
 }

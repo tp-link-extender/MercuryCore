@@ -10,6 +10,7 @@ import {
 	createStaffAsset,
 } from "#lib/server/db/catalog.ts"
 import { renderTypeOf } from "#lib/server/db/renders.ts"
+import filter from "#lib/server/filter.ts"
 import { formFile } from "#lib/server/formFile.ts"
 import requestRender from "#lib/server/requestRender.ts"
 import { isXML } from "#lib/server/xml.ts"
@@ -43,8 +44,7 @@ const schema = type({
 		}),
 })
 
-// an equipped package replaces these slots, so a package can't fight itself
-// (hats are the exception, with 3 slots)
+// an equipped package replaces these slots, so a package can't fight itself (hats are the exception, with 3 slots)
 const slotTypes = Object.freeze([2, 8, 11, 12, 18, 25, 26, 27, 28, 29, 30, 31])
 const slotLimits: Readonly<{ [_: number]: number }> = Object.freeze({
 	2: 1,
@@ -107,15 +107,13 @@ export const formData: ClientForm<typeof schema.inferIn> = form(
 
 		let stored = false
 		try {
-			stored = Boolean(
-				await createStaffAsset({
-					assetType,
-					description,
-					id,
-					name,
-					price,
-				})
-			)
+			stored = await createStaffAsset({
+				assetType,
+				description: description && filter(description),
+				id,
+				name: filter(name),
+				price,
+			})
 		} catch (e) {
 			console.error(e)
 		}
@@ -162,6 +160,7 @@ async function createPackage(
 	issues: RemoteFormInvalidField<typeof schema.inferIn>
 ) {
 	const fail = (msg: string) => issues(msg)
+	const filteredName = filter(name)
 
 	// every asset in a package needs a name, description, type and file
 	if (children.length < 2)
@@ -193,9 +192,9 @@ async function createPackage(
 
 		validChildren.push({
 			bytes: buf,
-			description: child.description ?? "",
+			description: filter(child.description || ""),
 			id: 0, // assigned below, from the Economy service
-			name: child.name,
+			name: filter(child.name),
 			type: assetType,
 		})
 	}
@@ -237,22 +236,21 @@ async function createPackage(
 
 	let stored = false
 	try {
-		stored =
-			(await createPackageRecords({
-				childRows: validChildren.map(c => ({
-					description: [{ text: c.description }],
-					forSale: false, // package items are offsale by default
-					id: c.id,
-					name: c.name,
-					price: 0,
-					type: c.type,
-					visibility: "Visible", // created by catalog managers, immediately visible
-				})),
-				description,
-				id,
-				name,
-				price,
-			})) === true
+		stored = await createPackageRecords({
+			childRows: validChildren.map(c => ({
+				description: [{ text: c.description }],
+				forSale: false, // package items are offsale by default
+				id: c.id,
+				name: c.name,
+				price: 0,
+				type: c.type,
+				visibility: "Visible", // created by catalog managers, immediately visible
+			})),
+			description: description && filter(description),
+			id,
+			name: filteredName,
+			price,
+		})
 	} catch (e) {
 		console.error(e)
 	}
@@ -267,13 +265,12 @@ async function createPackage(
 		return fail("Failed to save the package's assets")
 	}
 
-	// only the package itself gets a render; it equips all its children
-	// (via api/render/package), same as the manual rerender button
+	// only the package itself gets a render; it equips all its children (via api/render/package), same as the manual rerender button
 	try {
 		await requestRender(f, "Package", id)
 	} catch (e) {
 		console.error(e)
 	}
 
-	redirect(302, `/catalog/${id}/${encode(name)}`)
+	redirect(302, `/catalog/${id}/${encode(filteredName)}`)
 }

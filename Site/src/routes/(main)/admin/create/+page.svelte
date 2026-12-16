@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from "svelte"
 	import Form from "#components/forms/Form.svelte"
+	import FormField from "#components/forms/FormField.svelte"
 	import Input from "#components/forms/Input.svelte"
 	import Select from "#components/forms/Select.svelte"
 	import Textarea from "#components/forms/Textarea.svelte"
@@ -21,7 +22,6 @@
 
 	interface AssetEntry {
 		description: string
-		file: File | undefined
 		name: string
 		type: string
 	}
@@ -35,19 +35,10 @@
 	let assets = $state<AssetEntry[]>([])
 	let isPackage = $derived(formData.fields.type.value() === "Package")
 
-	// each package child gets its own unlimited source, and the package gets a package source
-	let cost = $derived(
-		isPackage
-			? data.unlimitedSourcePrice * BigInt(assets.length) +
-					data.packageSourcePrice
-			: data.unlimitedSourcePrice
-	)
+	// staff creation uses the free source variants, so no charge is shown
+	let submitLabel = $derived(isPackage ? "Create package" : "Create")
 
-	let submitLabel = $derived(
-		`${isPackage ? "Create package" : "Create"} (${data.currencySymbol}${cost})`
-	)
-
-	const addAsset = () => assets.push({ description: "", file: undefined, name: "", type: "Hat" })
+	const addAsset = () => assets.push({ description: "", name: "", type: "Hat" })
 	const removeAsset = (num: number) => assets.splice(num, 1)
 </script>
 
@@ -111,32 +102,36 @@
 									Remove
 								</button>
 							</div>
-							<div class="flex flex-wrap pb-4">
-								<label for={"childName-" + num} class="w-full">
-									Asset name
-								</label>
+							<FormField
+								label="Asset name"
+								forId={"childName-" + num}
+								class="flex flex-wrap pb-4"
+								labelClass="w-full"
+								contentClass="w-full">
 								<input
 									name={"children[" + num + "].name"}
 									id={"childName-" + num}
 									maxlength="50"
 									bind:value={asset.name} />
-							</div>
-							<div class="flex flex-wrap pb-4">
-								<label
-									for={"childDescription-" + num}
-									class="w-full">
-									Asset description
-								</label>
+							</FormField>
+							<FormField
+								label="Asset description"
+								forId={"childDescription-" + num}
+								class="flex flex-wrap pb-4"
+								labelClass="w-full"
+								contentClass="w-full">
 								<textarea
 									name={"children[" + num + "].description"}
 									id={"childDescription-" + num}
 									maxlength="1000"
 									bind:value={asset.description}></textarea>
-							</div>
-							<div class="flex flex-wrap pb-4">
-								<label for={"childType-" + num} class="w-full">
-									Asset type
-								</label>
+							</FormField>
+							<FormField
+								label="Asset type"
+								forId={"childType-" + num}
+								class="flex flex-wrap pb-4"
+								labelClass="w-full"
+								contentClass="w-full">
 								<select
 									name={"children[" + num + "].type"}
 									id={"childType-" + num}
@@ -145,17 +140,19 @@
 										<option value={option}>{option}</option>
 									{/each}
 								</select>
-							</div>
-							<div class="flex flex-wrap">
-								<label for={"childAsset-" + num} class="w-full">
-									Asset
-								</label>
+							</FormField>
+							<FormField
+								label="Asset"
+								forId={"childAsset-" + num}
+								class="flex flex-wrap"
+								labelClass="w-full"
+								contentClass="w-full">
 								<input
 									type="file"
 									name={"children[" + num + "].asset"}
 									id={"childAsset-" + num}
 									accept=".png,.jpg,.bmp,.rbxm,.xml" />
-							</div>
+							</FormField>
 						</div>
 					{/each}
 

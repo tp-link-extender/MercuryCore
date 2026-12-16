@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { untrack } from "svelte"
 	import { browser } from "$app/env"
 	import { goto } from "$app/navigation"
 
@@ -19,22 +18,19 @@
 	})
 
 	let searchInput = $state<HTMLInputElement>()
-	const searchResults: HTMLElement[] = $state([])
 
-	let searchCategories: [string, string][] = $state([])
-	function updSearchCategories() {
-		searchCategories = [
+	const searchCategories = $derived.by((): [string, string][] => {
+		const categories: [string, string][] = [
 			["Users", "users"],
 			["Places", "places"],
 			["Catalog", "assets"]
 		]
-		untrack(() => {
-			if (pages.includes("Groups"))
-				searchCategories.push(["Groups", "groups"])
-		})
-	}
-	updSearchCategories()
-	$effect(updSearchCategories)
+		if (pages.includes("Groups")) categories.push(["Groups", "groups"])
+		return categories
+	})
+
+	const gotoSearch = (value: string) =>
+		goto(`/search?q=${encodeURIComponent(search)}&c=${value}`)
 
 	function keydown(
 		e: KeyboardEvent & {
@@ -42,25 +38,24 @@
 		}
 	) {
 		switch (e.key) {
-			case "Enter":
+			case "Enter": {
 				e.preventDefault()
-				searchResults[Math.max(0, searchFocus)].click() // better but not perfect
+				if (!search) return
+				const category = searchCategories[Math.max(0, searchFocus)]
+				if (category) gotoSearch(category[1])
 
 				searchFocus = -1
 				break
+			}
 			case "ArrowDown":
 			case "ArrowUp": {
 				e.preventDefault()
-
-				// Focus first result
-				searchResults[searchFocus]?.classList.remove("pseudofocus")
 
 				searchFocus += e.key === "ArrowDown" ? 1 : -1
 				if (searchFocus >= searchCategories.length) searchFocus = 0
 				else if (searchFocus < 0)
 					searchFocus = searchCategories.length - 1
 
-				searchResults[searchFocus]?.classList.add("pseudofocus")
 				break
 			}
 			case "Escape":
@@ -95,14 +90,15 @@
 			class="bg-darker absolute p-2 rounded-3 min-w-25vw max-w-full -translate-x-1/2 transition-all duration-300 ease-in-out z-10">
 			{#each searchCategories as [name, value], num}
 				<button
-					bind:this={searchResults[num]}
+					type="button"
 					onclick={e => {
 						e.preventDefault()
-						goto(`/search?q=${search}&c=${value}`)
+						gotoSearch(value)
 					}}
-					class="btn light-text block w-full py-2 text-start"
-					name="c"
-					{value}
+					class={[
+						"btn light-text block w-full py-2 text-start",
+						{ pseudofocus: num === searchFocus }
+					]}
 					title="Search {name}">
 					Search <b class="break-all">{search}</b>
 					in {name}

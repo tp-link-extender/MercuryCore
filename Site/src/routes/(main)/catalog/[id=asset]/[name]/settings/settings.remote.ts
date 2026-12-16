@@ -1,14 +1,10 @@
 import fs from "node:fs"
-import { error } from "@sveltejs/kit"
 import { type } from "arktype"
-import { authorise } from "#lib/server/auth.ts"
 import {
 	type AssetCheck,
-	assetCheckOf,
 	recordReupload,
 	updateAsset,
 } from "#lib/server/db/catalog.ts"
-import { assetOwner, economyConnFailed } from "#lib/server/economy.ts"
 import {
 	isAudio,
 	isImage,
@@ -24,6 +20,7 @@ import {
 	tShirt,
 	tShirtThumbnail,
 } from "#lib/server/imageAsset.ts"
+import { editableAsset } from "#lib/server/ownership.ts"
 import { ratelimitRemote } from "#lib/server/ratelimit.ts"
 import requestRender from "#lib/server/requestRender.ts"
 import { Record } from "#lib/server/surreal.ts"
@@ -74,27 +71,13 @@ async function reuploadProblem(
 	if (permissionLevel < 3) return "Only staff can reupload this type of asset"
 }
 
-/** Finds an asset the user may edit, failing when it doesn't exist or the user may not edit it. */
-async function editableAssetOf(id: string, user: SessionUser) {
-	const assetId = Number(id)
-	const asset = await assetCheckOf(assetId)
-	if (!asset) error(404, "Not Found")
-
-	const { fetch: f } = getRequestEvent()
-	const owner = await assetOwner(f, assetId, asset.type)
-	if (!owner.ok) error(500, economyConnFailed)
-	if (owner.value?.id !== user.id && user.permissionLevel < 4)
-		error(403, "You do not have permission to edit this asset")
-
-	return { asset, assetId }
-}
-
 export const settingsForm: ClientForm<typeof schema.infer> = form(
 	schema,
 	async ({ id, description, forSale, name, price }) => {
-		const { locals } = getRequestEvent()
-		const { user } = await authorise(locals)
-		const { assetId } = await editableAssetOf(id, user)
+		const { assetId, user } = await editableAsset(id, {
+			forbidden: "You do not have permission to edit this asset",
+			minLevel: 4,
+		})
 
 		const review = user.permissionLevel < 3
 		const changed = await updateAsset({
@@ -120,28 +103,22 @@ export const settingsForm: ClientForm<typeof schema.infer> = form(
 export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 	reuploadSchema,
 	async ({ asset: file, id }, issues) => {
-		const { fetch: f, locals, getClientAddress } = getRequestEvent()
-		const { user } = await authorise(locals)
+		const { fetch: f, getClientAddress } = getRequestEvent()
 
 		if (file.size === 0) return issues.asset("You must upload an asset")
 		if (file.size > 20e6)
 			return issues.asset("Asset must be less than 20MB in size")
 
-		const { asset, assetId } = await editableAssetOf(id, user)
+		const { asset, assetId, user } = await editableAsset(id, {
+			forbidden: "You do not have permission to edit this asset",
+			minLevel: 4,
+		})
 
 		// packages are collections of assets and don't have a file of their own to replace
 		if (asset.type === 32)
 			return issues.asset("Packages cannot be reuploaded")
 
-		const buf = await file.arrayBuffer()
-		const problem = await reuploadProblem(
-			asset,
-			file,
-			buf,
-			user.permissionLevel
-		)
-		if (problem) return issues.asset(problem)
-
+		// limited before reading and validating the file, so invalid-image spam still counts
 		if (user.permissionLevel < 3) {
 			const limit = ratelimitRemote(
 				issues,
@@ -152,9 +129,27 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 			if (limit) return limit
 		}
 
+		const buf = await file.arrayBuffer()
+		const problem = await reuploadProblem(
+			asset,
+			file,
+			buf,
+			user.permissionLevel
+		)
+		if (problem) return issues.asset(problem)
+
 		if (!fs.existsSync("../data/assets")) fs.mkdirSync("../data/assets")
 		if (!fs.existsSync("../data/thumbnails"))
 			fs.mkdirSync("../data/thumbnails")
+
+		// mark pending before writing files: the writes are in-place at the live paths, so new content must never be reachable under a still-Visible record
+		const visibility = user.permissionLevel >= 3 ? "Visible" : "Pending"
+		await recordReupload({
+			asset: Record("asset", assetId),
+			note: `Reupload asset ${asset.name} (id ${assetId})`,
+			user: Record("user", user.id),
+			visibility,
+		})
 
 		const jobs: Promise<unknown>[] = []
 
@@ -202,20 +197,11 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 				}
 			}
 
-			// write the new files before touching the database, so a failed upload doesn't update the asset
 			await Promise.all(jobs)
 		} catch (e) {
 			console.log(e)
 			return issues.asset("Asset failed to upload")
 		}
-
-		const visibility = user.permissionLevel >= 3 ? "Visible" : "Pending"
-		await recordReupload({
-			asset: Record("asset", assetId),
-			note: `Reupload asset ${asset.name} (id ${assetId})`,
-			user: Record("user", user.id),
-			visibility,
-		})
 
 		if ([11, 12].includes(asset.type))
 			try {

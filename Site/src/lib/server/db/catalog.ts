@@ -1,5 +1,5 @@
 import type { Comment } from "#lib/comment.ts"
-import { dbQuery, dbQueryOne } from "#lib/server/db/query.ts"
+import { dbQuery, dbQueryOne, txValue } from "#lib/server/db/query.ts"
 import { withAssetIconVersions } from "#lib/server/images.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
 import buyQuery from "./catalog/buy.surql"
@@ -157,8 +157,7 @@ export async function updateAsset(args: {
 	review: boolean
 }): Promise<boolean> {
 	const results = await dbQuery(updateQuery, args)
-	// The last result is COMMIT's, so the changed flag is the one before it
-	return results.at(-2) === true
+	return txValue(results) === true
 }
 
 /** Stores a reuploaded file's visibility and records the upload in the audit log. */
@@ -204,8 +203,7 @@ export async function createAsset(args: {
 	visibility: string
 }): Promise<boolean> {
 	const results = await dbQuery<boolean[]>(createAssetQuery, args)
-	// The last result is COMMIT's, so the stored flag is the one before it
-	return results.at(-2) === true
+	return txValue(results) === true
 }
 
 /** An asset waiting for approval, with the image it's textured with. */
@@ -252,7 +250,7 @@ export async function purgeAsset(args: {
 
 /**
  * Creates an asset as a staff member, visible at once.
- * @returns The last statement's result, which is truthy if the asset was created.
+ * @returns Whether the asset was stored.
  */
 export async function createStaffAsset(args: {
 	assetType: number
@@ -260,9 +258,9 @@ export async function createStaffAsset(args: {
 	id: number
 	name: string
 	price: number
-}): Promise<unknown> {
-	const results = await dbQuery(createStaffQuery, args)
-	return results.at(-1)
+}): Promise<boolean> {
+	const results = await dbQuery<boolean[]>(createStaffQuery, args)
+	return txValue(results) === true
 }
 
 /**
@@ -283,8 +281,7 @@ export async function createPackageRecords(args: {
 	id: number
 	name: string
 	price: number
-}): Promise<unknown> {
-	const results = await dbQuery(createPackageQuery, args)
-	// The last result is COMMIT's, so the stored flag is the one before it
-	return results.at(-2)
+}): Promise<boolean> {
+	const results = await dbQuery<boolean[]>(createPackageQuery, args)
+	return txValue(results) === true
 }

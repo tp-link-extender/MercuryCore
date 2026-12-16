@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from "svelte"
 	import Comment from "#components/Comment.svelte"
+	import EllipsisMenu from "#components/EllipsisMenu.svelte"
 	import Head from "#components/Head.svelte"
 	import PostReply from "#components/PostReply.svelte"
 	import Tab from "#components/Tab.svelte"
@@ -17,8 +18,7 @@
 	const { data } = $props()
 
 	let { user } = $derived(data)
-	let totalPrice = $derived(data.asset.price)
-	let itsFree = $derived(totalPrice === 0n) // IT'S FREEEEEEEEEEEEEE
+	let itsFree = $derived(data.asset.price === 0n) // IT'S FREEEEEEEEEEEEEE
 
 	let comments = $derived(data.asset.comments)
 
@@ -31,7 +31,6 @@
 			TabData(data.url, [
 				"Comments",
 				...(data.asset.items.length > 0 ? ["Package contents"] : []),
-				"Recommended"
 			])
 		)
 	)
@@ -69,25 +68,22 @@
 						</div>
 					{/if}
 					{#if user.permissionLevel >= 5 && [8, 11, 12, 32, 27, 28, 29, 30, 31].includes(data.asset.type)}
-						<span class="dropdown pt-2">
-							<fa fa-ellipsis-h class="dropdown-ellipsis"></fa>
-							<div class="dropdown-content">
-								<ul class="p-2 rounded-3">
-									<li class="rounded-2">
-										<form {...rerenderFormFor}>
-											<button
-												class="btn accent-text pl-4 pr-0 text-start">
-												<fa
-													fa-arrows-rotate
-													class="pr-2">
-												</fa>
-												<b>Rerender</b>
-											</button>
-										</form>
-									</li>
-								</ul>
-							</div>
-						</span>
+						<EllipsisMenu class="pt-2" pad={false}>
+							<ul class="p-2 rounded-3">
+								<li class="rounded-2">
+									<form {...rerenderFormFor}>
+										<button
+											class="btn accent-text pl-4 pr-0 text-start">
+											<fa
+												fa-arrows-rotate
+												class="pr-2">
+											</fa>
+											<b>Rerender</b>
+										</button>
+									</form>
+								</li>
+							</ul>
+						</EllipsisMenu>
 					{/if}
 				</div>
 			</div>
@@ -101,6 +97,8 @@
 						full
 						thin
 						bg="accent" />
+				{:else}
+					<i>Unknown owner</i>
 				{/if}
 			</div>
 			<p class="pt-2">
@@ -160,10 +158,10 @@
 	<Tab bind:tabData class={{ "pb-32": comments.length > 0 }}>
 		<PostReply formData={commentFormFor} />
 		{#if comments.length > 0}
-			{#each comments as _, num}
+			{#each comments as comment, num}
 				<Comment
 					{likeForm}
-					comment={comments[num]}
+					comment={comment}
 					{num}
 					bind:commentsCollapsed
 					bind:replyingTo
@@ -198,12 +196,10 @@
 			</div>
 		</Tab>
 	{/if}
-
-	<Tab bind:tabData />
 </div>
 
 <div id="buy" class="light-text p-4 min-w-120" popover="auto">
-	{#if data.balance >= totalPrice}
+	{#if data.balance >= data.asset.price}
 		<h3 class="text-lg font-bold">Purchase {data.asset.name}</h3>
 		<p class="pb-4">
 			Would you like to {itsFree ? "get" : "buy"}
@@ -212,7 +208,7 @@
 				<strong>FREE?</strong>
 			{:else}
 				{data.currencySymbol}
-				{totalPrice}
+				{data.asset.price}
 				?
 			{/if}
 		</p>
@@ -240,7 +236,7 @@
 		</span>
 		<p>
 			You'll need <strong>
-				{totalPrice - data.balance}
+				{data.asset.price - data.balance}
 			</strong>
 			more.
 		</p>

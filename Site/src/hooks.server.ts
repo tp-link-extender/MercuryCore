@@ -59,7 +59,8 @@ const time = () =>
 
 const userLog = (user: SessionUser | null) =>
 	user
-		? blue(user.username) + " ".repeat(21 - user.username.length)
+		? blue(user.username) +
+			" ".repeat(Math.max(0, 21 - user.username.length))
 		: yellow("Logged-out user      ")
 
 async function finish({ event, resolve }: Parameters<Handle>[0]) {
@@ -74,7 +75,7 @@ async function finish({ event, resolve }: Parameters<Handle>[0]) {
 			time(),
 			userLog(user),
 			methodColours[method] || method,
-			" ".repeat(7 - method.length),
+			" ".repeat(Math.max(0, 7 - method.length)),
 			pathnameColour(
 				redact(readablePath(pathname)) + redactSearch(search)
 			)

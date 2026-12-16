@@ -176,15 +176,12 @@ func run(o options, removeTypes map[int]struct{}, rep *report) error {
 		var removeOut bool
 
 		if o.dryRun {
-			f, err := os.CreateTemp("", "economy-prune-*.db")
+			var err error
+
+			out, err = pkgplanner.TempOut("economy-prune-*.db")
 			if err != nil {
 				return rep.fail(err)
 			}
-
-			out = f.Name()
-
-			f.Close()
-			os.Remove(out)
 
 			removeOut = true
 		} else {
@@ -193,39 +190,24 @@ func run(o options, removeTypes map[int]struct{}, rep *report) error {
 			}
 		}
 
-		l, err := ledger.NewLedger(out)
+		built, err := pkgplanner.Build(out, o.batchSize, "prune", func(p *pkgplanner.Planner) error {
+			return applyPlan(p, plan)
+		}, func(path string) []string {
+			return verifyPlan(path, plan)
+		})
 		if err != nil {
-			return rep.fail(fmt.Errorf("create pruned ledger: %w", err))
+			return rep.fail(err)
 		}
 
-		p := pkgplanner.New(l, o.batchSize, "prune")
-		planErr := applyPlan(p, plan)
-		closeErr := l.Close()
+		maps.Copy(rep.Ledger.Counts, built.Counts)
 
-		if planErr != nil {
-			os.Remove(out)
+		rep.Ledger.Transfers = built.Total
+		rep.Verification = built.Verification
 
-			return rep.fail(planErr)
-		}
+		if len(built.Verification) > 0 {
+			rep.Errors = append(rep.Errors, built.Verification...)
 
-		if closeErr != nil {
-			os.Remove(out)
-
-			return rep.fail(closeErr)
-		}
-
-		maps.Copy(rep.Ledger.Counts, p.Counts)
-
-		rep.Ledger.Transfers = p.Total()
-		verification := verifyPlan(out, plan)
-		rep.Verification = verification
-
-		if len(verification) > 0 {
-			os.Remove(out)
-
-			rep.Errors = append(rep.Errors, verification...)
-
-			return fmt.Errorf("pruned ledger verification failed with %d errors", len(verification))
+			return fmt.Errorf("pruned ledger verification failed with %d errors", len(built.Verification))
 		}
 
 		if removeOut {
