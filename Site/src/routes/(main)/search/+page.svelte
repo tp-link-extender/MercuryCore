@@ -8,12 +8,20 @@
 	import { searchCategoryLabels } from "#lib/searchCategories.ts"
 
 	const { data } = $props()
+
+	const pageTitle = $derived(
+		data.query ? `Search for ${data.query}` : "Search"
+	)
 </script>
 
-<Head name={data.siteName} title="Search for {data.query}" />
+<Head name={data.siteName} title={pageTitle} />
 
 <h1 class="text-center">
-	Search for "{data.query}" in {searchCategoryLabels[data.category]}
+	{#if data.query}
+		Search for "{data.query}" in {searchCategoryLabels[data.category]}
+	{:else}
+		Search
+	{/if}
 </h1>
 
 <div class="pt-12 px-4">

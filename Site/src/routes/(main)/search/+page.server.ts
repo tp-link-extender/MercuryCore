@@ -10,10 +10,14 @@ import type { PageServerLoadEvent } from "./$types"
 
 export async function load({ fetch: f, url }: PageServerLoadEvent) {
 	// Search matching is fuzzy and scans the table, so an unbounded query would be a cheap way to make the database do a lot of work
-	const query = (url.searchParams.get("q") || "").slice(0, 100)
+	const query = (url.searchParams.get("q") || "")
+		.trim()
+		.slice(0, 100)
+		.trimEnd()
 	// Without a category, search users, the first category in the header dropdown, so the header form works without JavaScript
 	const category = url.searchParams.get("c")?.toLowerCase() || "users"
-	if (!query) error(400, "Missing search query")
+	// An empty search has nothing to look up, so it shows the page with no results rather than an error
+	if (!query) return { category, query }
 
 	// TODO: make this full-text search because that would be much nicer
 	switch (category) {
