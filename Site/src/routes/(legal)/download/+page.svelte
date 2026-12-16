@@ -18,13 +18,13 @@
 				class="btn btn-primary inline-flex"
 				href="https://setup.{data.domain}/MercuryLauncher_win-x64.exe">
 				<b>Download for Windows</b>
-				<fa fa-download class="pl-1"></fa>
+				<fa fa-arrow-down class="pl-1"></fa>
 			</a>
 			<a
 				class="btn btn-primary inline-flex"
 				href="https://setup.{data.domain}/MercuryLauncher_linux-x64">
 				<b>Download for Linux</b>
-				<fa fa-download class="pl-1"></fa>
+				<fa fa-arrow-down class="pl-1"></fa>
 			</a>
 		</div>
 	</div>
