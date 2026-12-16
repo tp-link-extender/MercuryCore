@@ -66,7 +66,7 @@ export class AccordionState {
 					? triggers[(index - 1 + triggers.length) % triggers.length]
 					: key === "Home"
 						? triggers[0]
-						: triggers[triggers.length - 1]
+						: triggers.at(-1)
 		target.focus()
 		return true
 	}

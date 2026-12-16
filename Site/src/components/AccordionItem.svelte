@@ -22,8 +22,8 @@
 	const expanded = $derived(accordion.isExpanded(id))
 	const itemDisabled = $derived(disabled || accordion.disabled)
 
-	const safeId = $derived(id.replace(/[^a-zA-Z0-9_-]/g, "-"))
-	const prefix = (accordion.id ?? "accordion").replace(
+	const safeId = $derived(id.replaceAll(/[^a-zA-Z0-9_-]/g, "-"))
+	const prefix = (accordion.id ?? "accordion").replaceAll(
 		/[^a-zA-Z0-9_-]/g,
 		"-"
 	)

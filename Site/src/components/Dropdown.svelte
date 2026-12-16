@@ -49,7 +49,7 @@
 				)
 				?.focus()
 			refocusing = false
-		})
+		}, 0)
 	}
 
 	const close = (focus = false): void => {
@@ -93,7 +93,7 @@
 	$effect(() => {
 		if (!expanded) return
 		const onDocumentClick = (e: MouseEvent): void => {
-			const target = e.target
+			const {target} = e
 			if (!(target instanceof Element) || !rootEl) return
 			const item = target.closest("a, button")
 			if (!item || !rootEl.contains(item)) return

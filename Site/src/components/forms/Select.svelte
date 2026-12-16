@@ -40,7 +40,7 @@
 	const fieldName = $derived(String(name))
 	// Ids are derived from the field name rather than generated, so that they are stable between server rendering and hydration. As with native field ids, this assumes field names are unique within the page.
 	const idPrefix = $derived(
-		`select-${fieldName.replace(/[^a-zA-Z0-9_-]/g, "-")}`
+		`select-${fieldName.replaceAll(/[^a-zA-Z0-9_-]/g, "-")}`
 	)
 	const triggerId = $derived(`${idPrefix}-trigger`)
 	const contentId = $derived(`${idPrefix}-content`)
@@ -229,7 +229,7 @@
 		content.focus({ preventScroll: true })
 
 		const onDocumentClick = (e: MouseEvent): void => {
-			const target = e.target
+			const {target} = e
 			if (!(target instanceof Node)) return
 			// The label counts as inside: clicking it activates the trigger, which toggles the menu itself
 			const clickedLabel =
