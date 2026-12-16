@@ -1,7 +1,9 @@
 <script lang="ts" generics="T extends RemoteFormInput">
-	import type { ClientForm } from "#lib/validate.ts"
+	import type { RemoteForm } from "$app/server"
 
-	const { formData }: { formData: Omit<ClientForm<T>, "for"> } = $props()
+	// Typed without a fixed output, so that forms returning nothing and forms returning a result both fit
+	const { formData }: { formData: Omit<RemoteForm<T, unknown>, "for"> } =
+		$props()
 
 	let issues = $derived(formData.fields.allIssues() || [])
 	let pending = $derived(formData.pending > 0)
@@ -12,7 +14,6 @@
 	<fieldset class="max-w-140 flex gap-4 items-end">
 		<textarea
 			{...formData.fields.content.as("text")}
-			name="content"
 			placeholder="What are your thoughts?"
 			rows="4">
 		</textarea>

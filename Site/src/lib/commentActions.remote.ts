@@ -1,4 +1,4 @@
-import { error } from "@sveltejs/kit"
+import { error, invalid } from "@sveltejs/kit"
 import { type } from "arktype"
 import { authorise } from "#lib/server/auth.ts"
 import commentType from "#lib/server/commentType.ts"
@@ -12,7 +12,6 @@ import { notify } from "#lib/server/db/notifications.ts"
 import filter from "#lib/server/filter.ts"
 import { ratelimitRemote } from "#lib/server/ratelimit.ts"
 import { Record } from "#lib/server/surreal.ts"
-import type { ClientForm } from "#lib/validate.ts"
 import { form, getRequestEvent } from "$app/server"
 
 // Comment reply, pin and delete forms, shared by the comment page and the comment lists on asset and forum pages
@@ -22,17 +21,17 @@ const replySchema = type({
 	id: "string",
 })
 
-export const replyForm: ClientForm<typeof replySchema.infer> = form(
+export const replyForm = form(
 	replySchema,
 	async ({ content: unfiltered, id }, issues) => {
 		const { locals, getClientAddress } = getRequestEvent()
 		const { user } = await authorise(locals)
 
 		const content = unfiltered.trim()
-		if (!content) return issues.content("Reply cannot be empty")
+		if (!content) invalid(issues.content("Reply cannot be empty"))
 
 		const limit = ratelimitRemote(issues, "comment", getClientAddress, 5)
-		if (limit) return limit
+		if (limit) invalid(limit)
 
 		const target = await replyTargetOf(id)
 		if (!target) error(404, "Comment not found")
