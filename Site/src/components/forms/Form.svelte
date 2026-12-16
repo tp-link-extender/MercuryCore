@@ -27,8 +27,11 @@
 		children: Snippet
 	} & HTMLFormAttributes = $props()
 
-	let valid: string | undefined = $derived(successOf(formData.result))
-	let failure: string | undefined = $derived(failureOf(formData.result))
+	// A submit that the browser blocks, such as one with an empty required field, never reaches the server, so the result of the last submit would stay on screen after it
+	let blocked = $state(false)
+	const shownResult = $derived(blocked ? undefined : formData.result)
+	let valid: string | undefined = $derived(successOf(shownResult))
+	let failure: string | undefined = $derived(failureOf(shownResult))
 	// Issues on a field are shown beside that field, so only the issues that belong to no field are listed below the form
 	let issues = $derived(
 		plainIssues(
@@ -38,9 +41,25 @@
 		)
 	)
 	let pending = $derived(formData.pending > 0)
+
+	// invalid does not bubble, so it is caught in the capture phase
+	const watchBlocked = (form: HTMLFormElement): (() => void) => {
+		const block = (): void => {
+			blocked = true
+		}
+		const unblock = (): void => {
+			blocked = false
+		}
+		form.addEventListener("invalid", block, true)
+		form.addEventListener("submit", unblock)
+		return () => {
+			form.removeEventListener("invalid", block, true)
+			form.removeEventListener("submit", unblock)
+		}
+	}
 </script>
 
-<form {...formData} {...rest}>
+<form {...formData} {...rest} {@attach watchBlocked}>
 	<fieldset class={inline ? "input-group" : "pb-2"}>
 		{@render children()}
 		{#if submit}
