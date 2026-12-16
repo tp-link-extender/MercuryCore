@@ -8,7 +8,7 @@
 		catalogTabTypes,
 		characterTabTypes,
 	} from "#lib/assetTypes.ts"
-	import { brickColours, brickToHex } from "#lib/brickColours.ts"
+	import { brickColours, brickNames, brickToHex } from "#lib/brickColours.ts"
 	import AvatarItem from "./AvatarItem.svelte"
 	import { paintForm, regenForm } from "./character.remote"
 
@@ -180,7 +180,8 @@
 					<button
 						class="btn colour size-10"
 						style="background-color: #{brickToHex[colour]}"
-						aria-label={colour.toString()}>
+						title={brickNames[colour]}
+						aria-label={brickNames[colour]}>
 					</button>
 				</form>
 			{/each}
