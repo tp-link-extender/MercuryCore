@@ -4,8 +4,7 @@ import config from "#lib/server/config.ts"
 import { assetType } from "#lib/server/db/assets.ts"
 import type { RequestEvent } from "./$types"
 
-// the clothing worn by the render rig depends on which body part is rendered
-// (hardcoded for prod)
+// the clothing worn by the render rig depends on which body part is rendered (hardcoded for prod)
 const bodyPartClothing: { [_: number]: number } = Object.freeze({
 	27: 337622528, // Torso
 	28: 999521121, // Right Arm
@@ -14,10 +13,7 @@ const bodyPartClothing: { [_: number]: number } = Object.freeze({
 	31: 663653540, // Right Leg
 })
 
-// Returns a character appearance that equips the body part in question plus
-// its matching item of clothing, used by RCC (renderTorso.luau,
-// renderLeftArm.luau, renderRightArm.luau, renderLeftLeg.luau and
-// renderRightLeg.luau)
+// Returns a character appearance that equips the body part in question plus its matching item of clothing, used by RCC (renderTorso.luau, renderLeftArm.luau, renderRightArm.luau, renderLeftLeg.luau and renderRightLeg.luau)
 export async function GET({ url }: RequestEvent) {
 	const id = url.searchParams.get("id")
 	if (!id || !assetRegex.test(id)) error(400, "Missing id parameter")
