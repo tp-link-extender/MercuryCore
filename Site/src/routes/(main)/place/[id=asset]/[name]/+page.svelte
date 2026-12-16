@@ -285,7 +285,7 @@
 		{#if launcher.current === "not installed"}
 			<a
 				class="btn btn-primary"
-				href="https://setup.{data.domain}/{data.siteName}PlayerLauncher.exe">
+				href="https://setup.{data.domain}/MercuryLauncher_win-x64.exe">
 				Download 2013
 			</a>
 		{/if}
