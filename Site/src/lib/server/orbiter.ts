@@ -32,6 +32,13 @@ export async function errorMessage(res: Response): Promise<string> {
 	return body
 }
 
+/** Whether the Orbiter responds, which every render is submitted through. */
+export async function orbiterResponds(
+	f: typeof globalThis.fetch
+): Promise<boolean> {
+	return (await listGameservers(f)).ok
+}
+
 export async function listGameservers(
 	f: typeof globalThis.fetch
 ): ReturnValue<GameserverId[]> {

@@ -1,6 +1,7 @@
 import { dbQuery, dbQueryOne, txValue } from "#lib/server/db/query.ts"
 import { db, Record } from "#lib/server/surreal.ts"
 import completeQuery from "./renders/complete.surql"
+import countsQuery from "./renders/counts.surql"
 import createQuery from "./renders/create.surql"
 import lastPingQuery from "./renders/lastPing.surql"
 import pingQuery from "./renders/ping.surql"
@@ -132,4 +133,26 @@ export async function renderQueueOf(): Promise<QueuedRender[]> {
 export async function lastRenderPing(): Promise<string> {
 	const [ping] = await dbQuery<string[]>(lastPingQuery)
 	return ping
+}
+
+export interface RenderCounts {
+	completed: number
+	failed: number
+	pending: number
+}
+
+/** Counts the renders that have completed, failed, or are still waiting or rendering. */
+export async function renderCounts(): Promise<RenderCounts> {
+	const [rows] =
+		await dbQuery<{ status: Status; total: number }[][]>(countsQuery)
+	const countOf = (...statuses: Status[]): number =>
+		rows
+			.filter(row => statuses.includes(row.status))
+			.reduce((sum, row) => sum + row.total, 0)
+
+	return {
+		completed: countOf("Completed"),
+		failed: countOf("Error"),
+		pending: countOf("Pending", "Rendering"),
+	}
 }

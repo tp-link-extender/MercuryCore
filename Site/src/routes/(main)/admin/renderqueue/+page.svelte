@@ -41,22 +41,33 @@
 			<div class="card light-text p-4">
 				<h2 class="text-xl mb-0">Render Server</h2>
 				<small class="pb-3">
-					is <b class="text-emerald-600">active</b>
+					is <b class={[data.active ? "text-emerald-600" : "text-red-500"]}>
+						{data.active ? "active" : "Unavailable"}
+					</b>
 				</small>
 
 				<div>
 					<fa fa-image class="text-emerald-600 pr-1"></fa>
-					<b>0 renders</b>
+					<b>
+						{data.counts.completed}
+						{data.counts.completed === 1 ? "render" : "renders"}
+					</b>
 					Completed
 				</div>
 				<div>
 					<fa fa-bars-progress class="text-yellow-500 pr-1"></fa>
-					<b>0 renders</b>
+					<b>
+						{data.counts.pending}
+						{data.counts.pending === 1 ? "render" : "renders"}
+					</b>
 					Pending
 				</div>
 				<div>
 					<fa fa-image-slash class="text-red-500 pr-1"></fa>
-					<b>0 renders</b>
+					<b>
+						{data.counts.failed}
+						{data.counts.failed === 1 ? "render" : "renders"}
+					</b>
 					Failed
 				</div>
 			</div>
