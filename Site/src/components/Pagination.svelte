@@ -30,12 +30,22 @@
 </script>
 
 <nav class="flex justify-center gap-2 pt-6" aria-label="pagination">
-	<a
-		href={getNewUrl(prevPage)}
-		class="btn btn-secondary {prevPage >= 1 ? '' : disabled}"
-		aria-label="Previous page">
-		<fa fa-arrow-left></fa>
-	</a>
+	{#if prevPage >= 1}
+		<a
+			href={getNewUrl(prevPage)}
+			class="btn btn-secondary"
+			aria-label="Previous page">
+			<fa fa-arrow-left></fa>
+		</a>
+	{:else}
+		<span
+			role="link"
+			aria-disabled="true"
+			aria-label="Previous page"
+			class={["btn btn-secondary", disabled]}>
+			<fa fa-arrow-left></fa>
+		</span>
+	{/if}
 	{#each pages as p}
 		{#if p}
 			<a
@@ -48,10 +58,20 @@
 			<span>...</span>
 		{/if}
 	{/each}
-	<a
-		href={getNewUrl(nextPage)}
-		class="btn btn-secondary {nextPage <= totalPages ? '' : disabled}"
-		aria-label="Next page">
-		<fa fa-arrow-right></fa>
-	</a>
+	{#if nextPage <= totalPages}
+		<a
+			href={getNewUrl(nextPage)}
+			class="btn btn-secondary"
+			aria-label="Next page">
+			<fa fa-arrow-right></fa>
+		</a>
+	{:else}
+		<span
+			role="link"
+			aria-disabled="true"
+			aria-label="Next page"
+			class={["btn btn-secondary", disabled]}>
+			<fa fa-arrow-right></fa>
+		</span>
+	{/if}
 </nav>
