@@ -1,7 +1,12 @@
 <script lang="ts" generics="T extends RemoteFormInput">
 	import type { Snippet } from "svelte"
 	import type { HTMLFormAttributes } from "svelte/elements"
-	import { type ClientForm, failureOf, successOf } from "#lib/validate.ts"
+	import {
+		type ClientForm,
+		failureOf,
+		plainIssues,
+		successOf,
+	} from "#lib/validate.ts"
 
 	const {
 		working = "Working...",
@@ -26,8 +31,10 @@
 	let failure: string | undefined = $derived(failureOf(formData.result))
 	// Issues on a field are shown beside that field, so only the issues that belong to no field are listed below the form
 	let issues = $derived(
-		(formData.fields.allIssues() || []).filter(
-			issue => issue.path.length === 0
+		plainIssues(
+			(formData.fields.allIssues() || []).filter(
+				issue => issue.path.length === 0
+			)
 		)
 	)
 	let pending = $derived(formData.pending > 0)

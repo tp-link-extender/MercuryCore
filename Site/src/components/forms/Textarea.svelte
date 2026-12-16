@@ -2,7 +2,7 @@
 	
 	import type { HTMLTextareaAttributes } from "svelte/elements"
 import FormField from "#components/forms/FormField.svelte"
-	import type { ClientForm, ExtractId } from "#lib/validate.ts"
+	import { type ClientForm, type ExtractId, plainIssues } from "#lib/validate.ts"
 
 	const {
 		name,
@@ -25,7 +25,7 @@ import FormField from "#components/forms/FormField.svelte"
 		formData: Omit<ClientForm<T>, "for">
 	} & Omit<HTMLTextareaAttributes, "children" | "disabled"> & { disabled?: boolean } = $props()
 
-	let issues = $derived(formData.fields[name]?.issues() || [])
+	let issues = $derived(plainIssues(formData.fields[name]?.issues(), label))
 </script>
 
 <FormField

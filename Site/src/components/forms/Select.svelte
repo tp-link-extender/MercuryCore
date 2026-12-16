@@ -11,7 +11,7 @@
 		safelyShowPopover,
 	} from "#lib/ui/floating.ts"
 	import { SelectState } from "#lib/ui/select.svelte.ts"
-	import type { ClientForm, ExtractId } from "#lib/validate.ts"
+	import { type ClientForm, type ExtractId, plainIssues } from "#lib/validate.ts"
 
 	const {
 		name,
@@ -35,7 +35,7 @@
 		formData: Omit<ClientForm<T>, "for">
 	} = $props()
 
-	let issues = $derived(formData.fields[name]?.issues() || [])
+	let issues = $derived(plainIssues(formData.fields[name]?.issues(), label))
 
 	const fieldName = $derived(String(name))
 	// Ids are derived from the field name rather than generated, so that they are stable between server rendering and hydration. As with native field ids, this assumes field names are unique within the page.
