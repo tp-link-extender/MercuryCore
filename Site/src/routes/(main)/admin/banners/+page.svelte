@@ -74,10 +74,10 @@
 				</tr>
 			</thead>
 			<tbody>
-				{#each data.banners as banner}
-					{const remove = deleteForm.for(banner.id)}
-					{const visibility = visibilityForm.for(banner.id)}
-					{const textLight = textLightForm.for(banner.id)}
+				{#each data.banners as banner (banner.id)}
+					{const remove = untrack(() => deleteForm.for(banner.id))}
+					{const visibility = untrack(() => visibilityForm.for(banner.id))}
+					{const textLight = untrack(() => textLightForm.for(banner.id))}
 					<tr>
 						<td>
 							<form {...remove}>
@@ -149,8 +149,8 @@
 	</Tab>
 </SidebarShell>
 
-{#each data.banners as banner}
-	{const body = bodyForm.for(banner.id)}
+{#each data.banners as banner (banner.id)}
+	{const body = untrack(() => bodyForm.for(banner.id))}
 	<div id={banner.id} popover="auto" class="light-text p-4 pb-2 w-100">
 		<h1 class="text-lg pb-2">Banner #{banner.id}</h1>
 

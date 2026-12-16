@@ -85,8 +85,8 @@
 				</tr>
 			</thead>
 			<tbody>
-				{#each data.regKeys as regKey}
-					{const disable = disableForm.for(regKey.id)}
+				{#each data.regKeys as regKey (regKey.id)}
+					{const disable = untrack(() => disableForm.for(regKey.id))}
 					<tr>
 						<td>
 							<form {...disable}>

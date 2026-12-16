@@ -1,6 +1,6 @@
 <script lang="ts">
 	import nprogress from "nprogress"
-	import { onMount } from "svelte"
+	import { onMount, untrack } from "svelte"
 	import User from "#components/User.svelte"
 	import { dismissForm } from "#lib/notifications.remote.ts"
 	import { statusPing } from "#lib/session.remote.ts"
@@ -90,7 +90,7 @@
 
 <!-- Toast notifications -->
 <div class="max-w-110 fixed bottom-0 end-0 p-4 flex flex-col gap-4 z-10">
-	{#each notifications as notification}
+	{#each notifications as notification (notification.id)}
 		<div
 			class="show bg-darker light-text rounded-2"
 			role="alert"
@@ -112,7 +112,7 @@
 						{notification.created.toLocaleString()}
 					</small>
 				</a>
-				{const dismiss = dismissForm.for(notification.id)}
+				{const dismiss = untrack(() => dismissForm.for(notification.id))}
 				<form {...dismiss}>
 					<button
 						class="btn p-0 px-1 text-white hover:text-neutral-500"
