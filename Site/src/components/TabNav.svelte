@@ -85,7 +85,9 @@
 		tabData.currentTab = tab
 		colour.set("white")
 		// navigates within the page, so the tab is kept in the URL without a full reload, and the scroll position and focus stay put
-		goto(tabHref(tab), { reset: false })
+		// clicking the open tab again doesn't add a history entry
+		if (page.url.searchParams.get(tabData.name) !== tab)
+			goto(tabHref(tab), { reset: false })
 	}
 </script>
 
