@@ -236,22 +236,21 @@ async function createPackage(
 
 	let stored = false
 	try {
-		stored =
-			await createPackageRecords({
-				childRows: validChildren.map(c => ({
-					description: [{ text: c.description }],
-					forSale: false, // package items are offsale by default
-					id: c.id,
-					name: c.name,
-					price: 0,
-					type: c.type,
-					visibility: "Visible", // created by catalog managers, immediately visible
-				})),
-				description: description && filter(description),
-				id,
-				name: filteredName,
-				price,
-			})
+		stored = await createPackageRecords({
+			childRows: validChildren.map(c => ({
+				description: [{ text: c.description }],
+				forSale: false, // package items are offsale by default
+				id: c.id,
+				name: c.name,
+				price: 0,
+				type: c.type,
+				visibility: "Visible", // created by catalog managers, immediately visible
+			})),
+			description: description && filter(description),
+			id,
+			name: filteredName,
+			price,
+		})
 	} catch (e) {
 		console.error(e)
 	}

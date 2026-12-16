@@ -170,8 +170,7 @@ export const dataForm: ClientForm<typeof dataSchema.inferIn> = form(
 			"You do not have permission to update this page."
 		)
 
-		if (file.size === 0)
-			return issues.file("You must upload a place file")
+		if (file.size === 0) return issues.file("You must upload a place file")
 		if (file.size > 100e6)
 			return issues.file("File must be less than 100MB in size")
 

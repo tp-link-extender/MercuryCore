@@ -9,7 +9,7 @@
 	import User from "#components/User.svelte"
 	import fade from "#lib/fade.ts"
 	import { likeFns, likePercentage } from "#lib/like2.ts"
-	import { PlaceLauncher, type LauncherState } from "./launcher.svelte"
+	import { type LauncherState, PlaceLauncher } from "./launcher.svelte"
 	import { likePlaceForm } from "./like.remote"
 	import SelfhostedTab from "./SelfhostedTab.svelte"
 	import ServerList from "./ServerList.svelte"

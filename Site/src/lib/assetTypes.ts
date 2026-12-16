@@ -42,7 +42,7 @@ export const catalogTabTypes: { [_: string]: number } = Object.freeze({
 	Packages: 32,
 	Pants: 12,
 	Shirts: 11,
-	"T-Shirts": 2
+	"T-Shirts": 2,
 })
 
 /** Character wardrobe tabs, by label: the catalog tabs the character can wear, plus body parts. */
@@ -60,7 +60,7 @@ export const characterTabTypes: { [_: string]: number } = Object.freeze({
 	"Right Leg": 31,
 	Shirts: 11,
 	"T-Shirts": 2,
-	Torso: 27
+	Torso: 27,
 })
 
 /** The character tabs grouped under Body Parts. */
@@ -71,5 +71,5 @@ export const bodyPartTabTypes: { [_: string]: number } = Object.freeze({
 	"Left Leg": 30,
 	"Right Arm": 28,
 	"Right Leg": 31,
-	Torso: 27
+	Torso: 27,
 })

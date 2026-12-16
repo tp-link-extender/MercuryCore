@@ -81,8 +81,7 @@ export class SelectState {
 	}
 
 	effectiveValue = $derived(
-		this.value !== undefined &&
-			this.deps.options().includes(this.value)
+		this.value !== undefined && this.deps.options().includes(this.value)
 			? this.value
 			: this.deps.options()[0]
 	)

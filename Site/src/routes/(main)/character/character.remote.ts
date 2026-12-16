@@ -138,9 +138,7 @@ export const unequipForm = form(equipSchema, async ({ id }) => {
 		const items = await packageItems(f, assetId, user.id)
 		// no visibility filter here (unlike equip): a worn item can always be removed, even if a child was re-uploaded and is pending approval again
 		const children = items
-			.filter(
-				item => item.owned && packageWearable.includes(item.type)
-			)
+			.filter(item => item.owned && packageWearable.includes(item.type))
 			.map(item => Record("asset", item.id))
 
 		await unequipPackage({

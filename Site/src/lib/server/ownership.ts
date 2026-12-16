@@ -1,16 +1,9 @@
 import { error } from "@sveltejs/kit"
 import { Place as EconPlace } from "economy/types"
 import { authorise } from "#lib/server/auth.ts"
-import { assetCheckOf, type AssetCheck } from "#lib/server/db/catalog.ts"
-import {
-	placeSettingsOf,
-	type PlaceSettings,
-} from "#lib/server/db/places.ts"
-import {
-	assetOwner,
-	economyConnFailed,
-	ownsItem,
-} from "#lib/server/economy.ts"
+import { type AssetCheck, assetCheckOf } from "#lib/server/db/catalog.ts"
+import { type PlaceSettings, placeSettingsOf } from "#lib/server/db/places.ts"
+import { assetOwner, economyConnFailed, ownsItem } from "#lib/server/economy.ts"
 import { getRequestEvent } from "$app/server"
 
 interface OwnershipOptions {

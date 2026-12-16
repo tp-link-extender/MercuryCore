@@ -16,9 +16,9 @@ interface LauncherPlace {
 
 interface LauncherDeps {
 	clientVersion: string | number
+	orbiterURL: string
 	/** Reads the page's current place at action time, so client-side navigation between places stays correct. */
 	place: () => LauncherPlace
-	orbiterURL: string
 	scheme: string
 }
 
@@ -54,7 +54,10 @@ export class PlaceLauncher {
 		)
 	}
 
-	readonly #begin = async (joinscripturl: () => string, startServer = false) => {
+	readonly #begin = async (
+		joinscripturl: () => string,
+		startServer = false
+	) => {
 		this.current = "waiting"
 
 		if (!startServer) {

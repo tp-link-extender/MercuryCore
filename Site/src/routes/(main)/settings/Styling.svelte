@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { untrack } from "svelte"
-	import Textarea from "#components/forms/Textarea.svelte"
 	import Form from "#components/forms/Form.svelte"
+	import Textarea from "#components/forms/Textarea.svelte"
 	import { stylingForm } from "./settings.remote.js"
 
 	const { data }: { data: import("./$types").PageData } = $props()
