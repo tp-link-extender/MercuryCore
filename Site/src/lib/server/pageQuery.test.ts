@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { isRedirect } from "@sveltejs/kit"
-import pageQuery from "./pageQuery"
+import pageQuery, { lastPage } from "./pageQuery"
 
 const redirectOf = (run: () => unknown) => {
 	try {
@@ -51,6 +51,47 @@ const settle = (path: string, pages: number) => {
 	}
 	throw new Error(`${path} redirects never settle`)
 }
+
+describe("lastPage", () => {
+	test("is the number of pages when there are some", () => {
+		expect(lastPage(1)).toBe(1)
+		expect(lastPage(3)).toBe(3)
+	})
+
+	test("is the first page when the list is empty", () => {
+		expect(lastPage(0)).toBe(1)
+		expect(lastPage(-2)).toBe(1)
+	})
+
+	test("is the first page when the count isn't a safe integer", () => {
+		for (const pages of [Number.NaN, Number.POSITIVE_INFINITY, 1.5])
+			expect(lastPage(pages)).toBe(1)
+	})
+})
+
+describe("empty lists", () => {
+	test("redirect a later page once to the first page", () => {
+		expect(settle("/games?p=3", 0)).toEqual({
+			hops: 1,
+			target: "/games?p=1",
+		})
+	})
+
+	test("stay on the first page without redirecting", () => {
+		expect(settle("/games?p=1", 0)).toEqual({
+			hops: 0,
+			target: "/games?p=1",
+		})
+		expect(settle("/requests?p=1", 0)).toEqual({
+			hops: 0,
+			target: "/requests?p=1",
+		})
+		expect(settle("/groups?p=1", 0)).toEqual({
+			hops: 0,
+			target: "/groups?p=1",
+		})
+	})
+})
 
 describe("invalid pages", () => {
 	test("redirect once to the first page", () => {

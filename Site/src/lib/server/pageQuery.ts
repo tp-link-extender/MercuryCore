@@ -2,6 +2,12 @@ import { redirect } from "@sveltejs/kit"
 import { pageNumber } from "#lib/pageNumber.ts"
 
 /**
+ * Finds the last page of a list. An empty list still has a first page, so a count below 1 (or one that isn't a safe integer) gives 1 rather than 0, which would redirect back and forth with the first page.
+ */
+export const lastPage = (pages: number): number =>
+	Number.isSafeInteger(pages) && pages >= 1 ? pages : 1
+
+/**
  * Helper function to parse the page number from a URL object.
  * @param url The URL object to parse the page from
  * @returns An object containing the page, as well as a function to check if the current page exceeds the total number of pages.
@@ -22,8 +28,9 @@ const pageQuery = (url: URL) => {
 	}
 
 	function checkPages(pages: number) {
-		if (page <= pages) return
-		url.searchParams.set("p", pages.toString())
+		const last = lastPage(pages)
+		if (page <= last) return
+		url.searchParams.set("p", last.toString())
 		redirect(303, location())
 	}
 
