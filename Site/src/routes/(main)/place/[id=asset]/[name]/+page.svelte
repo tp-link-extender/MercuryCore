@@ -43,10 +43,10 @@
 	])
 
 	const launcher = new PlaceLauncher({
-		clientVersion: data.clientVersion,
-		orbiterURL: data.orbiterURL,
+		clientVersion: () => data.clientVersion,
+		orbiterURL: () => data.orbiterURL,
 		place: () => place,
-		scheme: data.scheme,
+		scheme: () => data.scheme,
 	})
 
 	onDestroy(() => launcher.destroy())

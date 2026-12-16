@@ -15,11 +15,11 @@ interface LauncherPlace {
 }
 
 interface LauncherDeps {
-	clientVersion: string | number
-	orbiterURL: string
-	/** Reads the page's current place at action time, so client-side navigation between places stays correct. */
+	/** Each dep is read at action time, so client-side navigation between places stays correct. */
+	clientVersion: () => string | number
+	orbiterURL: () => string
 	place: () => LauncherPlace
-	scheme: string
+	scheme: () => string
 }
 
 /** Owns the place-launch flow: ticket, optional dedicated-server start, orbiter readiness events, and the protocol handoff to the client. The public entry points guard against double-clicks with parallel attempts; internal steps call #begin directly once a guard has passed. */
@@ -83,7 +83,7 @@ export class PlaceLauncher {
 		}
 
 		this.#eventSource?.close()
-		const es = new EventSource(`${this.#deps.orbiterURL}/${place.id}`)
+		const es = new EventSource(`${this.#deps.orbiterURL()}/${place.id}`)
 		this.#eventSource = es
 		const done = () => {
 			es.close()
@@ -139,7 +139,8 @@ export class PlaceLauncher {
 		}
 
 		// JoinScript is my favourite programming language (-i mean scripting language)
-		const joinUri = this.#deps.scheme + this.#deps.clientVersion + ticket
+		const joinUri =
+			this.#deps.scheme() + this.#deps.clientVersion() + ticket
 		await this.#begin(() => joinUri, true)
 	}
 
