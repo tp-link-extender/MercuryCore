@@ -46,11 +46,13 @@ const (
 var placeholderKeys = map[string]struct{}{
 	"password": {},
 	"change-me": {},
+	"change-me-to-a-long-random-key": {},
+	"replace-me-with-a-long-random-key": {},
 }
 
 // usableKey reports whether a configured key is long enough and isn't an example value.
 func usableKey(key string) bool {
-	// checked first so the denylist stays live even though its current entries are also shorter than minKeyLength
+	// checked first, as some entries are long enough to pass the length check
 	if _, placeholder := placeholderKeys[key]; placeholder {
 		return false
 	}

@@ -957,6 +957,8 @@ func TestUsableKey(t *testing.T) {
 		"": false,
 		"password": false,
 		"change-me": false,
+		"replace-me-with-a-long-random-key": false,
+		"change-me-to-a-long-random-key": false,
 		"too-short": false,
 		"0123456789abcdef": true,
 		"a-perfectly-fine-key": true,
