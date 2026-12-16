@@ -25,7 +25,7 @@ export class SelectState {
 	// never recorded here, so a value that only becomes valid once async
 	// options arrive is still adopted then.
 	#lastAdoptedSelected: string | undefined = undefined
-	#typeahead = new Typeahead()
+	readonly #typeahead = new Typeahead()
 
 	// Assigned first thing in the constructor. Definite assignment because
 	// the derived fields below reference it; they only evaluate on read,
@@ -73,7 +73,7 @@ export class SelectState {
 		})
 	}
 
-	#validValue = (candidate: unknown): string | undefined => {
+	readonly #validValue = (candidate: unknown): string | undefined => {
 		const options = this.deps.options()
 		return typeof candidate === "string" && options.includes(candidate)
 			? candidate

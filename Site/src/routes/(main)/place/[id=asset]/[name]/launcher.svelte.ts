@@ -30,13 +30,13 @@ export class PlaceLauncher {
 
 	#eventSource: EventSource | undefined
 	#launchTimer: ReturnType<typeof setTimeout> | undefined
-	#deps: LauncherDeps
+	readonly #deps: LauncherDeps
 
 	constructor(deps: LauncherDeps) {
 		this.#deps = deps
 	}
 
-	#launch = (joinscripturl: string) => {
+	readonly #launch = (joinscripturl: string) => {
 		customProtocol(
 			joinscripturl,
 			() => {
@@ -54,7 +54,7 @@ export class PlaceLauncher {
 		)
 	}
 
-	#begin = async (joinscripturl: () => string, startServer = false) => {
+	readonly #begin = async (joinscripturl: () => string, startServer = false) => {
 		this.current = "waiting"
 
 		if (!startServer) {
@@ -104,7 +104,7 @@ export class PlaceLauncher {
 		})
 	}
 
-	#busy = () =>
+	readonly #busy = () =>
 		this.current === "waiting" || this.current === "starting"
 
 	/** Starts joining from a Studio/Autopilot button, optionally starting the dedicated server first. We don't want to start a server if the user is just opening Studio to edit the place. */
