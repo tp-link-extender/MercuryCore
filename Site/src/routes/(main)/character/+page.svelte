@@ -132,7 +132,7 @@
 			</div>
 		</div>
 		<div class="col-span-3">
-			<TabNav bind:tabData justify />
+			<TabNav bind:tabData justify syncUrl />
 			{#if assets.length > 0}
 				<div
 					class="grid xl:grid-cols-6 sm:grid-cols-4 grid-cols-3 gap-4">

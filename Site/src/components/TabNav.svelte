@@ -11,6 +11,8 @@
 		tabData = $bindable(),
 		justify = false,
 		vertical = false,
+		// keeps the selected tab in the URL, so reload, back and shared links show it. Off by default, so the tab is local state only
+		syncUrl = false,
 		class: class_ = ""
 	}: {
 		tabData: {
@@ -24,6 +26,7 @@
 		}
 		justify?: boolean
 		vertical?: boolean
+		syncUrl?: boolean
 		class?: ClassValue
 	} = $props()
 
@@ -61,29 +64,32 @@
 		return out
 	})
 
-	// the URL is the source of truth, so back, forward and shared links all show the tab they name
+	// the URL is the source of truth when syncing, so back, forward and shared links all show the tab they name
 	$effect(() => {
+		if (!syncUrl) return
 		tabData.currentTab =
 			page.url.searchParams.get(tabData.name) || tabData.tabs[0]
 	})
 
-	// built from the current URL, so the tab keeps every other query parameter
 	const tabHref = (tab: string) => {
-		const search = new URLSearchParams(page.url.search)
+		const search = syncUrl
+			? new URLSearchParams(page.url.search)
+			: new URL(tabData.url).searchParams
 		search.set(tabData.name, tab)
 		return `?${search.toString()}`
 	}
 
 	const switchTab = (tab: string, e: MouseEvent) => {
-		// modifier clicks are left to the browser, such as opening the tab in a new one
-		if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
-			return
+		// modifier clicks are left to the browser when the tab is in the URL, such as opening it in a new one
+		const modified = e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey
+		if (syncUrl && modified) return
 		e.preventDefault()
 		// get css variable --hue
 		const hue = getComputedStyle(document.body).getPropertyValue("--hue")
 		colour.set(`hsl(${hue}, 100%, 60%)`, { duration: 0 })
 		tabData.currentTab = tab
 		colour.set("white")
+		if (!syncUrl) return
 		// navigates within the page, so the tab is kept in the URL without a full reload, and the scroll position and focus stay put
 		// clicking the open tab again doesn't add a history entry
 		if (page.url.searchParams.get(tabData.name) !== tab)

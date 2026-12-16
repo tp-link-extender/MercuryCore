@@ -82,8 +82,8 @@
 			</div>
 		</div> -->
 		<div>
-			<TabNav bind:tabData justify class="<sm:hidden" />
-			<TabNav bind:tabData vertical class="sm:hidden pb-4" />
+			<TabNav bind:tabData justify syncUrl class="<sm:hidden" />
+			<TabNav bind:tabData vertical syncUrl class="sm:hidden pb-4" />
 
 			<svelte:boundary>
 				<Assets {data} tabTypes={catalogTabTypes} {tabData} />

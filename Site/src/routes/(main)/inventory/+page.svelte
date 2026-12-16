@@ -32,7 +32,7 @@
 
 <h1 class="text-center pb-4">Inventory</h1>
 
-<SidebarShell bind:tabData space>
+<SidebarShell bind:tabData space syncUrl>
 	{#if assets.length > 0}
 		<div
 			class="grid gap-4 grid-cols-2 xl:grid-cols-6 md:grid-cols-4 sm:grid-cols-3">
