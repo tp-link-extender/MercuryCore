@@ -7,15 +7,20 @@
 	import reports from "./reports"
 
 	const { data } = $props()
+
+	const isPlace = $derived(data.url.startsWith("/place/"))
+	const subject = $derived(isPlace ? "this place" : data.reportee)
 </script>
 
-<Head name={data.siteName} title="Report {data.reportee}" />
+<Head
+	name={data.siteName}
+	title={isPlace ? "Report place" : `Report ${data.reportee}`} />
 
 <h1 class="text-center">Report</h1>
 
 <div class="ctnr pt-12 max-w-180 light-text">
 	<h2 class="text-xl pb-6">
-		Tell us how you think {data.reportee} is breaking the rules.
+		Tell us how you think {subject} is breaking the rules.
 	</h2>
 
 	<Form {formData}>
