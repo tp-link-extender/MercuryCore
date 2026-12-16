@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from "svelte"
 	import Form from "#components/forms/Form.svelte"
+	import FormResult from "#components/forms/FormResult.svelte"
 	import Input from "#components/forms/Input.svelte"
 	import Head from "#components/Head.svelte"
 	import SidebarShell from "#components/SidebarShell.svelte"
@@ -98,6 +99,7 @@
 									Disable key
 								</button>
 							</form>
+							<FormResult result={disable.result} />
 						</td>
 						<td>{data.prefix}{regKey.id}</td>
 						<td>{regKey.usesLeft}</td>
