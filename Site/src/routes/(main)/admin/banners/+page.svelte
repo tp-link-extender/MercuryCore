@@ -74,7 +74,7 @@
 				</tr>
 			</thead>
 			<tbody>
-				{#each data.banners as banner (banner.id)}
+				{#each data.banners as banner, num (banner.id)}
 					{const remove = untrack(() => deleteForm.for(banner.id))}
 					{const visibility = untrack(() => visibilityForm.for(banner.id))}
 					{const textLight = untrack(() => textLightForm.for(banner.id))}
@@ -130,6 +130,7 @@
 									{...textLight.fields.bannerTextLight.as(
 										"checkbox"
 									)}
+									aria-label="Light text for banner #{num + 1}"
 									checked={banner.textLight}
 									onchange={e =>
 										e.currentTarget.form?.requestSubmit()}
@@ -143,16 +144,22 @@
 							<User user={banner.creator} full thin bg="accent" />
 						</td>
 					</tr>
+				{:else}
+					<tr>
+						<td colspan="6">
+							No banners yet. Create one on the Create Banner tab.
+						</td>
+					</tr>
 				{/each}
 			</tbody>
 		</table>
 	</Tab>
 </SidebarShell>
 
-{#each data.banners as banner (banner.id)}
+{#each data.banners as banner, num (banner.id)}
 	{const body = untrack(() => bodyForm.for(banner.id))}
 	<div id={banner.id} popover="auto" class="light-text p-4 pb-2 w-100">
-		<h1 class="text-lg pb-2">Banner #{banner.id}</h1>
+		<h1 class="text-lg pb-2">Banner #{num + 1}</h1>
 
 		<Form
 			formData={body}
@@ -160,6 +167,7 @@
 			<Textarea
 				formData={body}
 				name="bannerBody"
+				label="Banner text"
 				rows={1}
 				placeholder="3-100 characters"
 				lowpad
