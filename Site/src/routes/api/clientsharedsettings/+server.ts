@@ -1,3 +1,3 @@
-import { readFlags, settingsPath } from "#lib/server/fflags.ts"
+import { loadFlags } from "#lib/server/fflags.ts"
 
-export const GET = async () => Response.json(await readFlags(settingsPath))
+export const GET = async () => Response.json(await loadFlags())

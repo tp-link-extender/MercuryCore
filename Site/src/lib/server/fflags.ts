@@ -1,37 +1,68 @@
+import { dbQuery } from "#lib/server/db/query.ts"
+import { coerceFlag } from "./coerceFlag.ts"
+import listQuery from "./db/flags/list.surql"
+import removeQuery from "./db/flags/remove.surql"
+import seedQuery from "./db/flags/seed.surql"
+import seededQuery from "./db/flags/seeded.surql"
+import setQuery from "./db/flags/set.surql"
+
 /** Client settings, by name, as the client reads them. Numbers stay numbers, as some flags are read that way. */
 export interface Flags {
 	[_: string]: string | number | boolean
 }
 
-/**
- * The file that the client settings routes serve. It's read on every request, rather than imported, so that the admin panel's changes reach clients without a rebuild.
- * The path is relative to the Site, which is the server's working directory, as ../data is.
- */
-export const settingsPath = "src/routes/api/settings.json"
+interface FlagRow {
+	name: string
+	value: string | number | boolean
+}
 
-/** Edits run one after another, so two admins saving at once cannot overwrite each other's flags. */
-let queue: Promise<unknown> = Promise.resolve()
+/** The committed settings file. It seeds the database once, and is not written to after that. */
+export const seedPath = "src/routes/api/settings.json"
 
-/** Reads the flags in a settings file. */
-export const readFlags = async (path: string): Promise<Flags> =>
-	(await Bun.file(path).json()) as Flags
+let seeding: Promise<void> | undefined
 
-/**
- * Edits the flags in a settings file, and saves them.
- * @param path The settings file to edit.
- * @param edit Changes the flags in place, and returns a result for the caller.
- * @returns The result of edit.
- */
-export function editFlags<T>(
-	path: string,
-	edit: (flags: Flags) => T
-): Promise<T> {
-	const edited = queue.then(async () => {
-		const flags = await readFlags(path)
-		const result = edit(flags)
-		await Bun.write(path, `${JSON.stringify(flags, null, "\t")}\n`)
-		return result
+/** Copies the committed settings file into the database, once. A flag removed later stays removed, even after a restart. */
+const seedOnce = async (): Promise<void> => {
+	const [seeded] = await dbQuery<unknown[][]>(seededQuery)
+	if (seeded.length > 0) return
+
+	const flags = (await Bun.file(seedPath).json()) as Flags
+	const rows = Object.entries(flags).map(([name, value]) => ({ name, value }))
+	await dbQuery(seedQuery, { flags: rows })
+}
+
+// Done once per process. A failed attempt is forgotten, so the next request tries again
+const ensureSeeded = (): Promise<void> => {
+	seeding ??= seedOnce().catch(err => {
+		seeding = undefined
+		throw err
 	})
-	queue = edited.catch(() => undefined)
-	return edited
+	return seeding
+}
+
+/** Reads every client setting. */
+export const loadFlags = async (): Promise<Flags> => {
+	await ensureSeeded()
+	const [rows] = await dbQuery<FlagRow[][]>(listQuery)
+	return Object.fromEntries(rows.map(row => [row.name, row.value]))
+}
+
+/**
+ * Sets a client setting, keeping its type where it can (see coerceFlag).
+ * @param name The flag's name.
+ * @param raw The value the admin entered.
+ */
+export const setFlag = async (name: string, raw: string): Promise<void> => {
+	const current = (await loadFlags())[name]
+	await dbQuery(setQuery, { name, value: coerceFlag(current, raw) })
+}
+
+/**
+ * Removes a client setting.
+ * @returns Whether the flag existed.
+ */
+export const removeFlag = async (name: string): Promise<boolean> => {
+	await ensureSeeded()
+	const [removed] = await dbQuery<FlagRow[][]>(removeQuery, { name })
+	return removed.length > 0
 }

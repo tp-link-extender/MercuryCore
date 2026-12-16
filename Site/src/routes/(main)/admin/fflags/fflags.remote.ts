@@ -1,7 +1,7 @@
 import { type } from "arktype"
 import { authorise } from "#lib/server/auth.ts"
 import { writeAuditLog } from "#lib/server/db/audit.ts"
-import { editFlags, settingsPath } from "#lib/server/fflags.ts"
+import { removeFlag, setFlag } from "#lib/server/fflags.ts"
 import { Record } from "#lib/server/surreal.ts"
 import { form, getRequestEvent } from "$app/server"
 
@@ -27,15 +27,7 @@ export const setForm = form(setSchema, async ({ name, value }) => {
 	const { locals } = getRequestEvent()
 	const { user } = await authorise(locals, 5)
 
-	await editFlags(settingsPath, flags => {
-		const current = flags[name]
-		// A flag that holds a number stays a number, as the client reads it that way
-		const isNumber =
-			typeof current === "number" &&
-			value.trim() !== "" &&
-			Number.isFinite(Number(value))
-		flags[name] = isNumber ? Number(value) : value
-	})
+	await setFlag(name, value)
 
 	await writeAuditLog(
 		"Administration",
@@ -50,11 +42,7 @@ export const removeForm = form(removeSchema, async ({ name }, issues) => {
 	const { locals } = getRequestEvent()
 	const { user } = await authorise(locals, 5)
 
-	const removed = await editFlags(settingsPath, flags => {
-		if (!Object.hasOwn(flags, name)) return false
-		Reflect.deleteProperty(flags, name)
-		return true
-	})
+	const removed = await removeFlag(name)
 	if (!removed) return issues("Flag not found")
 
 	await writeAuditLog(

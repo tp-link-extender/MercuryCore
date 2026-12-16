@@ -365,3 +365,11 @@ DEFINE FUNCTION OVERWRITE fn::search($query: string, $match: string) {
 	LET $needle = string::trim($match);
 	RETURN string::len($needle) > 0 AND (string::contains(string::lowercase($query), string::lowercase($needle)) OR string::similarity::fuzzy($query, $needle) > 60);
 };
+
+# client settings (FFlags), one row per flag. Seeded once from src/routes/api/settings.json, then edited here
+DEFINE TABLE OVERWRITE fflag SCHEMAFULL TYPE NORMAL;
+DEFINE FIELD OVERWRITE name ON fflag TYPE string;
+DEFINE FIELD OVERWRITE value ON fflag TYPE string | number | bool;
+DEFINE INDEX OVERWRITE fflagName ON fflag FIELDS name UNIQUE;
+DEFINE TABLE OVERWRITE fflagSeed SCHEMAFULL TYPE NORMAL;
+DEFINE FIELD OVERWRITE seededAt ON fflagSeed TYPE datetime;
