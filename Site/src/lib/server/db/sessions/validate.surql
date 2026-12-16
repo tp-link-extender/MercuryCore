@@ -19,6 +19,7 @@ IF $s AND $s.expires < $now + 15d AND $cap > $now {
 LET $u = (SELECT
 	record::id(id) AS id,
 	css,
+	locale,
 	permissionLevel,
 	status,
 	theme,

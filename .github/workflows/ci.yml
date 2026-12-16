@@ -46,6 +46,13 @@ jobs:
             # Generates `.svelte-kit/` (route types and `$app/env` declarations). It is gitignored, but the typecheck and Oxlint's type-aware rules both need it to resolve imports.
             - run: bunx svelte-kit sync
 
+            # Paraglide's generated messages are gitignored, so they are compiled before typechecking
+            - name: Compile translations
+              run: bun run i18n:compile
+
+            - name: Check translations
+              run: bun run check:i18n
+
             # `bun check` is Bun's built-in typecheck over the Site's tsconfig. `svelte-check` is not used: svelte-check 4.x refuses to run with TypeScript 7 without the tsgo flag, so it cannot gate CI yet.
             - name: Typecheck
               run: bun check

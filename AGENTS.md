@@ -4,6 +4,15 @@ SurrealDB docs at https://surrealdb.com/docs/llms.txt
 SvelteKit docs at https://svelte.dev/docs/kit/llms.txt  
 Svelte docs at https://svelte.dev/docs/svelte/llms.txt
 
+# Localization
+
+- Translations are an inlang project in **Site/project.inlang**. Before localization work, read **Site/project.inlang/README.md** if it exists. Edit messages in **Site/messages/{locale}.json**, and never edit **Site/src/lib/paraglide/**, which is generated and git-ignored.
+- Run `bun run i18n:compile` and `bun run check:i18n` in **Site** after changing messages. CI compiles messages before typechecking.
+- The Site uses Paraglide with the `cookie`, `preferredLanguage`, and `baseLocale` strategies. English (`en`) is currently the only configured locale. Roblox client and API routes are not localized with URL prefixes.
+- Use messages from **#lib/paraglide/messages.js** for human-facing UI and server validation messages. Do not translate user-generated content, asset names, place names, logs, or Roblox protocol responses.
+- Use `formatDateTime`, `formatDate`, and `formatNumber` from **#lib/i18n.ts** rather than calling `toLocaleString` or `toLocaleDateString` directly.
+- User locale choices are stored on the user record as `locale` and mirrored to the Paraglide cookie. Pass an explicit locale when sending email or calling messages outside a request.
+
 # Code style guidelines
 
 - Replace em-dashes (—) with en-dashes (–) in text or comments

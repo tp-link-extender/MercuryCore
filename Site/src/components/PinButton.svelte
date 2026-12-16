@@ -1,5 +1,7 @@
 <script lang="ts">
+	
 	import { pinForm } from "#lib/commentActions.remote.ts"
+import { m } from "#lib/paraglide/messages.js"
 
 	let {
 		id,
@@ -10,8 +12,6 @@
 	} = $props()
 
 	const pinFormFor = $derived(pinForm.for(id))
-
-	let text = $derived(pinned ? "unpin" : "pin")
 </script>
 
 <li class="rounded-2">
@@ -24,7 +24,7 @@
 				pinned ? "text-red-500" : "text-green-500"
 			]}>
 			<fa fa-thumbtack class="pr-2"></fa>
-			{text.charAt(0).toUpperCase() + text.slice(1)}
+			{pinned ? m.comment_unpin() : m.comment_pin()}
 		</button>
 	</form>
 </li>

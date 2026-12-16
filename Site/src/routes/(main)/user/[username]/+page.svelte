@@ -1,4 +1,5 @@
 <script lang="ts">
+	
 
 	import Accordion from "#components/Accordion.svelte"
 	import AccordionItem from "#components/AccordionItem.svelte"
@@ -7,6 +8,7 @@
 	import ReportButton from "#components/ReportButton.svelte"
 	import User from "#components/User.svelte"
 	import fade from "#lib/fade.ts"
+import { formatDateTime } from "#lib/i18n.ts"
 	import { rerenderForm } from "#lib/interactions.remote.ts"
 	import permissionLevels from "#lib/permissionLevels.ts"
 	import { plainIssues } from "#lib/validate.ts"
@@ -249,7 +251,7 @@
 									image
 									bg="accent" />
 								<span class="italic">
-									{comment.created.toLocaleString()}
+									{formatDateTime(comment.created)}
 								</span>
 							</div>
 							<p class="text-start mb-0">

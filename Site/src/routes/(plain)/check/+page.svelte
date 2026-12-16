@@ -1,34 +1,34 @@
 <script lang="ts">
 	import { VERSION } from "@sveltejs/kit"
 	import Head from "#components/Head.svelte"
+	import LocaleSwitcher from "#components/LocaleSwitcher.svelte"
+	import { m } from "#lib/paraglide/messages.js"
 	import Waves from "../Waves.svelte"
 
 	const { data } = $props()
 
 	let systems = $derived([
 		{
-			err: "", 
+			err: "",
 			name: "Mercury Core",
 			ok: true,
 			success: [
-				"Running",
+				m.check_running(),
 				`SvelteKit ${VERSION}`,
-				"in",
-				"development",
-				"mode"
+				m.check_dev_mode()
 			]
 		},
 		{
-			err: "", 
-			name: "Database",
+			err: "",
+			name: m.check_database(),
 			ok: true,
-			success: ["Connected to", data.database]
+			success: [m.check_connected_database({ database: data.database })]
 		},
 		{
-			err: "Unable to connect to the service", 
-			name: "Economy Service",
+			err: m.check_unable_connect(),
+			name: m.check_economy_service(),
 			ok: data.economyOk,
-			success: ["Connected to", "the ledger"]
+			success: [m.check_connected_ledger()]
 		}
 	])
 	let working = $derived(systems.every(s => s.ok))
@@ -36,8 +36,12 @@
 
 <Head
 	name={data.siteName}
-	title="Service check"
+	title={m.check_service_check()}
 	description={data.siteName} />
+
+<div class="fixed top-4 end-4 z-10">
+	<LocaleSwitcher class="bg-transparent light-text border-0" />
+</div>
 
 <div id="gradientbg" class="w-full h-full fixed"></div>
 
@@ -89,14 +93,14 @@
 				type="button"
 				href="/login"
 				class="btn btn-sm btn-secondary inline">
-				<b>Log in</b>
+				<b>{m.nav_login()}</b>
 				<fa fa-right-to-bracket class="pl-1"></fa>
 			</a>
 			<a
 				type="button"
 				href="/register"
 				class="btn btn-sm btn-primary inline">
-				<b>Register</b>
+				<b>{m.nav_register()}</b>
 				<fa fa-plus class="pl-1"></fa>
 			</a>
 		</div>
@@ -104,12 +108,11 @@
 	{#if working}
 		<div class="flex justify-center pt-9">
 			<p class="font-normal text-4 pt-9 max-w-50">
-				If you can see this, that means your installation of Mercury
-				Core is working!
+				{m.check_working_intro()}
 			</p>
 			<img
 				src="/landing/working.svg"
-				alt="Alonso reference"
+				alt={m.check_alonso_alt()}
 				class="w-35" />
 		</div>
 	{/if}

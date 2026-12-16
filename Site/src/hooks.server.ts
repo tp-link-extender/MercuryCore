@@ -6,7 +6,12 @@ import type { Handle, HandleServerError } from "@sveltejs/kit/hooks"
 import { stipend } from "economy/api"
 import { User as EconUser } from "economy/types"
 import pc from "picocolors"
-import { getTextDirection } from "#lib/paraglide/runtime.js"
+import { formatDateTime } from "#lib/i18n.ts"
+import {
+	getTextDirection,
+	isLocale,
+	cookieName as localeCookieName,
+} from "#lib/paraglide/runtime.js"
 import { paraglideMiddleware } from "#lib/paraglide/server.js"
 import { cookieName, cookieOptions } from "#lib/server/auth.ts"
 import config from "#lib/server/config.ts"
@@ -56,8 +61,7 @@ function readablePath(pathname: string) {
 	}
 }
 
-const time = () =>
-	config.Logging.Time ? gray(new Date().toLocaleString()) : ""
+const time = () => (config.Logging.Time ? gray(formatDateTime(new Date())) : "")
 
 const userLog = (user: SessionUser | null) =>
 	user
@@ -147,6 +151,11 @@ async function handleRequest(e: Parameters<Handle>[0]) {
 	event.locals.session = session
 	event.locals.user = user
 	event.cookies.set(cookieName, session, cookieOptions)
+	if (
+		isLocale(user.locale) &&
+		event.cookies.get(localeCookieName) !== user.locale
+	)
+		event.cookies.set(localeCookieName, user.locale, cookieOptions)
 
 	const { pathname } = event.url
 	// Image requests come in for every icon on a page, so they aren't counted as the user being seen, nor do they send the stipend

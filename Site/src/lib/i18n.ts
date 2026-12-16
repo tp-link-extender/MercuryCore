@@ -2,7 +2,6 @@ import { getLocale, type Locale } from "#lib/paraglide/runtime.js"
 
 export const localeNames: { [_: string]: string } = Object.freeze({
 	en: "English",
-	es: "Español",
 })
 
 /** Formats a date and time for the active locale, using a stable format rather than each runtime's default. */

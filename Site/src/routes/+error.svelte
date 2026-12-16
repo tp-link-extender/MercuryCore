@@ -4,6 +4,7 @@
 	import Footer from "#components/Footer.svelte"
 	import Head from "#components/Head.svelte"
 	import Navbar from "#components/Navbar.svelte"
+	import { m } from "#lib/paraglide/messages.js"
 	import { page } from "$app/state"
 
 	const {
@@ -22,7 +23,7 @@
 </script>
 
 {#if data?.siteName}
-	<Head name={data.siteName} title="Error {status}" />
+	<Head name={data.siteName} title={m.error_title({ status })} />
 
 	<Navbar {data} />
 {/if}
@@ -40,11 +41,11 @@
 				target="_blank"
 				rel="noreferrer"
 				class="light-text no-underline">
-				Error {status}
+				{m.error_title({ status })}
 			</a>
 		</h1>
 		{page.error?.message}
-		<a href="/home" class="accent-text">Head home?</a>
+		<a href="/home" class="accent-text">{m.error_go_home()}</a>
 	</div>
 </main>
 

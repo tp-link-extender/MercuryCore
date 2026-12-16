@@ -5,6 +5,7 @@
 	import FormField from "#components/forms/FormField.svelte"
 	import NoScript from "#components/NoScript.svelte"
 	import YesScript from "#components/YesScript.svelte"
+	import { m } from "#lib/paraglide/messages.js"
 	import {
 		placeFloating,
 		safelyHidePopover,
@@ -161,7 +162,7 @@
 				onclick={state.onTriggerClick}
 				onkeydown={state.onTriggerKeydown}
 				class="fakeselect">
-				{state.effectiveValue || "Select an option"}
+				{state.effectiveValue || m.common_select_option()}
 			</button>
 			<div
 				bind:this={state.contentEl}

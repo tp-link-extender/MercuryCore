@@ -15,6 +15,7 @@ LET $u = IF $key AND array::len($keyUpdate) = 0 {
 		bodyColours: $bodyColours,
 		email: string::lowercase(string::trim($email)),
 		hashedPassword: $hashedPassword,
+		locale: $locale,
 		permissionLevel: $permissionLevel,
 		username: $username,
 	} RETURN VALUE id

@@ -19,7 +19,8 @@
 		"serve": "bun x pm2 start",
 		"svelte:check": "svelte-check --tsconfig ./tsconfig.json",
 		"svelte:check:watch": "svelte-check --tsconfig ./tsconfig.json --watch",
-		"check:i18n": "inlang check --project ./project.inlang"
+		"check:i18n": "inlang check --project ./project.inlang --source ./src",
+		"i18n:compile": "paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide --emit-ts-declarations"
 	},
 	"dependencies": {
 		"@sveltejs/adapter-bun": "^1.0.3",

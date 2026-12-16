@@ -2,7 +2,9 @@
 	import nprogress from "nprogress"
 	import { onMount, untrack } from "svelte"
 	import User from "#components/User.svelte"
+	import { formatDateTime } from "#lib/i18n.ts"
 	import { dismissForm } from "#lib/notifications.remote.ts"
+	import { m } from "#lib/paraglide/messages.js"
 	import { statusPing } from "#lib/session.remote.ts"
 	import { navigating } from "$app/state"
 
@@ -55,19 +57,19 @@
 	}
 	onMount(() => setInterval(ping, 30e3))
 
-	const notificationNotes: { [_: string]: string } = Object.freeze({
-		AssetApproved: "Asset approval",
-		AssetComment: "Comment on your asset",
-		AssetCommentReply: "Reply to your comment",
-		Follower: "New follower",
-		ForumMention: "Mention",
-		ForumPost: "New forum post",
-		ForumPostReply: "Reply to your post",
-		ForumReplyReply: "Reply to your reply",
-		FriendRequest: "Friend request",
-		ItemPurchase: "Item purchased",
-		Message: "New message",
-		NewFriend: "New friend"
+	const notificationNotes: { [_: string]: () => string } = Object.freeze({
+		AssetApproved: m.notification_asset_approved,
+		AssetComment: m.notification_asset_comment,
+		AssetCommentReply: m.notification_asset_comment_reply,
+		Follower: m.notification_follower,
+		ForumMention: m.notification_forum_mention,
+		ForumPost: m.notification_forum_post,
+		ForumPostReply: m.notification_forum_post_reply,
+		ForumReplyReply: m.notification_forum_reply_reply,
+		FriendRequest: m.notification_friend_request,
+		ItemPurchase: m.notification_item_purchase,
+		Message: m.notification_message,
+		NewFriend: m.notification_new_friend
 	})
 
 	let notifications = $derived(data.notifications.filter(n => !n.read))
@@ -106,17 +108,18 @@
 						bg="background"
 						image />
 					<strong>
-						{notificationNotes[notification.type]}
+						{notificationNotes[notification.type]?.() ??
+							notification.type}
 					</strong>
 					<small class="grey-text pr-4">
-						{notification.created.toLocaleString()}
+						{formatDateTime(notification.created)}
 					</small>
 				</a>
 				{const dismiss = untrack(() => dismissForm.for(notification.id))}
 				<form {...dismiss}>
 					<button
 						class="btn p-0 px-1 text-white hover:text-neutral-500"
-						aria-label="Close">
+						aria-label={m.common_close()}>
 						<fa fa-xmark-large></fa>
 					</button>
 				</form>

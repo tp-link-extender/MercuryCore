@@ -1,9 +1,11 @@
 <script lang="ts">
+	import { m } from "#lib/paraglide/messages.js"
+
 	const { path, final }: { path: [string, string][]; final: string } =
 		$props()
 </script>
 
-<nav aria-label="breadcrumb">
+<nav aria-label={m.breadcrumb_label()}>
 	<ol
 		class="grey-text text-base pb-4 flex flex-wrap list-none items-center justify-start">
 		{#each path as [name, href]}

@@ -219,6 +219,7 @@ DEFINE TABLE OVERWRITE user SCHEMAFULL TYPE NORMAL;
 		ASSERT string::is_email($value) OR $value == "";
 	DEFINE FIELD OVERWRITE hashedPassword ON user TYPE string;
 	DEFINE FIELD OVERWRITE lastOnline ON user TYPE datetime DEFAULT ALWAYS time::now();
+	DEFINE FIELD OVERWRITE locale ON user TYPE option<string>;
 	DEFINE FIELD OVERWRITE permissionLevel ON user TYPE int;
 	DEFINE FIELD OVERWRITE status ON user TYPE string COMPUTED
 		IF ->playing[WHERE valid AND ping > time::now() - 35s] {

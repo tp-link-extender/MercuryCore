@@ -8,6 +8,7 @@ LET $u = CREATE ONLY user CONTENT {
 	bodyColours: $bodyColours,
 	email: "",
 	hashedPassword: $hashedPassword,
+	locale: $locale,
 	permissionLevel: 5,
 	username: $username,
 } RETURN VALUE id;
