@@ -9,6 +9,7 @@
 	import User from "#components/User.svelte"
 	import fade from "#lib/fade.ts"
 	import { likeFns, likePercentage } from "#lib/like2.ts"
+	import { formatPlaceDate } from "./formatPlaceDate.ts"
 	import { type LauncherState, PlaceLauncher } from "./launcher.svelte"
 	import { likePlaceForm } from "./like.remote"
 	import SelfhostedTab from "./SelfhostedTab.svelte"
@@ -36,8 +37,8 @@
 	)
 
 	const statistics = $derived([
-		["Created", new Date(place.created).toLocaleDateString()],
-		["Updated", new Date(place.updated).toLocaleDateString()],
+		["Created", formatPlaceDate(place.created)],
+		["Updated", formatPlaceDate(place.updated)],
 		["Server limit", place.maxPlayers],
 		["Now playing", place.players.length]
 	])
