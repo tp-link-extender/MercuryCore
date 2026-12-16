@@ -18,7 +18,8 @@
 		"prod": "bun i -p && bun x -b vite build",
 		"serve": "bun x pm2 start",
 		"svelte:check": "svelte-check --tsconfig ./tsconfig.json",
-		"svelte:check:watch": "svelte-check --tsconfig ./tsconfig.json --watch"
+		"svelte:check:watch": "svelte-check --tsconfig ./tsconfig.json --watch",
+		"check:i18n": "inlang check --project ./project.inlang"
 	},
 	"dependencies": {
 		"@sveltejs/adapter-bun": "^1.0.3",
@@ -46,6 +47,8 @@
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.10",
+		"@inlang/cli": "^3.9.1",
+		"@inlang/paraglide-js": "^3.5.1",
 		"@types/bun": "^1.4.5",
 		"@types/d3-interpolate": "^3.0.4",
 		"@types/nodemailer": "^8.0.2",

@@ -24,6 +24,7 @@ declare global {
 	interface SessionUser extends BasicUser {
 		css: string
 		id: string
+		locale: string | null
 		permissionLevel: number
 		theme: number
 	}
@@ -34,6 +35,8 @@ declare global {
 
 	namespace App {
 		interface Locals {
+			// The locale Paraglide resolved for this request in hooks.server.ts
+			locale: import("#lib/paraglide/runtime.js").Locale
 			// Whether the user has an active moderation, checked once per request in hooks.server.ts
 			moderated: boolean
 			session: string | null
