@@ -37,7 +37,9 @@
 			["Forum", "/forum"],
 			[
 				info.category || "Category",
-				`/forum/${info.category?.toLowerCase()}`
+				info.category
+					? `/forum/${encodeURIComponent(info.category)}`
+					: "/forum"
 			]
 		]
 
@@ -88,7 +90,9 @@
 			{/if}
 		{/if}
 
-		<PostReply {formData} />
+		{#if visibility !== "Deleted"}
+			<PostReply {formData} />
+		{/if}
 
 		{#if comments.length > 0}
 			{#each comments as c, num (c.id)}

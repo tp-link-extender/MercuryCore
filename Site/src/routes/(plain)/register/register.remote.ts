@@ -1,4 +1,4 @@
-import { redirect } from "@sveltejs/kit"
+import { invalid, redirect } from "@sveltejs/kit"
 import { type } from "arktype"
 import { cookieName, cookieOptions } from "#lib/server/auth.ts"
 import config from "#lib/server/config.ts"
@@ -58,6 +58,7 @@ async function finishSignUp(
 	redirect(302, "/home")
 }
 
+// Failures are thrown with invalid rather than returned, as a returned issue counts as a success and resets the form, clearing what was typed
 export const register: ClientForm<typeof schema.infer> = form(
 	schema,
 	async ({ username, email, _password, _cpassword, regkey }, issues) => {
@@ -71,9 +72,9 @@ export const register: ClientForm<typeof schema.infer> = form(
 			600,
 			5
 		)
-		if (limit) return limit
+		if (limit) invalid(limit)
 
-		if (_cpassword !== _password) return issues("Passwords do not match")
+		if (_cpassword !== _password) invalid("Passwords do not match")
 
 		// Checked before the uniqueness checks, so an invite-only instance can't be used to enumerate usernames or email addresses without a valid key
 		let key: RecordId<"regKey"> | undefined
@@ -82,18 +83,18 @@ export const register: ClientForm<typeof schema.infer> = form(
 			const keyId = regkey.startsWith(prefix)
 				? regkey.slice(prefix.length)
 				: ""
-			if (!keyId) return issues.regkey("Registration key is invalid")
+			if (!keyId) invalid(issues.regkey("Registration key is invalid"))
 
 			key = Record("regKey", keyId)
 
 			const regkeyCheck = await regKeyUsesLeft(key)
 			if (!regkeyCheck)
-				return issues.regkey(
-					"Registration key is invalid or has expired"
+				invalid(
+					issues.regkey("Registration key is invalid or has expired")
 				)
 			if (regkeyCheck.usesLeft < 1)
-				return issues.regkey(
-					"This registration key has ran out of uses"
+				invalid(
+					issues.regkey("This registration key has ran out of uses")
 				)
 		}
 
@@ -102,7 +103,8 @@ export const register: ClientForm<typeof schema.infer> = form(
 			"usernameLower = string::lowercase($username)",
 			{ username }
 		)
-		if (userCheck) return issues.username("This username is already in use")
+		if (userCheck)
+			invalid(issues.username("This username is already in use"))
 
 		if (config.Registration.Emails) {
 			const emailCheck = await findWhere(
@@ -112,7 +114,8 @@ export const register: ClientForm<typeof schema.infer> = form(
 					email,
 				}
 			)
-			if (emailCheck) return issues.email("This email is already in use")
+			if (emailCheck)
+				invalid(issues.email("This email is already in use"))
 		}
 
 		let user: RecordId<"user"> | undefined
@@ -128,15 +131,15 @@ export const register: ClientForm<typeof schema.infer> = form(
 		} catch (err) {
 			// Another request registered this email address or username first
 			if (err instanceof Error && err.message.includes("emailLowerI"))
-				return issues.email("This email is already in use")
+				invalid(issues.email("This email is already in use"))
 			if (err instanceof Error && err.message.includes("usernameLowerI"))
-				return issues.username("This username is already in use")
+				invalid(issues.username("This username is already in use"))
 			throw err
 		}
 		if (!user) {
 			if (key)
-				return issues.regkey(
-					"Registration key is invalid or has expired"
+				invalid(
+					issues.regkey("Registration key is invalid or has expired")
 				)
 			throw new Error("Failed to create user")
 		}
@@ -159,11 +162,11 @@ export const initialAccount: ClientForm<typeof schemaInitial.infer> = form(
 			600,
 			5
 		)
-		if (limit) return limit
+		if (limit) invalid(limit)
 
-		if (_cpassword !== _password) return issues("Passwords do not match")
+		if (_cpassword !== _password) invalid("Passwords do not match")
 		if (await accountRegistered())
-			return issues("There's already an account registered")
+			invalid("There's already an account registered")
 
 		// This is the kind of stuff that always breaks due to never getting tested
 		// Remember: untested === unworking
@@ -178,7 +181,7 @@ export const initialAccount: ClientForm<typeof schemaInitial.infer> = form(
 		} catch (err) {
 			// Another request created the initial account first
 			if (await accountRegistered())
-				return issues("There's already an account registered")
+				invalid("There's already an account registered")
 			throw err
 		}
 		if (!user) throw new Error("Failed to create initial account")

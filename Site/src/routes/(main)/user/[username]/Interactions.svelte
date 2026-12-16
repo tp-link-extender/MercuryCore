@@ -56,7 +56,6 @@
 	{/if}
 	<form {...followFormFor} in:fade class="flex gap-2">
 		<button
-			name="action"
 			class="btn h-full {data.following
 				? 'btn-red-tertiary'
 				: 'btn-tertiary'}">

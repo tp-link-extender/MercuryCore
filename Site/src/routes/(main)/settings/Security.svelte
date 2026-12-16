@@ -1,9 +1,22 @@
 <script lang="ts">
+	import { tick } from "svelte"
 	import Form from "#components/forms/Form.svelte"
 	import Input from "#components/forms/Input.svelte"
 	import { passwordForm, sessionForm } from "./settings.remote.js"
 
 	const { data }: { data: import("./$types").PageData } = $props()
+
+	// A failed submit keeps what was typed, but clears the passwords on purpose. A successful one resets the whole form, as SvelteKit's default callback does.
+	passwordForm.enhance(async ({ element, fields, submit }) => {
+		if (await submit()) {
+			await tick()
+			if (element.isConnected) element.reset()
+		} else {
+			fields._cpassword.set("")
+			fields._npassword.set("")
+			fields._cnpassword.set("")
+		}
+	})
 </script>
 
 <h3 class="text-base pb-4 pt-2">Change password</h3>

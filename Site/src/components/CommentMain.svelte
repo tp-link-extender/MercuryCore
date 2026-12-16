@@ -95,7 +95,6 @@
 				<fieldset class="flex flex-col gap-3">
 					<textarea
 						{...replyFormFor.fields.content.as("text")}
-						name="content"
 						placeholder="What are your thoughts?"
 						rows="4">
 					</textarea>
