@@ -90,6 +90,7 @@
 					</small>
 
 					{#each assets as asset, num}
+						{const child = formData.fields.children[num]}
 						<div class="package-asset card bg-a p-4 mb-6">
 							<div class="flex justify-between pb-2">
 								<h3>Asset #{num + 1}</h3>
@@ -102,14 +103,16 @@
 									Remove
 								</button>
 							</div>
+							<!-- Only the name comes from the form fields: the values are bound locally, as removing a row shifts the indexes the form's values are keyed by -->
 							<FormField
 								label="Asset name"
 								forId={"childName-" + num}
+								issues={child.name.issues() ?? []}
 								class="flex flex-wrap pb-4"
 								labelClass="w-full"
 								contentClass="w-full">
 								<input
-									name={"children[" + num + "].name"}
+									name={child.name.as("text").name}
 									id={"childName-" + num}
 									maxlength="50"
 									bind:value={asset.name} />
@@ -117,11 +120,12 @@
 							<FormField
 								label="Asset description"
 								forId={"childDescription-" + num}
+								issues={child.description.issues() ?? []}
 								class="flex flex-wrap pb-4"
 								labelClass="w-full"
 								contentClass="w-full">
 								<textarea
-									name={"children[" + num + "].description"}
+									name={child.description.as("text").name}
 									id={"childDescription-" + num}
 									maxlength="1000"
 									bind:value={asset.description}></textarea>
@@ -129,11 +133,12 @@
 							<FormField
 								label="Asset type"
 								forId={"childType-" + num}
+								issues={child.type.issues() ?? []}
 								class="flex flex-wrap pb-4"
 								labelClass="w-full"
 								contentClass="w-full">
 								<select
-									name={"children[" + num + "].type"}
+									name={child.type.as("text").name}
 									id={"childType-" + num}
 									bind:value={asset.type}>
 									{#each packageChildTypes as option}
@@ -144,12 +149,13 @@
 							<FormField
 								label="Asset"
 								forId={"childAsset-" + num}
+								issues={child.asset.issues() ?? []}
 								class="flex flex-wrap"
 								labelClass="w-full"
 								contentClass="w-full">
 								<input
 									type="file"
-									name={"children[" + num + "].asset"}
+									name={child.asset.as("file").name}
 									id={"childAsset-" + num}
 									accept=".png,.jpg,.bmp,.rbxm,.xml" />
 							</FormField>
