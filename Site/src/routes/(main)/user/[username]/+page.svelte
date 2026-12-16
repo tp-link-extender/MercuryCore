@@ -200,6 +200,9 @@
 								<fa fa-arrows-rotate></fa>
 								Rerender
 							</button>
+							{#each rerenderFormFor.fields.allIssues() ?? [] as issue}
+								<p class="text-red-500 pt-2">{issue.message}</p>
+							{/each}
 						</form>
 					{/if}
 				</div>

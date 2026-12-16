@@ -1,4 +1,4 @@
-import { error } from "@sveltejs/kit"
+import { error, invalid } from "@sveltejs/kit"
 import { type } from "arktype"
 import { authorise } from "#lib/server/auth.ts"
 import {
@@ -123,6 +123,7 @@ export const rerenderForm = form(schema, async ({ id: username }) => {
 		}
 	} catch (err) {
 		console.error(err)
-		error(500, "Failed to request render")
+		// Shown beside the button, so a failed render doesn't replace the profile with an error page
+		invalid("Failed to request render")
 	}
 })
