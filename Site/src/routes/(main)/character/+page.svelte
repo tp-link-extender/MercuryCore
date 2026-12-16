@@ -89,11 +89,20 @@
 		<div class="<md:col-span-3 flex lg:flex-col gap-4">
 			<div class="card w-full p-4">
 				<form {...regenForm}>
-					<button class="btn btn-secondary w-full">
-						<fa fa-rotate></fa>
-						Regenerate
+					<button
+						class="btn btn-secondary w-full"
+						disabled={regenForm.pending > 0}>
+						<fa
+							fa-rotate
+							class={[{ "animate-spin": regenForm.pending > 0 }]}></fa>
+						{regenForm.pending > 0 ? "Regenerating…" : "Regenerate"}
 					</button>
 				</form>
+				{#if regenForm.result?.rendered === false}
+					<p class="text-red-600 pt-2 text-center">
+						The avatar could not be rendered. Try again later.
+					</p>
+				{/if}
 				<img
 					alt="Your character"
 					class={[
