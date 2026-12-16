@@ -49,12 +49,10 @@
 		name="price"
 		label="Asset price"
 		type="number" />
-	{#if data.assetType !== "Hat"}
-		<Input
-			formData={formData}
-			type="file"
-			name="asset"
-			label="Asset"
-			help="Max image size: 20MB. Supports most popular image formats." />
-	{/if}
+	<Input
+		formData={formData}
+		type="file"
+		name="asset"
+		label="Asset"
+		help="Max image size: 20MB. Supports most popular image formats." />
 </Form>
