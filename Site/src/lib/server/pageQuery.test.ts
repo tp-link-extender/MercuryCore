@@ -35,6 +35,92 @@ describe("pageQuery", () => {
 	})
 })
 
+// Follows redirects the way the browser does, and gives up if they never settle
+const settle = (path: string, pages: number) => {
+	let target = path
+	for (let hops = 0; hops < 5; hops++) {
+		const url = new URL(target, "https://mercury.test")
+		try {
+			const { checkPages } = pageQuery(url)
+			checkPages(pages)
+			return { hops, target }
+		} catch (error) {
+			if (!isRedirect(error)) throw error
+			target = error.location
+		}
+	}
+	throw new Error(`${path} redirects never settle`)
+}
+
+describe("invalid pages", () => {
+	test("redirect once to the first page", () => {
+		expect(settle("/games?p=0", 3)).toEqual({
+			hops: 1,
+			target: "/games?p=1",
+		})
+		expect(settle("/games?p=abc", 3)).toEqual({
+			hops: 1,
+			target: "/games?p=1",
+		})
+		expect(settle("/catalog?p=0", 3)).toEqual({
+			hops: 1,
+			target: "/catalog?p=1",
+		})
+		expect(settle("/catalog?p=abc", 3)).toEqual({
+			hops: 1,
+			target: "/catalog?p=1",
+		})
+		expect(settle("/requests?p=0", 3)).toEqual({
+			hops: 1,
+			target: "/requests?p=1",
+		})
+		expect(settle("/requests?p=abc", 3)).toEqual({
+			hops: 1,
+			target: "/requests?p=1",
+		})
+		expect(settle("/groups?p=0", 3)).toEqual({
+			hops: 1,
+			target: "/groups?p=1",
+		})
+		expect(settle("/groups?p=abc", 3)).toEqual({
+			hops: 1,
+			target: "/groups?p=1",
+		})
+	})
+
+	test("keep other query parameters when redirecting", () => {
+		expect(settle("/catalog?p=0&tab=Shirts", 3)).toEqual({
+			hops: 1,
+			target: "/catalog?p=1&tab=Shirts",
+		})
+	})
+
+	test("redirect a page beyond the end once to the last page", () => {
+		expect(settle("/games?p=3", 2)).toEqual({
+			hops: 1,
+			target: "/games?p=2",
+		})
+		expect(settle("/games?p=2", 1)).toEqual({
+			hops: 1,
+			target: "/games?p=1",
+		})
+	})
+
+	test("settle on a valid page whatever the input", () => {
+		for (const path of [
+			"/games?p=0",
+			"/games?p=1.5",
+			"/games?p=-4",
+			"/games?p=99999999999999999999",
+			"/catalog?p=0&tab=Shirts",
+			"/requests?p=abc",
+			"/groups",
+		])
+			for (const pages of [1, 2, 7])
+				expect(settle(path, pages).hops).toBeLessThanOrEqual(1)
+	})
+})
+
 describe("checkPages", () => {
 	test("allows a page that exists", () => {
 		const url = new URL("https://mercury.test/catalog?p=2")
