@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test"
-import { brickColours, brickColoursStrings, brickToHex } from "./brickColours"
+import {
+	brickColours,
+	brickColoursStrings,
+	brickNames,
+	brickToHex,
+} from "./brickColours"
 
 describe("brickColours", () => {
 	test("lists every colour once", () => {
@@ -9,6 +14,11 @@ describe("brickColours", () => {
 	test("has a hex value for every colour and nothing else", () => {
 		const hexes = Object.keys(brickToHex).map(Number)
 		expect(new Set(hexes)).toEqual(new Set(brickColours))
+	})
+
+	test("has a name for every colour and nothing else", () => {
+		const names = Object.keys(brickNames).map(Number)
+		expect(new Set(names)).toEqual(new Set(brickColours))
 	})
 
 	test("has matching string forms for every colour", () => {

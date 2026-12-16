@@ -2,6 +2,8 @@
 	import { interpolateLab } from "d3-interpolate"
 	import type { ClassValue } from "svelte/elements"
 	import { Tween } from "svelte/motion"
+	import { goto } from "$app/navigation"
+	import { page } from "$app/state"
 
 	interface Group { name: string, tabs: string[] }
 
@@ -59,19 +61,33 @@
 		return out
 	})
 
+	// the URL is the source of truth, so back, forward and shared links all show the tab they name
+	$effect(() => {
+		tabData.currentTab =
+			page.url.searchParams.get(tabData.name) || tabData.tabs[0]
+	})
+
+	// built from the current URL, so the tab keeps every other query parameter
 	const tabHref = (tab: string) => {
-		const currentSearch = new URL(tabData.url).searchParams
-		currentSearch.set(tabData.name, tab)
-		return `?${currentSearch.toString()}`
+		const search = new URLSearchParams(page.url.search)
+		search.set(tabData.name, tab)
+		return `?${search.toString()}`
 	}
 
-	const switchTab = (tab: string, e: Event) => {
+	const switchTab = (tab: string, e: MouseEvent) => {
+		// modifier clicks are left to the browser, such as opening the tab in a new one
+		if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
+			return
 		e.preventDefault()
 		// get css variable --hue
 		const hue = getComputedStyle(document.body).getPropertyValue("--hue")
 		colour.set(`hsl(${hue}, 100%, 60%)`, { duration: 0 })
 		tabData.currentTab = tab
 		colour.set("white")
+		// navigates within the page, so the tab is kept in the URL without a full reload, and the scroll position and focus stay put
+		// clicking the open tab again doesn't add a history entry
+		if (page.url.searchParams.get(tabData.name) !== tab)
+			goto(tabHref(tab), { reset: false })
 	}
 </script>
 

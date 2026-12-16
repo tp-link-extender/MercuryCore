@@ -8,7 +8,7 @@
 		catalogTabTypes,
 		characterTabTypes,
 	} from "#lib/assetTypes.ts"
-	import { brickColours, brickToHex } from "#lib/brickColours.ts"
+	import { brickColours, brickNames, brickToHex } from "#lib/brickColours.ts"
 	import AvatarItem from "./AvatarItem.svelte"
 	import { paintForm, regenForm } from "./character.remote"
 
@@ -89,11 +89,20 @@
 		<div class="<md:col-span-3 flex lg:flex-col gap-4">
 			<div class="card w-full p-4">
 				<form {...regenForm}>
-					<button class="btn btn-secondary w-full">
-						<fa fa-rotate></fa>
-						Regenerate
+					<button
+						class="btn btn-secondary w-full"
+						disabled={regenForm.pending > 0}>
+						<fa
+							fa-rotate
+							class={[{ "animate-spin": regenForm.pending > 0 }]}></fa>
+						{regenForm.pending > 0 ? "Regenerating…" : "Regenerate"}
 					</button>
 				</form>
+				{#if regenForm.result?.rendered === false}
+					<p class="text-red-600 pt-2 text-center">
+						The avatar could not be rendered. Try again later.
+					</p>
+				{/if}
 				<img
 					alt="Your character"
 					class={[
@@ -139,7 +148,7 @@
 				<h2 class="text-center">No recently worn items.</h2>
 			{:else}
 				<h2 class="text-center">
-					You don't have any {tabData.currentTab} yet.
+					You don't have any {tabData.currentTab === "Body Parts" ? "body parts" : tabData.currentTab} yet.
 				</h2>
 				{#if catalogTabs.has(tabData.currentTab)}
 					<h3 class="pt-4 text-center">
@@ -180,7 +189,8 @@
 					<button
 						class="btn colour size-10"
 						style="background-color: #{brickToHex[colour]}"
-						aria-label={colour.toString()}>
+						title={brickNames[colour]}
+						aria-label={brickNames[colour]}>
 					</button>
 				</form>
 			{/each}

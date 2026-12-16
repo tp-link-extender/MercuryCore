@@ -72,13 +72,15 @@ async function getEquipData(id: string, requireVisible = true) {
 	return { asset, id: assetId, user }
 }
 
-async function rerender(user: SessionUser) {
+// best effort: the equip or paint already committed, so a render failure must not report the whole action as failed
+async function rerender(user: SessionUser): Promise<boolean> {
 	const { fetch: f } = getRequestEvent()
-	// best effort: the equip or paint already committed, so a render failure must not report the whole action as failed
 	try {
 		await requestRender(f, "Avatar", user.id, user.username, true)
+		return true
 	} catch (e) {
 		console.error("Avatar render request failed", e)
+		return false
 	}
 }
 
@@ -180,5 +182,6 @@ export const regenForm = form(async () => {
 
 	if (ratelimited("regen", getClientAddress, 2)) error(429, tooManyRequests)
 
-	return rerender(user)
+	// reported back so the page can say when the render didn't finish, instead of leaving the avatar as it was
+	return { rendered: await rerender(user) }
 })

@@ -3,13 +3,14 @@ import type { TransferWithID } from "economy/economy"
 import {
 	type CanOwnOne,
 	Group,
-	IsSource,
+	type Item,
 	LimitedSource,
+	type NumericItem,
 	PackageSource,
 	UnlimitedSource,
 	User,
 } from "economy/types"
-import type { OwnerData } from "#lib/economy.ts"
+import { isAssetLike, type OwnerData } from "#lib/economy.ts"
 import { ownerRecordsOf, ownerUserOf } from "#lib/server/db/owners.ts"
 import { Record } from "#lib/server/surreal.ts"
 
@@ -89,26 +90,41 @@ export async function ownsItem(
 	}
 }
 
-// better code than previously... i guess. whatever
-export async function ownerData(list: TransferWithID[]): Promise<OwnerData> {
-	const owners = [
-		...list.map(tf => tf.Transfer.Send0.Owner),
-		...list.map(tf => tf.Transfer.Send1.Owner),
-	].filter(o => o !== null)
+/** Collects every owner and item in a list of transfers, since items are named too, such as the sources a transfer creates. */
+const partiesOf = (list: TransferWithID[]): Item[] => {
+	const parties: Item[] = []
+	for (const { Transfer: t } of list)
+		for (const s of [t.Send0, t.Send1]) {
+			if (s.Owner) parties.push(s.Owner)
+			for (const i of s.Items.One) parties.push(i)
+			for (const [i] of s.Items.Many) parties.push(i)
+		}
+	return parties
+}
 
-	const [users, groups, sources] = await ownerRecordsOf({
-		assets: owners.filter(IsSource).map(s => Record("asset", s.ID)),
-		groups: owners
-			.filter(o => o instanceof Group)
-			.map(g => Record("group", g.ID)),
-		users: owners
-			.filter(o => o instanceof User)
-			.map(u => Record("user", u.ID)),
+// names come from the records the ids point at, so each kind of party is looked up in its own table
+export async function ownerData(list: TransferWithID[]): Promise<OwnerData> {
+	const parties = partiesOf(list)
+
+	const assetIDs = new Set(
+		parties.filter(isAssetLike).map(i => (i as NumericItem).ID)
+	)
+	const groupIDs = new Set(
+		parties.filter((i): i is Group => i instanceof Group).map(g => g.ID)
+	)
+	const userIDs = new Set(
+		parties.filter((i): i is User => i instanceof User).map(u => u.ID)
+	)
+
+	const [users, groups, assets] = await ownerRecordsOf({
+		assets: [...assetIDs].map(id => Record("asset", id)),
+		groups: [...groupIDs].map(id => Record("group", id)),
+		users: [...userIDs].map(id => Record("user", id)),
 	})
 
 	return {
+		assets: Object.fromEntries(assets.map(a => [a.id, a])),
 		groups: Object.fromEntries(groups.map(g => [g.id, g])),
-		sources: Object.fromEntries(sources.map(s => [s.id, s])),
 		users: Object.fromEntries(users.map(u => [u.id, u])),
 	}
 }
