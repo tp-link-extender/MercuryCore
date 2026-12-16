@@ -4,6 +4,11 @@ Run from Site/, with the full font files passed in. They are read where they are
 
     python3 icons/subset.py --solid PATH/fa-solid-900.woff2 --regular PATH/fa-regular-400.woff2
 
+To type-check it, install the FontForge stubs into a virtual environment in icons/ (ignored by git) and point ty at it:
+
+    uv venv icons/.venv && uv pip install --python icons/.venv fontforge-stubs
+    uvx ty check --python icons/.venv icons/subset.py
+
 Icons are found by scanning src/ for fa-* names and mapping each name to its codepoint with src/icons.json. Each codepoint is taken from the solid font if it has one, otherwise from the regular font, and is written at the same codepoint, so the CSS in src/icons.css still matches. Use --out to write somewhere other than the repo's font, and --allow-missing to keep going when a used icon isn't in either font. Requires FontForge with its Python module.
 """
 
@@ -34,7 +39,8 @@ def glyphs_by_codepoint(path: Path) -> dict[int, str]:
     for glyph in font.glyphs():
         if glyph.unicode != -1:
             primary.setdefault(glyph.unicode, glyph.glyphname)
-        for codepoint, *_ in glyph.altuni or ():
+        for alt in glyph.altuni or ():
+            codepoint = alt[0] if isinstance(alt, tuple) else alt
             alternate.setdefault(codepoint, glyph.glyphname)
     font.close()
     return {**alternate, **primary}
