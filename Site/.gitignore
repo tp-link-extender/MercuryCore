@@ -1,5 +1,8 @@
 node_modules
 build
 .svelte-kit
-icons/script.txt
-icons/Icons.woff2
+# full icon font files, which must never be committed
+icons/*.woff
+icons/*.woff2
+icons/*.ttf
+icons/*.otf
