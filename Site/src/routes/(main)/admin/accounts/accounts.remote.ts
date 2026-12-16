@@ -1,3 +1,4 @@
+import { invalid } from "@sveltejs/kit"
 import { type } from "arktype"
 import { authorise } from "#lib/server/auth.ts"
 import { setPasswordOf } from "#lib/server/db/accounts.ts"
@@ -14,6 +15,7 @@ const schema = type({
 	username: usernameTest,
 })
 
+// Rejections are thrown with invalid rather than returned, so the form keeps the values that were submitted. A returned issue counts as a success to the client, which resets the form
 export const formData: ClientForm<typeof schema.infer> = form(
 	schema,
 	async ({ username, _password }, issues) => {
@@ -26,18 +28,17 @@ export const formData: ClientForm<typeof schema.infer> = form(
 			getClientAddress,
 			30
 		)
-		if (limit) return limit
+		if (limit) invalid(limit)
 
+		// Outside the try, as invalid throws and the catch would otherwise report it as an error
+		let ok = false
 		try {
-			const ok = await setPasswordOf(
-				username,
-				await hashPassword(_password)
-			)
-			if (!ok) return issues("No user found with given username")
+			ok = await setPasswordOf(username, await hashPassword(_password))
 		} catch (e) {
 			console.error(e)
-			return issues("An error occurred")
+			invalid(issues("An error occurred"))
 		}
+		if (!ok) invalid(issues("No user found with given username"))
 
 		await writeAuditLog(
 			"Account",

@@ -1,4 +1,4 @@
-import { error } from "@sveltejs/kit"
+import { error, invalid } from "@sveltejs/kit"
 import { type } from "arktype"
 import { AlreadyExistsError } from "surrealdb"
 import { authorise } from "#lib/server/auth.ts"
@@ -25,6 +25,7 @@ const restricted = () => {
 	if (!config.Registration.Keys.Enabled) error(404, "Not Found")
 }
 
+// Rejections are thrown with invalid rather than returned, so the form keeps the values that were submitted. A returned issue counts as a success to the client, which resets the form
 export const formData: ClientForm<typeof schema.infer> = form(
 	schema,
 	async (
@@ -45,12 +46,12 @@ export const formData: ClientForm<typeof schema.infer> = form(
 			(Boolean(enableRegKeyCustom) && !regKeyCustom) ||
 			(Boolean(enableRegKeyExpiry) && !regKeyExpiry)
 		)
-			return issues("Missing fields")
+			invalid(issues("Missing fields"))
 
 		const expiry = regKeyExpiry ? new Date(regKeyExpiry) : undefined
 
 		if (enableRegKeyExpiry && (expiry?.getTime() || 0) < Date.now())
-			return issues.regKeyExpiry("Invalid date")
+			invalid(issues.regKeyExpiry("Invalid date"))
 
 		const limit = ratelimitRemote(
 			issues,
@@ -58,7 +59,7 @@ export const formData: ClientForm<typeof schema.infer> = form(
 			getClientAddress,
 			30
 		)
-		if (limit) return limit
+		if (limit) invalid(limit)
 
 		try {
 			await createRegKey({
@@ -70,7 +71,7 @@ export const formData: ClientForm<typeof schema.infer> = form(
 		} catch (err) {
 			// honestly we should really use these error types more, idk if the only just got added or what idc
 			if (!(err instanceof AlreadyExistsError)) throw err
-			return issues("This registration key already exists")
+			invalid(issues("This registration key already exists"))
 		}
 
 		return {
@@ -93,7 +94,7 @@ export const disableForm = form(disableSchema, async ({ id }, issues) => {
 	if (disabled === undefined) return issues("Registration key not found")
 	if (disabled)
 		return issues(
-			"Registration key is already disabled or has already ran out of uses"
+			"This registration key has no uses left, so it is already disabled"
 		)
 
 	await disableRegKey(id, Record("user", user.id))

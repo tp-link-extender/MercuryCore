@@ -1,18 +1,15 @@
 <script lang="ts">
 	import { untrack } from "svelte"
 	import Form from "#components/forms/Form.svelte"
+	import FormResult from "#components/forms/FormResult.svelte"
 	import Input from "#components/forms/Input.svelte"
 	import Head from "#components/Head.svelte"
 	import SidebarShell from "#components/SidebarShell.svelte"
 	import Tab from "#components/Tab.svelte"
 	import TabData from "#components/TabData.ts"
-	import User from "#components/User.svelte"
-	import fade from "#lib/fade.ts"
-	import { enhance } from "$app/forms"
+	import { removeForm, setForm } from "./fflags.remote.js"
 
 	const { data } = $props()
-
-	const tomorrow = new Date(Date.now() + 86400e3).toISOString().slice(0, 10)
 
 	let tabData = $state(
 		untrack(() =>
@@ -24,91 +21,71 @@
 <Head name={data.siteName} title="FFlags - Admin" />
 
 <div class="ctnr max-w-280 pb-6">
-	<h1>Registration keys &ndash; Admin</h1>
+	<h1>FFlags &ndash; Admin</h1>
 	<a href="/admin" class="no-underline">
 		<fa fa-caret-left></fa>
 		Back to panel
 	</a>
 </div>
 
+{#snippet flagEditor()}
+	<Form formData={setForm} submit="Save flag">
+		<Input
+			formData={setForm}
+			name="name"
+			label="Flag name"
+			placeholder="DFFlagExample" />
+		<Input
+			formData={setForm}
+			name="value"
+			label="Value"
+			placeholder="True"
+			help="Saved as text, unless the flag already holds a number. Saving a flag that exists changes it." />
+	</Form>
+
+	<small class="formhelp block pb-4">
+		Both client settings routes serve this list, so both tabs show the same
+		flags.
+	</small>
+	<table class="w-full">
+		<thead>
+			<tr>
+				<th scope="col">Options</th>
+				<th scope="col">Flag</th>
+				<th scope="col">Value</th>
+			</tr>
+		</thead>
+		<tbody>
+			{#each data.flags as [name, value] (name)}
+				{const remove = untrack(() => removeForm.for(name))}
+				<tr>
+					<td>
+						<form {...remove}>
+							<input {...remove.fields.name.as("hidden", name)} />
+							<button class="btn btn-sm no-underline text-red-500 my-0">
+								<fa fa-trash></fa>
+								Remove
+							</button>
+						</form>
+						<FormResult result={remove.result} />
+					</td>
+					<td class="break-all">{name}</td>
+					<td class="break-all">{value}</td>
+				</tr>
+			{:else}
+				<tr>
+					<td colspan="3">No flags are set. Add one above.</td>
+				</tr>
+			{/each}
+		</tbody>
+	</table>
+{/snippet}
+
 <SidebarShell bind:tabData class="max-w-280">
 	<Tab bind:tabData>
-		<!-- <Form {formData} action="?/create" submit="Create">
-			<Input
-				{formData}
-				name="enableRegKeyCustom"
-				label="Enable custom key"
-				type="checkbox" />
-			{#if $form.enableRegKeyCustom}
-				<div transition:fade>
-					<Input
-						{formData}
-						name="regKeyCustom"
-						label="Custom registration key"
-						help="Instead of having a randomly generated key, this allows you to set the key." />
-				</div>
-			{/if}
-			<Input
-				{formData}
-				name="enableRegKeyExpiry"
-				label="Enable expiry"
-				type="checkbox" />
-			{#if $form.enableRegKeyExpiry}
-				<div transition:fade>
-					<Input
-						{formData}
-						name="regKeyExpiry"
-						label="Expiry date"
-						type="date"
-						min={tomorrow}
-						required />
-				</div>
-			{/if}
-			<Input {formData} name="regKeyUses" label="Uses" type="number" />
-		</Form> -->
+		{@render flagEditor()}
 	</Tab>
-
 	<Tab bind:tabData>
-		<table class="w-full">
-			<!-- <thead>
-				<tr>
-					<th scope="col">Options</th>
-					<th scope="col">Registration key</th>
-					<th scope="col">Uses left</th>
-					<th scope="col">Creator</th>
-					<th scope="col">Created</th>
-				</tr>
-			</thead>
-			<tbody>
-				{#each data.regKeys as regKey}
-					<tr>
-						<td>
-							<form
-								use:enhance
-								method="post"
-								action="?/disable&id={regKey.id}">
-								<button
-									class="btn btn-sm no-underline text-red-500 my-0">
-									<fa fa-ban></fa>
-									Disable key
-								</button>
-							</form>
-						</td>
-						<td>{data.prefix}{regKey.id}</td>
-						<td>{regKey.usesLeft}</td>
-						<td>
-							{#if regKey.creator}
-								<User user={regKey.creator} full thin />
-							{:else}
-								<em>Nobody</em>
-							{/if}
-						</td>
-						<td>
-							{new Date(regKey.created).toLocaleString()}
-						</td>
-					</tr>
-				{/each}
-			</tbody> -->
-		</table>
+		{@render flagEditor()}
 	</Tab>
 </SidebarShell>

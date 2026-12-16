@@ -3,8 +3,6 @@ import { db, Record } from "#lib/server/surreal.ts"
 import completeQuery from "./renders/complete.surql"
 import countsQuery from "./renders/counts.surql"
 import createQuery from "./renders/create.surql"
-import lastPingQuery from "./renders/lastPing.surql"
-import pingQuery from "./renders/ping.surql"
 import queueQuery from "./renders/queue.surql"
 import statusQuery from "./renders/status.surql"
 import taskQuery from "./renders/task.surql"
@@ -108,10 +106,6 @@ export function renderTask(id: string): Promise<RenderTask | undefined> {
 	return dbQueryOne<RenderTask>(taskQuery, { render: Record("render", id) })
 }
 
-export async function pingRenderer(): Promise<void> {
-	await dbQuery(pingQuery)
-}
-
 export interface QueuedRender {
 	asset?: { id: number; name: string }
 	completed: string | null
@@ -127,12 +121,6 @@ export interface QueuedRender {
 export async function renderQueueOf(): Promise<QueuedRender[]> {
 	const [queue] = await dbQuery<QueuedRender[][]>(queueQuery)
 	return queue
-}
-
-/** Finds when the render service last checked in. */
-export async function lastRenderPing(): Promise<string> {
-	const [ping] = await dbQuery<string[]>(lastPingQuery)
-	return ping
 }
 
 export interface RenderCounts {

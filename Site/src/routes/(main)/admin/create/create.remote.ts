@@ -1,5 +1,5 @@
 import fs from "node:fs"
-import { redirect } from "@sveltejs/kit"
+import { invalid, redirect } from "@sveltejs/kit"
 import { type } from "arktype"
 import { createPackageSourceFree, createUnlimitedSourceFree } from "economy/api"
 import { User as EconUser, type UnlimitedSource } from "economy/types"
@@ -69,6 +69,7 @@ interface PackageChild {
 	type: number
 }
 
+// Rejections are thrown with invalid rather than returned, so the form keeps the values that were submitted. A returned issue counts as a success to the client, which resets the form
 export const formData: ClientForm<typeof schema.inferIn> = form(
 	schema,
 	async (
@@ -89,19 +90,19 @@ export const formData: ClientForm<typeof schema.inferIn> = form(
 			)
 
 		if (!asset || asset.size === 0)
-			return issues.asset("You must upload an asset")
+			invalid(issues.asset("You must upload an asset"))
 		if (asset.size > 20e6)
-			return issues.asset("Asset must be less than 20MB in size")
+			invalid(issues.asset("Asset must be less than 20MB in size"))
 
 		// to prevent faces being uploaded as images
 		const buf = await asset.arrayBuffer()
 		if (assetType === 18 && !isXML(buf))
-			return issues.asset("Face assets must be in XML format")
+			invalid(issues.asset("Face assets must be in XML format"))
 
 		const u = new EconUser(user.id)
 		// The route is staff-only, so creation is free; the Economy has no permission model of its own. A failure after this point leaves the source owned by the user, with no way to refund it yet: a refund route in the Economy is the proper fix.
 		const created = await createUnlimitedSourceFree(f, u)
-		if (!created.ok) return issues("Failed to create asset source")
+		if (!created.ok) invalid(issues("Failed to create asset source"))
 
 		const id = created.value.ID
 
@@ -117,13 +118,13 @@ export const formData: ClientForm<typeof schema.inferIn> = form(
 		} catch (e) {
 			console.error(e)
 		}
-		if (!stored) return issues("Failed to create asset")
+		if (!stored) invalid(issues("Failed to create asset"))
 
 		try {
 			await Bun.write(`../data/assets/${id}`, buf)
 		} catch (e) {
 			console.error(e)
-			return issues("Failed to save the asset")
+			invalid(issues("Failed to save the asset"))
 		}
 
 		// hats are rendered as models, clothing as clothing, and body parts as close-ups of the part, like the manual rerender button does
@@ -159,7 +160,7 @@ async function createPackage(
 	f: typeof globalThis.fetch,
 	issues: RemoteFormInvalidField<typeof schema.inferIn>
 ) {
-	const fail = (msg: string) => issues(msg)
+	const fail = (msg: string): never => invalid(issues(msg))
 	const filteredName = filter(name)
 
 	// every asset in a package needs a name, description, type and file

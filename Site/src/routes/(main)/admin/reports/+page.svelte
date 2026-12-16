@@ -49,6 +49,10 @@
 					<td><User user={report.reportee} full thin /></td>
 					<td>{new Date(report.time).toLocaleString()}</td>
 				</tr>
+			{:else}
+				<tr>
+					<td colspan="5">No reports to review.</td>
+				</tr>
 			{/each}
 		</tbody>
 	</table>

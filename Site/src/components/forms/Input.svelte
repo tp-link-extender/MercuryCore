@@ -1,7 +1,12 @@
 <script lang="ts" generics="T extends RemoteFormInput">
 	import FormField from "#components/forms/FormField.svelte"
 	import SubInput from "#components/forms/SubInput.svelte"
-	import type { ClientForm, ExtractId, InputAttributes } from "#lib/validate.ts"
+	import {
+		type ClientForm,
+		type ExtractId,
+		type InputAttributes,
+		plainIssues,
+	} from "#lib/validate.ts"
 
 	const {
 		name,
@@ -28,7 +33,7 @@
 		formData: Omit<ClientForm<T>, "for">
 	} & InputAttributes = $props()
 
-	let issues = $derived(formData.fields[name]?.issues() || [])
+	let issues = $derived(plainIssues(formData.fields[name]?.issues(), label))
 </script>
 
 {#snippet subinput()}

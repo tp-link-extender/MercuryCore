@@ -10,6 +10,7 @@
 	import Tab from "#components/Tab.svelte"
 	import TabData from "#components/TabData.ts"
 	import types from "#lib/assetTypes.ts"
+	import { plainIssues } from "#lib/validate.ts"
 	import { formData } from "./create.remote.js"
 
 	const { data } = $props()
@@ -107,7 +108,7 @@
 							<FormField
 								label="Asset name"
 								forId={"childName-" + num}
-								issues={child.name.issues() ?? []}
+								issues={plainIssues(child.name.issues(), "Asset name")}
 								class="flex flex-wrap pb-4"
 								labelClass="w-full"
 								contentClass="w-full">
@@ -120,7 +121,7 @@
 							<FormField
 								label="Asset description"
 								forId={"childDescription-" + num}
-								issues={child.description.issues() ?? []}
+								issues={plainIssues(child.description.issues(), "Asset description")}
 								class="flex flex-wrap pb-4"
 								labelClass="w-full"
 								contentClass="w-full">
@@ -133,7 +134,7 @@
 							<FormField
 								label="Asset type"
 								forId={"childType-" + num}
-								issues={child.type.issues() ?? []}
+								issues={plainIssues(child.type.issues(), "Asset type")}
 								class="flex flex-wrap pb-4"
 								labelClass="w-full"
 								contentClass="w-full">
@@ -149,7 +150,7 @@
 							<FormField
 								label="Asset"
 								forId={"childAsset-" + num}
-								issues={child.asset.issues() ?? []}
+								issues={plainIssues(child.asset.issues(), "Asset")}
 								class="flex flex-wrap"
 								labelClass="w-full"
 								contentClass="w-full">
