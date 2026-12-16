@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { searchCategoryLabels } from "#lib/searchCategories.ts"
 	import { browser } from "$app/env"
 	import { goto } from "$app/navigation"
 
@@ -21,16 +22,19 @@
 
 	const searchCategories = $derived.by((): [string, string][] => {
 		const categories: [string, string][] = [
-			["Users", "users"],
-			["Places", "places"],
-			["Catalog", "assets"]
+			[searchCategoryLabels.users, "users"],
+			[searchCategoryLabels.places, "places"],
+			[searchCategoryLabels.assets, "assets"]
 		]
-		if (pages.includes("Groups")) categories.push(["Groups", "groups"])
+		if (pages.includes("Groups"))
+			categories.push([searchCategoryLabels.groups, "groups"])
 		return categories
 	})
 
-	const gotoSearch = (value: string) =>
-		goto(`/search?q=${encodeURIComponent(search)}&c=${value}`)
+	const gotoSearch = (value: string) => {
+		const query = search.trim()
+		if (query) goto(`/search?q=${encodeURIComponent(query)}&c=${value}`)
+	}
 
 	function keydown(
 		e: KeyboardEvent & {
@@ -40,7 +44,7 @@
 		switch (e.key) {
 			case "Enter": {
 				e.preventDefault()
-				if (!search) return
+				if (!search.trim()) return
 				const category = searchCategories[Math.max(0, searchFocus)]
 				if (category) gotoSearch(category[1])
 

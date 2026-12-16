@@ -4,6 +4,7 @@ const imagePaths: readonly RegExp[] = Object.freeze([
 	/^\/place\/[^/]+\/[^/]+\/(icon|thumbnail\/[^/]+)$/,
 	/^\/catalog\/[^/]+\/[^/]+\/icon$/,
 	/^\/assets\/(icon|favicon)$/,
+	/^\/favicon\.ico$/,
 ])
 
 /**

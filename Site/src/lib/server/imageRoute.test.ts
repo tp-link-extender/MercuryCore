@@ -10,6 +10,7 @@ describe("isImageRoute", () => {
 		expect(isImageRoute("/catalog/12/a-hat/icon")).toBe(true)
 		expect(isImageRoute("/assets/icon")).toBe(true)
 		expect(isImageRoute("/assets/favicon")).toBe(true)
+		expect(isImageRoute("/favicon.ico")).toBe(true)
 	})
 
 	test("rejects pages and other routes", () => {

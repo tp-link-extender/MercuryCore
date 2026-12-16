@@ -10,9 +10,16 @@ import type { PageServerLoadEvent } from "./$types"
 
 export async function load({ fetch: f, url }: PageServerLoadEvent) {
 	// Search matching is fuzzy and scans the table, so an unbounded query would be a cheap way to make the database do a lot of work
-	const query = (url.searchParams.get("q") || "").slice(0, 100)
-	const category = url.searchParams.get("c")?.toLowerCase() || ""
-	if (!query) error(400, "Missing search query")
+	const query = (url.searchParams.get("q") || "")
+		.trim()
+		.slice(0, 100)
+		.trimEnd()
+	// Without a category, search users, the first category in the header dropdown, so the header form works without JavaScript
+	const requested = url.searchParams.get("c")?.toLowerCase() || "users"
+	// Catalog is the name the header dropdown shows for assets, so it is accepted as an alias
+	const category = requested === "catalog" ? "assets" : requested
+	// An empty search has nothing to look up, so it shows the page with no results rather than an error
+	if (!query) return { category, query }
 
 	// TODO: make this full-text search because that would be much nicer
 	switch (category) {

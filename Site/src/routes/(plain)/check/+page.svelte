@@ -34,7 +34,10 @@
 	let working = $derived(systems.every(s => s.ok))
 </script>
 
-<Head name={data.siteName} title={data.siteName} description={data.siteName} />
+<Head
+	name={data.siteName}
+	title="Service check"
+	description={data.siteName} />
 
 <div id="gradientbg" class="w-full h-full fixed"></div>
 
