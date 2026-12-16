@@ -1,0 +1,744 @@
+/*
+	Styles that will be applied to every page.
+	It's best to only put things in here that apply to many pages, so bundle size is kept down.
+*/
+
+@font-face {
+	font-family: Inter;
+	font-style: normal;
+	font-display: swap;
+	src: url(/fonts/Inter.woff2) format("woff2");
+}
+@font-face {
+	font-family: Inter;
+	font-style: italic;
+	font-display: swap;
+	src: url(/fonts/Inter-Italic.woff2) format("woff2");
+}
+
+@font-face {
+	font-family: Azeret;
+	font-style: normal;
+	font-display: swap;
+	src: url(/fonts/Azeret.woff2) format("woff2");
+}
+@font-face {
+	font-family: Azeret;
+	font-style: italic;
+	font-display: swap;
+	src: url(/fonts/Azeret-Italic.woff2) format("woff2");
+}
+
+* {
+	font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+	font-feature-settings: "cv03", "cv04", "cv08", "cv09";
+}
+
+code {
+	font-family: Azeret, monospace;
+	font-size: 1rem;
+	font-feature-settings: "ss09", "ss12", "ss15", "ss16";
+	color: #d63384;
+	word-wrap: break-word;
+}
+
+p {
+	padding-bottom: 1rem;
+	margin: 0;
+}
+
+body {
+	display: flex;
+	flex-direction: column;
+	min-height: 100vh;
+	margin: 0;
+	line-height: 1.5;
+	background: var(--background);
+}
+
+main {
+	overflow: hidden;
+}
+
+hr {
+	margin: 1rem 0;
+	color: inherit;
+	border: 0;
+	border-top: 1px solid;
+	opacity: 0.25;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+	margin: 0;
+	font-weight: 550;
+	line-height: 1.2;
+}
+
+h1 {
+	font-weight: 300;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+.card {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	color: var(--text-light);
+	word-wrap: break-word;
+	background-color: var(--accent);
+	background-clip: border-box;
+	border-radius: var(--rounding);
+	/* border: 1px solid var(--accent); */
+}
+
+textarea {
+	font-family: inherit;
+	resize: vertical;
+}
+
+fieldset {
+	min-width: 0;
+	padding: 0;
+	margin: 0;
+	border: 0;
+}
+
+label {
+	display: inline-block;
+}
+
+img,
+svg {
+	vertical-align: middle;
+}
+
+table {
+	caption-side: bottom;
+	border-collapse: collapse;
+}
+
+select,
+input {
+	font-family: inherit;
+
+	&[disabled] {
+		cursor: not-allowed;
+		opacity: 0.6;
+	}
+}
+
+.light-text {
+	color: var(--light-text);
+}
+
+.grey-text,
+.formhelp {
+	color: var(--grey-text);
+}
+
+.accent-text {
+	color: hsl(var(--hue) 100 66);
+}
+
+a {
+	color: hsl(var(--hue) 100 66);
+	transition: 0.2s color;
+}
+
+a:hover:not(.btn) {
+	color: hsl(var(--hue) 100 60);
+}
+
+a:hover.light-text {
+	/* biome-ignore lint/complexity/noImportantStyles: overrides UnoCSS text utilities */
+	color: var(--grey-text) !important;
+}
+
+.bg-background {
+	/* biome-ignore lint/complexity/noImportantStyles: overrides UnoCSS background utilities */
+	background: var(--background) !important;
+}
+.bg-darker {
+	/* biome-ignore lint/complexity/noImportantStyles: overrides UnoCSS background utilities */
+	background: var(--darker) !important;
+}
+.bg-a {
+	background: var(--accent);
+}
+.bg-a1 {
+	background: var(--accent1);
+}
+.bg-a2 {
+	background: var(--accent2);
+}
+.bg-a3 {
+	background: var(--accent3);
+}
+
+p,
+span {
+	color: var(--light-text);
+}
+
+a > p {
+	transition: 0.2s color;
+}
+
+a:hover p {
+	color: var(--grey-text);
+}
+
+img[src^="/api/avatar"] {
+	aspect-ratio: 1; /* Force square */
+}
+
+::selection {
+	background: var(--mainaccent);
+}
+
+::-webkit-scrollbar {
+	position: absolute;
+	z-index: 1;
+	width: 0.8rem;
+	height: 0.8rem;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+	background: var(--accent);
+}
+::-webkit-scrollbar-thumb {
+	width: 0.5rem;
+	background: var(--background);
+	border: 0.15rem solid var(--accent);
+	border-radius: 1rem;
+	&:hover {
+		background: var(--accent3);
+	}
+	&:active {
+		background: var(--accent2);
+	}
+}
+
+:root {
+	color: var(--light-text);
+	@media (prefers-reduced-motion: no-preference) {
+		scroll-behavior: smooth;
+	}
+}
+
+.btn {
+	display: inline-block;
+	padding: 0.7rem 1rem;
+	font-size: 0.9rem;
+	cursor: pointer;
+	outline: transparent;
+	border: 1px solid transparent;
+	border-radius: var(--rounding);
+	@apply transition no-underline bg-transparent;
+}
+
+.btn-sm {
+	padding: 0.25rem 0.5rem;
+	font-size: 0.8rem;
+	font-weight: 400;
+	border-radius: 0.25rem;
+}
+
+.form-select {
+	padding: 0.5rem 3rem 0.5rem 1rem;
+	background-position: right 1rem center;
+}
+
+.btn-primary {
+	--un-ring-color: hsl(var(--hue) 75 55);
+	background: hsl(var(--hue) 85 55);
+
+	&:hover:not(:disabled),
+	&:focus:not(:active):not(:disabled) {
+		background: hsl(var(--hue) 100 60);
+	}
+}
+.btn-secondary {
+	--un-ring-color: hsl(var(--hue) 75 55);
+	background: hsl(var(--hue) 66 15);
+	border-color: hsl(var(--hue) 100 60);
+
+	&:hover:not(:disabled),
+	&:focus:not(:active):not(:disabled) {
+		background: hsl(var(--hue) 65 20);
+		border-color: hsl(var(--hue) 100 60);
+	}
+}
+.btn-tertiary {
+	--un-ring-color: hsl(var(--hue) 75 55);
+	color: hsl(var(--hue) 100 66);
+	background: hsl(0 0 12%);
+
+	&:hover:not(:disabled),
+	&:focus:not(:active):not(:disabled) {
+		color: white;
+		background: hsl(var(--hue) 55 20);
+	}
+}
+.btn-quatenary {
+	--un-ring-color: hsl(var(--hue) 55 35);
+	color: hsl(var(--hue) 100 66);
+
+	&:hover:not(:disabled),
+	&:focus:not(:active):not(:disabled) {
+		color: hsl(var(--hue) 100 70);
+		background: hsl(0 0 10);
+	}
+}
+.btn-red-secondary {
+	@apply bg-red-950/60 border-red-700/80 ring-red-700/50;
+
+	&:hover:not(:disabled),
+	&:focus:not(:active):not(:disabled) {
+		@apply bg-red-950 border-red-600;
+	}
+}
+.btn-red-tertiary {
+	background: #1f1f1f;
+	@apply text-red-500 ring-red-800/50;
+
+	&:hover:not(:disabled),
+	&:focus:not(:active):not(:disabled) {
+		@apply bg-red-950/80 text-white;
+	}
+}
+.btn-success {
+	@apply bg-emerald-600 ring-emerald-700/50;
+
+	&:hover:not(:disabled),
+	&:focus:not(:active):not(:disabled) {
+		@apply bg-emerald-700;
+	}
+}
+.btn-danger {
+	@apply bg-red-500 ring-red-700/50;
+
+	&:hover:not(:disabled),
+	&:focus:not(:active):not(:disabled) {
+		@apply bg-red-600;
+	}
+}
+.btn-dark {
+	@apply bg-neutral-800 ring-neutral-600/50;
+
+	&:hover:not(:disabled),
+	&:focus:not(:active):not(:disabled) {
+		@apply bg-neutral-700;
+	}
+}
+
+:is(
+	.btn-primary,
+	.btn-secondary,
+	.btn-tertiary,
+	.btn-quatenary,
+	.btn-red-secondary,
+	.btn-red-tertiary,
+	.btn-success,
+	.btn-danger,
+	.btn-light,
+	.btn-dark
+) {
+	transition:
+		all 0.3s,
+		box-shadow 0.15s;
+	@apply border-1 ring-offset-neutral-900;
+}
+
+:is(
+	.btn-primary,
+	.btn-secondary,
+	.btn-red-secondary,
+	.btn-success,
+	.btn-danger,
+	.btn-dark
+) {
+	color: #fff;
+}
+
+:is(
+	.btn-primary,
+	.btn-secondary,
+	.btn-tertiary,
+	.btn-quatenary,
+	.btn-red-secondary,
+	.btn-red-tertiary,
+	.btn-success,
+	.btn-danger,
+	.btn-light,
+	.btn-dark
+):disabled {
+	opacity: 0.5;
+}
+
+/* biome-ignore lint/style/noDescendingSpecificity: the focus rules above are :not(:active), so they never compete with this rule */
+.btn-quatenary:active:not(:disabled) {
+	background: hsl(var(--hue) 66 15);
+}
+
+:is(
+	.btn-primary,
+	.btn-secondary,
+	.btn-tertiary,
+	.btn-quatenary,
+	.btn-red-secondary,
+	.btn-red-tertiary,
+	.btn-success,
+	.btn-danger,
+	.btn-light,
+	.btn-dark
+):active:not(:disabled) {
+	@apply ring-2;
+}
+
+:is(
+	.btn-primary,
+	.btn-secondary,
+	.btn-tertiary,
+	.btn-quatenary,
+	.btn-red-secondary,
+	.btn-red-tertiary,
+	.btn-success,
+	.btn-danger,
+	.btn-light,
+	.btn-dark
+):focus:not(:active):not(:disabled) {
+	@apply ring-1 ring-offset-2;
+}
+
+.input-group > .btn-secondary {
+	@apply border-l-0;
+}
+
+/* Tables */
+
+table {
+	margin-bottom: 0.5rem;
+	vertical-align: top;
+	& th,
+	& td {
+		padding: 0.5rem;
+	}
+}
+
+thead th {
+	font-size: 0.875rem;
+	text-transform: uppercase;
+}
+
+.table > :not(caption) > * > * {
+	background-color: rgba(0, 0, 0, 0);
+}
+
+.ctnr {
+	max-width: 75rem;
+	padding-right: 1rem;
+	padding-left: 1rem;
+	margin: 0 auto;
+}
+
+ul,
+ol,
+dl,
+dd,
+dt {
+	padding: 0;
+	margin: 0;
+}
+
+dd,
+dt {
+	display: inline;
+}
+
+dt::after {
+	padding-right: 0.5rem;
+	content: ":";
+}
+
+summary {
+	cursor: pointer;
+	user-select: none;
+
+	&::before {
+		display: none;
+	}
+}
+
+details[open] summary {
+	@apply rounded-b-0;
+}
+
+[aria-invalid="true"],
+.is-invalid {
+	padding-right: 2.2rem;
+	background-image: url(/invalid.svg);
+	background-repeat: no-repeat;
+	background-position: right 0.5rem center;
+	background-size: 1.2rem;
+	/* biome-ignore lint/complexity/noImportantStyles: overrides UnoCSS border utilities */
+	border-color: hsl(354 70 55) !important;
+}
+
+[aria-invalid="true"] {
+	--un-ring-color: hsl(354 70 45);
+}
+
+@keyframes checkmark {
+	0% {
+		background-position-y: 2px;
+	}
+	60% {
+		background-position-y: -1px;
+	}
+	100% {
+		background-position-y: 0;
+	}
+}
+
+/* .cm-editor, */
+input,
+textarea,
+select,
+.fakeselect {
+	--un-ring-color: #5c29c2;
+	font-size: 0.875rem;
+	color: var(--light-text);
+	appearance: none;
+	outline: transparent;
+	background-color: var(--accent);
+	border: 1px solid var(--accent2);
+	border-radius: var(--rounding);
+	@apply ring-offset-neutral-9;
+	@media (prefers-reduced-motion: no-preference) {
+		transition: box-shadow 0.15s ease-in-out;
+	}
+
+	&:active {
+		@apply ring-2;
+	}
+	&:focus:not(:active) {
+		@apply ring-offset-1 ring-2;
+	}
+}
+
+select,
+.fakeselect {
+	width: 100%;
+	padding: 0.7rem 1rem;
+	cursor: pointer;
+	background-image: url(/select.svg);
+	background-repeat: no-repeat;
+	background-position: right 0.75rem center;
+	background-size: 1rem 0.75rem;
+}
+
+.fakeselect {
+	text-align: left;
+}
+
+[data-select-content] {
+	max-height: min(50vh, 20rem);
+	background: var(--darker);
+	filter: drop-shadow(0 10px 8px rgba(255, 255, 255, 0.04))
+		drop-shadow(0 0px 3px rgba(255, 255, 255, 0.1));
+	@apply m-0 border-none transition-opacity duration-300 rounded-xl p-2;
+
+	@starting-style {
+		opacity: 0;
+		translate: 0 2rem;
+	}
+
+	& ul {
+		width: 10rem;
+		margin: 0;
+		list-style: none;
+		background: var(--darker);
+	}
+
+	& a:not(.btn),
+	& button {
+		width: 100%;
+		/* biome-ignore lint/complexity/noImportantStyles: overrides UnoCSS/daisyUI dropdown styles */
+		text-align: start !important;
+		border: none;
+		/* biome-ignore lint/complexity/noImportantStyles: overrides UnoCSS/daisyUI dropdown styles */
+		transition: background 0.2s !important;
+	}
+
+	& a:hover,
+	& button:hover,
+	& a:focus,
+	& button:focus,
+	& a[data-highlighted],
+	& button[data-highlighted] {
+		/* biome-ignore lint/complexity/noImportantStyles: overrides UnoCSS/daisyUI dropdown styles */
+		color: var(--grey-text) !important;
+		background: rgba(119, 51, 255, 0.5);
+	}
+
+	& a:active,
+	& button:active {
+		background: rgba(102, 26, 255, 0.4);
+	}
+
+	& li {
+		padding: 0px;
+		transition: background 0.2s;
+	}
+}
+
+input {
+	margin: 0;
+}
+
+input[type="text"],
+input[type="password"],
+input[type="email"],
+input[type="number"],
+input[type="date"],
+input:not([type]),
+textarea {
+	display: block;
+	width: 100%;
+	padding: 0.7rem 1rem;
+}
+
+input[type="file"] {
+	display: block;
+	padding: 0;
+	cursor: pointer;
+
+	/* (following works on webkit and webkit-compatible browsers, so not firefox afaict) */
+	/* disable default choose file button... */
+	&::-webkit-file-upload-button {
+		display: none;
+	}
+	/* ...and make our own */
+	&::before {
+		display: inline-block;
+		padding: 0.7rem 1rem;
+		margin-right: 0.7rem;
+		content: "Choose file";
+		background-color: var(--background);
+		border-radius: var(--rounding) 0 0 var(--rounding);
+	}
+}
+
+input[type="checkbox"] {
+	width: 1.5rem;
+	height: 1.5rem;
+	cursor: pointer;
+
+	&:checked {
+		background-image: url(/check.svg);
+		animation: checkmark 0.15s ease-out;
+	}
+
+	&:indeterminate {
+		background-image: url(/indeterminate.svg);
+		animation: checkmark 0.15s ease-out;
+	}
+}
+
+input[type="number"] {
+	width: 10rem;
+}
+
+/* unused atm */
+/* input[type="radio"] {
+	width: 1rem;
+	height: 1rem;
+	border-radius: 50%;
+	cursor: pointer;
+
+	&:checked {
+		background-image: url(/radio.svg);
+	}
+} */
+
+.input-group {
+	position: relative;
+	display: flex;
+	flex: 1 1 auto;
+	align-items: stretch;
+	width: 100%;
+	& button,
+	& input,
+	& select {
+		&:not(:last-child) {
+			border-top-right-radius: 0;
+			border-bottom-right-radius: 0;
+		}
+		&:not(:first-child) {
+			border-top-left-radius: 0;
+			border-bottom-left-radius: 0;
+		}
+	}
+
+	/* The duplicated parent class raises these to (0,2,1), at or above the button and input state rules earlier in this file, which they would otherwise descend from. */
+	&.input-group > button {
+		position: relative;
+		z-index: 2;
+	}
+
+	&.input-group > input {
+		flex: 1 1 auto;
+		width: 1%;
+	}
+}
+
+.alert {
+	border-style: solid;
+	border-width: 1px;
+	@apply p-4 px-6 rounded-2;
+	&.alert-primary {
+		background: #2c145d;
+		border-color: #73f;
+	}
+	&.alert-red {
+		@apply bg-red-950 border-red-700;
+	}
+}
+
+[popover="auto"] {
+	max-height: calc(100vh - 5rem);
+	outline: transparent;
+	background: var(--darker);
+	border: 1px solid var(--accent);
+	filter: drop-shadow(0 20px 13px rgba(255, 255, 255, 0.02))
+		drop-shadow(0 8px 5px rgba(255, 255, 255, 0.05));
+	@apply border-none transition-all duration-300 ease-in-out overflow-y-auto rounded-2 py-6;
+	@starting-style {
+		opacity: 0;
+		translate: 0 2rem;
+	}
+
+	&::backdrop {
+		background: black;
+		opacity: 0.5;
+		transition: all 0.3s;
+	}
+}
+
+img[src^="/icons"] {
+	/* hax */
+	height: calc(1rem + 2px);
+	padding-bottom: 2px;
+}

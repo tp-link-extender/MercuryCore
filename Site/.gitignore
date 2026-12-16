@@ -1,0 +1,9 @@
+node_modules
+build
+.svelte-kit
+# full icon font files, which must never be committed
+icons/*.woff
+icons/*.woff2
+icons/*.ttf
+icons/*.otf
+icons/.venv/

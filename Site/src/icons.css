@@ -1,0 +1,16 @@
+@font-face {
+	font-family: Icons;
+	font-style: normal;
+	font-display: block;
+	src: url(/fonts/Icons.woff2) format("woff2");
+}
+
+/* biome-ignore lint/correctness/noUnknownTypeSelector: <fa> is a custom element used for icons */
+fa {
+	display: inline-block;
+	font-family: Icons, sans-serif;
+	font-style: normal;
+	font-variant: normal;
+	line-height: 1;
+	text-rendering: auto;
+}

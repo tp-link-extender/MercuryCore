@@ -1,0 +1,52 @@
+import { error } from "@sveltejs/kit"
+import {
+	searchAssets,
+	searchGroups,
+	searchPlaces,
+	searchUsers,
+} from "#lib/server/db/search.ts"
+import { packageItemIds } from "#lib/server/packageItems.ts"
+import type { PageServerLoadEvent } from "./$types"
+
+export async function load({ fetch: f, url }: PageServerLoadEvent) {
+	// Search matching is fuzzy and scans the table, so an unbounded query would be a cheap way to make the database do a lot of work
+	const query = (url.searchParams.get("q") || "")
+		.trim()
+		.slice(0, 100)
+		.trimEnd()
+	// Without a category, search users, the first category in the header dropdown, so the header form works without JavaScript
+	const requested = url.searchParams.get("c")?.toLowerCase() || "users"
+	// Catalog is the name the header dropdown shows for assets, so it is accepted as an alias
+	const category = requested === "catalog" ? "assets" : requested
+	// An empty search has nothing to look up, so it shows the page with no results rather than an error
+	if (!query) return { category, query }
+
+	// TODO: make this full-text search because that would be much nicer
+	switch (category) {
+		case "users": {
+			// convenient, but easy to abuse
+			// const foundUser = await findWhere(
+			// 	"user",
+			// 	"username = $query",
+			// 	param
+			// )
+			// if (foundUser) redirect(302, `/user/${query}`)
+
+			const users = await searchUsers(query)
+			return { category, query, users }
+		}
+		case "places": {
+			const places = await searchPlaces(query)
+			return { category, places, query }
+		}
+		case "assets": {
+			const assets = await searchAssets(query, await packageItemIds(f))
+			return { assets, category, query }
+		}
+		case "groups": {
+			const groups = await searchGroups(query)
+			return { category, groups, query }
+		}
+	}
+	error(400, "Invalid category")
+}

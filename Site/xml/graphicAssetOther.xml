@@ -1,0 +1,13 @@
+<roblox version="4">
+	<External>null</External>
+	<External>nil</External>
+	<Item class="_CLASS" referent="RBX0">
+		<Properties>
+			<string name="Name">_STRING_NAME</string>
+			<Content name="_CONTENT_NAME">
+				<url>_ASSET_URL</url>
+			</Content>
+			<bool name="archivable">true</bool>
+		</Properties>
+	</Item>
+</roblox>

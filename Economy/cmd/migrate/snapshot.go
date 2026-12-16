@@ -1,0 +1,361 @@
+package main
+
+import (
+	sdb "Economy/internal/surreal"
+	"bufio"
+	"encoding/json"
+	"fmt"
+	"os"
+	"sort"
+	"strings"
+	"time"
+)
+
+type (
+	legacyAsset struct {
+		ID uint32 `json:"id"`
+		Type int `json:"type"`
+		Name string `json:"name"`
+	}
+
+	legacyAssetOwner struct {
+		AssetID uint32 `json:"assetId"`
+		UserID string `json:"userId"`
+	}
+
+	legacyCreator struct {
+		AssetID uint32 `json:"assetId"`
+		UserID string `json:"userId"`
+	}
+
+	legacyGroup struct {
+		ID string `json:"id"`
+		Name string `json:"name"`
+	}
+
+	legacyGroupOwner struct {
+		GroupID string `json:"groupId"`
+		UserID string `json:"userId"`
+	}
+
+	legacyPackageChild struct {
+		PackageID uint32 `json:"packageId"`
+		ChildID uint32 `json:"childId"`
+	}
+
+	legacyPlace struct {
+		ID uint32 `json:"id"`
+		Name string `json:"name"`
+	}
+
+	legacyPlaceOwner struct {
+		PlaceID uint32 `json:"placeId"`
+		UserID string `json:"userId"`
+	}
+
+	legacySnapshot struct {
+		Version int `json:"version"`
+		CreatedAt time.Time `json:"createdAt"`
+		OldLedger string `json:"oldLedger"`
+		Users []string `json:"users"`
+		Assets []legacyAsset `json:"assets"`
+		Creators []legacyCreator `json:"creators"`
+		AssetOwners []legacyAssetOwner `json:"assetOwners"`
+		PackageChildren []legacyPackageChild `json:"packageChildren"`
+		Places []legacyPlace `json:"places"`
+		PlaceOwners []legacyPlaceOwner `json:"placeOwners"`
+		Groups []legacyGroup `json:"groups"`
+		GroupOwners []legacyGroupOwner `json:"groupOwners"`
+		BalancesMicro map[string]uint64 `json:"balancesMicro"`
+		DustMicro map[string]uint64 `json:"dustMicro"`
+		LastStipends map[string]uint64 `json:"lastStipends"`
+		Warnings []string `json:"warnings"`
+	}
+
+	oldLedgerRecord struct {
+		To string `json:"To"`
+		From string `json:"From"`
+		Amount uint64 `json:"Amount"`
+		Note string `json:"Note"`
+		Link string `json:"Link"`
+		Time uint64 `json:"Time"`
+		ID string `json:"Id"`
+		Returns map[string]uint64 `json:"Returns"`
+	}
+)
+
+const snapshotVersion = 2
+
+func readSnapshot(path string) (*legacySnapshot, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+
+	var s legacySnapshot
+
+	if err := json.Unmarshal(data, &s); err != nil {
+		return nil, err
+	}
+
+	if s.Version != snapshotVersion {
+		return nil, fmt.Errorf("snapshot version %d is not supported; re-export with --export (expected version %d)", s.Version, snapshotVersion)
+	}
+
+	return &s, nil
+}
+
+// holy sorting taskmanager
+func sortSnapshot(s *legacySnapshot) {
+	sort.Strings(s.Users)
+	sort.Slice(s.Assets, func(i, j int) bool {
+		return s.Assets[i].ID < s.Assets[j].ID
+	})
+	sort.Slice(s.Creators, func(i, j int) bool {
+		if s.Creators[i].AssetID != s.Creators[j].AssetID {
+			return s.Creators[i].AssetID < s.Creators[j].AssetID
+		}
+
+		return s.Creators[i].UserID < s.Creators[j].UserID
+	})
+	sort.Slice(s.AssetOwners, func(i, j int) bool {
+		if s.AssetOwners[i].AssetID != s.AssetOwners[j].AssetID {
+			return s.AssetOwners[i].AssetID < s.AssetOwners[j].AssetID
+		}
+
+		return s.AssetOwners[i].UserID < s.AssetOwners[j].UserID
+	})
+	sort.Slice(s.PackageChildren, func(i, j int) bool {
+		if s.PackageChildren[i].PackageID != s.PackageChildren[j].PackageID {
+			return s.PackageChildren[i].PackageID < s.PackageChildren[j].PackageID
+		}
+
+		return s.PackageChildren[i].ChildID < s.PackageChildren[j].ChildID
+	})
+	sort.Slice(s.Places, func(i, j int) bool {
+		return s.Places[i].ID < s.Places[j].ID
+	})
+	sort.Slice(s.PlaceOwners, func(i, j int) bool {
+		if s.PlaceOwners[i].PlaceID != s.PlaceOwners[j].PlaceID {
+			return s.PlaceOwners[i].PlaceID < s.PlaceOwners[j].PlaceID
+		}
+
+		return s.PlaceOwners[i].UserID < s.PlaceOwners[j].UserID
+	})
+	sort.Slice(s.Groups, func(i, j int) bool {
+		return s.Groups[i].ID < s.Groups[j].ID
+	})
+	sort.Slice(s.GroupOwners, func(i, j int) bool {
+		if s.GroupOwners[i].GroupID != s.GroupOwners[j].GroupID {
+			return s.GroupOwners[i].GroupID < s.GroupOwners[j].GroupID
+		}
+
+		return s.GroupOwners[i].UserID < s.GroupOwners[j].UserID
+	})
+}
+
+func parseOldLedger(path string, s *legacySnapshot) error {
+	if s.BalancesMicro == nil {
+		s.BalancesMicro = make(map[string]uint64)
+	}
+
+	if s.DustMicro == nil {
+		s.DustMicro = make(map[string]uint64)
+	}
+
+	if s.LastStipends == nil {
+		s.LastStipends = make(map[string]uint64)
+	}
+
+	f, err := os.Open(path)
+	if err != nil {
+		return fmt.Errorf("open old ledger: %w", err)
+	}
+
+	defer f.Close()
+
+	raw := make(map[string]uint64)
+	scanner := bufio.NewScanner(f)
+
+	scanner.Buffer(make([]byte, 0, 64<<10), 4<<20)
+
+	for lineNo := 0; scanner.Scan(); {
+		lineNo++
+		line := strings.TrimSpace(scanner.Text())
+
+		if line == "" {
+			continue
+		}
+
+		parts := strings.SplitN(line, " ", 2)
+		if len(parts) != 2 {
+			return fmt.Errorf("%s:%d: malformed ledger line", path, lineNo)
+		}
+
+		var rec oldLedgerRecord
+
+		if err := json.Unmarshal([]byte(parts[1]), &rec); err != nil {
+			return fmt.Errorf("%s:%d: decode record: %w", path, lineNo, err)
+		}
+
+		if len(rec.Returns) > 0 {
+			return fmt.Errorf("%s:%d: old asset returns are not supported by the snapshot migration", path, lineNo)
+		}
+
+		if rec.Amount == 0 {
+			return fmt.Errorf("%s:%d: zero-amount records are not supported", path, lineNo)
+		}
+
+		switch parts[0] {
+		case "Mint":
+			if rec.To == "" {
+				return fmt.Errorf("%s:%d: mint has no recipient", path, lineNo)
+			}
+
+			if raw[rec.To] > ^uint64(0)-rec.Amount {
+				return fmt.Errorf("%s:%d: mint overflows balance for %s", path, lineNo, rec.To)
+			}
+
+			raw[rec.To] += rec.Amount
+
+			if rec.Note == "Stipend" && rec.Time > s.LastStipends[rec.To] {
+				s.LastStipends[rec.To] = rec.Time
+			}
+		case "Burn":
+			if rec.From == "" {
+				return fmt.Errorf("%s:%d: burn has no sender", path, lineNo)
+			}
+
+			if rec.Amount > raw[rec.From] {
+				return fmt.Errorf("%s:%d: burn exceeds balance for %s", path, lineNo, rec.From)
+			}
+
+			raw[rec.From] -= rec.Amount
+		case "Transaction":
+			if rec.From == "" || rec.To == "" {
+				return fmt.Errorf("%s:%d: transaction missing sender or recipient", path, lineNo)
+			}
+
+			if rec.Amount > raw[rec.From] {
+				return fmt.Errorf("%s:%d: transaction exceeds balance for %s", path, lineNo, rec.From)
+			}
+
+			raw[rec.From] -= rec.Amount
+
+			if raw[rec.To] > ^uint64(0)-rec.Amount {
+				return fmt.Errorf("%s:%d: transaction overflows balance for %s", path, lineNo, rec.To)
+			}
+
+			raw[rec.To] += rec.Amount
+		default:
+			return fmt.Errorf("%s:%d: unknown ledger record type %q", path, lineNo, parts[0])
+		}
+	}
+
+	if err := scanner.Err(); err != nil {
+		return fmt.Errorf("read old ledger: %w", err)
+	}
+
+	for user, micro := range raw {
+		dust := micro % microPerUnit
+		units := micro / microPerUnit
+
+		if units > 0 {
+			s.BalancesMicro[user] = micro // conversion happens in the planner
+		}
+
+		if dust > 0 {
+			s.DustMicro[user] = dust
+		}
+	}
+
+	if len(s.DustMicro) > 0 {
+		s.Warnings = append(s.Warnings, fmt.Sprintf("%d users have sub-unit old balances; dust will be dropped", len(s.DustMicro)))
+	}
+
+	return nil
+}
+
+// fill queries rows into a snapshot field, naming the table in any error.
+func fill[T any](c *sdb.Client, field *[]T, name, sql string) error {
+	rows, err := sdb.Query[T](c, sql, nil)
+	if err != nil {
+		return fmt.Errorf("query %s: %w", name, err)
+	}
+
+	*field = rows
+
+	return nil
+}
+
+func exportSnapshot(c *sdb.Client, oldLedger string) (*legacySnapshot, error) {
+	s := &legacySnapshot{
+		Version: snapshotVersion,
+		CreatedAt: time.Now().UTC(),
+		OldLedger: oldLedger,
+		BalancesMicro: make(map[string]uint64),
+		DustMicro: make(map[string]uint64),
+		LastStipends: make(map[string]uint64),
+	}
+
+	if err := fill(c, &s.Users, "users", "SELECT VALUE record::id(id) FROM user;"); err != nil {
+		return nil, err
+	}
+
+	if err := fill(c, &s.Assets, "assets", "SELECT record::id(id) AS id, type, name FROM asset;"); err != nil {
+		return nil, err
+	}
+
+	if err := fill(c, &s.Creators, "created", "SELECT record::id(in) AS userId, record::id(out) AS assetId FROM created;"); err != nil {
+		return nil, err
+	}
+
+	if err := fill(c, &s.AssetOwners, "ownsAsset", "SELECT record::id(in) AS userId, record::id(out) AS assetId FROM ownsAsset;"); err != nil {
+		return nil, err
+	}
+
+	if err := fill(c, &s.PackageChildren, "packageItem", "SELECT record::id(in) AS packageId, record::id(out) AS childId FROM packageItem;"); err != nil {
+		return nil, err
+	}
+
+	if err := fill(c, &s.Places, "places", "SELECT record::id(id) AS id, name FROM place;"); err != nil {
+		return nil, err
+	}
+
+	if err := fill(c, &s.PlaceOwners, "ownsPlace", "SELECT record::id(in) AS userId, record::id(out) AS placeId FROM ownsPlace;"); err != nil {
+		return nil, err
+	}
+
+	if err := fill(c, &s.Groups, "groups", "SELECT record::id(id) AS id, name FROM group;"); err != nil {
+		return nil, err
+	}
+
+	if err := fill(c, &s.GroupOwners, "ownsGroup", "SELECT record::id(in) AS userId, record::id(out) AS groupId FROM ownsGroup;"); err != nil {
+		return nil, err
+	}
+
+	if oldLedger != "" {
+		if err := parseOldLedger(oldLedger, s); err != nil {
+			return nil, err
+		}
+	}
+
+	sortSnapshot(s)
+
+	return s, nil
+}
+
+func writeJSON(path string, v any) error {
+	data, err := json.MarshalIndent(v, "", "  ")
+	if err != nil {
+		return err
+	}
+
+	data = append(data, '\n')
+
+	if err := os.WriteFile(path, data, 0o600); err != nil {
+		return err
+	}
+
+	return nil
+}

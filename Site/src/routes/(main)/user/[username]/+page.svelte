@@ -1,0 +1,264 @@
+<script lang="ts">
+
+	import Accordion from "#components/Accordion.svelte"
+	import AccordionItem from "#components/AccordionItem.svelte"
+	import EllipsisMenu from "#components/EllipsisMenu.svelte"
+	import Head from "#components/Head.svelte"
+	import ReportButton from "#components/ReportButton.svelte"
+	import User from "#components/User.svelte"
+	import fade from "#lib/fade.ts"
+	import { rerenderForm } from "#lib/interactions.remote.ts"
+	import permissionLevels from "#lib/permissionLevels.ts"
+	import { plainIssues } from "#lib/validate.ts"
+	import Interactions from "./Interactions.svelte"
+	import ProfilePlace from "./ProfilePlace.svelte"
+
+	const { data } = $props()
+
+	let { user } = $derived(data)
+
+	let perms = $derived(permissionLevels(data.permissionLevel))
+
+	const rerenderFormFor = $derived(rerenderForm.for(data.username))
+	const rerenderState = $derived({
+		avatar: rerenderFormFor.result?.avatar,
+		pending: rerenderFormFor.pending > 0,
+	})
+
+	// copy before sorting: data.comments comes from props and must not be mutated during render
+	const latestComments = $derived(
+		[...data.comments].sort(
+			(a, b) => b.created.getTime() - a.created.getTime()
+		)
+	)
+</script>
+
+{#snippet groupList(title: string, groups: typeof data.groups)}
+	<div class="pt-6">
+		<h2>{title}</h2>
+		{#each groups as group, num}
+			<div class="py-2">
+				<a
+					in:fade={{ num, total: groups.length }}
+					class="card bg-darker no-underline"
+					href="/groups/{group.id}">
+					<div class="p-2">
+						<span class="float-start">
+							{group.name}
+						</span>
+						<span class="float-end">
+							<fa fa-user class="opacity-75"></fa>
+							{group.memberCount}
+						</span>
+					</div>
+				</a>
+			</div>
+		{/each}
+	</div>
+{/snippet}
+
+<Head name={data.siteName} title={data.username} />
+
+<div class="ctnr max-w-240">
+	<div class="card bg-darker p-4 lg:p-6">
+		<div class="flex">
+			<span class="<lg:hidden pr-6">
+				<User
+					user={data}
+					size="7rem"
+					bg="accent"
+					image
+					rerender={rerenderState} />
+			</span>
+			<span class="lg:hidden pr-4">
+				<User
+					user={data}
+					size="6rem"
+					bg="accent"
+					image
+					rerender={rerenderState} />
+			</span>
+			<div class="w-full">
+				<div class="flex mb-2 justify-between">
+					<div class="flex items-center">
+						<h1 class="inline pr-4 mb-0">
+							{data.username}
+						</h1>
+						{#if data.follower}
+							<span class="grey-text bg-a px-2 rounded">
+								Follows you
+							</span>
+						{/if}
+					</div>
+					<div class="flex self-start">
+						<b style="color: {perms[0]}">
+							<fa class="{perms[1]} pr-1"></fa>
+							{perms[2]}
+						</b>
+					</div>
+				</div>
+				<div id="interactions" class="flex justify-between">
+					<div class="flex gap-6">
+						<a
+							href="/user/{data.username}/friends"
+							class="light-text text-center no-underline">
+							Friends
+							<h2>
+								{data.friendCount}
+							</h2>
+						</a>
+						<a
+							href="/user/{data.username}/followers"
+							class="light-text text-center no-underline">
+							Followers
+							<h2>
+								{data.followerCount}
+							</h2>
+						</a>
+						<a
+							href="/user/{data.username}/following"
+							class="light-text text-center no-underline">
+							Following
+							<h2>
+								{data.followingCount}
+							</h2>
+						</a>
+					</div>
+
+					{#if data.username !== user.username}
+						<span class="<lg:hidden">
+							<Interactions {data} />
+						</span>
+					{/if}
+				</div>
+				{#if data.username !== user.username}
+					<EllipsisMenu class="<lg:hidden float-end">
+						<ul class="p-2 rounded-3">
+							<ReportButton
+								user={data.username}
+								url="/user/{data.username}" />
+						</ul>
+					</EllipsisMenu>
+				{/if}
+			</div>
+		</div>
+		{#if data.username !== user.username}
+			<span class="lg:hidden flex justify-between items-end pt-2">
+				<Interactions {data} />
+				<EllipsisMenu class="float-end">
+					<ul class="p-2 rounded-3">
+						<ReportButton
+							user={data.username}
+							url="/user/{data.username}" />
+					</ul>
+				</EllipsisMenu>
+			</span>
+		{/if}
+	</div>
+	<div class="sm:grid grid-cols-2 gap-4">
+		<div>
+			{#if data.description}
+				<div class="pt-6">
+					<div class="flex justify-between">
+						<h2>Description</h2>
+						{#if data.username === user.username}
+							<a
+								href="/settings"
+								class="btn light-text text-lg p-0 px-2"
+								aria-label="Edit description">
+								<fa fa-pencil></fa>
+							</a>
+						{/if}
+					</div>
+					<p class="pl-2 pt-4 whitespace-pre-line">
+						{data.description}
+					</p>
+				</div>
+			{:else if data.username === user.username}
+				<p class="pt-6 text-center">
+					Add a description in
+					<a href="/settings">Settings</a>
+					to tell others about yourself! It will display here.
+				</p>
+			{/if}
+			<div class="pt-6">
+				<h2>Avatar</h2>
+				<div class="card bg-darker p-4">
+					<img
+						class={[
+							"transition-opacity duration-300",
+							{ "opacity-50": rerenderFormFor.pending > 0 }
+						]}
+						src={rerenderFormFor.result?.avatarBody ||
+							`/api/avatar/${data.username}-body`}
+						alt={data.username} />
+					{#if user?.permissionLevel >= 5}
+						<form
+							{...rerenderFormFor}
+							in:fade
+							class="absolute text-right end-0 pr-4">
+							<button class="btn btn-sm btn-tertiary">
+								<fa fa-arrows-rotate></fa>
+								Rerender
+							</button>
+							{#each plainIssues(rerenderFormFor.fields.allIssues()) as issue}
+								<p class="text-red-500 pt-2">{issue.message}</p>
+							{/each}
+						</form>
+					{/if}
+				</div>
+			</div>
+		</div>
+		<div>
+			{#if data.places.length > 0}
+				<div class="pt-6">
+					<h2>Creations</h2>
+					<Accordion id="creations" class="flex flex-col gap-2">
+						{#each data.places as place, id}
+							<AccordionItem id={String(id)} title={place.name}>
+								<ProfilePlace {place} />
+							</AccordionItem>
+						{/each}
+					</Accordion>
+				</div>
+			{/if}
+		</div>
+		{#if data.groupsOwned.length > 0}
+			{@render groupList("Groups owned", data.groupsOwned)}
+		{/if}
+		{#if data.groups.length > 0}
+			{@render groupList("Groups in", data.groups)}
+		{/if}
+		<div class="col-span-2">
+			{#if latestComments.length > 0}
+				<h2 class="pt-6">Latest comments</h2>
+				<div class="grid md:grid-cols-2 gap-4">
+					{#each latestComments as comment, num}
+						<div
+							in:fade={{
+								num,
+								total: latestComments.length,
+								max: 9
+							}}
+							class="card bg-darker p-3 h-full">
+							<div class="flex pb-2 justify-between">
+								<User
+									user={data}
+									size="2rem"
+									full
+									image
+									bg="accent" />
+								<span class="italic">
+									{comment.created.toLocaleString()}
+								</span>
+							</div>
+							<p class="text-start mb-0">
+								{comment.content}
+							</p>
+						</div>
+					{/each}
+				</div>
+			{/if}
+		</div>
+	</div>
+</div>

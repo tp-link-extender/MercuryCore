@@ -1,0 +1,30 @@
+/* Modified nprogress.css file */
+
+/* Make clicks pass-through */
+#nprogress {
+	pointer-events: none;
+	& .bar {
+		position: fixed;
+		top: 0;
+		left: 0;
+		z-index: 1031;
+		width: 100%;
+		height: 2px;
+		background: var(--mainaccent);
+	}
+	/* Fancy blur effect */
+	& .peg {
+		position: absolute;
+		right: 0px;
+		display: block;
+		width: 100px;
+		height: 100%;
+		box-shadow:
+			0 0 10px var(--mainaccent),
+			0 0 5px var(--mainaccent);
+		opacity: 1;
+		-ms-transform: rotate(3deg) translate(0px, -4px);
+		-webkit-transform: rotate(3deg) translate(0px, -4px);
+		transform: rotate(3deg) translate(0px, -4px);
+	}
+}

@@ -1,0 +1,77 @@
+<script lang="ts">
+	import { pageNumber } from "#lib/pageNumber.ts"
+	import { page } from "$app/state"
+
+	const { totalPages }: { totalPages: number } = $props()
+
+	function getNewUrl(p: number) {
+		const url = new URL(page.url.href) // clone?
+		url.searchParams.set("p", p.toString())
+		return url.pathname + url.search
+	}
+	const currentPage = $derived(pageNumber(page.url.searchParams.get("p")))
+	const prevPage = $derived(currentPage - 1)
+	const nextPage = $derived(currentPage + 1)
+
+	type Page = number | null
+
+	const pages: Page[] = $derived.by(() => {
+		const list: Page[] = [1]
+		if (currentPage > 2) list.push(0)
+		if (currentPage !== 1 && currentPage !== totalPages)
+			list.push(currentPage)
+		if (currentPage + 1 < totalPages) list.push(0)
+		if (totalPages > 1) list.push(totalPages)
+
+		return list
+	})
+
+	const disabled = "opacity-50 pointer-events-none"
+</script>
+
+<nav class="flex justify-center gap-2 pt-6" aria-label="pagination">
+	{#if prevPage >= 1}
+		<a
+			href={getNewUrl(prevPage)}
+			class="btn btn-secondary"
+			aria-label="Previous page">
+			<fa fa-arrow-left></fa>
+		</a>
+	{:else}
+		<span
+			role="link"
+			aria-disabled="true"
+			aria-label="Previous page"
+			class={["btn btn-secondary", disabled]}>
+			<fa fa-arrow-left></fa>
+		</span>
+	{/if}
+	{#each pages as p}
+		{#if p}
+			<a
+				href={getNewUrl(p)}
+				aria-current={p === currentPage ? "page" : undefined}
+				class="btn btn-tertiary {p === currentPage ? disabled : ''}">
+				{p}
+			</a>
+		{:else}
+			<span>...</span>
+		{/if}
+	{/each}
+	{#if nextPage <= totalPages}
+		<a
+			href={getNewUrl(nextPage)}
+			class="btn btn-secondary"
+			aria-label="Next page">
+			<fa fa-arrow-right></fa>
+		</a>
+	{:else}
+		<span
+			role="link"
+			aria-disabled="true"
+			aria-label="Next page"
+			class={["btn btn-secondary", disabled]}>
+			<fa fa-arrow-right></fa>
+		</span>
+	{/if}
+</nav>
