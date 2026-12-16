@@ -1,9 +1,11 @@
 import fs from "node:fs"
+import { error } from "@sveltejs/kit"
 import { type } from "arktype"
 import sharp from "sharp"
 import {
 	regeneratePrivateTicket,
 	regenerateServerTicket,
+	serveTicket,
 	setPlacePrivacy,
 	updatePlaceNetwork,
 	updatePlaceText,
@@ -85,18 +87,21 @@ export const viewForm: ClientForm<typeof viewSchema.inferIn> = form(
 	}
 )
 
-export const ticketForm: ClientForm<typeof ticketSchema.inferIn> = form(
-	ticketSchema,
-	async ({ id }) => {
-		const { placeId: ticketPlaceId } = await ownedPlace(
-			id,
-			"You do not have permission to update this page."
-		)
+export const ticketForm: ClientForm<
+	typeof ticketSchema.inferIn,
+	{ serverTicket: string; success: string }
+> = form(ticketSchema, async ({ id }) => {
+	const { placeId: ticketPlaceId } = await ownedPlace(
+		id,
+		"You do not have permission to update this page."
+	)
 
-		await regenerateServerTicket(ticketPlaceId)
-		return { success: "Regenerated!" }
-	}
-)
+	await regenerateServerTicket(ticketPlaceId)
+	// Returned so the page can show the new ticket without reloading
+	const serverTicket = await serveTicket(ticketPlaceId)
+	if (!serverTicket) error(500, "Failed to read the new server ticket")
+	return { serverTicket, success: "Regenerated!" }
+})
 
 export const networkForm: ClientForm<typeof networkSchema.inferIn> = form(
 	networkSchema,

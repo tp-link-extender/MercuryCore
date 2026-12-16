@@ -6,7 +6,10 @@
 
 	const { data }: { data: import("./$types").PageData } = $props()
 
-	const networkFormFor = $derived(networkForm.for(data.id))
+	// Keyed by the ticket too, so a regenerated ticket starts with no stale result from an earlier save
+	const networkFormFor = $derived(
+		networkForm.for(`${data.id}-${data.serverTicket}`)
+	)
 	const dedicated = $derived(
 		networkFormFor.fields.dedicated.value() ?? data.dedicated
 	)

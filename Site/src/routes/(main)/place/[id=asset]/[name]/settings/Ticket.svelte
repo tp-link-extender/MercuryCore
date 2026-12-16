@@ -5,6 +5,13 @@
 	const { data }: { data: import("./$types").PageData } = $props()
 
 	const ticketFormFor = $derived(ticketForm.for(data.id))
+
+	// A regenerated ticket comes back in the form result, so it shows without waiting for the page to reload
+	const serverTicket = $derived(
+		ticketFormFor.result && "serverTicket" in ticketFormFor.result
+			? ticketFormFor.result.serverTicket
+			: data.serverTicket
+	)
 </script>
 
 <form {...ticketFormFor}>
@@ -15,7 +22,7 @@
 				<input
 					id="ticket"
 					required
-					value={data.serverTicket}
+					value={serverTicket}
 					disabled />
 				<button
 					class="btn btn-{successOf(ticketFormFor.result)

@@ -10,10 +10,10 @@ type Issue = ValidationError["issues"][number]
 
 export type Issues = (message: string) => Issue
 
-export type ClientForm<T extends RemoteFormInput> = RemoteForm<
-	T,
-	Issue | { success: string }
->
+export type ClientForm<
+	T extends RemoteFormInput,
+	Success extends { success: string } = { success: string },
+> = RemoteForm<T, Issue | Success>
 
 export type ExtractId<Input> = Input extends { id: infer Id }
 	? Id extends string | number
