@@ -111,10 +111,12 @@ export class PlaceLauncher {
 		this.current === "waiting" || this.current === "starting"
 
 	/** Starts joining from a Studio/Autopilot button, optionally starting the dedicated server first. We don't want to start a server if the user is just opening Studio to edit the place. */
-	beginJoining = (joinscripturl: () => string, startServer = false) => {
-		if (this.#busy()) return () => Promise.resolve()
-		return () => this.#begin(joinscripturl, startServer)
-	}
+	beginJoining =
+		(joinscripturl: () => string, startServer = false) =>
+		() => {
+			if (this.#busy()) return Promise.resolve()
+			return this.#begin(joinscripturl, startServer)
+		}
 
 	/** The main Play button: fetch a join ticket, then start joining. */
 	joinPlace = async () => {
