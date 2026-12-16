@@ -22,24 +22,32 @@
 </div>
 
 <SidebarShell bind:tabData class="max-w-240">
+	{#if !data.orbiterReachable}
+		<p class="text-red-500">
+			Orbiter unreachable: gameservers cannot be listed while it does not respond.
+		</p>
+	{:else if data.gameservers.length === 0}
+		<p>No gameservers are running.</p>
+	{:else}
 		<table class="w-full">
-		<thead>
-			<tr>
-				<th scope="col">ID</th>
-				<th scope="col">PID</th>
-				<th scope="col">Start time</th>
-			</tr>
-		</thead>
-		<tbody>
-			{#each data.gameservers as [id, g]}
+			<thead>
 				<tr>
-					<td><a href="/place/{id}">{id}</a></td>
-					<td>{g.pid}</td>
-					<td>{new Date(g.startTime).toLocaleString()}</td>
+					<th scope="col">ID</th>
+					<th scope="col">PID</th>
+					<th scope="col">Start time</th>
 				</tr>
-			{/each}
-		</tbody>
-	</table>
+			</thead>
+			<tbody>
+				{#each data.gameservers as [id, g]}
+					<tr>
+						<td><a href="/place/{id}">{id}</a></td>
+						<td>{g.pid}</td>
+						<td>{new Date(g.startTime).toLocaleString()}</td>
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+	{/if}
 </SidebarShell>
 
 <style>

@@ -11,6 +11,9 @@ type GameserverId = [number, Gameserver]
 
 const bearer = (): HeadersInit => ({ Authorization: `Bearer ${ORBITER_KEY}` })
 
+// The Orbiter answers from the same machine, so a reply slower than this means pages listing its state would hang
+const listTimeout = 5e3
+
 /**
  * The message in an Orbiter error response: its JSON `error` field, or the raw body if it isn't JSON.
  * @param res The failed response.
@@ -45,6 +48,7 @@ export async function listGameservers(
 	try {
 		const res = await f(`${config.Orbiter.PrivateURL}/gameservers`, {
 			headers: bearer(),
+			signal: AbortSignal.timeout(listTimeout),
 		})
 		if (!res.ok) return { ok: false }
 		// the gameserver API is trusted and its shape is verified on the other side
