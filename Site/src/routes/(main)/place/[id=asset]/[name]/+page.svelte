@@ -164,15 +164,18 @@
 						instance.submit()
 					})}
 					class="w-full pt-4 px-0 pb-2">
-					<input type="hidden" name="id" value={place.id} />
+					<input {...likePlaceForm.fields.id.as("hidden", place.id)} />
 					<input
-						type="hidden"
-						name="privateTicket"
-						value={place.privateTicket} />
+						{...likePlaceForm.fields.privateTicket.as(
+							"hidden",
+							place.privateTicket
+						)} />
 					<div class="flex justify-between pb-2">
 						<button
-							name="action"
-							value={place.likes ? "unlike" : "like"}
+							{...likePlaceForm.fields.action.as(
+								"submit",
+								place.likes ? "unlike" : "like"
+							)}
 							aria-label={place.likes ? "Unlike" : "Like"}
 							class="btn p-0 px-1 text-emerald-500">
 							<fa
@@ -183,8 +186,10 @@
 							</fa>
 						</button>
 						<button
-							name="action"
-							value={place.dislikes ? "undislike" : "dislike"}
+							{...likePlaceForm.fields.action.as(
+								"submit",
+								place.dislikes ? "undislike" : "dislike"
+							)}
 							aria-label={place.dislikes
 								? "Undislike"
 								: "Dislike"}
