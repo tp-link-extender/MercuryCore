@@ -247,6 +247,7 @@
 			canClose={isOwner || user.permissionLevel >= 4}
 			id={place.id}
 			maxPlayers={place.maxPlayers}
+			{online}
 			onJoin={launcher.joinPlace}
 			players={place.players} />
 	</Tab>

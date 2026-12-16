@@ -10,6 +10,7 @@ import { closeGameserver, startGameserver } from "#lib/server/orbiter.ts"
 import { ratelimit, ratelimitKey } from "#lib/server/ratelimit.ts"
 import { Record } from "#lib/server/surreal.ts"
 import { idTest } from "#lib/typeTests.ts"
+import type { ClientForm } from "#lib/validate.ts"
 import { command, form, getRequestEvent } from "$app/server"
 import { findPlace } from "./findPlace.ts"
 
@@ -59,26 +60,30 @@ export const start = command(playSchema, async ({ id, privateTicket }) => {
 	error(500, "Failed to start dedicated server")
 })
 
-export const closeForm = form(closeSchema, async ({ id }) => {
-	const { fetch: f, locals } = getRequestEvent()
-	const { user } = await authorise(locals)
-	const placeId = Number(id)
+export const closeForm: ClientForm<typeof closeSchema.inferIn> = form(
+	closeSchema,
+	async ({ id }) => {
+		const { fetch: f, locals } = getRequestEvent()
+		const { user } = await authorise(locals)
+		const placeId = Number(id)
 
-	// Not findPlace, as its private ticket check would hide private places from moderators
-	if (user.permissionLevel < 4) {
-		const owns = await ownsItem(f, user.id, new EconPlace(placeId))
-		if (!owns.ok) error(500, economyConnFailed)
-		if (!owns.value)
-			error(403, "You do not have permission to close this server.")
+		// Not findPlace, as its private ticket check would hide private places from moderators
+		if (user.permissionLevel < 4) {
+			const owns = await ownsItem(f, user.id, new EconPlace(placeId))
+			if (!owns.ok) error(500, economyConnFailed)
+			if (!owns.value)
+				error(403, "You do not have permission to close this server.")
+		}
+
+		const res = await closeGameserver(f, placeId)
+		if (!res.ok) {
+			console.error(
+				"Failed to close dedicated gameserver for id",
+				placeId,
+				res.msg
+			)
+			error(500, "Failed to close dedicated server")
+		}
+		return { success: "Server closed" }
 	}
-
-	const res = await closeGameserver(f, placeId)
-	if (res.ok) return
-
-	console.error(
-		"Failed to close dedicated gameserver for id",
-		placeId,
-		res.msg
-	)
-	error(500, "Failed to close dedicated server")
-})
+)
