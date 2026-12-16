@@ -47,7 +47,7 @@ export default {
 		Tagline: "Revival tagline",
 		LongTagline: "Endless possibilities. New features. Same nostalgia.",
 		Descriptions: {
-			"Endless possibilites":
+			"Endless possibilities":
 				"Create or play your favourite games and customise your character with items on our catalog.",
 			"New features":
 				"In addition to full client usability, additional features such as security fixes, QoL fixes and an easy to use website make your experience better.",
