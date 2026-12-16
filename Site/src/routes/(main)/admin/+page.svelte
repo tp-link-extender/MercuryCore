@@ -9,7 +9,7 @@
 
 	const { data } = $props()
 
-	let { user, totalmem, freemem } = $derived(data)
+	let { user, totalmem, freemem, online, assets } = $derived(data)
 
 	let perms = $derived(permissionLevels(user.permissionLevel))
 
@@ -148,8 +148,10 @@
 						Users
 					</h3>
 					<span>
-						<b class="accent-text">0 users</b>
-						are currently online
+						<b class="accent-text">
+							{online} {online === 1 ? "user" : "users"}
+						</b>
+						{online === 1 ? "is" : "are"} currently online
 					</span>
 				</div>
 				<div class="card bg-a p-4">
@@ -160,23 +162,31 @@
 					<div>
 						<fa fa-file-circle-minus class="text-yellow-500 pr-2">
 						</fa>
-						<b>0 assets</b>
-						are currently pending
+						<b>
+							{assets.pending} {assets.pending === 1 ? "asset" : "assets"}
+						</b>
+						{assets.pending === 1 ? "is" : "are"} currently pending
 					</div>
 					<div>
 						<fa fa-file-circle-check class="text-emerald-600 pr-2">
 						</fa>
-						<b>0 assets</b>
-						have been approved
+						<b>
+							{assets.approved} {assets.approved === 1 ? "asset" : "assets"}
+						</b>
+						{assets.approved === 1 ? "has" : "have"} been approved
 					</div>
 					<div>
 						<fa fa-file-circle-xmark class="text-red-500 pr-2"></fa>
-						<b>0 assets</b>
-						have been denied
+						<b>
+							{assets.denied} {assets.denied === 1 ? "asset" : "assets"}
+						</b>
+						{assets.denied === 1 ? "has" : "have"} been denied
 					</div>
 					<div>
 						<fa fa-folder-closed class="text-cyan-500 pr-2"></fa>
-						<b>0 assets</b>
+						<b>
+							{assets.total} {assets.total === 1 ? "asset" : "assets"}
+						</b>
 						in total
 					</div>
 				</div>
