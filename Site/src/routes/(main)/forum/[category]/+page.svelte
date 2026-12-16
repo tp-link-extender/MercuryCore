@@ -22,7 +22,9 @@
 		<h1 class="pb-8">
 			{name} &ndash; Forum
 			<span class="pl-6">
-				<a href="/forum/create?category={name}" class="btn btn-primary">
+				<a
+					href="/forum/create?category={encodeURIComponent(name)}"
+					class="btn btn-primary">
 					<fa fa-file class="pr-2"></fa>
 					Create post
 				</a>

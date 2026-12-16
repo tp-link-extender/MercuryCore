@@ -37,7 +37,9 @@
 			["Forum", "/forum"],
 			[
 				info.category || "Category",
-				`/forum/${info.category?.toLowerCase()}`
+				info.category
+					? `/forum/${encodeURIComponent(info.category)}`
+					: "/forum"
 			]
 		]
 
