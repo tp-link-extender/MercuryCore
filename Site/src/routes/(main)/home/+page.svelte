@@ -45,6 +45,7 @@
 					{formData}
 					inline
 					name="status"
+					aria-label="Status"
 					placeholder="Post a status" />
 			</Form>
 			{#if data.feed.length > 0}
