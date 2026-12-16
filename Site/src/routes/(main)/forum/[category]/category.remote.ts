@@ -7,15 +7,15 @@ import exclude from "#lib/server/exclude.ts"
 import { Record } from "#lib/server/surreal.ts"
 import { getRequestEvent, query } from "$app/server"
 
-const schema = type("string")
+// The page number is passed in, because a remote query can't read the request's URL
+const schema = type({ name: "string", page: "string" })
 
-export const getCategory = query(schema, async name => {
+export const getCategory = query(schema, async ({ name, page: pageQ }) => {
 	exclude("Forum")
 
-	const { locals, url } = getRequestEvent()
+	const { locals } = getRequestEvent()
 	const { user } = await authorise(locals)
 
-	const pageQ = url.searchParams.get("p") || "1"
 	const parsed = Math.round(Number(pageQ))
 	const page = pageNumber(pageQ)
 	// The category name comes from the path, so it is re-encoded rather than copied into a header
