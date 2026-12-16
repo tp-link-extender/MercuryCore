@@ -1,11 +1,12 @@
 <script lang="ts" generics="T extends RemoteFormInput">
+	import { plainIssues } from "#lib/validate.ts"
 	import type { RemoteForm } from "$app/server"
 
 	// Typed without a fixed output, so that forms returning nothing and forms returning a result both fit
 	const { formData }: { formData: Omit<RemoteForm<T, unknown>, "for"> } =
 		$props()
 
-	let issues = $derived(formData.fields.allIssues() || [])
+	let issues = $derived(plainIssues(formData.fields.allIssues()))
 	let pending = $derived(formData.pending > 0)
 </script>
 

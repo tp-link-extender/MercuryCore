@@ -9,6 +9,7 @@
 	import fade from "#lib/fade.ts"
 	import { rerenderForm } from "#lib/interactions.remote.ts"
 	import permissionLevels from "#lib/permissionLevels.ts"
+	import { plainIssues } from "#lib/validate.ts"
 	import Interactions from "./Interactions.svelte"
 	import ProfilePlace from "./ProfilePlace.svelte"
 
@@ -200,7 +201,7 @@
 								<fa fa-arrows-rotate></fa>
 								Rerender
 							</button>
-							{#each rerenderFormFor.fields.allIssues() ?? [] as issue}
+							{#each plainIssues(rerenderFormFor.fields.allIssues()) as issue}
 								<p class="text-red-500 pt-2">{issue.message}</p>
 							{/each}
 						</form>
