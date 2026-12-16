@@ -1,3 +1,4 @@
+import { invalid } from "@sveltejs/kit"
 import { type } from "arktype"
 import { authorise } from "#lib/server/auth.ts"
 import {
@@ -51,15 +52,16 @@ function updateBanner(
 	})
 }
 
+// Rejections of the forms with typed values are thrown with invalid rather than returned, so the form keeps the values that were submitted. A returned issue counts as a success to the client, which resets the form
 export const formData: ClientForm<typeof createSchema.infer> = form(
 	createSchema,
 	async ({ bannerText, bannerColour, bannerTextLight }, issues) => {
 		const { locals, getClientAddress } = getRequestEvent()
 		const { user } = await authorise(locals, 5)
 
-		if (!bannerText || !bannerColour) return issues("Missing fields")
+		if (!bannerText || !bannerColour) invalid(issues("Missing fields"))
 		if ((await activeBannerCount()) >= 3)
-			return issues("Too many active banners")
+			invalid(issues("Too many active banners"))
 
 		const limit = ratelimitRemote(
 			issues,
@@ -67,7 +69,7 @@ export const formData: ClientForm<typeof createSchema.infer> = form(
 			getClientAddress,
 			30
 		)
-		if (limit) return limit
+		if (limit) invalid(limit)
 
 		await createBanner({
 			bgColour: bannerColour,
@@ -110,12 +112,12 @@ export const bodyForm = form(bodySchema, async ({ bannerBody, id }, issues) => {
 	const { locals } = getRequestEvent()
 	const { user } = await authorise(locals, 5)
 
-	if (!bannerBody) return issues("Missing fields")
+	if (!bannerBody) invalid(issues("Missing fields"))
 
 	const changes = { body: bannerBody }
 	const detail = ` text to "${bannerBody}"`
 	if (!(await updateBanner(user, id, "Edit", changes, detail)))
-		return issues("Banner not found")
+		invalid(issues("Banner not found"))
 
 	return { success: "Banner text saved" }
 })

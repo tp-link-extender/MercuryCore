@@ -154,7 +154,9 @@
 	<div id={banner.id} popover="auto" class="light-text p-4 pb-2 w-100">
 		<h1 class="text-lg pb-2">Banner #{banner.id}</h1>
 
-		<form {...body}>
+		<Form
+			formData={body}
+			submit="<fa fa-save></fa> Save changes">
 			<Textarea
 				formData={body}
 				name="bannerBody"
@@ -164,12 +166,7 @@
 				defaultValue={banner.body}
 				class="text-{banner.textLight ? 'light' : 'dark'}"
 				style="background: {banner.bgColour} !important" />
-			<button class="btn btn-primary">
-				<fa fa-save></fa>
-				Save changes
-			</button>
-		</form>
-		<FormResult result={body.result} />
+		</Form>
 	</div>
 {/each}
 
