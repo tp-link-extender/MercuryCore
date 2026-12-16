@@ -139,7 +139,7 @@
 				<h2 class="text-center">No recently worn items.</h2>
 			{:else}
 				<h2 class="text-center">
-					You don't have any {tabData.currentTab} yet.
+					You don't have any {tabData.currentTab === "Body Parts" ? "body parts" : tabData.currentTab} yet.
 				</h2>
 				{#if catalogTabs.has(tabData.currentTab)}
 					<h3 class="pt-4 text-center">
