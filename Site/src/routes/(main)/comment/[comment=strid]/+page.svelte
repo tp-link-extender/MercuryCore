@@ -90,7 +90,7 @@
 			{/if}
 		{/if}
 
-		{#if visibility !== "Deleted"}
+		{#if visibility !== "Deleted" && visibility !== "Moderated"}
 			<PostReply {formData} />
 		{/if}
 

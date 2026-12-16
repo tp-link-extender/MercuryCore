@@ -8,8 +8,9 @@
 	import TabNav from "#components/TabNav.svelte"
 	import User from "#components/User.svelte"
 	import fade from "#lib/fade.ts"
+	import { launcherFiles } from "#lib/launcher.ts"
 	import { likeFns, likePercentage } from "#lib/like2.ts"
-	import { formatPlaceDate } from "./formatPlaceDate.ts"
+	import LocalDate from "./LocalDate.svelte"
 	import { type LauncherState, PlaceLauncher } from "./launcher.svelte"
 	import { likePlaceForm } from "./like.remote"
 	import SelfhostedTab from "./SelfhostedTab.svelte"
@@ -37,11 +38,16 @@
 	)
 
 	const statistics = $derived([
-		["Created", formatPlaceDate(place.created)],
-		["Updated", formatPlaceDate(place.updated)],
-		["Server limit", place.maxPlayers],
-		["Now playing", place.players.length]
+		{ date: place.created, title: "Created" },
+		{ date: place.updated, title: "Updated" },
+		{ title: "Server limit", value: place.maxPlayers },
+		{ title: "Now playing", value: place.players.length }
 	])
+
+	// The launcher for the visitor's platform. Anything without a launcher gets the Windows one, as before
+	const launcherFile = $derived(
+		launcherFiles[data.launcher === "linux" ? "linux" : "windows"]
+	)
 
 	const launcher = new PlaceLauncher({
 		clientVersion: () => data.clientVersion,
@@ -262,10 +268,16 @@
 	{/if}
 	<hr />
 	<div class="flex justify-around">
-		{#each statistics as [title, stat]}
+		{#each statistics as stat}
 			<div class="text-center">
-				<div class="pb-4"><b>{title}</b></div>
-				<p>{stat}</p>
+				<div class="pb-4"><b>{stat.title}</b></div>
+				<p>
+					{#if "date" in stat}
+						<LocalDate date={stat.date} />
+					{:else}
+						{stat.value}
+					{/if}
+				</p>
 			</div>
 		{/each}
 	</div>
@@ -289,8 +301,8 @@
 		{#if launcher.current === "not installed"}
 			<a
 				class="btn btn-primary"
-				href="https://setup.{data.domain}/MercuryLauncher_win-x64.exe">
-				Download 2013
+				href="https://setup.{data.domain}/{launcherFile}">
+				Download launcher
 			</a>
 		{/if}
 	</div>
