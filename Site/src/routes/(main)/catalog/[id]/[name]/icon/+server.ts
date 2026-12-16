@@ -1,4 +1,5 @@
 import { error, redirect } from "@sveltejs/kit"
+import { assetRegex } from "#lib/paramTests.ts"
 import { authorise } from "#lib/server/auth.ts"
 import { assetIconOf } from "#lib/server/db/catalog.ts"
 import { thumbnail, tShirtThumbnail } from "#lib/server/imageAsset.ts"
@@ -9,6 +10,8 @@ const noRenderTypes = Object.freeze([1])
 
 export async function GET({ locals, params, request, url }: RequestEvent) {
 	const { user } = await authorise(locals)
+	// checked here rather than in a route matcher, so a malformed id gets the same JSON 404 as a missing asset
+	if (!assetRegex.test(params.id)) error(404, "Not Found")
 	const id = Number(params.id)
 	const asset = await assetIconOf(id)
 	if (!asset) error(404, "Not Found")
