@@ -1,4 +1,4 @@
-import type { GroupData, SourceData, UserData } from "#lib/economy.ts"
+import type { AssetData, GroupData, UserData } from "#lib/economy.ts"
 import { dbQuery, dbQueryOne } from "#lib/server/db/query.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
 import ownersQuery from "./owners/records.surql"
@@ -23,8 +23,8 @@ export function ownerRecordsOf(args: {
 	assets: RecordId<"asset">[]
 	groups: RecordId<"group">[]
 	users: RecordId<"user">[]
-}): Promise<[UserData[], GroupData[], SourceData[]]> {
-	return dbQuery<[UserData[], GroupData[], SourceData[]]>(ownersQuery, {
+}): Promise<[UserData[], GroupData[], AssetData[]]> {
+	return dbQuery<[UserData[], GroupData[], AssetData[]]>(ownersQuery, {
 		assetsList: args.assets,
 		groupsList: args.groups,
 		usersList: args.users,
