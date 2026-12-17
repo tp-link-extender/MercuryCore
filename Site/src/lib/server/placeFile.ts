@@ -3,7 +3,7 @@ const binaryPlaceMagic = "<roblox!"
 const decoder = new TextDecoder("utf-8", { fatal: false })
 
 const stripBom = (text: string): string =>
-	text.charCodeAt(0) === 0xfeff ? text.slice(1) : text
+	text.codePointAt(0) === 0xfeff ? text.slice(1) : text
 
 /** Whether the first bytes of an upload look like a Roblox place file: binary (`<roblox!`) or XML (`<roblox>`). */
 export function isPlaceFileHeader(bytes: Uint8Array): boolean {

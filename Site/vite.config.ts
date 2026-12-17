@@ -8,6 +8,11 @@ import { defineConfig, type PluginOption } from "vite"
 import devtoolsJson from "vite-plugin-devtools-json"
 import rawConfig from "../mercury.core"
 
+/* oxlint-disable typescript/no-unsafe-type-assertion -- URL.origin always has the scheme://host shape the CSP type wants */
+const orbiterOrigin = new URL(rawConfig.Orbiter.PublicURL)
+	.origin as `${string}://${string}.${string}`
+/* oxlint-enable typescript/no-unsafe-type-assertion */
+
 // UnoCSS scans index.html for classes, but SvelteKit generates its own HTML and warns that the hook is unsupported, so drop it
 const withoutIndexHtml = (plugins: PluginOption[]): PluginOption[] =>
 	plugins.map(plugin =>
@@ -59,11 +64,7 @@ export default defineConfig({
 			csp: {
 				directives: {
 					"base-uri": ["self"],
-					"connect-src": [
-						"self",
-						new URL(rawConfig.Orbiter.PublicURL)
-							.origin as `${string}://${string}.${string}`,
-					],
+					"connect-src": ["self", orbiterOrigin],
 					"default-src": ["self"],
 					"font-src": ["self", "data:"],
 					"form-action": ["self"],

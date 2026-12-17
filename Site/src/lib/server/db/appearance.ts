@@ -1,5 +1,5 @@
 import { dbQueryOne } from "#lib/server/db/query.ts"
-import { db, Record, type RecordId } from "#lib/server/surreal.ts"
+import { Record, type RecordId } from "#lib/server/surreal.ts"
 import bodyColoursQuery from "./appearance/bodyColours.surql"
 import paintQuery from "./appearance/paint.surql"
 import userIdQuery from "./appearance/userId.surql"

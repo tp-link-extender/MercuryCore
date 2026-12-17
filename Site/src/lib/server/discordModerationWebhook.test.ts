@@ -132,10 +132,12 @@ describe("sendModerationDiscordWebhook", () => {
 		const payload: unknown = JSON.parse(calledBody)
 		if (!isObject(payload) || !Array.isArray(payload.embeds))
 			throw new Error("expected embeds in the webhook payload")
-		const [embed] = payload.embeds
+		const embeds: unknown[] = payload.embeds
+		const [embed] = embeds
 		if (!isObject(embed) || !Array.isArray(embed.fields))
 			throw new Error("expected fields in the embed")
-		const reason = embed.fields.find(
+		const fields: unknown[] = embed.fields
+		const reason = fields.find(
 			(field: unknown) => isObject(field) && field.name === "Reason"
 		)
 		if (!isObject(reason) || typeof reason.value !== "string")

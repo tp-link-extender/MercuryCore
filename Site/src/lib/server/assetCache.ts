@@ -4,6 +4,9 @@ import path from "node:path"
 /** A deliberately large cap for the Open Cloud asset cache: 50 GiB. */
 export const maxAssetCacheSize = 50 * 1024 ** 3
 
+const isNotFound = (err: unknown): boolean =>
+	err instanceof Error && "code" in err && err.code === "ENOENT"
+
 interface CacheEntry {
 	modified: number
 	name: string
@@ -24,7 +27,7 @@ export async function evictOldest(
 	try {
 		names = await readdir(directory)
 	} catch (err) {
-		if ((err as NodeJS.ErrnoException).code === "ENOENT") return 0
+		if (isNotFound(err)) return 0
 		throw err
 	}
 
@@ -37,7 +40,7 @@ export async function evictOldest(
 			if (!info.isFile()) continue
 			entries.push({ modified: info.mtimeMs, name, size: info.size })
 		} catch (err) {
-			if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err
+			if (!isNotFound(err)) throw err
 		}
 	}
 
@@ -56,7 +59,7 @@ export async function evictOldest(
 			total -= entry.size
 			removed++
 		} catch (err) {
-			if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err
+			if (!isNotFound(err)) throw err
 		}
 	}
 
