@@ -1,6 +1,12 @@
 # www. is the insecure HTTP version, not to be accessed via the browser
 
 mercs.dev, http://www.mercs.dev  {
+	# Largest upload is a 100 MB place file
+	request_body {
+		max_size 120MB
+	}
+	@https protocol https
+	header @https Strict-Transport-Security "max-age=31536000; includeSubDomains"
 	rewrite /Asset /asset
 	rewrite /Asset/ /asset
 	rewrite /Asset/Default.ashx /asset
@@ -44,6 +50,14 @@ mercs.dev, http://www.mercs.dev  {
 # todo: see if we can remove the trailing slashes someday
 
 clientsettings.api.mercs.dev {
+	request_body {
+		max_size 10MB
+	}
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	request_body {
+		max_size 10MB
+	}
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
 	rewrite /Setting/QuietGet/ClientSharedSettings/* /api/clientsharedsettings/2016
 	rewrite /Setting/QuietGet/ClientSharedSettings /api/clientsharedsettings/2016
 	rewrite /Setting/QuietGet/ClientAppSettings/* /api/clientappsettings/2016
