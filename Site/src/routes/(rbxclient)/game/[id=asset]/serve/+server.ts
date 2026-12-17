@@ -1,7 +1,7 @@
 import { error } from "@sveltejs/kit"
 import { bearerMatches } from "#lib/server/bearer.ts"
 import config from "#lib/server/config.ts"
-import { serveTicket } from "#lib/server/db/places.ts"
+import { regenerateServerTicket, serveTicket } from "#lib/server/db/places.ts"
 import idToPort from "#lib/server/idToPort.ts"
 import { buildNamedLoadscript } from "#lib/server/loadscriptFile.ts"
 import { SignScript } from "#lib/server/sign.ts"
@@ -17,6 +17,8 @@ export async function GET({ params, request }: RequestEvent) {
 
 	const id = Number(params.id)
 
+	// each server start gets a fresh ticket, so a captured one stops working once the server restarts
+	await regenerateServerTicket(id)
 	const serverTicket = await serveTicket(id)
 	if (serverTicket === undefined) error(404, "Place not found")
 
