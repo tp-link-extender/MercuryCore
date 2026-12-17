@@ -8,6 +8,8 @@ import type { RequestEvent } from "./$types"
 
 // The largest size Roblox serves is well under this, and a cap stops a single request asking for an enormous image
 const maxDimension = 1024
+// Roblox answers quickly, so a slower reply shouldn't hold the client's request open
+const thumbnailTimeout = 10_000
 
 const isThumbnailResponse = (
 	value: unknown
@@ -59,11 +61,14 @@ export async function GET({ fetch: f, getClientAddress, url }: RequestEvent) {
 		returnPolicy: "Placeholder",
 		size: `${width}x${height}`,
 	})
-	const thumb = await f(`https://thumbnails.roblox.com/v1/assets?${params}`)
+	const thumb = await f(`https://thumbnails.roblox.com/v1/assets?${params}`, {
+		signal: AbortSignal.timeout(thumbnailTimeout),
+	}).catch(() => error(502, "Thumbnail service unavailable"))
 
 	if (thumb.status !== 200) error(400, "Invalid asset")
 
-	const body: unknown = JSON.parse(await thumb.text())
+	// A malformed body is reported like any other bad response, not as a server error
+	const body: unknown = await thumb.json().catch(() => null)
 	if (!isThumbnailResponse(body)) error(400, "Invalid asset")
 	const [{ imageUrl }] = body.data
 	// Only a Roblox-hosted image is cached and redirected to, so a tampered response can't turn this into an open redirect
