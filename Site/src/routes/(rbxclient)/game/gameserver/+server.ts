@@ -6,7 +6,7 @@ const port = 53640
 
 export async function GET() {
 	const script = await buildNamedLoadscript("host", {
-		BASE_URL: config.DomainInsecure,
+		BASE_URL: config.Domain,
 		MAP_LOCATION: "",
 		SERVER_PORT: port,
 		SERVER_PRESENCE_URL: "",

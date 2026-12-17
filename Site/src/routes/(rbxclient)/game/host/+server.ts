@@ -20,10 +20,10 @@ export async function GET({ url }: RequestEvent) {
 	if (mapLocation === null) error(400, "Invalid map location")
 
 	// const serverId = placeData.id.toString()
-	const serverPresenceUrl = `http://${config.DomainInsecure}/game/serverpresence?ticket=${ticket}`
+	const serverPresenceUrl = `https://${config.Domain}/game/serverpresence?ticket=${ticket}`
 
 	const script = await buildNamedLoadscript("host", {
-		BASE_URL: config.DomainInsecure,
+		BASE_URL: config.Domain,
 		MAP_LOCATION: mapLocation,
 		SERVER_PORT: port,
 		SERVER_PRESENCE_URL: serverPresenceUrl,

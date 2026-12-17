@@ -23,11 +23,11 @@ export async function GET({ params, request }: RequestEvent) {
 	if (serverTicket === undefined) error(404, "Place not found")
 
 	// TODO: move to url without param
-	const serverPresenceUrl = `http://${config.DomainInsecure}/game/serverpresence?ticket=${serverTicket}`
+	const serverPresenceUrl = `https://${config.Domain}/game/serverpresence?ticket=${serverTicket}`
 
 	const script = await buildNamedLoadscript("host", {
-		BASE_URL: config.DomainInsecure,
-		MAP_LOCATION: `http://${config.DomainInsecure}/game/${id}?serverTicket=${encodeURIComponent(serverTicket)}`,
+		BASE_URL: config.Domain,
+		MAP_LOCATION: `https://${config.Domain}/game/${id}?serverTicket=${encodeURIComponent(serverTicket)}`,
 		SERVER_PORT: idToPort(id),
 		SERVER_PRESENCE_URL: serverPresenceUrl,
 	})
