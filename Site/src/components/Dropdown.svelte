@@ -4,18 +4,20 @@
 	import type { ClassValue } from "svelte/elements"
 
 	export interface DropdownTrigger {
-		close: () => void
+		close(): void
 		expanded: boolean
-		toggle: () => void
+		toggle(): void
 	}
 
 	const {
 		trigger,
 		children,
+		align = "end",
 		class: class_ = "",
 		pad = true,
 	}: {
 		trigger: Snippet<[DropdownTrigger]>
+		align?: "start" | "end"
 		children: Snippet
 		class?: ClassValue
 		pad?: boolean
@@ -129,7 +131,14 @@
 	</span>
 	<div
 		data-dropdown-content=""
-		class={["dropdown-content", pad && "pt-2"]}>
+		class={["dropdown-content", pad && "pt-2", { "dropdown-start": align === "start" }]}>
 		{@render children()}
 	</div>
 </div>
+
+<style>
+	.dropdown-content.dropdown-start {
+		inset-inline: 0 auto;
+		padding-inline-start: 0;
+	}
+</style>
