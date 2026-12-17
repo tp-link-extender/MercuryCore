@@ -92,13 +92,13 @@
 			<div class="pt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 justify-items-center">
 				{#each data.users as user, num (user.username)}
 					{#snippet requestActions()}
-						<form {...acceptForm.for(user.username)} class="w-full">
-							<button class="btn btn-secondary w-full" aria-label="Accept request from {user.username}">
+						<form {...acceptForm.for(user.username)} class="flex flex-1">
+							<button class="btn btn-secondary w-full request-accept" aria-label="Accept request from {user.username}">
 								Accept
 							</button>
 						</form>
-						<form {...declineForm.for(user.username)} class="w-full">
-							<button class="btn btn-red-secondary w-full" aria-label="Decline request from {user.username}">
+						<form {...declineForm.for(user.username)} class="flex flex-1">
+							<button class="btn btn-red-secondary w-full request-decline" aria-label="Decline request from {user.username}">
 								Decline
 							</button>
 						</form>
@@ -124,5 +124,14 @@
 <style>
 	.request-list {
 		font-size: 0.9rem;
+	}
+
+	.request-accept {
+		border-radius: 0 0 0 var(--rounding);
+	}
+
+	.request-decline {
+		border-radius: 0 0 var(--rounding) 0;
+		border-left-width: 0;
 	}
 </style>

@@ -25,13 +25,13 @@
 		in:fade|global={{ num, total, max: 12 }}
 		class="card bg-darker w-full max-w-100">
 		<a
-			class="flex p-6 text-white no-underline break-all"
+			class="flex flex-1 p-6 text-white no-underline break-all"
 			href="/user/{user.username}"
 			aria-label={user.username}>
 			{@render avatar()}
 			<span class="pl-12 text-xl">{user.username}</span>
 		</a>
-		<div class="flex gap-2 px-2 break-all">
+		<div class="flex">
 			{@render actions()}
 		</div>
 	</div>
