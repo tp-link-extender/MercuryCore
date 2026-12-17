@@ -20,6 +20,7 @@ export type JoinValues = {
 	CHAR_APPEARANCE: LoadscriptValue
 	CREATOR_ID: LoadscriptValue
 	MEMBERSHIP_TYPE: LoadscriptValue
+	PERMISSION_LEVEL: LoadscriptValue
 	PING_URL: LoadscriptValue
 	PLACE_ID: LoadscriptValue
 	SERVER_ADDRESS: LoadscriptValue

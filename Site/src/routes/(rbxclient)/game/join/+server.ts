@@ -21,6 +21,7 @@ export async function GET({ url }: RequestEvent) {
 			CHAR_APPEARANCE: "",
 			CREATOR_ID: 0,
 			MEMBERSHIP_TYPE: luaName(membershipType(0)),
+			PERMISSION_LEVEL: 0,
 			PING_URL: "",
 			PLACE_ID: 0,
 			SERVER_ADDRESS: "localhost",
@@ -44,6 +45,7 @@ export async function GET({ url }: RequestEvent) {
 		CHAR_APPEARANCE: charApp,
 		CREATOR_ID: 0, // todo: the place's creator
 		MEMBERSHIP_TYPE: luaName(membershipType(user.permissionLevel)),
+		PERMISSION_LEVEL: user.permissionLevel,
 		PING_URL: pingUrl,
 		PLACE_ID: luaId(place.id),
 		SERVER_ADDRESS: serverAddress,
