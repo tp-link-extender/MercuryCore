@@ -8,9 +8,11 @@
 	"scripts": {
 		"build": "bun x -b vite build",
 		"buildview": "bun x -b vite build && bun x -b vite preview",
+		"check:i18n": "inlang check --project ./project.inlang --source ./src",
 		"db:setup": "bun src/lib/server/dbSetup.ts",
 		"dev": "bun x -b vite dev",
 		"format": "biome format src --write",
+		"i18n:compile": "paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide --emit-ts-declarations",
 		"lint": "oxlint --fix && biome check --fix",
 		"list": "bun x pm2 list",
 		"logs": "bun x pm2 logs",
@@ -18,9 +20,7 @@
 		"prod": "bun i -p && bun x -b vite build",
 		"serve": "bun x pm2 start",
 		"svelte:check": "svelte-check --tsconfig ./tsconfig.json",
-		"svelte:check:watch": "svelte-check --tsconfig ./tsconfig.json --watch",
-		"check:i18n": "inlang check --project ./project.inlang --source ./src",
-		"i18n:compile": "paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide --emit-ts-declarations"
+		"svelte:check:watch": "svelte-check --tsconfig ./tsconfig.json --watch"
 	},
 	"dependencies": {
 		"@sveltejs/adapter-bun": "^1.0.3",

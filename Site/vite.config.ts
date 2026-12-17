@@ -20,9 +20,9 @@ export default defineConfig({
 	build: { chunkSizeWarningLimit: 1000 },
 	plugins: [
 		paraglideVitePlugin({
-			project: "./project.inlang",
-			outdir: "./src/lib/paraglide",
 			emitTsDeclarations: true,
+			outdir: "./src/lib/paraglide",
+			project: "./project.inlang",
 			// No URL prefixes yet, so Roblox client and API routes stay untouched. A saved cookie wins over Accept-Language, which wins over English.
 			strategy: ["cookie", "preferredLanguage", "baseLocale"],
 		}),
