@@ -95,7 +95,7 @@
 			class_,
 			{
 				"flex-col": bottom,
-				"items-center": full
+				"items-center": full || bottom
 			}
 		]}>
 		<div class="relative">
@@ -119,7 +119,7 @@
 		{:else if bottom}
 			<span
 				class={[
-					"max-h-12 pt-2 text-center",
+					"username pt-2 text-center",
 					{ small: user.username?.length > 15 }
 				]}
 				style="max-width: {size}">
@@ -130,6 +130,9 @@
 {/if}
 
 <style>
+	.username {
+		overflow-wrap: anywhere;
+	}
 	.pfp {
 		@apply rounded-full transition-all duration-200;
 	}

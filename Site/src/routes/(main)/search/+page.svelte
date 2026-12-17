@@ -31,7 +31,7 @@
 	{#if data.query && results.length === 0}
 		<p class="text-center light-text">No results for "{data.query}"</p>
 	{:else if data.category === "users" && data.users}
-		<div class="grid">
+		<div class="grid gap-y-4">
 			{#each data.users as user, num}
 				<div in:fade={{ num, total: data.users.length }}>
 					<User {user} size="7rem" bg="accent" bottom />
@@ -72,6 +72,6 @@
 <style>
 	.grid {
 		grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
-		grid-gap: 0 1rem;
+		column-gap: 1rem;
 	}
 </style>
