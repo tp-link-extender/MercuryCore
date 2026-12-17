@@ -16,10 +16,10 @@ interface LauncherPlace {
 
 interface LauncherDeps {
 	/** Each dep is read at action time, so client-side navigation between places stays correct. */
-	clientVersion: () => string | number
-	orbiterURL: () => string
-	place: () => LauncherPlace
-	scheme: () => string
+	clientVersion(): string | number
+	orbiterURL(): string
+	place(): LauncherPlace
+	scheme(): string
 }
 
 /** Owns the place-launch flow: ticket, optional dedicated-server start, orbiter readiness events, and the protocol handoff to the client. The public entry points guard against double-clicks with parallel attempts; internal steps call #begin directly once a guard has passed. */

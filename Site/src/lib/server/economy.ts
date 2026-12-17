@@ -5,7 +5,6 @@ import {
 	Group,
 	type Item,
 	LimitedSource,
-	type NumericItem,
 	PackageSource,
 	UnlimitedSource,
 	User,
@@ -106,9 +105,7 @@ const partiesOf = (list: TransferWithID[]): Item[] => {
 export async function ownerData(list: TransferWithID[]): Promise<OwnerData> {
 	const parties = partiesOf(list)
 
-	const assetIDs = new Set(
-		parties.filter(isAssetLike).map(i => (i as NumericItem).ID)
-	)
+	const assetIDs = new Set(parties.filter(isAssetLike).map(i => i.ID))
 	const groupIDs = new Set(
 		parties.filter((i): i is Group => i instanceof Group).map(g => g.ID)
 	)

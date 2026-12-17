@@ -1,6 +1,5 @@
 <script lang="ts">
-	import type { Snippet } from "svelte"
-	import { untrack } from "svelte"
+	import { type Snippet, untrack } from "svelte"
 	import type { HTMLAttributes } from "svelte/elements"
 	import {
 		AccordionState,

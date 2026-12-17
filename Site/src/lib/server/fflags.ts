@@ -26,7 +26,17 @@ const seedOnce = async (): Promise<void> => {
 	const [seeded] = await dbQuery<unknown[][]>(seededQuery)
 	if (seeded.length > 0) return
 
-	const flags = (await Bun.file(seedPath).json()) as Flags
+	const parsed: unknown = await Bun.file(seedPath).json()
+	if (typeof parsed !== "object" || parsed === null)
+		throw new Error(`Seed flags in ${seedPath} must be a JSON object`)
+	const flags: Flags = {}
+	for (const [name, value] of Object.entries(parsed))
+		if (
+			typeof value === "string" ||
+			typeof value === "number" ||
+			typeof value === "boolean"
+		)
+			flags[name] = value
 	const rows = Object.entries(flags).map(([name, value]) => ({ name, value }))
 	await dbQuery(seedQuery, { flags: rows })
 }
