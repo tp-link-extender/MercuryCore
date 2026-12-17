@@ -11,9 +11,9 @@
 		notificationNotes,
 		notificationSelection,
 		notificationUrl,
+		type SelectionOption,
 		selectionLabel,
 		selectionOptions,
-		type SelectionOption,
 	} from "#lib/notifications.ts"
 	import { enhance } from "$app/forms"
 	import { afterNavigate } from "$app/navigation"
@@ -22,9 +22,9 @@
 	type NotificationItem = (typeof data.notificationItems)[number]
 
 	interface DateGroup {
-		title: string
-		start: number
 		notifications: NotificationItem[]
+		start: number
+		title: string
 	}
 
 	function groupNotifications(items: NotificationItem[], now: Date, local: boolean): DateGroup[] {
@@ -32,12 +32,12 @@
 			? new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo).getTime()
 			: Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - daysAgo)
 		const groups: DateGroup[] = [
-			{ title: "Today", start: startOfDay(0), notifications: [] },
-			{ title: "Yesterday", start: startOfDay(1), notifications: [] },
-			{ title: "Last week", start: startOfDay(7), notifications: [] },
-			{ title: "Last month", start: startOfDay(30), notifications: [] },
+			{ notifications: [], start: startOfDay(0), title: "Today" },
+			{ notifications: [], start: startOfDay(1), title: "Yesterday" },
+			{ notifications: [], start: startOfDay(7), title: "Last week" },
+			{ notifications: [], start: startOfDay(30), title: "Last month" },
 		]
-		const older: DateGroup = { title: "A long time ago", start: Number.NEGATIVE_INFINITY, notifications: [] }
+		const older: DateGroup = { notifications: [], start: Number.NEGATIVE_INFINITY, title: "A long time ago" }
 		for (const item of items) {
 			const group = groups.find(({ start }) => item.created.getTime() >= start) ?? older
 			group.notifications.push(item)

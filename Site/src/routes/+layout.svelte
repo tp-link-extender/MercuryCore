@@ -3,8 +3,8 @@
 	import { onMount, untrack } from "svelte"
 	import NotificationLink from "#components/NotificationLink.svelte"
 	import User from "#components/User.svelte"
-	import { notificationNotes } from "#lib/notifications.ts"
 	import { dismissForm } from "#lib/notifications.remote.ts"
+	import { notificationNotes } from "#lib/notifications.ts"
 	import { statusPing } from "#lib/session.remote.ts"
 	import { navigating, page } from "$app/state"
 
