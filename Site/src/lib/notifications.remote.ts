@@ -13,11 +13,9 @@ export const dismissForm = form(schema, async ({ id }) => {
 	const { locals } = getRequestEvent()
 	const { user } = await authorise(locals)
 
-	let updated: unknown[]
 	try {
-		updated = await markNotificationRead(id, Record("user", user.id))
+		await markNotificationRead(id, Record("user", user.id))
 	} catch {
 		error(400)
 	}
-	if (updated.length === 0) error(404, "Notification not found")
 })
