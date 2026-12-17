@@ -1,37 +1,49 @@
 import {
-	type Notification,
+	type NotificationDestination,
+	type NotificationListOptions,
 	notificationsOf,
 } from "#lib/server/db/notifications.ts"
 import { Record } from "#lib/server/surreal.ts"
 
-export default async function getNotifications(user: SessionUser | null) {
-	if (!user) return []
-	const notifications = await notificationsOf(Record("user", user.id))
+export function notificationLink(
+	notification: NotificationDestination
+): string | undefined {
+	switch (notification.type) {
+		case "AssetApproved":
+		case "ForumMention":
+		case "ForumPost":
+		case "ForumPostReply":
+		case "ForumReplyReply":
+		case "Message":
+			return undefined
+		case "Follower":
+		case "FriendRequest":
+		case "NewFriend":
+			return `/user/${notification.sender.username}`
+		case "AssetComment":
+		case "AssetCommentReply":
+		case "CommentReply":
+			return notification.relativeId
+				? `/comment/${notification.relativeId}`
+				: undefined
+		case "ItemPurchase":
+			return notification.relativeId
+				? `/catalog/${notification.relativeId}`
+				: undefined
+	}
+}
 
-	for (const i of notifications)
-		switch (i.type) {
-			case "Follower":
-			case "FriendRequest":
-			case "NewFriend":
-				i.link = `/user/${i.sender.username}`
-				break
-			case "AssetComment":
-			case "CommentReply":
-				// case "ForumMention":
-				if (!i.relativeId) break
-
-				i.link = `/comment/${i.relativeId}`
-				break
-			// case "AssetApproved":
-			case "ItemPurchase":
-				i.link = `/catalog/${i.relativeId}`
-				break
-			default:
-				i.link = ""
-		}
-
-	return notifications.map((n: Notification) => {
-		n.relativeId = undefined
-		return n
-	})
+export default async function getNotifications(
+	user: SessionUser,
+	options: NotificationListOptions
+) {
+	const notifications = await notificationsOf(
+		Record("user", user.id),
+		options
+	)
+	for (const notification of notifications) {
+		notification.link = notificationLink(notification)
+		delete notification.relativeId
+	}
+	return notifications
 }

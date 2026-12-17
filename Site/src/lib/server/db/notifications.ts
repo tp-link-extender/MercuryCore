@@ -1,9 +1,17 @@
+import { notificationPageSize } from "#lib/notificationPageSize.ts"
+import type { NotificationType } from "#lib/notifications.ts"
 import { dbQuery } from "#lib/server/db/query.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
+import countQuery from "./notifications/count.surql"
 import listQuery from "./notifications/list.surql"
+import { notificationListQuery } from "./notifications/listQuery.ts"
 import notifyQuery from "./notifications/notify.surql"
 import readQuery from "./notifications/read.surql"
 import readAllQuery from "./notifications/readAll.surql"
+import readSelectedQuery from "./notifications/readSelected.surql"
+import unreadCountQuery from "./notifications/unreadCount.surql"
+
+const toastQuery = `${unreadCountQuery}\n${notificationListQuery(listQuery, true, false)}`
 
 export interface Notification {
 	created: Date
@@ -14,17 +22,49 @@ export interface Notification {
 	read: boolean
 	relativeId?: string
 	sender: BasicUser
-	type: string
+	type: NotificationType
 }
 
-/**
- * Lists a user's notifications, newest first.
- * @returns The notifications, without links, which the route adds.
- */
-export async function notificationsOf(
+export interface NotificationDestination {
+	relativeId?: string
+	sender: { username: string }
+	type: NotificationType
+}
+
+export interface NotificationListOptions {
+	oldestFirst: boolean
+	page: number
+	unreadOnly: boolean
+}
+
+export async function notificationSummary(user: RecordId<"user">): Promise<{
+	unreadNotificationCount: number
+	notification: Notification | undefined
+}> {
+	const [unreadNotificationCount, [notification]] = await dbQuery<
+		[number, Notification[]]
+	>(toastQuery, { offset: 0, pageSize: 1, user })
+	if (notification) delete notification.relativeId
+	return { notification, unreadNotificationCount }
+}
+
+export async function notificationCount(
 	user: RecordId<"user">
+): Promise<number> {
+	const [count] = await dbQuery<[number]>(countQuery, { user })
+	return count
+}
+
+export async function notificationsOf(
+	user: RecordId<"user">,
+	{ unreadOnly, page, oldestFirst }: NotificationListOptions
 ): Promise<Notification[]> {
-	const [notifications] = await dbQuery<Notification[][]>(listQuery, { user })
+	const query = notificationListQuery(listQuery, unreadOnly, oldestFirst)
+	const [notifications] = await dbQuery<[Notification[]]>(query, {
+		offset: (page - 1) * notificationPageSize,
+		pageSize: notificationPageSize,
+		user,
+	})
 	return notifications
 }
 
@@ -36,7 +76,7 @@ export async function notificationsOf(
 export async function notify(
 	sender: RecordId<"user">,
 	receiver: RecordId<"user">,
-	type: string,
+	type: NotificationType,
 	note: string,
 	relativeId: string
 ): Promise<void> {
@@ -45,17 +85,29 @@ export async function notify(
 
 /**
  * Marks one of a user's notifications as read.
- * @returns The updated notifications, which is empty if the user doesn't have this one.
+ * @returns An empty array if the notification is missing or belongs to another user.
  */
 export async function markNotificationRead(
 	id: string,
 	user: RecordId<"user">
-): Promise<unknown[]> {
-	const [, rows] = await dbQuery<unknown[][]>(readQuery, {
+): Promise<NotificationDestination[]> {
+	const [rows] = await dbQuery<[NotificationDestination[]]>(readQuery, {
 		notification: Record("notification", id),
 		user,
 	})
 	return rows
+}
+
+export async function setSelectedNotificationsRead(
+	ids: string[],
+	user: RecordId<"user">,
+	read: boolean
+): Promise<void> {
+	await dbQuery(readSelectedQuery, {
+		notifications: ids.map(id => Record("notification", id)),
+		read,
+		user,
+	})
 }
 
 export async function markAllNotificationsRead(
