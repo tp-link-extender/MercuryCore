@@ -1,4 +1,5 @@
 import { error } from "@sveltejs/kit"
+import { authorise } from "#lib/server/auth.ts"
 import { userIdOf } from "#lib/server/db/appearance.ts"
 import { imageResponse } from "#lib/server/imageResponse.ts"
 import { ratelimited, tooManyRequests } from "#lib/server/ratelimit.ts"
@@ -12,10 +13,13 @@ const avatarMaxAge = 300 // seconds
 
 export async function GET({
 	getClientAddress,
+	locals,
 	params,
 	request,
 	url,
 }: RequestEvent) {
+	await authorise(locals)
+
 	let { username } = params
 	if (!username) error(400, "Invalid Request")
 
