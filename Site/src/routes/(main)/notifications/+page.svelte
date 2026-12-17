@@ -5,6 +5,8 @@
 	import NotificationBadge from "#components/NotificationBadge.svelte"
 	import NotificationLink from "#components/NotificationLink.svelte"
 	import Pagination from "#components/Pagination.svelte"
+	import { linkedTabData } from "#components/TabData.ts"
+	import TabNav from "#components/TabNav.svelte"
 	import User from "#components/User.svelte"
 	import { notificationPageSize } from "#lib/notificationPageSize.ts"
 	import {
@@ -19,6 +21,11 @@
 	import { afterNavigate } from "$app/navigation"
 
 	const { data } = $props()
+	const filterTabs = $derived(
+		linkedTabData(data.url, ["All", "Unread"], data.unreadOnly ? "Unread" : "All")
+	)
+	const filterHref = (tab: string): string =>
+		notificationUrl({ oldestFirst: data.oldestFirst, unreadOnly: tab === "Unread" })
 	type NotificationItem = (typeof data.notificationItems)[number]
 
 	interface DateGroup {
@@ -94,22 +101,14 @@
 
 <div class="ctnr max-w-200 flex flex-col gap-4 pt-8">
 	<div class="flex flex-wrap items-center justify-between gap-2 p-2">
-		<div class="flex gap-1" role="group" aria-label="Filter notifications">
-			<a
-				href={notificationUrl({ unreadOnly: false, oldestFirst: data.oldestFirst })}
-				aria-current={!data.unreadOnly ? "page" : undefined}
-				class="filter-tab light-text rounded-2 px-3 py-1 no-underline">
-				All
-			</a>
-			<a
-				href={notificationUrl({ unreadOnly: true, oldestFirst: data.oldestFirst })}
-				aria-current={data.unreadOnly ? "page" : undefined}
-				aria-label="Unread ({data.unreadNotificationCount})"
-				class="filter-tab light-text flex items-center gap-2 rounded-2 px-3 py-1 no-underline">
-				Unread
-				<NotificationBadge count={data.unreadNotificationCount} />
-			</a>
-		</div>
+		<TabNav tabData={filterTabs} hrefForTab={filterHref} ariaLabel="Filter notifications" compact>
+			{#snippet tabSuffix(tab)}
+				{#if tab === "Unread"}
+					<NotificationBadge count={data.unreadNotificationCount} />
+					<span class="sr-only">({data.unreadNotificationCount} unread)</span>
+				{/if}
+			{/snippet}
+		</TabNav>
 		<div class="flex flex-wrap items-center justify-end gap-2">
 			{#if data.notificationItems.length > 0}
 				<Dropdown class="notification-dropdown">
@@ -258,24 +257,6 @@
 </div>
 
 <style>
-	.filter-tab {
-		position: relative;
-		transition: background-color 0.2s;
-	}
-
-	.filter-tab:is(:hover, :focus-visible) {
-		background-color: hsla(var(--hue), 100%, 60%, 0.5);
-	}
-
-	.filter-tab[aria-current="page"]::after {
-		position: absolute;
-		inset-inline: 0;
-		inset-block-end: -0.375rem;
-		block-size: 2px;
-		background-color: white;
-		content: "";
-	}
-
 	.mark-read-link {
 		padding: 0.375rem 0.25rem;
 		border: 0;

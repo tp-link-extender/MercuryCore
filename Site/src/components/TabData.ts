@@ -1,3 +1,27 @@
+export interface TabNavigation {
+	currentTab: string
+	groups?: { name: string; tabs: string[] }[]
+	icons?: string[]
+	name: string
+	num: number
+	tabs: string[]
+	url: string
+}
+
+/** Creates tab data for links whose active tab is selected by the server. */
+export const linkedTabData = (
+	url: string,
+	tabs: string[],
+	currentTab: string,
+	name = "tab"
+): TabNavigation => ({
+	currentTab,
+	name,
+	num: 0,
+	tabs,
+	url,
+})
+
 /**
  * Creates an object to provide data to the TabNav and Tab components.
  * @param url The current URL, usually obtained by `data.url`
@@ -19,15 +43,16 @@ const tabData = (
 	tabs: string[],
 	icons?: string[],
 	name = "tab",
-	groups?: { name: string; tabs: string[] }[]
-) => ({
-	currentTab: new URL(url).searchParams.get(name || "tab") || tabs[0],
+	groups?: TabNavigation["groups"]
+): TabNavigation => ({
+	...linkedTabData(
+		url,
+		tabs,
+		new URL(url).searchParams.get(name || "tab") || tabs[0],
+		name
+	),
 	groups,
 	icons,
-	name,
-	num: 0,
-	tabs,
-	url,
 })
 
 export default tabData
