@@ -56,8 +56,8 @@ clientsettings.api.mercs.dev {
 	rewrite /GetAllowedSecurityVersions /api/getallowedsecurityversions
 	rewrite /GetAllowedMD5Hashes/* /api/getallowedmd5hashes
 	rewrite /GetAllowedMD5Hashes /api/getallowedmd5hashes
-	rewrite /game/players/* /api/game/players
-	rewrite /game/players/ /api/game/players
+	# Keeps the place id, as the route is /api/game/players/[id]
+	rewrite /game/players/* /api{uri}
 
 	reverse_proxy localhost:4443
 }
@@ -67,4 +67,6 @@ api.mercs.dev {
 	rewrite /GetAllowedSecurityVersions /api/getallowedsecurityversions
 	rewrite /GetAllowedMD5Hashes/* /api/getallowedmd5hashes
 	rewrite /GetAllowedMD5Hashes /api/getallowedmd5hashes
+
+	reverse_proxy localhost:4443
 }
