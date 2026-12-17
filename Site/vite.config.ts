@@ -6,6 +6,7 @@ import extractorSvelte from "@unocss/extractor-svelte"
 import UnoCSS from "unocss/vite"
 import { defineConfig, type PluginOption } from "vite"
 import devtoolsJson from "vite-plugin-devtools-json"
+import rawConfig from "../mercury.core"
 
 // UnoCSS scans index.html for classes, but SvelteKit generates its own HTML and warns that the hook is unsupported, so drop it
 const withoutIndexHtml = (plugins: PluginOption[]): PluginOption[] =>
@@ -20,9 +21,9 @@ export default defineConfig({
 	build: { chunkSizeWarningLimit: 1000 },
 	plugins: [
 		paraglideVitePlugin({
-			project: "./project.inlang",
-			outdir: "./src/lib/paraglide",
 			emitTsDeclarations: true,
+			outdir: "./src/lib/paraglide",
+			project: "./project.inlang",
 			// No URL prefixes yet, so Roblox client and API routes stay untouched. A saved cookie wins over Accept-Language, which wins over English.
 			strategy: ["cookie", "preferredLanguage", "baseLocale"],
 		}),
@@ -52,6 +53,27 @@ export default defineConfig({
 				modernAst: true,
 				// These become defaults in Svelte 6
 				runes: true,
+			},
+
+			// Nonce-based CSP for scripts. Styles need 'unsafe-inline' because Svelte sets style attributes and the Site injects theme and user CSS as style elements
+			csp: {
+				directives: {
+					"base-uri": ["self"],
+					"connect-src": [
+						"self",
+						new URL(rawConfig.Orbiter.PublicURL)
+							.origin as `${string}://${string}.${string}`,
+					],
+					"default-src": ["self"],
+					"font-src": ["self", "data:"],
+					"form-action": ["self"],
+					"frame-ancestors": ["self"],
+					"img-src": ["self", "data:", "blob:", "https:"],
+					"object-src": ["none"],
+					"script-src": ["self"],
+					"style-src": ["self", "unsafe-inline"],
+				},
+				mode: "auto",
 			},
 
 			experimental: {
