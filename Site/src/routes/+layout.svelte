@@ -92,7 +92,7 @@
 
 <!-- Toast notifications -->
 {#if notification}
-	<div class="fixed bottom-0 end-0 z-10 w-full max-w-110 p-4 pointer-events-none">
+	<div class="notification-toast fixed end-0 z-10 w-full max-w-110 p-4 pointer-events-none">
 		<div class={[
 			"notification-stack pointer-events-auto",
 			{ "has-more": remaining > 0, "has-several": remaining > 1 }
@@ -142,6 +142,10 @@
 {@render children()}
 
 <style>
+	.notification-toast {
+		bottom: var(--bottom-nav-height, 0px);
+	}
+
 	.notification-stack {
 		position: relative;
 		isolation: isolate;

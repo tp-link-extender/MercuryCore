@@ -132,7 +132,7 @@
 {#if user}
 	<nav
 		id="bottomnav"
-		class="lg:hidden fixed bottom-0 bg-darker w-full h-14 sm:h-16 z-11">
+		class="lg:hidden fixed bottom-0 bg-darker w-full pb-2 z-11">
 		<div class="flex justify-evenly mx-auto w-full sm:w-1/2">
 			{#each [...nav1, ["Notifications", "/notifications", "fa-bell"]] as [title, href, icon]}
 				<a
@@ -147,7 +147,20 @@
 {/if}
 
 <style>
+	:global(body:has(#bottomnav)) {
+		--bottom-nav-height: 4rem;
+
+		@media (min-width: 640px) {
+			--bottom-nav-height: 4.5rem;
+		}
+
+		@media (min-width: 1024px) {
+			--bottom-nav-height: 0px;
+		}
+	}
+
 	#bottomnav {
+		height: var(--bottom-nav-height);
 		border-top: 1px solid var(--accent);
 		box-shadow: 0 0 1rem 0.2rem #000;
 	}
