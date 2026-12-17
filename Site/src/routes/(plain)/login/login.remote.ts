@@ -55,10 +55,10 @@ export const formData: ClientForm<typeof schema.infer> = form(
 		// Checked even when the user doesn't exist, so the response time doesn't reveal which usernames are registered
 		const valid = await verifyPassword(_password, user?.hashedPassword)
 		// remove this statement and we'll end up like Mercury 1 💀
-		if (!user || !valid) {
+		if (!user || !valid) 
 			// Don't give any extra information which may be useful to attackers
 			return issues(m.login_invalid())
-		}
+		
 
 		resetLimit("loginUser", usernameKey)
 		cookies.set(cookieName, await createSession(user.id), cookieOptions)
