@@ -116,7 +116,7 @@ export interface RecoveryUser {
 }
 
 /**
- * Creates a recovery token for the account with this email address, replacing any it already had.
+ * Creates a recovery token for the account with this email address. Its unexpired tokens stay valid, so nobody who knows the address can cancel a recovery in progress.
  * Nothing is stored if no account uses the address, so the caller can't tell whether it does.
  * @returns The account the token was issued for, or undefined if no account uses the address.
  */
