@@ -1,1 +1,1 @@
-UPDATE $notifications SET read = true WHERE out = $user AND !read;
+UPDATE $notifications SET read = $read WHERE out = $user AND read != $read;

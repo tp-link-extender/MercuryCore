@@ -1,6 +1,6 @@
 BEGIN TRANSACTION;
 IF $user2 NOT IN $user->request->user {
-	RELATE $user->request->$user2;
-	fn::notify($user, $user2, "FriendRequest", $note, $relativeId);
+	LET $notice = fn::notify($user, $user2, "FriendRequest", $note, $relativeId);
+	RELATE $user->request->$user2 SET notification = $notice[0].id;
 };
 COMMIT TRANSACTION;

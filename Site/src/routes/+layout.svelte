@@ -116,6 +116,7 @@
 					</div>
 					<NotificationLink
 						{notification}
+						preview
 						class="light-text p-5 no-underline block rounded-2" />
 				</div>
 			{/key}

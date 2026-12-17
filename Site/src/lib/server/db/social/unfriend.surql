@@ -1,7 +1,6 @@
 BEGIN TRANSACTION;
-DELETE $user<-friends WHERE in = $user2;
+LET $removed = (DELETE $user<-friends WHERE in = $user2 RETURN BEFORE);
 DELETE $user->friends WHERE out = $user2;
-DELETE $user->notification WHERE out = $user2
-	AND type = "NewFriend"
-	AND !read;
+LET $notices = $removed[WHERE notification != NONE].notification;
+DELETE $notices WHERE in = $user AND out = $user2 AND !read;
 COMMIT TRANSACTION;

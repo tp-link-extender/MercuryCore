@@ -1,12 +1,12 @@
-import { redirect } from "@sveltejs/kit"
+import { fail, redirect } from "@sveltejs/kit"
 import { notificationPageSize } from "#lib/notificationPageSize.ts"
 import { notificationOptions, notificationUrl } from "#lib/notifications.ts"
 import { authorise } from "#lib/server/auth.ts"
 import {
 	markAllNotificationsRead,
 	markNotificationRead,
-	markSelectedNotificationsRead,
 	notificationCount,
+	setSelectedNotificationsRead,
 } from "#lib/server/db/notifications.ts"
 import pageQuery from "#lib/server/pageQuery.ts"
 import { Record } from "#lib/server/surreal.ts"
@@ -49,6 +49,9 @@ export const actions = {
 	markSelected: async ({ locals, request, url }) => {
 		const { user } = await authorise(locals)
 		const fields = await request.formData()
+		const status = fields.get("status")
+		if (status !== "read" && status !== "unread")
+			return fail(400, { message: "Invalid notification status" })
 		const ids = fields
 			.getAll("notification")
 			.filter(
@@ -56,7 +59,11 @@ export const actions = {
 			)
 			.slice(0, notificationPageSize)
 		if (ids.length > 0)
-			await markSelectedNotificationsRead(ids, Record("user", user.id))
+			await setSelectedNotificationsRead(
+				ids,
+				Record("user", user.id),
+				status === "read"
+			)
 		redirect(303, listUrl(url))
 	},
 	open: async ({ locals, request, url }) => {

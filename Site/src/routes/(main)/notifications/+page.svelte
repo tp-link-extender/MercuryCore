@@ -72,7 +72,7 @@
 		data.notificationItems.filter(notification => selected.includes(notification.id))
 	)
 	const allSelected = $derived(selectedItems.length === data.notificationItems.length)
-	const canMarkSelected = $derived(selectedItems.some(notification => !notification.read))
+	const selectedStatus = $derived(selectedItems.some(notification => !notification.read) ? "read" : "unread")
 	const currentSelection = $derived(selectionLabel(data.notificationItems, selectedItems))
 
 	function selectNotifications(option: SelectionOption): void {
@@ -151,8 +151,9 @@
 					method="POST"
 					action={notificationUrl(data, "markSelected")}
 					use:enhance>
-					<button type="submit" class="mark-read-link" disabled={!canMarkSelected}>
-						Mark selected as read
+					<input type="hidden" name="status" value={selectedStatus} />
+					<button type="submit" class="mark-read-link">
+						Mark selected as {selectedStatus}
 					</button>
 				</form>
 			{/if}

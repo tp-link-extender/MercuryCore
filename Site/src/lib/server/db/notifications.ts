@@ -98,12 +98,14 @@ export async function markNotificationRead(
 	return rows
 }
 
-export async function markSelectedNotificationsRead(
+export async function setSelectedNotificationsRead(
 	ids: string[],
-	user: RecordId<"user">
+	user: RecordId<"user">,
+	read: boolean
 ): Promise<void> {
 	await dbQuery(readSelectedQuery, {
 		notifications: ids.map(id => Record("notification", id)),
+		read,
 		user,
 	})
 }

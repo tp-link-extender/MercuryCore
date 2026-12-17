@@ -53,9 +53,13 @@ function runQueries(query: string): unknown[] {
 	}
 }
 
-const schema = /DEFINE TABLE OVERWRITE notification.+?(?=DEFINE TABLE)/s.exec(
-	sql("../../init")
-)?.[0]
+const init = sql("../../init")
+const schema = init
+	.match(
+		/DEFINE TABLE OVERWRITE (?:notification|request|friends|follows) .+?(?=DEFINE TABLE)/gs
+	)
+	?.join("\n")
+const notify = /DEFINE FUNCTION OVERWRITE fn::notify\(.+?\n\};/s.exec(init)?.[0]
 const setup = `
 	${schema}
 	CREATE user:a SET username = "Alice";
@@ -106,7 +110,8 @@ test.skipIf(!surreal)(
 		LET $notification = notification:a;
 		${sql("read")}
 		${sql("unreadCount")}
-		LET $notifications = [notification:b, notification:c, notification:missing];
+		LET $read = true;
+		LET $notifications = [notification:a, notification:b, notification:c, notification:missing];
 		${sql("readSelected")}
 		${sql("unreadCount")}
 		UPDATE notification:b SET read=false;
@@ -115,7 +120,7 @@ test.skipIf(!surreal)(
 		RETURN notification:c.read;
 		${sql("count")}
 	`)
-		expect(results.slice(-15)).toMatchObject([
+		expect(results.slice(-16)).toMatchObject([
 			null,
 			[],
 			null,
@@ -124,6 +129,7 @@ test.skipIf(!surreal)(
 			[{ sender: { username: "Alice" }, type: "Follower" }],
 			1,
 			null,
+			null,
 			[{ note: "B" }],
 			0,
 			[{}],
@@ -131,6 +137,130 @@ test.skipIf(!surreal)(
 			0,
 			false,
 			2,
+		])
+	}
+)
+
+test.skipIf(!surreal)(
+	"marking unread is idempotent and scoped to the recipient",
+	() => {
+		const results = runQueries(`
+		${setup}
+		UPDATE [notification:a, notification:c] SET read=true;
+		LET $read = false;
+		LET $notifications = [notification:a, notification:b, notification:c, notification:missing];
+		${sql("readSelected")}
+		${sql("readSelected")}
+		${sql("unreadCount")}
+		RETURN notification:c.read;
+	`)
+		expect(results.slice(-4)).toMatchObject([
+			[{ note: "A", read: false }],
+			[],
+			2,
+			true,
+		])
+	}
+)
+
+const socialSetup = `
+	${schema}
+	${notify}
+	CREATE user:a, user:b;
+	LET $user = user:a;
+	LET $user2 = user:b;
+	LET $note = "Current";
+	LET $relativeId = "a";
+`
+
+const reversePair = "LET $user = user:b; LET $user2 = user:a;"
+
+for (const [create, remove, type] of [
+	["request", "cancel", "FriendRequest"],
+	["follow", "unfollow", "Follower"],
+	["request", "unfriend", "NewFriend"],
+])
+	test.skipIf(!surreal)(
+		`${remove} preserves manually reopened history`,
+		() => {
+			const friendship = remove === "unfriend"
+			const results = runQueries(`
+			${socialSetup}
+			${sql(`../social/${create}`)}
+			${friendship ? `${reversePair} ${sql("../social/acceptExisting")}` : ""}
+			RELATE $user->notification:old->$user2 SET read=false, type="${type}", note="History", relativeId="a";
+			LET $before = (SELECT VALUE note FROM notification WHERE type = "${type}" ORDER BY note);
+			${sql(`../social/${remove}`)}
+			RETURN $before;
+			SELECT note, read FROM notification WHERE type = "${type}";
+		`)
+			expect(results.slice(-2)).toEqual([
+				["Current", "History"],
+				[{ note: "History", read: false }],
+			])
+		}
+	)
+
+for (const action of ["acceptExisting", "decline"])
+	test.skipIf(!surreal)(
+		`${action} marks only the current request as read`,
+		() => {
+			const results = runQueries(`
+			${socialSetup}
+			RELATE $user->notification:old->$user2 SET read=false, type="FriendRequest", note="History", relativeId="a";
+			${sql("../social/request")}
+			${reversePair}
+			${sql(`../social/${action}`)}
+			SELECT note, read FROM notification WHERE type="FriendRequest" ORDER BY note;
+			SELECT * FROM request;
+		`)
+			expect(results.slice(-2)).toEqual([
+				[
+					{ note: "Current", read: true },
+					{ note: "History", read: false },
+				],
+				[],
+			])
+		}
+	)
+
+test.skipIf(!surreal)(
+	"legacy requests can be declined without guessing their notification",
+	() => {
+		const results = runQueries(`
+		${socialSetup}
+		RELATE $user2->request->$user;
+		RELATE $user2->notification:old->$user SET read=false, type="FriendRequest", note="History", relativeId="b";
+		${sql("../social/decline")}
+		SELECT * FROM request;
+		RETURN notification:old.read;
+	`)
+		expect(results.slice(-2)).toEqual([[], false])
+	}
+)
+
+test.skipIf(!surreal)(
+	"cancelling a second request preserves the reopened first request",
+	() => {
+		const results = runQueries(`
+		${socialSetup}
+		${sql("../social/request")}
+		${reversePair}
+		${sql("../social/decline")}
+		LET $notifications = (SELECT VALUE id FROM notification WHERE read = true);
+		LET $read = false;
+		${sql("readSelected")}
+		LET $user = user:a;
+		LET $user2 = user:b;
+		LET $note = "Second";
+		${sql("../social/request")}
+		${sql("../social/cancel")}
+		SELECT note, read FROM notification;
+		SELECT * FROM request;
+	`)
+		expect(results.slice(-2)).toEqual([
+			[{ note: "Current", read: false }],
+			[],
 		])
 	}
 )
