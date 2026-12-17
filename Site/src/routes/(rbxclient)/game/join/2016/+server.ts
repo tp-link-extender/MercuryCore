@@ -74,7 +74,7 @@ export async function GET({ url }: RequestEvent) {
 	if (!session) error(400, "Invalid Game Session")
 	const { place, serverAddress, serverPort, user } = session
 
-	const charApp = `https://${config.Domain}/asset/characterfetch/${user.username}`
+	const charApp = `https://${config.Domain}/asset/characterfetch/${user.username}?joinTicket=${encodeURIComponent(clientTicket)}`
 	const pingUrl = `https://${config.Domain}/game/clientpresence?ticket=${clientTicket}`
 
 	const joinconfig = makeConfig({

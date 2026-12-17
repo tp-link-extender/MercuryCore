@@ -40,7 +40,7 @@ export async function GET({ url }: RequestEvent) {
 	if (!session) error(400, "Invalid Game Session")
 	const { place, serverAddress, serverPort, user } = session
 
-	const charApp = `http://${config.DomainInsecure}/asset/characterfetch/${user.username}`
+	const charApp = `http://${config.DomainInsecure}/asset/characterfetch/${user.username}?joinTicket=${encodeURIComponent(clientTicket)}`
 	const pingUrl = `http://${config.DomainInsecure}/game/clientpresence?ticket=${clientTicket}`
 	const script = await buildNamedLoadscript("join", {
 		CHAR_APPEARANCE: charApp,

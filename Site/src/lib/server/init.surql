@@ -143,6 +143,8 @@ DEFINE TABLE OVERWRITE playing SCHEMAFULL TYPE RELATION FROM user TO place ENFOR
 	DEFINE FIELD OVERWRITE valid ON playing TYPE bool DEFAULT true;
 	# Set when the join script claims the ticket; only claimed sessions can ping and be counted as playing
 	DEFINE FIELD OVERWRITE claimed ON playing TYPE option<datetime>;
+	# Set when a gameserver accepts the ticket during join, so a join ticket works only once
+	DEFINE FIELD OVERWRITE joined ON playing TYPE option<datetime>;
 
 DEFINE TABLE OVERWRITE recentlyWorn SCHEMAFULL TYPE RELATION FROM user TO asset ENFORCED;
 	DEFINE FIELD OVERWRITE id ON recentlyWorn TYPE string;
