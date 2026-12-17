@@ -5,7 +5,7 @@
 	import NotificationBadge from "#components/NotificationBadge.svelte"
 	import NotificationLink from "#components/NotificationLink.svelte"
 	import Pagination from "#components/Pagination.svelte"
-	import TabData from "#components/TabData.ts"
+	import { linkedTabData } from "#components/TabData.ts"
 	import TabNav from "#components/TabNav.svelte"
 	import User from "#components/User.svelte"
 	import { notificationPageSize } from "#lib/notificationPageSize.ts"
@@ -21,10 +21,9 @@
 	import { afterNavigate } from "$app/navigation"
 
 	const { data } = $props()
-	const filterTabs = $derived({
-		...TabData(data.url, ["All", "Unread"]),
-		currentTab: data.unreadOnly ? "Unread" : "All",
-	})
+	const filterTabs = $derived(
+		linkedTabData(data.url, ["All", "Unread"], data.unreadOnly ? "Unread" : "All")
+	)
 	const filterHref = (tab: string): string =>
 		notificationUrl({ unreadOnly: tab === "Unread", oldestFirst: data.oldestFirst })
 	type NotificationItem = (typeof data.notificationItems)[number]

@@ -3,10 +3,9 @@
 	import type { Snippet } from "svelte"
 	import type { ClassValue } from "svelte/elements"
 	import { Tween } from "svelte/motion"
+	import type { TabNavigation } from "#components/TabData.ts"
 	import { goto } from "$app/navigation"
 	import { page } from "$app/state"
-
-	interface Group { name: string, tabs: string[] }
 
 	let {
 		tabData = $bindable(),
@@ -20,20 +19,12 @@
 		ariaLabel,
 		class: class_ = ""
 	}: {
-		tabData: {
-			name: string
-			tabs: string[]
-			currentTab: string
-			url: string
-			icons?: string[]
-			groups?: Group[]
-			num: number
-		}
+		tabData: TabNavigation
 		justify?: boolean
 		vertical?: boolean
 		syncUrl?: boolean
 		compact?: boolean
-		hrefForTab?: (tab: string) => string
+		hrefForTab?(tab: string): string
 		tabSuffix?: Snippet<[string]>
 		ariaLabel?: string
 		class?: ClassValue
@@ -75,12 +66,15 @@
 
 	// the URL is the source of truth when syncing, so back, forward and shared links all show the tab they name
 	$effect(() => {
-		if (!syncUrl) return
+		if (hrefForTab || !syncUrl) return
 		tabData.currentTab =
 			page.url.searchParams.get(tabData.name) || tabData.tabs[0]
 	})
 
-	const tabHref = (tab: string) => {
+	const ariaCurrent = (tab: string): "page" | undefined =>
+		hrefForTab && tabData.currentTab === tab ? "page" : undefined
+
+	const tabHref = (tab: string): string => {
 		if (hrefForTab) return hrefForTab(tab)
 		const search = syncUrl
 			? new URLSearchParams(page.url.search)
@@ -108,6 +102,17 @@
 	}
 </script>
 
+{#snippet tabLabel(tab: string)}
+	{#if tabSuffix}
+		<span class="inline-flex items-center gap-2">
+			{tab}
+			{@render tabSuffix(tab)}
+		</span>
+	{:else}
+		{tab}
+	{/if}
+{/snippet}
+
 <ul
 	class={[
 		"flex flex-wrap list-none min-w-28 shrink-0",
@@ -133,13 +138,14 @@
 							{ active: groupActive }
 						]}
 						href={tabHref(item.name)}
+						aria-current={ariaCurrent(item.name)}
 						tabindex="0"
 						onclick={e => {
 							// blur so the dropdown doesn't linger after selecting a group view
 							switchTab(item.name, e)
 							e.currentTarget?.blur()
 						}}>
-						{item.name}
+						{@render tabLabel(item.name)}
 					</a>
 					<div class="dropdown-content">
 						<ul class="p-2 rounded-3">
@@ -151,11 +157,12 @@
 											{ "font-bold accent-text": tabData.currentTab === tab }
 										]}
 										href={tabHref(tab)}
+										aria-current={ariaCurrent(tab)}
 										onclick={e => {
 											switchTab(tab, e)
 											e.currentTarget?.blur()
 										}}>
-										{tab}
+										{@render tabLabel(tab)}
 									</a>
 								</li>
 							{/each}
@@ -182,19 +189,12 @@
 						{ active: tabData.currentTab === item.tab }
 					]}
 					href={tabHref(item.tab)}
-					aria-current={hrefForTab && tabData.currentTab === item.tab ? "page" : undefined}
+					aria-current={ariaCurrent(item.tab)}
 					onclick={e => switchTab(item.tab, e)}>
 					{#if item.icon}
 						<fa class="{item.icon} pr-2"></fa>
 					{/if}
-					{#if tabSuffix}
-						<span class="inline-flex items-center gap-2">
-							{item.tab}
-							{@render tabSuffix(item.tab)}
-						</span>
-					{:else}
-						{item.tab}
-					{/if}
+					{@render tabLabel(item.tab)}
 				</a>
 			</li>
 		{/if}
