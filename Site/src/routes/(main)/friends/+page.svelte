@@ -46,9 +46,9 @@
 
 	const rangeLabel = $derived(resultRange(data.offset, data.users.length, data.resultCount))
 	const emptyMessages = Object.freeze({
-		friends: "You have no friends yet.",
-		following: "You are not following anyone yet.",
 		followers: "You have no followers yet.",
+		following: "You are not following anyone yet.",
+		friends: "You have no friends yet.",
 		requests: "No friend requests."
 	})
 </script>
