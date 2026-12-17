@@ -86,7 +86,8 @@ const tShirtOpts = Object.freeze({
  * save(id)
  */
 export async function tShirt(file: File) {
-	const { buffer } = await sharp(await readSafeImageBuffer(file))
+	// The Buffer itself, not its .buffer: a Buffer can be a view into a larger ArrayBuffer, which would write bytes that aren't part of the image
+	const buffer = await sharp(await readSafeImageBuffer(file))
 		.resize(420, 420, tShirtOpts)
 		.png()
 		.toBuffer()
@@ -110,7 +111,7 @@ export async function tShirtThumbnail(b: ArrayBuffer) {
 	const input = await sharp(await readSafeImageBuffer(b))
 		.resize(250, 250, tShirtOpts)
 		.toBuffer() // ok
-	const { buffer } = await sharp("../Assets/tShirtTemplate.webp")
+	const buffer = await sharp("../Assets/tShirtTemplate.webp")
 		.composite([{ input }])
 		.avif()
 		.toBuffer()
