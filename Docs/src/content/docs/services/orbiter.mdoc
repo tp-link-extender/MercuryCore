@@ -7,7 +7,9 @@ This page provides information about Mercury's Orbiter service, responsible for 
 
 ## Starting
 
-Upon starting the Orbiter, it will attempt to download the latest version of the Setup package, as distributed on the Setup domain configured in the **.env** file. If this is successful, or if the latest version is already downloaded, the Orbiter will start accepting connections on 3 listeners: a private API for communication with the Site (by default on port 64991), which requires the shared `ORBITER_KEY` as a bearer token; a loopback listener on 127.0.0.1 port 64990, where RCC and Studio report back to the Orbiter; and a public status port for accepting connections from browsers to report the status of gameserver instances (on port 64992 in dev, and on normal HTTP/HTTPS ports of 80 and 443 in production). The routes on each listener are described in the [Orbiter contract](/design/orbiter-contract).
+Upon starting the Orbiter, it will attempt to download the latest version of the Setup package, as distributed on the Setup domain configured in the **.env** file. If this is successful, or if the latest version is already downloaded, the Orbiter will start accepting connections on 3 listeners: a private API for communication with the Site (bound to `127.0.0.1:64991` by default, configurable with `PRIVATE_ADDR`), which requires the shared `ORBITER_KEY` as a bearer token; a loopback listener on 127.0.0.1 port 64990, where RCC and Studio report back to the Orbiter; and a public status port for accepting connections from browsers to report the status of gameserver instances (on port 64992 in dev, and on normal HTTP/HTTPS ports of 80 and 443 in production). The routes on each listener are described in the [Orbiter contract](/design/orbiter-contract).
+
+For guidance on isolating the engines and protecting **Orbiter/.env**, see [RCCService security](/services/rcc/#engine-isolation).
 
 The Orbiter's **.env** file, placed in the same directory as its running executable, should have contents similar to the following:
 

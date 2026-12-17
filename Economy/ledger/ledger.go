@@ -425,6 +425,20 @@ func (s *State) ownsOne(o Owner, i CanOwnOne) bool {
 	return ok
 }
 
+// sourceOwnerOf returns the current owner of a source without mutating anything, for validation.
+func (s *State) sourceOwnerOf(src CanOwnOne) (Owner, bool) {
+	oo, ok := s.itemOwnersOne[src]
+	if !ok {
+		return nil, false
+	}
+
+	for o := range *oo {
+		return o, true
+	}
+
+	return nil, false
+}
+
 // manyOf reads an owner's quantity without creating or cleaning an inventory entry, so validation never mutates the live state.
 func (s *State) manyOf(o Owner, i CanOwnMany) Quantity {
 	inv, ok := s.ownerItems[o]
@@ -556,6 +570,37 @@ func (s State) CanApply(t Transfer) error {
 		for com, qty := range send.Items.Many {
 			if send.Owner != nil && s.manyOf(send.Owner, com) < qty {
 				errs = append(errs, fmt.Errorf("insufficient quantity of item %v for user %s", com, send.Owner))
+			}
+		}
+
+		// the receiving side must not wrap either, including the owner a sale pays via its source
+		recipient := t[1-i].Owner
+		if recipient == nil {
+			continue
+		}
+
+		sale := t.Sale()
+
+		for com, qty := range send.Items.Many {
+			dest := recipient
+
+			if _, isCurrency := com.(Currency); sale && isCurrency {
+				if src, ok := recipient.(CanOwnOne); ok {
+					owner, ok := s.sourceOwnerOf(src)
+					if !ok {
+						continue
+					}
+
+					dest = owner
+				}
+			}
+
+			if dest == send.Owner {
+				continue
+			}
+
+			if qty > ^Quantity(0)-s.manyOf(dest, com) {
+				errs = append(errs, fmt.Errorf("item %v would overflow the balance of user %s", com, dest))
 			}
 		}
 	}

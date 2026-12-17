@@ -22,10 +22,15 @@ const errors: { [_: string]: string } = Object.freeze({
 
 export const formData: ClientForm<typeof schema.infer> = form(
 	schema,
-	async ({ name }, issues) => {
+	async ({ name: untrimmed }, issues) => {
 		exclude("Groups")
 		const { fetch: f, locals } = getRequestEvent()
 		const { user } = await authorise(locals)
+
+		// Surrounding spaces would let a name look like an existing one, or pass the length check with fewer characters
+		const name = untrimmed.trim()
+		if (name.length < 3)
+			return issues.name("Group name must be at least 3 characters")
 
 		const lowercaseName = name.toLowerCase()
 		if (errors[lowercaseName]) return issues.name(errors[lowercaseName])

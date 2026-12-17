@@ -9,7 +9,11 @@ import { cookieName, cookieOptions } from "#lib/server/auth.ts"
 import { findLoginUser } from "#lib/server/db/accounts.ts"
 import { createSession } from "#lib/server/db/sessions.ts"
 import { verifyPassword } from "#lib/server/password.ts"
-import { ratelimitRemote, ratelimitRemoteKey } from "#lib/server/ratelimit.ts"
+import {
+	ratelimitRemote,
+	ratelimitRemoteKey,
+	resetLimit,
+} from "#lib/server/ratelimit.ts"
 import { usernameTest } from "#lib/typeTests.ts"
 import type { ClientForm } from "#lib/validate.ts"
 import { form, getRequestEvent } from "$app/server"
@@ -35,26 +39,27 @@ export const formData: ClientForm<typeof schema.infer> = form(
 		)
 		if (limit) return limit
 
+		// Checked before verifying, so rotating addresses can't make unlimited guesses against one account. A correct password clears the failures, and the window is short so a deliberate lockout only lasts a few minutes
+		const usernameKey = username.toLowerCase()
+		const userLimit = ratelimitRemoteKey(
+			issues,
+			"loginUser",
+			usernameKey,
+			300,
+			10
+		)
+		if (userLimit) return userLimit
+
 		const user = await findLoginUser(username)
 
 		// Checked even when the user doesn't exist, so the response time doesn't reveal which usernames are registered
 		const valid = await verifyPassword(_password, user?.hashedPassword)
 		// remove this statement and we'll end up like Mercury 1 💀
-		if (!user || !valid) {
-			// Counted only after a failed attempt, so someone who knows a username can't keep its owner locked out with wrong passwords; a correct password always signs in
-			const userLimit = ratelimitRemoteKey(
-				issues,
-				"loginUser",
-				username.toLowerCase(),
-				300,
-				10
-			)
-			if (userLimit) return userLimit
-
+		if (!user || !valid)
 			// Don't give any extra information which may be useful to attackers
 			return issues(m.login_invalid())
-		}
 
+		resetLimit("loginUser", usernameKey)
 		cookies.set(cookieName, await createSession(user.id), cookieOptions)
 		if (isLocale(user.locale))
 			cookies.set(localeCookieName, user.locale, cookieOptions)

@@ -1,5 +1,6 @@
 SELECT
 	(SELECT record::id(id) AS id FROM $parent->imageAsset->asset)[0].id AS imageAssetId,
 	type,
-	name
+	name,
+	visibility
 FROM $asset;

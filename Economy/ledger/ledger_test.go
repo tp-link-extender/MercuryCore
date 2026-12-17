@@ -1733,6 +1733,42 @@ func TestMintCurrencyOverflowRejected(t *testing.T) {
 	}
 }
 
+// A transfer that would wrap the recipient's balance must be refused, leaving both balances unchanged.
+func TestTransferOverflowRejected(t *testing.T) {
+	l, e := newTestEconomy(t)
+	rich := User{"overflow-recipient"}
+	sender := User{"overflow-sender"}
+
+	if _, err := e.MintCurrency(rich, ^Quantity(0)-5); err != nil {
+		t.Fatalf("MintCurrency rich: %v", err)
+	}
+
+	fund(t, e, sender)
+
+	currency := Currency{}
+	tf := Transfer{
+		{
+			Owner: sender,
+			Items: Items{Many: ItemsMany{currency: 10}},
+		},
+		{
+			Owner: rich,
+		},
+	}
+
+	if err := l.Transfer(MakeTransferID(), tf); err == nil {
+		t.Fatalf("expected the overflowing transfer to be refused")
+	}
+
+	if got := e.Balance(rich); got != ^Quantity(0)-5 {
+		t.Fatalf("recipient balance changed to %d", got)
+	}
+
+	if got := e.Balance(sender); got != 200 {
+		t.Fatalf("sender balance changed to %d", got)
+	}
+}
+
 // a package must not be able to contain itself
 func TestPackageCannotNestItself(t *testing.T) {
 	_, e := newTestEconomy(t)

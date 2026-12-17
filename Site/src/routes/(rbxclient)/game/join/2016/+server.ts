@@ -1,5 +1,6 @@
 import { error } from "@sveltejs/kit"
 import config from "#lib/server/config.ts"
+import { numericUserId } from "#lib/server/numericUserId.ts"
 import { SignData } from "#lib/server/sign.ts"
 import { claimSession } from "../session.ts"
 import type { RequestEvent } from "./$types"
@@ -73,7 +74,7 @@ export async function GET({ url }: RequestEvent) {
 	if (!session) error(400, "Invalid Game Session")
 	const { place, serverAddress, serverPort, user } = session
 
-	const charApp = `https://${config.Domain}/asset/characterfetch/${user.username}`
+	const charApp = `https://${config.Domain}/asset/characterfetch/${user.username}?joinTicket=${encodeURIComponent(clientTicket)}`
 	const pingUrl = `https://${config.Domain}/game/clientpresence?ticket=${clientTicket}`
 
 	const joinconfig = makeConfig({
@@ -84,7 +85,7 @@ export async function GET({ url }: RequestEvent) {
 		PlaceId: place.id,
 		ServerPort: serverPort,
 		UniverseId: place.id, // todo: tho not rly used 4 much atm
-		UserId: Math.floor(Math.random() * 1e9), // todo: tho not rly used 4 much atm
+		UserId: numericUserId(user.id),
 		UserName: user.username,
 	})
 

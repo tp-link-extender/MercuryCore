@@ -16,7 +16,7 @@ import {
 } from "#lib/character.ts"
 import { assetRegex } from "#lib/paramTests.ts"
 import { authorise } from "#lib/server/auth.ts"
-import { bodyColoursOf, setBodyColours } from "#lib/server/db/appearance.ts"
+import { paintBodyPart } from "#lib/server/db/appearance.ts"
 import {
 	equipAsset,
 	equipDataOf,
@@ -167,11 +167,7 @@ export const paintForm = form(paintSchema, async ({ c, p }, issues) => {
 	)
 		return issues("Invalid body colour")
 
-	const currentColours = await bodyColoursOf(user.username)
-	if (!currentColours) error(404, "User not found")
-	currentColours[p] = bodyColour
-
-	await setBodyColours(user.id, currentColours)
+	await paintBodyPart(user.id, p, bodyColour)
 
 	return rerender(user)
 })

@@ -12,7 +12,7 @@ module.exports = {
 				HOST: "127.0.0.1",
 				XFF_DEPTH: "1",
 			},
-			intperpreter: "none",
+			interpreter: "none",
 			name: "Mercury",
 			script: "bun",
 		},

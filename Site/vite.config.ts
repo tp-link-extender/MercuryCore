@@ -6,6 +6,12 @@ import extractorSvelte from "@unocss/extractor-svelte"
 import UnoCSS from "unocss/vite"
 import { defineConfig, type PluginOption } from "vite"
 import devtoolsJson from "vite-plugin-devtools-json"
+import rawConfig from "../mercury.core"
+
+/* oxlint-disable typescript/no-unsafe-type-assertion -- URL.origin always has the scheme://host shape the CSP type wants */
+const orbiterOrigin = new URL(rawConfig.Orbiter.PublicURL)
+	.origin as `${string}://${string}.${string}`
+/* oxlint-enable typescript/no-unsafe-type-assertion */
 
 // UnoCSS scans index.html for classes, but SvelteKit generates its own HTML and warns that the hook is unsupported, so drop it
 const withoutIndexHtml = (plugins: PluginOption[]): PluginOption[] =>
@@ -52,6 +58,23 @@ export default defineConfig({
 				modernAst: true,
 				// These become defaults in Svelte 6
 				runes: true,
+			},
+
+			// Nonce-based CSP for scripts. Styles need 'unsafe-inline' because Svelte sets style attributes and the Site injects theme and user CSS as style elements
+			csp: {
+				directives: {
+					"base-uri": ["self"],
+					"connect-src": ["self", orbiterOrigin],
+					"default-src": ["self"],
+					"font-src": ["self", "data:"],
+					"form-action": ["self"],
+					"frame-ancestors": ["self"],
+					"img-src": ["self", "data:", "blob:", "https:"],
+					"object-src": ["none"],
+					"script-src": ["self"],
+					"style-src": ["self", "unsafe-inline"],
+				},
+				mode: "auto",
 			},
 
 			experimental: {

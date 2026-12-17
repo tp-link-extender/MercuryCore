@@ -4,7 +4,7 @@ import { getLocale, isLocale, type Locale } from "#lib/paraglide/runtime.js"
 import config from "#lib/server/config.ts"
 import { issueRecoveryToken } from "#lib/server/db/accounts.ts"
 import { sendEmail } from "#lib/server/email.ts"
-import { ratelimitRemote } from "#lib/server/ratelimit.ts"
+import { ratelimitRemote, ratelimitRemoteKey } from "#lib/server/ratelimit.ts"
 import {
 	createRecoveryToken,
 	hashRecoveryToken,
@@ -52,6 +52,16 @@ export const formData: ClientForm<typeof schema.infer> = form(
 
 		const limit = ratelimitRemote(issues, "recover", getClientAddress, 30)
 		if (limit) return limit
+
+		// Per address, so rotating addresses can't flood one mailbox
+		const emailLimit = ratelimitRemoteKey(
+			issues,
+			"recoverEmail",
+			email.trim().toLowerCase(),
+			3600,
+			5
+		)
+		if (emailLimit) return emailLimit
 
 		const token = createRecoveryToken()
 

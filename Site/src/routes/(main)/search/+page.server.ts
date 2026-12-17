@@ -6,9 +6,14 @@ import {
 	searchUsers,
 } from "#lib/server/db/search.ts"
 import { packageItemIds } from "#lib/server/packageItems.ts"
+import { ratelimited, tooManyRequests } from "#lib/server/ratelimit.ts"
 import type { PageServerLoadEvent } from "./$types"
 
-export async function load({ fetch: f, url }: PageServerLoadEvent) {
+export async function load({
+	fetch: f,
+	getClientAddress,
+	url,
+}: PageServerLoadEvent) {
 	// Search matching is fuzzy and scans the table, so an unbounded query would be a cheap way to make the database do a lot of work
 	const query = (url.searchParams.get("q") || "")
 		.trim()
@@ -20,6 +25,10 @@ export async function load({ fetch: f, url }: PageServerLoadEvent) {
 	const category = requested === "catalog" ? "assets" : requested
 	// An empty search has nothing to look up, so it shows the page with no results rather than an error
 	if (!query) return { category, query }
+
+	// fuzzy scans are expensive, so repeat searches are limited per client
+	if (ratelimited("search", getClientAddress, 60, 30))
+		error(429, tooManyRequests)
 
 	// TODO: make this full-text search because that would be much nicer
 	switch (category) {

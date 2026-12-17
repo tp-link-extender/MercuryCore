@@ -1,8 +1,9 @@
 import { error } from "@sveltejs/kit"
 import { bearerMatches } from "#lib/server/bearer.ts"
 import config from "#lib/server/config.ts"
-import { serveTicket } from "#lib/server/db/places.ts"
+import { regenerateServerTicket, serveTicket } from "#lib/server/db/places.ts"
 import idToPort from "#lib/server/idToPort.ts"
+import { luaId } from "#lib/server/loadscript.ts"
 import { buildNamedLoadscript } from "#lib/server/loadscriptFile.ts"
 import { SignScript } from "#lib/server/sign.ts"
 import { ORBITER_KEY } from "$app/env/private"
@@ -17,17 +18,21 @@ export async function GET({ params, request }: RequestEvent) {
 
 	const id = Number(params.id)
 
+	// each server start gets a fresh ticket, so a captured one stops working once the server restarts
+	await regenerateServerTicket(id)
 	const serverTicket = await serveTicket(id)
 	if (serverTicket === undefined) error(404, "Place not found")
 
 	// TODO: move to url without param
-	const serverPresenceUrl = `http://${config.DomainInsecure}/game/serverpresence?ticket=${serverTicket}`
+	const serverPresenceUrl = `https://${config.Domain}/game/serverpresence?ticket=${serverTicket}`
 
 	const script = await buildNamedLoadscript("host", {
-		BASE_URL: config.DomainInsecure,
-		MAP_LOCATION: `http://${config.DomainInsecure}/game/${id}?serverTicket=${encodeURIComponent(serverTicket)}`,
+		BASE_URL: config.Domain,
+		MAP_LOCATION: `https://${config.Domain}/game/${id}?serverTicket=${encodeURIComponent(serverTicket)}`,
+		PLACE_ID: luaId(id),
 		SERVER_PORT: idToPort(id),
 		SERVER_PRESENCE_URL: serverPresenceUrl,
+		SERVER_TICKET: serverTicket,
 	})
 
 	return new Response(await SignScript(script))

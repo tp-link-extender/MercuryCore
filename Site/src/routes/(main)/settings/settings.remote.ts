@@ -12,6 +12,7 @@ import {
 	createSession,
 	invalidateAllSessions,
 } from "#lib/server/db/sessions.ts"
+import filter from "#lib/server/filter.ts"
 import { hashPassword, verifyPassword } from "#lib/server/password.ts"
 import { ratelimitRemoteKey } from "#lib/server/ratelimit.ts"
 import { Record } from "#lib/server/surreal.ts"
@@ -47,7 +48,10 @@ export const profileForm: ClientForm<typeof profileSchema.inferIn> = form(
 		const { locals } = getRequestEvent()
 		const { user } = await authorise(locals)
 
-		await updateProfile(user.id, { description, theme })
+		await updateProfile(user.id, {
+			description: description && filter(description),
+			theme,
+		})
 
 		return { success: "Profile updated successfully!" }
 	}

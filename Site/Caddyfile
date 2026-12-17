@@ -1,6 +1,12 @@
 # www. is the insecure HTTP version, not to be accessed via the browser
 
 mercs.dev, http://www.mercs.dev  {
+	# Largest upload is a 100 MB place file
+	request_body {
+		max_size 120MB
+	}
+	@https protocol https
+	header @https Strict-Transport-Security "max-age=31536000; includeSubDomains"
 	rewrite /Asset /asset
 	rewrite /Asset/ /asset
 	rewrite /Asset/Default.ashx /asset
@@ -34,7 +40,7 @@ mercs.dev, http://www.mercs.dev  {
 	# The browser app is only served over HTTPS. Plain HTTP on www is for the game client, so every path other than the game client and API routes is sent to the secure host, rather than serving the login and settings pages over HTTP. Both the original paths and their rewrites are listed, as Caddy may run redir before rewrite
 	@insecureBrowser {
 		host www.mercs.dev
-		not path /Asset* /Game/* /Setting/* /UploadMedia/* /Error/* /universes/* /asset* /game/* /api/* /studio/* /dmp
+		not path /Asset* /Game/* /Setting/* /UploadMedia/* /Error/* /universes/* /asset /asset/* /game/* /api/* /studio/* /dmp
 	}
 	redir @insecureBrowser https://mercs.dev{uri} 308
 
@@ -44,6 +50,14 @@ mercs.dev, http://www.mercs.dev  {
 # todo: see if we can remove the trailing slashes someday
 
 clientsettings.api.mercs.dev {
+	request_body {
+		max_size 10MB
+	}
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	request_body {
+		max_size 10MB
+	}
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
 	rewrite /Setting/QuietGet/ClientSharedSettings/* /api/clientsharedsettings/2016
 	rewrite /Setting/QuietGet/ClientSharedSettings /api/clientsharedsettings/2016
 	rewrite /Setting/QuietGet/ClientAppSettings/* /api/clientappsettings/2016
@@ -56,8 +70,8 @@ clientsettings.api.mercs.dev {
 	rewrite /GetAllowedSecurityVersions /api/getallowedsecurityversions
 	rewrite /GetAllowedMD5Hashes/* /api/getallowedmd5hashes
 	rewrite /GetAllowedMD5Hashes /api/getallowedmd5hashes
-	rewrite /game/players/* /api/game/players
-	rewrite /game/players/ /api/game/players
+	# Keeps the place id, as the route is /api/game/players/[id]
+	rewrite /game/players/* /api{uri}
 
 	reverse_proxy localhost:4443
 }
@@ -67,4 +81,6 @@ api.mercs.dev {
 	rewrite /GetAllowedSecurityVersions /api/getallowedsecurityversions
 	rewrite /GetAllowedMD5Hashes/* /api/getallowedmd5hashes
 	rewrite /GetAllowedMD5Hashes /api/getallowedmd5hashes
+
+	reverse_proxy localhost:4443
 }

@@ -17,7 +17,19 @@ If you are only planning to use RCC for rendering images, the version does not m
 
 ## Security
 
-RCCService usually runs TCP traffic on port 64989. It is strongly recommended not to expose RCC directly to the internet, in order to prevent requests from malicious third parties. Instead, the most common options are to use a secure VPN tunnel, like [OpenVPN](https://openvpn.net/get-started/), [WireGuard](https://www.wireguard.com), or [Tailscale](https://tailscale.com/kb/1017/install), or a proxy server.
+### Network exposure
+
+RCCService usually runs TCP traffic on port 64989. It should not be exposed directly to the internet, in order to prevent requests from malicious third parties. Instead, the most common options are to use a secure VPN tunnel, such as [OpenVPN](https://openvpn.net/get-started/), [WireGuard](https://www.wireguard.com), or [Tailscale](https://tailscale.com/kb/1017/install), or a proxy server. In production, set `PRIVATE_ADDR` on the Orbiter to a private or TLS-protected address when the Site runs on another host, rather than binding the private listener to a public interface.
+
+### Engine isolation
+
+The Orbiter starts Studio and RCCService as child processes, and those processes load user-uploaded places and run their scripts. A memory-safety bug in either engine, or an escape from its Lua sandbox, would allow an attacker to run code with the permissions of the account which runs the Orbiter. Wine is not a security boundary, so the same risk applies when the engines are run through Wine on Linux.
+
+Run the Orbiter under a dedicated, unprivileged operating system account which has no other secrets or services, and restrict its access to the files and directories which hosting and rendering require. Where stronger isolation is required, run each engine in a sandbox such as [bubblewrap](https://github.com/containers/bubblewrap), a container, or a hardened systemd unit, with a private temporary directory, read-only access to the files which it needs, and network access limited to the loopback callback port and the Site. The **Orbiter/.env** file should be readable only by the account which runs the Orbiter supervisor, with permissions of `0600`. The Orbiter removes `ORBITER_KEY` from the environment of its engine child processes, so the key is not inherited by them.
+
+### Transport security
+
+The 2013 Client and Studio fetch places and assets from the Site over the unencrypted subdomain, as described in [Client TLS](/design/client-tls). An attacker who can observe or alter traffic between the Orbiter's engines and the Site could substitute a place file or asset. Keep the Orbiter, RCCService, Studio, and the Site on the same host, or connect them only over a private network such as a VPN or a loopback interface, or place a local TLS-terminating proxy in front of the Site. Where both ends support TLS, use `https://` URLs and set `SITE_URL` to an HTTPS URL.
 
 ## Communication
 

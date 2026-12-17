@@ -55,8 +55,13 @@ services:
             XFF_DEPTH: "1"
             ECONOMY_URL: http://economy:2009
             ECONOMY_KEY: ${ECONOMY_KEY:?set ECONOMY_KEY in a .env file next to compose.yml}
+            ORBITER_KEY: ${ORBITER_KEY:?set ORBITER_KEY in a .env file next to compose.yml}
+            OPEN_CLOUD_KEY: ${OPEN_CLOUD_KEY:-}
+            EMAIL_PASSWORD: ${EMAIL_PASSWORD:-}
             DATABASE_USER: ${DATABASE_USER:-site}
             DATABASE_PASSWORD: ${DATABASE_PASSWORD:?set DATABASE_PASSWORD in a .env file next to compose.yml}
+        volumes:
+            - ./data:/app/data
         depends_on:
             database:
                 condition: service_started # the Site keeps retrying until the database is ready

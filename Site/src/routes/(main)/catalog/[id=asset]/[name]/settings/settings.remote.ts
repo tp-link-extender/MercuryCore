@@ -118,6 +118,12 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 		if (asset.type === 32)
 			return issues.asset("Packages cannot be reuploaded")
 
+		// a moderated asset can't be taken out of moderation by its owner reuploading it
+		if (asset.visibility === "Moderated" && user.permissionLevel < 4)
+			return issues.asset(
+				"This asset has been moderated and can't be reuploaded"
+			)
+
 		// limited before reading and validating the file, so invalid-image spam still counts
 		if (user.permissionLevel < 3) {
 			const limit = ratelimitRemote(

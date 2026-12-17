@@ -1,5 +1,9 @@
 import { createSign } from "node:crypto"
 
+// Read once and reused, so signing doesn't hit the disk on every loadscript request
+let key: Promise<string> | undefined
+const privateKey = () => (key ??= Bun.file("../data/PrivateKey.pem").text())
+
 /**
  * Signs a Lua script with a private key by adding a signature to the top of the script.
  * @param data The Lua script to sign.
@@ -12,7 +16,7 @@ export async function SignScript(data: string, assetId?: number) {
 	const signed = `${assetId ? `--rbxassetid%${assetId}%` : ""}\n${data}`
 	const sig = createSign("sha1")
 		.update(signed)
-		.sign(await Bun.file("../data/PrivateKey.pem").text(), "base64")
+		.sign(await privateKey(), "base64")
 	return `--rbxsig%${sig}%${signed}`
 }
 
@@ -27,6 +31,6 @@ export async function SignData(data: string) {
 	const signed = `\r\n${data}` // the \r is apparently required here
 	const sig = createSign("sha1")
 		.update(signed)
-		.sign(await Bun.file("../data/PrivateKey.pem").text(), "base64")
+		.sign(await privateKey(), "base64")
 	return `--rbxsig%${sig}%${signed}`
 }

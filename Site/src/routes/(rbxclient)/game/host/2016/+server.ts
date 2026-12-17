@@ -27,6 +27,7 @@ export async function GET({ url }: RequestEvent) {
 		MAP_LOCATION: "rbxasset://mbdtf.rbxl", // TODO: remove hardcoded map
 		PLACE_ID: luaId(serverId),
 		SERVER_PORT: port,
+		SERVER_TICKET: ticket,
 	})
 
 	return new Response(await SignScript(script), {

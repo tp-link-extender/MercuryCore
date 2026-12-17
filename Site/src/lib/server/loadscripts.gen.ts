@@ -5,8 +5,10 @@ import type { LoadscriptValue } from "./loadscript.ts"
 export type HostValues = {
 	BASE_URL: LoadscriptValue
 	MAP_LOCATION: LoadscriptValue
+	PLACE_ID: LoadscriptValue
 	SERVER_PORT: LoadscriptValue
 	SERVER_PRESENCE_URL: LoadscriptValue
+	SERVER_TICKET: LoadscriptValue
 }
 
 export type Host2016Values = {
@@ -14,12 +16,14 @@ export type Host2016Values = {
 	MAP_LOCATION: LoadscriptValue
 	PLACE_ID: LoadscriptValue
 	SERVER_PORT: LoadscriptValue
+	SERVER_TICKET: LoadscriptValue
 }
 
 export type JoinValues = {
 	CHAR_APPEARANCE: LoadscriptValue
 	CREATOR_ID: LoadscriptValue
 	MEMBERSHIP_TYPE: LoadscriptValue
+	PERMISSION_LEVEL: LoadscriptValue
 	PING_URL: LoadscriptValue
 	PLACE_ID: LoadscriptValue
 	SERVER_ADDRESS: LoadscriptValue
