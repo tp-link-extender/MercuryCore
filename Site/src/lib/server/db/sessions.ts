@@ -6,6 +6,10 @@ import deleteUserQuery from "./sessions/deleteUser.surql"
 import moderatedQuery from "./sessions/moderated.surql"
 import seenQuery from "./sessions/seen.surql"
 import validateQuery from "./sessions/validate.surql"
+import {
+	createSessionToken,
+	hashSessionToken,
+} from "#lib/server/sessionToken.ts"
 
 type SessionValidationResult =
 	| { session: string; user: SessionUser }
@@ -16,10 +20,14 @@ type SessionValidationResult =
  * @returns The session token, which is stored in the user's cookie.
  */
 export async function createSession(user: RecordId<"user">): Promise<string> {
-	const results = await dbQuery<string[]>(createQuery, { user })
+	const token = createSessionToken()
+	const results = await dbQuery<string[]>(createQuery, {
+		hash: hashSessionToken(token),
+		user,
+	})
 	const session = txValue(results)
 	if (!session) throw new Error("Failed to create session")
-	return session
+	return token
 }
 
 /**
@@ -31,15 +39,18 @@ export async function validateSession(
 ): Promise<SessionValidationResult> {
 	// The second-to-last statement's result (before COMMIT) is the session and user
 	const results = await dbQuery<SessionValidationResult[]>(validateQuery, {
-		sess: Record("session", token),
+		sess: Record("session", hashSessionToken(token)),
 	})
 	const res = txValue(results)
 	if (!res?.session || !res.user) return { session: null, user: null }
-	return res
+	// The raw token is the cookie value; only its hash is stored
+	return { session: token, user: res.user }
 }
 
-export async function invalidateSession(sessionId: string): Promise<void> {
-	await dbQuery(deleteQuery, { sess: Record("session", sessionId) })
+export async function invalidateSession(token: string): Promise<void> {
+	await dbQuery(deleteQuery, {
+		sess: Record("session", hashSessionToken(token)),
+	})
 }
 
 export async function invalidateAllSessions(user: string): Promise<void> {
