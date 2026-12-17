@@ -2,8 +2,8 @@ import { error } from "@sveltejs/kit"
 import { assetRegex } from "#lib/paramTests.ts"
 import config from "#lib/server/config.ts"
 import { imageResponse } from "#lib/server/imageResponse.ts"
-import type { RequestEvent } from "./$types"
 import { findPlace } from "../../findPlace.ts"
+import type { RequestEvent } from "./$types"
 
 const thumbnails = config.Images.DefaultPlaceThumbnails
 

@@ -4,10 +4,7 @@ import { getLocale, isLocale, type Locale } from "#lib/paraglide/runtime.js"
 import config from "#lib/server/config.ts"
 import { issueRecoveryToken } from "#lib/server/db/accounts.ts"
 import { sendEmail } from "#lib/server/email.ts"
-import {
-	ratelimitRemote,
-	ratelimitRemoteKey,
-} from "#lib/server/ratelimit.ts"
+import { ratelimitRemote, ratelimitRemoteKey } from "#lib/server/ratelimit.ts"
 import {
 	createRecoveryToken,
 	hashRecoveryToken,

@@ -1,4 +1,8 @@
 import { dbQuery, txValue } from "#lib/server/db/query.ts"
+import {
+	createSessionToken,
+	hashSessionToken,
+} from "#lib/server/sessionToken.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
 import createQuery from "./sessions/create.surql"
 import deleteQuery from "./sessions/delete.surql"
@@ -6,10 +10,6 @@ import deleteUserQuery from "./sessions/deleteUser.surql"
 import moderatedQuery from "./sessions/moderated.surql"
 import seenQuery from "./sessions/seen.surql"
 import validateQuery from "./sessions/validate.surql"
-import {
-	createSessionToken,
-	hashSessionToken,
-} from "#lib/server/sessionToken.ts"
 
 type SessionValidationResult =
 	| { session: string; user: SessionUser }

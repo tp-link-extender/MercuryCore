@@ -41,8 +41,16 @@ export async function sendModerationDiscordWebhook({
 								name: "User Moderated",
 								value: clip(username, 1024),
 							},
-							{ inline: true, name: "Action", value: clip(action, 1024) },
-							{ inline: false, name: "Reason", value: clip(reason, 1024) },
+							{
+								inline: true,
+								name: "Action",
+								value: clip(action, 1024),
+							},
+							{
+								inline: false,
+								name: "Reason",
+								value: clip(reason, 1024),
+							},
 							{
 								inline: true,
 								name: "Moderator",

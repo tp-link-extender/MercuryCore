@@ -120,7 +120,9 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 
 		// a moderated asset can't be taken out of moderation by its owner reuploading it
 		if (asset.visibility === "Moderated" && user.permissionLevel < 4)
-			return issues.asset("This asset has been moderated and can't be reuploaded")
+			return issues.asset(
+				"This asset has been moderated and can't be reuploaded"
+			)
 
 		// limited before reading and validating the file, so invalid-image spam still counts
 		if (user.permissionLevel < 3) {

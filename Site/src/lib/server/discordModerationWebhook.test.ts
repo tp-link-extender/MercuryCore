@@ -136,8 +136,7 @@ describe("sendModerationDiscordWebhook", () => {
 		if (!isObject(embed) || !Array.isArray(embed.fields))
 			throw new Error("expected fields in the embed")
 		const reason = embed.fields.find(
-			(field: unknown) =>
-				isObject(field) && field.name === "Reason"
+			(field: unknown) => isObject(field) && field.name === "Reason"
 		)
 		if (!isObject(reason) || typeof reason.value !== "string")
 			throw new Error("expected a Reason field")

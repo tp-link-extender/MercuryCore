@@ -3,8 +3,8 @@ import { assetRegex } from "#lib/paramTests.ts"
 import config from "#lib/server/config.ts"
 import { imageResponse } from "#lib/server/imageResponse.ts"
 import { placeIconPath } from "#lib/server/images.ts"
-import type { RequestEvent } from "./$types"
 import { findPlace } from "../findPlace.ts"
+import type { RequestEvent } from "./$types"
 
 const icons = config.Images.DefaultPlaceIcons
 
