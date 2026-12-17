@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
-import { mkdtempSync, readFileSync, rmSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { readFileSync } from "node:fs"
 import { join } from "node:path"
+import { runQueries, surreal } from "../testDatabase.ts"
 import { notificationListQuery } from "./listQuery.ts"
 
 const sql = (name: string): string =>
@@ -19,39 +19,6 @@ test("sorting requires explicit query placeholders", () => {
 		)
 	}
 })
-
-const surreal = process.env.SURREAL_BIN || Bun.which("surreal")
-
-// The SQL shell saves history in its working directory.
-function runQueries(query: string): unknown[] {
-	if (!surreal) throw new Error("Set SURREAL_BIN to the SurrealDB executable")
-	const cwd = mkdtempSync(join(tmpdir(), "notification-test-"))
-	try {
-		const result = Bun.spawnSync({
-			cmd: [
-				surreal,
-				"sql",
-				"-e",
-				"memory",
-				"--ns",
-				"test",
-				"--db",
-				"test",
-				"--json",
-			],
-			cwd,
-			stdin: Buffer.from(`${query.replaceAll(/\s+/g, " ")}\n`),
-		})
-		const output = result.stdout.toString()
-		const rows = /\[.*\]/.exec(output)?.[0]
-		if (!rows) throw new Error(output || result.stderr.toString())
-		const parsed: unknown = JSON.parse(rows)
-		if (!Array.isArray(parsed)) throw new TypeError(output)
-		return parsed
-	} finally {
-		rmSync(cwd, { force: true, recursive: true })
-	}
-}
 
 const init = sql("../../init")
 const schema = init
