@@ -1,6 +1,5 @@
 BEGIN TRANSACTION;
-DELETE $user->request WHERE out = $user2;
-DELETE $user->notification WHERE out = $user2
-	AND type = "FriendRequest"
-	AND !read;
+LET $removed = (DELETE $user->request WHERE out = $user2 RETURN BEFORE);
+LET $notices = $removed[WHERE notification != NONE].notification;
+DELETE $notices WHERE in = $user AND out = $user2 AND !read;
 COMMIT TRANSACTION;

@@ -1,5 +1,2 @@
-BEGIN TRANSACTION;
-IF $notification.* {
-	UPDATE $notification SET read = true WHERE out = $user;
-};
-COMMIT TRANSACTION;
+UPDATE $notification SET read = true WHERE out = $user
+RETURN type, relativeId, { username: in.username } AS sender;

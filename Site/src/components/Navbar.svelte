@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { slide } from "svelte/transition"
 	import Dropdown from "#components/Dropdown.svelte"
+	import NotificationBadge from "#components/NotificationBadge.svelte"
 	import Search from "#components/Search.svelte"
 	import User from "#components/User.svelte"
 	import { logoutForm } from "#lib/session.remote.ts"
@@ -8,6 +9,12 @@
 	const { data }: { data: import("../routes/$types").LayoutData } = $props()
 
 	let { user } = $derived(data)
+	const unreadNotificationCount = $derived(data.unreadNotificationCount)
+	const notificationsLabel = $derived(
+		unreadNotificationCount
+			? `Notifications (${unreadNotificationCount} unread)`
+			: "Notifications"
+	)
 
 	type NavEntry = [title: string, href: string, icon: string]
 	type UserNavEntry = [icon: string, title: string, href: string]
@@ -39,6 +46,13 @@
 	})
 </script>
 
+{#snippet notificationBell(iconClass = "")}
+	<span class="notification-icon" aria-hidden="true">
+		<fa class={["fa-bell", iconClass]}></fa>
+		<NotificationBadge count={unreadNotificationCount} class="notification-icon-badge" />
+	</span>
+{/snippet}
+
 <nav class="py-0 justify-start z-11">
 	<div
 		class="bg-a pt-1 px-2 sm:px-4 flex items-center w-full lg:pb-2px h-13.5">
@@ -63,9 +77,14 @@
 			<div class="flex items-center gap-6">
 				<a
 					href="/notifications"
-					aria-label="Notifications"
+					aria-label={notificationsLabel}
+					data-sveltekit-preload-data="off"
 					class="tooltip <lg:hidden font-bold light-text">
-					<fa fa-bell></fa>
+					{@render notificationBell()}
+					<span class="tooltip-content" aria-hidden="true">
+						<NotificationBadge count={unreadNotificationCount} />
+						Notifications
+					</span>
 				</a>
 				<Dropdown>
 					{#snippet trigger()}
@@ -132,13 +151,20 @@
 {#if user}
 	<nav
 		id="bottomnav"
-		class="lg:hidden fixed bottom-0 bg-darker w-full h-14 sm:h-16 z-11">
+		class="lg:hidden fixed bottom-0 bg-darker w-full pb-2 z-11">
 		<div class="flex justify-evenly mx-auto w-full sm:w-1/2">
 			{#each [...nav1, ["Notifications", "/notifications", "fa-bell"]] as [title, href, icon]}
+				{const isNotifications = $derived(href === "/notifications")}
 				<a
 					{href}
+					aria-label={isNotifications ? notificationsLabel : undefined}
+					data-sveltekit-preload-data={isNotifications ? "off" : undefined}
 					class="btn light-text border-0 flex flex-col items-center text-0.9rem px-0.2rem sm:(text-base px-2)">
-					<fa class="{icon} pb-1 text-1.2rem sm:text-1.5rem"></fa>
+					{#if isNotifications}
+						{@render notificationBell("pb-1 text-1.2rem sm:text-1.5rem")}
+					{:else}
+						<fa class="{icon} pb-1 text-1.2rem sm:text-1.5rem"></fa>
+					{/if}
 					{title}
 				</a>
 			{/each}
@@ -147,7 +173,33 @@
 {/if}
 
 <style>
+	.notification-icon {
+		position: relative;
+		display: inline-flex;
+	}
+
+	.notification-icon > :global(.notification-icon-badge) {
+		position: absolute;
+		top: 0;
+		left: 0;
+		transform: translate(-50%, -40%);
+		pointer-events: none;
+	}
+
+	:global(body:has(#bottomnav)) {
+		--bottom-nav-height: 4rem;
+
+		@media (min-width: 640px) {
+			--bottom-nav-height: 4.5rem;
+		}
+
+		@media (min-width: 1024px) {
+			--bottom-nav-height: 0px;
+		}
+	}
+
 	#bottomnav {
+		height: var(--bottom-nav-height);
 		border-top: 1px solid var(--accent);
 		box-shadow: 0 0 1rem 0.2rem #000;
 	}

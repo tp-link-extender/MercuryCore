@@ -61,99 +61,80 @@
 
 <div class="ctnr max-w-240">
 	<div class="card bg-darker p-4 lg:p-6">
-		<div class="flex">
-			<span class="<lg:hidden pr-6">
-				<User
-					user={data}
-					size="7rem"
-					bg="accent"
-					image
-					rerender={rerenderState} />
-			</span>
-			<span class="lg:hidden pr-4">
-				<User
-					user={data}
-					size="6rem"
-					bg="accent"
-					image
-					rerender={rerenderState} />
-			</span>
-			<div class="w-full">
-				<div class="flex mb-2 justify-between">
-					<div class="flex items-center">
-						<h1 class="inline pr-4 mb-0">
-							{data.username}
-						</h1>
-						{#if data.follower}
-							<span class="grey-text bg-a px-2 rounded">
-								Follows you
-							</span>
-						{/if}
-					</div>
-					<div class="flex self-start">
-						<b style="color: {perms[0]}">
-							<fa class="{perms[1]} pr-1"></fa>
-							{perms[2]}
-						</b>
-					</div>
+		<div class="grid grid-cols-[auto_1fr] items-start gap-x-4 gap-y-2 lg:grid-cols-[auto_1fr_auto] lg:gap-x-6">
+			<div class="row-span-2">
+				<div class="hidden lg:block">
+					<User
+						user={data}
+						size="7rem"
+						bg="accent"
+						image
+						rerender={rerenderState} />
 				</div>
-				<div id="interactions" class="flex justify-between">
-					<div class="flex gap-6">
-						<a
-							href="/user/{data.username}/friends"
-							class="light-text text-center no-underline">
-							Friends
-							<h2>
-								{data.friendCount}
-							</h2>
-						</a>
-						<a
-							href="/user/{data.username}/followers"
-							class="light-text text-center no-underline">
-							Followers
-							<h2>
-								{data.followerCount}
-							</h2>
-						</a>
-						<a
-							href="/user/{data.username}/following"
-							class="light-text text-center no-underline">
-							Following
-							<h2>
-								{data.followingCount}
-							</h2>
-						</a>
-					</div>
-
-					{#if data.username !== user.username}
-						<span class="<lg:hidden">
-							<Interactions {data} />
+				<div class="lg:hidden">
+					<User
+						user={data}
+						size="6rem"
+						bg="accent"
+						image
+						rerender={rerenderState} />
+				</div>
+			</div>
+			<div class="flex min-w-0 justify-between gap-2 lg:col-span-2">
+				<div class="flex min-w-0 flex-wrap items-center gap-2">
+					<h1 class="min-w-0 break-words mb-0">
+						{data.username}
+					</h1>
+					{#if data.follower}
+						<span class="grey-text bg-a px-2 rounded">
+							Follows you
 						</span>
 					{/if}
 				</div>
-				{#if data.username !== user.username}
-					<EllipsisMenu class="<lg:hidden float-end">
+				<b class="self-start" style="color: {perms[0]}">
+					<fa class="{perms[1]} pr-1"></fa>
+					{perms[2]}
+				</b>
+			</div>
+			<div id="interactions" class="flex flex-wrap gap-x-6 gap-y-2">
+				<a
+					href="/user/{data.username}/friends"
+					class="light-text text-center no-underline">
+					Friends
+					<h2>
+						{data.friendCount}
+					</h2>
+				</a>
+				<a
+					href="/user/{data.username}/followers"
+					class="light-text text-center no-underline">
+					Followers
+					<h2>
+						{data.followerCount}
+					</h2>
+				</a>
+				<a
+					href="/user/{data.username}/following"
+					class="light-text text-center no-underline">
+					Following
+					<h2>
+						{data.followingCount}
+					</h2>
+				</a>
+			</div>
+			{#if data.username !== user.username}
+				<div class="col-span-2 flex flex-wrap items-center justify-between gap-2 lg:col-span-1 lg:justify-end">
+					<Interactions {data} />
+					<EllipsisMenu>
 						<ul class="p-2 rounded-3">
 							<ReportButton
 								user={data.username}
 								url="/user/{data.username}" />
 						</ul>
 					</EllipsisMenu>
-				{/if}
-			</div>
+				</div>
+			{/if}
 		</div>
-		{#if data.username !== user.username}
-			<span class="lg:hidden flex justify-between items-end pt-2">
-				<Interactions {data} />
-				<EllipsisMenu class="float-end">
-					<ul class="p-2 rounded-3">
-						<ReportButton
-							user={data.username}
-							url="/user/{data.username}" />
-					</ul>
-				</EllipsisMenu>
-			</span>
-		{/if}
 	</div>
 	<div class="sm:grid grid-cols-2 gap-4">
 		<div>
