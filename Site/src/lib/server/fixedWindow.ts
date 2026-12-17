@@ -30,6 +30,11 @@ export class FixedWindow {
 		return this.windows.size
 	}
 
+	/** Forgets a key's count, for a caller that lets a success clear earlier failures. */
+	reset(key: string): void {
+		this.windows.delete(key)
+	}
+
 	private sweep(now: number): void {
 		if (now < this.nextSweep) return
 		this.nextSweep = now + sweepInterval
