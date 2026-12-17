@@ -185,7 +185,7 @@ async function handleRequest(e: Parameters<Handle>[0]) {
 
 // Ran every time a dynamic request is made.
 // Requests for prerendered pages do not trigger this hook.
-export async function handle(e: Parameters<Handle>[0]) {
+export function handle(e: Parameters<Handle>[0]) {
 	return paraglideMiddleware(e.event.request, ({ request, locale }) => {
 		const event = { ...e.event, request }
 		event.locals.locale = locale

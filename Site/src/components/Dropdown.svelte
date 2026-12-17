@@ -4,9 +4,9 @@
 	import type { ClassValue } from "svelte/elements"
 
 	export interface DropdownTrigger {
-		close: () => void
+		close(): void
 		expanded: boolean
-		toggle: () => void
+		toggle(): void
 	}
 
 	const {

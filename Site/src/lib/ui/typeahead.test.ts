@@ -3,8 +3,7 @@ import { Typeahead } from "./typeahead"
 
 const items = ["Apple", "Apricot", "Banana", "Cherry"]
 
-const sleep = (ms: number): Promise<void> =>
-	new Promise(resolve => setTimeout(resolve, ms))
+const sleep = (ms: number): Promise<void> => Bun.sleep(ms)
 
 describe("Typeahead", () => {
 	test("finds the next item starting with the letter", () => {

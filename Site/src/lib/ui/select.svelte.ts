@@ -2,10 +2,10 @@ import { tick } from "svelte"
 import { Typeahead } from "#lib/ui/typeahead.ts"
 
 interface SelectDeps {
-	disabled: () => boolean
-	formValue: () => unknown
-	options: () => readonly string[]
-	selected: () => string | undefined
+	disabled(): boolean
+	formValue(): unknown
+	options(): readonly string[]
+	selected(): string | undefined
 }
 
 /**
@@ -30,11 +30,11 @@ export class SelectState {
 	// Assigned first thing in the constructor. Definite assignment because
 	// the derived fields below reference it; they only evaluate on read,
 	// which is after construction.
+	// oxlint-disable-next-line typescript/parameter-properties -- a parameter property makes the derived fields below fail TS2729, since they reference it before the constructor body runs
 	private readonly deps!: SelectDeps
 
 	constructor(deps: SelectDeps) {
 		this.deps = deps
-
 		// The selected prop wins, then any value the form already holds for
 		// this field (for example after a failed submit), then the first
 		// option, matching a native select
@@ -64,8 +64,10 @@ export class SelectState {
 				this.value !== undefined &&
 				!options.includes(this.value) &&
 				options.length > 0
-			)
-				this.value = options[0]
+			) {
+				const [firstOption] = options
+				this.value = firstOption
+			}
 			if (this.highlightedIndex >= options.length)
 				this.highlightedIndex = options.length - 1
 			if (this.open && (options.length === 0 || deps.disabled()))
@@ -121,7 +123,7 @@ export class SelectState {
 		this.highlightedIndex = -1
 		this.#typeahead.clear()
 		if (!focusTrigger) return
-		tick().then(() => this.triggerEl?.focus())
+		void tick().then(() => this.triggerEl?.focus())
 	}
 
 	selectValue = (next: string): void => {

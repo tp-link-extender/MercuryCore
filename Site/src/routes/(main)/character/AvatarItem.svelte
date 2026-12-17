@@ -16,7 +16,7 @@
 			id: number
 			wearing: boolean
 		}
-		bumpAvatar: () => void
+		bumpAvatar(): void
 		num: number
 		total: number
 	} = $props()

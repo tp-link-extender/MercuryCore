@@ -25,9 +25,9 @@
 		pending: rerenderFormFor.pending > 0,
 	})
 
-	// copy before sorting: data.comments comes from props and must not be mutated during render
+	// toSorted leaves the props array unmutated during render
 	const latestComments = $derived(
-		[...data.comments].sort(
+		data.comments.toSorted(
 			(a, b) => b.created.getTime() - a.created.getTime()
 		)
 	)

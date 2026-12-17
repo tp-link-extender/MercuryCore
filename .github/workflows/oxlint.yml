@@ -43,6 +43,11 @@ jobs:
             - name: Generate SvelteKit types
               run: bunx svelte-kit sync
               working-directory: Site
+
+            # Type-aware linting also reads the generated Paraglide messages. Without them, imports through them are `error` typed and the rules report them as unsafe. Same compile step as the CI workflow.
+            - name: Compile locales
+              run: bun run i18n:compile
+              working-directory: Site
             # The Economy is Go and the Docs have their own Biome setup, so Oxlint only applies to the Site, where Site/.oxlintrc.json lives. Warnings are denied in Site/.oxlintrc.json.
             - name: Check for issues
               run: bunx oxlint
@@ -77,6 +82,11 @@ jobs:
               working-directory: Site
             - name: Generate SvelteKit types
               run: bunx svelte-kit sync
+              working-directory: Site
+
+            # Type-aware linting also reads the generated Paraglide messages. Without them, imports through them are `error` typed and the rules report them as unsafe. Same compile step as the CI workflow.
+            - name: Compile locales
+              run: bun run i18n:compile
               working-directory: Site
             # `--fix` applies Oxlint's safe fixes only. Suggestions are left alone because they can change behaviour.
             # continue-on-error: `--fix` exits 1 whenever unfixable issues remain, and the fixes it did apply still need to be committed below. The check step then fails the job on what is left.
