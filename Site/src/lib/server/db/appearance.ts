@@ -1,6 +1,7 @@
 import { dbQueryOne } from "#lib/server/db/query.ts"
 import { db, Record, type RecordId } from "#lib/server/surreal.ts"
 import bodyColoursQuery from "./appearance/bodyColours.surql"
+import paintQuery from "./appearance/paint.surql"
 import userIdQuery from "./appearance/userId.surql"
 import wornAssetsQuery from "./appearance/wornAssets.surql"
 
@@ -53,10 +54,15 @@ export async function wornAssetsOf(
 	return user?.wearing
 }
 
-/** Sets a user's body colours. */
-export async function setBodyColours(
+/** Sets one of a user's body colours, leaving the others as they are so two paints at once can't undo each other. */
+export async function paintBodyPart(
 	id: string,
-	bodyColours: BodyColours
+	part: keyof BodyColours,
+	colour: number
 ): Promise<void> {
-	await db.update(Record("user", id)).merge({ bodyColours })
+	await dbQueryOne(paintQuery, {
+		colour,
+		part,
+		user: Record("user", id),
+	})
 }
