@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SearchInput from "#components/SearchInput.svelte"
 	import { m } from "#lib/paraglide/messages.js"
 	import { browser } from "$app/env"
 	import { goto } from "$app/navigation"
@@ -79,16 +80,12 @@
 <form action="/search" role="search" class="mx-auto px-2 pb-1">
 	<div
 		class="max-w-140 2xl:(absolute left-1/2 top-2 -translate-x-1/2 w-30vw) xl:w-130 lg:w-76 md:w-100 sm:w-52">
-		<input
-			bind:this={searchInput}
+		<SearchInput
+			bind:element={searchInput}
 			bind:value={search}
 			onkeydown={keydown}
-			class="bg-background h-10 pl-4 w-full"
 			name="q"
-			type="search"
-			placeholder={searchText}
-			aria-label={searchText}
-			autocomplete="off" />
+			label={searchText} />
 		<div
 			id="results"
 			class="bg-darker absolute p-2 rounded-3 min-w-25vw max-w-full -translate-x-1/2 transition-all duration-300 ease-in-out z-10">
@@ -134,7 +131,7 @@
 	}
 
 	/* not empty and focussed  */
-	input[type="search"]:not(:placeholder-shown):focus ~ #results {
+	:global(input[type="search"]:not(:placeholder-shown):focus) ~ #results {
 		opacity: 1;
 		visibility: visible;
 	}

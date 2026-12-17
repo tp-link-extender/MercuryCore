@@ -1,9 +1,9 @@
 <script lang="ts">
 	import nprogress from "nprogress"
 	import { onMount, untrack } from "svelte"
+	import LocalDate from "#components/LocalDate.svelte"
 	import NotificationLink from "#components/NotificationLink.svelte"
 	import User from "#components/User.svelte"
-	import { formatDateTime } from "#lib/i18n.ts"
 	import { dismissForm } from "#lib/notifications.remote.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { statusPing } from "#lib/session.remote.ts"
@@ -120,7 +120,7 @@
 							{/if}
 						</div>
 						<small class="grey-text text-right">
-							{formatDateTime(notification.created)}
+							<LocalDate date={notification.created} withTime />
 						</small>
 						{const dismiss = untrack(() => dismissForm.for(notification.id))}
 						<form {...dismiss}>

@@ -2,6 +2,7 @@
 	import { onDestroy, untrack } from "svelte"
 	import EllipsisMenu from "#components/EllipsisMenu.svelte"
 	import Head from "#components/Head.svelte"
+	import LocalDate from "#components/LocalDate.svelte"
 	import ReportButton from "#components/ReportButton.svelte"
 	import Tab from "#components/Tab.svelte"
 	import TabData from "#components/TabData.ts"
@@ -10,7 +11,6 @@
 	import fade from "#lib/fade.ts"
 	import { launcherFiles } from "#lib/launcher.ts"
 	import { likeFns, likePercentage } from "#lib/like2.ts"
-	import LocalDate from "./LocalDate.svelte"
 	import { type LauncherState, PlaceLauncher } from "./launcher.svelte"
 	import { likePlaceForm } from "./like.remote"
 	import SelfhostedTab from "./SelfhostedTab.svelte"
@@ -272,7 +272,7 @@
 			<div class="text-center">
 				<div class="pb-4"><b>{stat.title}</b></div>
 				<p>
-					{#if "date" in stat}
+					{#if stat.date !== undefined}
 						<LocalDate date={stat.date} />
 					{:else}
 						{stat.value}

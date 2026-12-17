@@ -1,8 +1,3 @@
-SELECT status, username FROM user WHERE $user IN ->request->user
+SELECT status, username FROM array::distinct($user<-request<-user)
 ORDER BY username ASC
-LIMIT 50 START ($page - 1) * 50;
-
-fn::clampPages(
-	count(SELECT 1 FROM user WHERE $user IN ->request->user),
-	50
-);
+LIMIT $pageSize START $offset;

@@ -11,6 +11,7 @@ import followingQuery from "./social/following.surql"
 import friendsQuery from "./social/friends.surql"
 import incomingQuery from "./social/incoming.surql"
 import requestQuery from "./social/request.surql"
+import requestCountQuery from "./social/requestCount.surql"
 import requestsQuery from "./social/requests.surql"
 import unfollowQuery from "./social/unfollow.surql"
 import unfriendQuery from "./social/unfriend.surql"
@@ -54,6 +55,9 @@ const relationQueries = Object.freeze({
 	friends: friendsQuery,
 })
 
+const friendListPageSize = 50
+const requestListQuery = `${requestsQuery}\n${requestCountQuery}`
+
 /**
  * Finds the record of the user with this username.
  * @returns The user, or undefined if there is no such user.
@@ -82,25 +86,65 @@ export function userPageOf(
 /** Lists the users in a relation to this user, with how many there are. */
 export async function relationOf(
 	relation: Relation,
-	user: RecordId<"user">
+	user: RecordId<"user">,
+	{
+		search = "",
+		offset = 0,
+		pageSize = 500,
+	}: {
+		search?: string
+		offset?: number
+		pageSize?: number
+	} = {}
 ): Promise<{ count: number; users: BasicUser[] }> {
 	const [users, count] = await dbQuery<[BasicUser[], number]>(
 		relationQueries[relation],
-		{ id: user }
+		{ id: user, offset, pageSize, search: search.toLowerCase() }
 	)
 	return { count, users }
 }
 
-/** Lists the users who have sent this user a friend request, one page at a time. */
-export async function requestsOf(
+export interface SocialPage {
+	offset: number
+	pages: number
+	resultCount: number
+	users: BasicUser[]
+}
+
+async function requestsOf(
 	user: RecordId<"user">,
-	page: number
-): Promise<{ pages: number; users: BasicUser[] }> {
-	const [users, pages] = await dbQuery<[BasicUser[], number]>(requestsQuery, {
-		page,
-		user,
-	})
-	return { pages, users }
+	offset: number
+): Promise<{ count: number; users: BasicUser[] }> {
+	const [users, count] = await dbQuery<[BasicUser[], number]>(
+		requestListQuery,
+		{ offset, pageSize: friendListPageSize, user }
+	)
+	return { count, users }
+}
+
+/** Lists a page of friends, followers, followed users, or incoming requests. */
+export async function socialPageOf(
+	tab: Relation | "requests",
+	user: RecordId<"user">,
+	page: number,
+	search: string
+): Promise<SocialPage> {
+	const offset = (page - 1) * friendListPageSize
+	const { count, users } =
+		tab === "requests"
+			? await requestsOf(user, offset)
+			: await relationOf(tab, user, {
+					offset,
+					pageSize: friendListPageSize,
+					search,
+				})
+	const pages = Math.max(1, Math.ceil(count / friendListPageSize))
+	return { offset, pages, resultCount: count, users }
+}
+
+export async function requestCountOf(user: RecordId<"user">): Promise<number> {
+	const [count] = await dbQuery<[number]>(requestCountQuery, { user })
+	return count
 }
 
 export async function alreadyFriends(pair: Pair): Promise<boolean> {

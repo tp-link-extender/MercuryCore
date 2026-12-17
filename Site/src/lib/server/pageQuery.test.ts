@@ -82,9 +82,9 @@ describe("empty lists", () => {
 			hops: 0,
 			target: "/games?p=1",
 		})
-		expect(settle("/requests?p=1", 0)).toEqual({
+		expect(settle("/friends?tab=requests&p=1", 0)).toEqual({
 			hops: 0,
-			target: "/requests?p=1",
+			target: "/friends?tab=requests&p=1",
 		})
 		expect(settle("/groups?p=1", 0)).toEqual({
 			hops: 0,
@@ -111,13 +111,13 @@ describe("invalid pages", () => {
 			hops: 1,
 			target: "/catalog?p=1",
 		})
-		expect(settle("/requests?p=0", 3)).toEqual({
+		expect(settle("/friends?tab=requests&p=0", 3)).toEqual({
 			hops: 1,
-			target: "/requests?p=1",
+			target: "/friends?tab=requests&p=1",
 		})
-		expect(settle("/requests?p=abc", 3)).toEqual({
+		expect(settle("/friends?tab=requests&p=abc", 3)).toEqual({
 			hops: 1,
-			target: "/requests?p=1",
+			target: "/friends?tab=requests&p=1",
 		})
 		expect(settle("/groups?p=0", 3)).toEqual({
 			hops: 1,
@@ -133,6 +133,10 @@ describe("invalid pages", () => {
 		expect(settle("/catalog?p=0&tab=Shirts", 3)).toEqual({
 			hops: 1,
 			target: "/catalog?p=1&tab=Shirts",
+		})
+		expect(settle("/friends?q=alice&p=3", 2)).toEqual({
+			hops: 1,
+			target: "/friends?q=alice&p=2",
 		})
 	})
 
@@ -154,7 +158,7 @@ describe("invalid pages", () => {
 			"/games?p=-4",
 			"/games?p=99999999999999999999",
 			"/catalog?p=0&tab=Shirts",
-			"/requests?p=abc",
+			"/friends?tab=requests&p=abc",
 			"/groups",
 		])
 			for (const pages of [1, 2, 7])
