@@ -1,3 +1,4 @@
+import { paraglideVitePlugin } from "@inlang/paraglide-js"
 import adapter from "@sveltejs/adapter-bun"
 import { sveltekit } from "@sveltejs/kit/vite"
 import { vitePreprocess } from "@sveltejs/vite-plugin-svelte"
@@ -18,6 +19,13 @@ export default defineConfig({
 	// the landing page's 3D scene pulls in three.js, which is inherently larger than the default 500 kB warning limit
 	build: { chunkSizeWarningLimit: 1000 },
 	plugins: [
+		paraglideVitePlugin({
+			emitTsDeclarations: true,
+			outdir: "./src/lib/paraglide",
+			project: "./project.inlang",
+			// No URL prefixes yet, so Roblox client and API routes stay untouched. A saved cookie wins over Accept-Language, which wins over English.
+			strategy: ["cookie", "preferredLanguage", "baseLocale"],
+		}),
 		{
 			name: "surql",
 			transform(src: string, id: string) {

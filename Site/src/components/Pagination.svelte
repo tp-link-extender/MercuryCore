@@ -1,5 +1,7 @@
 <script lang="ts">
+	
 	import { pageNumber } from "#lib/pageNumber.ts"
+import { m } from "#lib/paraglide/messages.js"
 	import { page } from "$app/state"
 
 	const { totalPages }: { totalPages: number } = $props()
@@ -29,19 +31,19 @@
 	const disabled = "opacity-50 pointer-events-none"
 </script>
 
-<nav class="flex justify-center gap-2 pt-6" aria-label="pagination">
+<nav class="flex justify-center gap-2 pt-6" aria-label={m.pagination_label()}>
 	{#if prevPage >= 1}
 		<a
 			href={getNewUrl(prevPage)}
 			class="btn btn-secondary"
-			aria-label="Previous page">
+			aria-label={m.pagination_previous()}>
 			<fa fa-arrow-left></fa>
 		</a>
 	{:else}
 		<span
 			role="link"
 			aria-disabled="true"
-			aria-label="Previous page"
+			aria-label={m.pagination_previous()}
 			class={["btn btn-secondary", disabled]}>
 			<fa fa-arrow-left></fa>
 		</span>
@@ -62,14 +64,14 @@
 		<a
 			href={getNewUrl(nextPage)}
 			class="btn btn-secondary"
-			aria-label="Next page">
+			aria-label={m.pagination_next()}>
 			<fa fa-arrow-right></fa>
 		</a>
 	{:else}
 		<span
 			role="link"
 			aria-disabled="true"
-			aria-label="Next page"
+			aria-label={m.pagination_next()}
 			class={["btn btn-secondary", disabled]}>
 			<fa fa-arrow-right></fa>
 		</span>

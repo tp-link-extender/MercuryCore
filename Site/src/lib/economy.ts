@@ -32,7 +32,7 @@ export interface OwnerData {
 }
 
 /** Whether an item is named by an asset record, through the id it shares with that record. */
-export const isAssetLike = (i: Item): boolean =>
+export const isAssetLike = (i: Item): i is NumericItem =>
 	i instanceof UnlimitedAsset ||
 	i instanceof LimitedAsset ||
 	i instanceof Package ||
@@ -44,10 +44,10 @@ export const isAssetLike = (i: Item): boolean =>
 export const nameOf = (i: Item, od: OwnerData): string => {
 	if (i instanceof Group) return od.groups[i.ID]?.name ?? "Group"
 	if (isAssetLike(i)) {
-		const id = (i as NumericItem).ID
+		const id = i.ID
 		return od.assets[String(id)]?.name ?? `Asset ${id}`
 	}
-	if (i instanceof Place) return `Place ${(i as NumericItem).ID}`
+	if (i instanceof Place) return `Place ${i.ID}`
 	return "Unknown item"
 }
 

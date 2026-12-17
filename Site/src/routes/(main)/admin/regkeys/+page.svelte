@@ -1,4 +1,5 @@
 <script lang="ts">
+	
 	import { untrack } from "svelte"
 	import Form from "#components/forms/Form.svelte"
 	import FormResult from "#components/forms/FormResult.svelte"
@@ -9,6 +10,7 @@
 	import TabData from "#components/TabData.ts"
 	import User from "#components/User.svelte"
 	import fade from "#lib/fade.ts"
+import { formatDateTime } from "#lib/i18n.ts"
 	import { disableForm, formData } from "./regkeys.remote.js"
 
 	const { data } = $props()
@@ -105,7 +107,7 @@
 						<td>{regKey.usesLeft}</td>
 						<td>
 							{#if regKey.expiry}
-								{new Date(regKey.expiry).toLocaleString()}
+								{formatDateTime(regKey.expiry)}
 								{#if new Date(regKey.expiry) <= new Date()}
 									<span class="text-red-500">(expired)</span>
 								{/if}
@@ -121,7 +123,7 @@
 							{/if}
 						</td>
 						<td>
-							{new Date(regKey.created).toLocaleString()}
+							{formatDateTime(regKey.created)}
 						</td>
 					</tr>
 				{/each}

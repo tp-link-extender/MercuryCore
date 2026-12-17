@@ -2,13 +2,14 @@
 	import type { Snippet } from "svelte"
 	import type { ClassValue } from "svelte/elements"
 	import Dropdown from "#components/Dropdown.svelte"
+	import { m } from "#lib/paraglide/messages.js"
 
 	const {
 		children,
 		class: class_ = "",
 		pad = true,
 		iconClass = "dropdown-ellipsis",
-		label = "More options",
+		label = m.common_more_options(),
 	}: {
 		children: Snippet
 		class?: ClassValue

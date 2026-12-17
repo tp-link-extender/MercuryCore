@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { ClassValue } from "svelte/elements"
 	import { type LikeForm, likeFns, type Scored } from "#lib/like2.ts"
+	import { m } from "#lib/paraglide/messages.js"
 
 	let {
 		comment = $bindable(),
@@ -33,7 +34,7 @@
 				"submit",
 				comment.likes ? "unlike" : "like"
 			)}
-			aria-label={comment.likes ? "Unlike" : "Like"}
+			aria-label={comment.likes ? m.comment_unlike() : m.comment_like()}
 			class={["btn", smallClass]}>
 			<fa
 				fa-thumbs-up
@@ -62,7 +63,7 @@
 				"submit",
 				comment.dislikes ? "undislike" : "dislike"
 			)}
-			aria-label={comment.dislikes ? "Undislike" : "Dislike"}
+			aria-label={comment.dislikes ? m.comment_undislike() : m.comment_dislike()}
 			class={["btn", smallClass]}>
 			<fa
 				fa-thumbs-down

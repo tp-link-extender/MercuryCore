@@ -87,6 +87,16 @@
 			"includes": [".svelte-kit/**", "build/**"]
 		},
 		{
+			"includes": ["src/app.html"],
+			"linter": {
+				"rules": {
+					"a11y": {
+						"useValidLang": "off"
+					}
+				}
+			}
+		},
+		{
 			"formatter": {
 				"enabled": false
 			},

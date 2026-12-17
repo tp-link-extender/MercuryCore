@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { slide } from "svelte/transition"
 	import Dropdown from "#components/Dropdown.svelte"
+	import LocaleSwitcher from "#components/LocaleSwitcher.svelte"
 	import NotificationBadge from "#components/NotificationBadge.svelte"
 	import Search from "#components/Search.svelte"
 	import User from "#components/User.svelte"
+	import { m } from "#lib/paraglide/messages.js"
 	import { logoutForm } from "#lib/session.remote.ts"
 
 	const { data }: { data: import("../routes/$types").LayoutData } = $props()
@@ -12,8 +14,8 @@
 	const unreadNotificationCount = $derived(data.unreadNotificationCount)
 	const notificationsLabel = $derived(
 		unreadNotificationCount
-			? `Notifications (${unreadNotificationCount} unread)`
-			: "Notifications"
+			? m.nav_notifications_unread({ count: unreadNotificationCount })
+			: m.nav_notifications()
 	)
 
 	type NavEntry = [title: string, href: string, icon: string]
@@ -21,27 +23,27 @@
 
 	const nav1 = $derived.by((): NavEntry[] => {
 		const nav: NavEntry[] = [
-			["Games", "/games", "fa-mountain-sun"],
-			["Catalog", "/catalog", "fa-book-open-cover"],
-			["Create", "/develop", "fa-plus"]
+			[m.nav_games(), "/games", "fa-mountain-sun"],
+			[m.nav_catalog(), "/catalog", "fa-book-open-cover"],
+			[m.nav_create(), "/develop", "fa-plus"]
 		]
 		if (data.pages.includes("Forum"))
-			nav.push(["Forum", "/forum", "fa-messages"])
+			nav.push([m.nav_forum(), "/forum", "fa-messages"])
 		if (data.pages.includes("Groups"))
-			nav.push(["Groups", "/groups", "fa-people-group"])
+			nav.push([m.nav_groups(), "/groups", "fa-people-group"])
 		return nav
 	})
 
 	const usernav = $derived.by((): UserNavEntry[] => {
 		const nav: UserNavEntry[] = [
-			["fa-money-bill-transfer", "Economy", "/economy"],
-			["fa-user-group", "Friends", "/friends"],
-			["fa-box-open-full", "Inventory", "/inventory"],
-			["fa-user-pen", "Character", "/character"],
-			["fa-gears", "Settings", "/settings"]
+			["fa-money-bill-transfer", m.nav_economy(), "/economy"],
+			["fa-user-group", m.nav_friends(), "/friends"],
+			["fa-box-open-full", m.nav_inventory(), "/inventory"],
+			["fa-user-pen", m.nav_character(), "/character"],
+			["fa-gears", m.nav_settings(), "/settings"]
 		]
 		if (user && user.permissionLevel >= 3)
-			nav.unshift(["fa-diamond-half-stroke", "Admin", "/admin"])
+			nav.unshift(["fa-diamond-half-stroke", m.nav_admin(), "/admin"])
 		return nav
 	})
 </script>
@@ -62,7 +64,7 @@
 		<a class="light-text text-xl no-underline sm:hidden" href="/">
 			<img
 				src="/assets/icon"
-				alt="{data.siteName} logo"
+				alt={m.nav_logo_alt({ siteName: data.siteName })}
 				class=" size-8" />
 		</a>
 		{#if user}
@@ -83,7 +85,7 @@
 					{@render notificationBell()}
 					<span class="tooltip-content" aria-hidden="true">
 						<NotificationBadge count={unreadNotificationCount} />
-						Notifications
+						{m.nav_notifications()}
 					</span>
 				</a>
 				<Dropdown>
@@ -111,6 +113,9 @@
 									</a>
 								</li>
 							{/each}
+							<li class="rounded-2 px-2 py-1">
+								<LocaleSwitcher user class="bg-transparent light-text border-0" />
+							</li>
 							<li class="rounded-2">
 								<form {...logoutForm}>
 									<button class="btn text-red-500 pl-4 pr-0">
@@ -118,7 +123,7 @@
 											fa-arrow-right-from-bracket
 											class="pr-2">
 										</fa>
-										<b>Log out</b>
+										<b>{m.nav_logout()}</b>
 									</button>
 								</form>
 							</li>
@@ -127,8 +132,9 @@
 			</div>
 		{:else}
 			<div class="flex w-full gap-4 justify-end items-center py-1">
-				<a href="/login" class="btn btn-secondary py-2">Log in</a>
-				<a href="/register" class="btn btn-primary py-2">Register</a>
+				<LocaleSwitcher class="bg-transparent light-text border-0" />
+				<a href="/login" class="btn btn-secondary py-2">{m.nav_login()}</a>
+				<a href="/register" class="btn btn-primary py-2">{m.nav_register()}</a>
 			</div>
 		{/if}
 	</div>
@@ -153,7 +159,7 @@
 		id="bottomnav"
 		class="lg:hidden fixed bottom-0 bg-darker w-full pb-2 z-11">
 		<div class="flex justify-evenly mx-auto w-full sm:w-1/2">
-			{#each [...nav1, ["Notifications", "/notifications", "fa-bell"]] as [title, href, icon]}
+			{#each [...nav1, [m.nav_notifications(), "/notifications", "fa-bell"]] as [title, href, icon]}
 				{const isNotifications = $derived(href === "/notifications")}
 				<a
 					{href}

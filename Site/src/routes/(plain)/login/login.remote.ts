@@ -1,5 +1,10 @@
 import { redirect } from "@sveltejs/kit"
 import { type } from "arktype"
+import { m } from "#lib/paraglide/messages.js"
+import {
+	isLocale,
+	cookieName as localeCookieName,
+} from "#lib/paraglide/runtime.js"
 import { cookieName, cookieOptions } from "#lib/server/auth.ts"
 import { findLoginUser } from "#lib/server/db/accounts.ts"
 import { createSession } from "#lib/server/db/sessions.ts"
@@ -47,10 +52,12 @@ export const formData: ClientForm<typeof schema.infer> = form(
 			if (userLimit) return userLimit
 
 			// Don't give any extra information which may be useful to attackers
-			return issues("Incorrect username or password")
+			return issues(m.login_invalid())
 		}
 
 		cookies.set(cookieName, await createSession(user.id), cookieOptions)
+		if (isLocale(user.locale))
+			cookies.set(localeCookieName, user.locale, cookieOptions)
 
 		redirect(302, "/home")
 	}

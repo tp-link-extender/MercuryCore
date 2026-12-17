@@ -1,5 +1,4 @@
 <script lang="ts">
-
 	import Accordion from "#components/Accordion.svelte"
 	import AccordionItem from "#components/AccordionItem.svelte"
 	import EllipsisMenu from "#components/EllipsisMenu.svelte"
@@ -7,6 +6,7 @@
 	import ReportButton from "#components/ReportButton.svelte"
 	import User from "#components/User.svelte"
 	import fade from "#lib/fade.ts"
+	import { formatDateTime } from "#lib/i18n.ts"
 	import { rerenderForm } from "#lib/interactions.remote.ts"
 	import permissionLevels from "#lib/permissionLevels.ts"
 	import { plainIssues } from "#lib/validate.ts"
@@ -25,9 +25,9 @@
 		pending: rerenderFormFor.pending > 0,
 	})
 
-	// copy before sorting: data.comments comes from props and must not be mutated during render
+	// toSorted leaves the props array unmutated during render
 	const latestComments = $derived(
-		[...data.comments].sort(
+		data.comments.toSorted(
 			(a, b) => b.created.getTime() - a.created.getTime()
 		)
 	)
@@ -230,7 +230,7 @@
 									image
 									bg="accent" />
 								<span class="italic">
-									{comment.created.toLocaleString()}
+									{formatDateTime(comment.created)}
 								</span>
 							</div>
 							<p class="text-start mb-0">

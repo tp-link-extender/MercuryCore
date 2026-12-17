@@ -16,7 +16,7 @@
 		id: string
 		maxPlayers: number
 		online: boolean
-		onJoin: () => void
+		onJoin(): void
 		players: PageData["place"]["players"]
 	} = $props()
 

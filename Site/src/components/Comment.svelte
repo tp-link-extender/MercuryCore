@@ -12,6 +12,7 @@
 	import { slide } from "svelte/transition"
 	import fade from "#lib/fade.ts"
 	import type { Comment } from "#lib/comment.ts"
+	import { m } from "#lib/paraglide/messages.js"
 	import type { LikeForm } from "#lib/like2.ts"
 
 	// Some have to be bindable to allow them to keep state, either on element/component destroy or on page change
@@ -46,7 +47,7 @@
 			<User user={comment.author} thin size="1.5rem" />
 			<button
 				onclick={collapse(comment.id)}
-				aria-label="Collapse reply"
+				aria-label={m.comment_collapse_reply()}
 				class="collapseBar {comment.pinned
 					? 'bg-green-500'
 					: 'bg-a2'} p-0 border-0 h-full mt-4 cursor-pointer">
@@ -58,7 +59,7 @@
 			<button
 				in:fade={{ delay: 350, duration: 150 }}
 				onclick={collapse(comment.id)}
-				aria-label="Expand reply"
+				aria-label={m.comment_expand_reply()}
 				class="expandBar justify-center pl-4 text-sm cursor-pointer text-left max-h-10 overflow-hidden">
 				<span class="grey-text">
 					{comment.author.username}

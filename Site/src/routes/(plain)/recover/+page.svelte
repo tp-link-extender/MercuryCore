@@ -2,6 +2,7 @@
 	import Form from "#components/forms/Form.svelte"
 	import Input from "#components/forms/Input.svelte"
 	import Head from "#components/Head.svelte"
+	import { m } from "#lib/paraglide/messages.js"
 	import LoginShell from "../LoginShell.svelte"
 	import Waves from "../Waves.svelte"
 	import { formData } from "./recover.remote.js"
@@ -9,34 +10,31 @@
 	const { data } = $props()
 
 	const descriptions: [string, string][] = [
-		[
-			"Account recovery",
-			"Enter your email address and we'll send you instructions to access your account."
-		]
+		[m.recover_desc_title(), m.recover_desc_text()]
 	]
 </script>
 
 <Head
 	name={data.siteName}
-	title="Account recovery"
-	description="Recover your {data.siteName} account." />
+	title={m.recover_title()}
+	description={m.recover_description({ siteName: data.siteName })} />
 
 <Waves reverse />
 
 <LoginShell name={data.siteName} tagline={data.tagline} {descriptions} pad>
-	<h2>Recover your account</h2>
+	<h2>{m.recover_heading()}</h2>
 	<p>
-		Don't yet have an account?
-		<a href="/register" class="no-underline">Register</a>
+		{m.login_no_account()}
+		<a href="/register" class="no-underline">{m.nav_register()}</a>
 	</p>
 
-	<Form {formData} class="pt-6" submit="Send recovery email">
+	<Form {formData} class="pt-6" submit={m.recover_submit()}>
 		<Input
 			{formData}
 			column
 			autocomplete="email"
 			name="email"
-			label="Email address"
+			label={m.register_email()}
 			placeholder="{data.siteName}@{data.domain}" />
 	</Form>
 </LoginShell>

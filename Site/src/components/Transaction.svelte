@@ -9,6 +9,8 @@
 		type OwnerData,
 		orientTransfer,
 	} from "#lib/economy.ts"
+	import { formatDateTime } from "#lib/i18n.ts"
+	import { m } from "#lib/paraglide/messages.js"
 
 	const {
 		transfer: transaction,
@@ -35,7 +37,7 @@
 		{#if u}
 			<User user={u} full thin size="2.5rem" bg="accent" />
 		{:else}
-			<i title={o.ID}>Unknown user</i>
+			<i title={o.ID}>{m.transaction_unknown_user()}</i>
 		{/if}
 	{:else}
 		<span>{nameOf(o, ownerData)}</span>
@@ -58,7 +60,7 @@
 
 <!-- From -->
 <td>
-	{@render owner(sender0, "Minted")}
+	{@render owner(sender0, m.transaction_minted())}
 </td>
 
 <!-- Sent -->
@@ -69,7 +71,7 @@
 <!-- Time -->
 <td>
 	<small class="tnum">
-		{time.toLocaleString()}
+		{formatDateTime(time)}
 	</small>
 </td>
 
@@ -80,7 +82,7 @@
 
 <!-- To -->
 <td>
-	{@render owner(sender1, "Nobody")}
+	{@render owner(sender1, m.transaction_nobody())}
 </td>
 
 <style>

@@ -5,6 +5,7 @@ import adminUsersQuery from "./accounts/adminUsers.surql"
 import changePasswordQuery from "./accounts/changePassword.surql"
 import createInitialQuery from "./accounts/createInitial.surql"
 import createUserQuery from "./accounts/createUser.surql"
+import localeQuery from "./accounts/locale.surql"
 import loginQuery from "./accounts/login.surql"
 import passwordQuery from "./accounts/password.surql"
 import profileQuery from "./accounts/profile.surql"
@@ -39,9 +40,14 @@ export async function profileOf(id: string): Promise<Profile | undefined> {
  * Finds the id and password hash of the user with this username, for logging in.
  * @returns The user, or undefined if there is no such user.
  */
-export function findLoginUser(
-	username: string
-): Promise<{ id: RecordId<"user">; hashedPassword: string } | undefined> {
+export function findLoginUser(username: string): Promise<
+	| {
+			id: RecordId<"user">
+			hashedPassword: string
+			locale?: string | null
+	  }
+	| undefined
+> {
 	return dbQueryOne(loginQuery, { username })
 }
 
@@ -66,6 +72,7 @@ export interface NewUser {
 	email?: string
 	hashedPassword: string
 	key?: RecordId<"regKey">
+	locale: string
 	permissionLevel?: number
 	username: string
 }
@@ -82,6 +89,7 @@ export async function createUser(
 		email: user.email || "",
 		hashedPassword: user.hashedPassword,
 		key: user.key,
+		locale: user.locale,
 		permissionLevel: user.permissionLevel ?? 1,
 		username: user.username,
 	})
@@ -95,27 +103,32 @@ export async function createUser(
 export async function createInitialAccount(user: {
 	bodyColours: { [_: string]: number }
 	hashedPassword: string
+	locale: string
 	username: string
 }): Promise<RecordId<"user"> | undefined> {
 	const results = await dbQuery<RecordId<"user">[]>(createInitialQuery, user)
 	return txValue(results)
 }
 
+export interface RecoveryUser {
+	id: RecordId<"user">
+	locale?: string | null
+}
+
 /**
  * Creates a recovery token for the account with this email address, replacing any it already had.
  * Nothing is stored if no account uses the address, so the caller can't tell whether it does.
- * @returns Whether a token was created.
+ * @returns The account the token was issued for, or undefined if no account uses the address.
  */
 export async function issueRecoveryToken(
 	email: string,
 	hash: string
-): Promise<boolean> {
-	// oxlint-disable-next-line unicorn/no-unreadable-array-destructuring -- query returns [begin, let, if, exists]
-	const [, , , exists] = await dbQuery<boolean[]>(recoveryQuery, {
+): Promise<RecoveryUser | undefined> {
+	const results = await dbQuery<RecoveryUser[]>(recoveryQuery, {
 		email,
 		hash,
 	})
-	return exists
+	return txValue(results)
 }
 
 /** Finds whether a recovery token is valid, without using it up. */
@@ -181,6 +194,10 @@ export async function updateProfile(
 
 export async function setCss(id: string, css?: string): Promise<void> {
 	await dbQuery(setCssQuery, { css, user: Record("user", id) })
+}
+
+export async function setUserLocale(id: string, locale: string): Promise<void> {
+	await dbQuery(localeQuery, { locale, user: Record("user", id) })
 }
 
 /** Lists every user who isn't moderated, for an administrator choosing whose password to change. */
