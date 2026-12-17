@@ -70,7 +70,9 @@
 		NewFriend: "New friend"
 	})
 
-	let notifications = $derived(data.notifications.filter(n => !n.read))
+	const unreadNotifications = $derived(data.notifications.filter(n => !n.read))
+	const notification = $derived(unreadNotifications[0])
+	const remaining = $derived(unreadNotifications.length - 1)
 </script>
 
 <svelte:head>
@@ -89,45 +91,88 @@
 </svelte:head>
 
 <!-- Toast notifications -->
-<div class="max-w-110 fixed bottom-0 end-0 p-4 flex flex-col gap-4 z-10">
-	{#each notifications as notification (notification.id)}
-		<div
-			class="show bg-darker light-text rounded-2"
-			role="alert"
-			aria-live="assertive"
-			aria-atomic="true">
-			<div class="bg-a light-text flex p-2 rounded-t-2">
-				<a
-					href="/user/{notification.sender.username}"
-					class="light-text flex gap-3 items-center w-full no-underline">
-					<User
-						user={notification.sender}
-						size="1.6rem"
-						bg="background"
-						image />
-					<strong>
-						{notificationNotes[notification.type]}
-					</strong>
-					<small class="grey-text pr-4">
-						{notification.created.toLocaleString()}
-					</small>
-				</a>
-				{const dismiss = untrack(() => dismissForm.for(notification.id))}
-				<form {...dismiss}>
-					<button
-						class="btn p-0 px-1 text-white hover:text-neutral-500"
-						aria-label="Close">
-						<fa fa-xmark-large></fa>
-					</button>
-				</form>
-			</div>
-			<a
-				href={notification.link}
-				class="light-text p-3 no-underline block rounded-2">
-				{notification.note}
-			</a>
+{#if notification}
+	<div class="fixed bottom-0 end-0 z-10 w-full max-w-110 p-4 pointer-events-none">
+		<div class={[
+			"notification-stack pointer-events-auto",
+			{ "has-more": remaining > 0, "has-several": remaining > 1 }
+		]}>
+			{#key notification.id}
+				<div class="bg-darker light-text rounded-2" role="alert">
+					<div class="bg-a flex items-start gap-3 p-2 rounded-t-2">
+						<User
+							user={notification.sender}
+							size="1.6rem"
+							bg="background"
+							class="shrink-0" />
+						<div class="min-w-0 flex-1">
+							<strong class="block">{notificationNotes[notification.type] ?? notification.type}</strong>
+							{#if remaining > 0}
+								<a
+									href="/notifications"
+									data-sveltekit-preload-data="off"
+									class="grey-text block text-xs no-underline hover:underline">
+									and {remaining} more
+								</a>
+							{/if}
+						</div>
+						<small class="grey-text text-right">
+							{notification.created.toLocaleString()}
+						</small>
+						{const dismiss = untrack(() => dismissForm.for(notification.id))}
+						<form {...dismiss}>
+							<button
+								class="btn p-0 px-1 text-white hover:text-neutral-500"
+								aria-label="Dismiss notification">
+								<fa fa-xmark-large></fa>
+							</button>
+						</form>
+					</div>
+					<a
+						href={notification.link}
+						class="light-text p-5 no-underline block rounded-2">
+						{notification.note}
+					</a>
+				</div>
+			{/key}
 		</div>
-	{/each}
-</div>
+	</div>
+{/if}
 
 {@render children()}
+
+<style>
+	.notification-stack {
+		position: relative;
+		isolation: isolate;
+	}
+	.has-more {
+		padding-block-end: 0.375rem;
+	}
+	.has-several {
+		padding-block-end: 0.75rem;
+	}
+	.has-more::before,
+	.has-several::after {
+		content: "";
+		position: absolute;
+		block-size: 1.5rem;
+		border-radius: 0 0 0.5rem 0.5rem;
+		pointer-events: none;
+	}
+	.has-more::before {
+		inset-inline: 0.5rem;
+		inset-block-end: 0;
+		background: var(--accent2);
+		z-index: -1;
+	}
+	.has-several::before {
+		inset-block-end: 0.375rem;
+	}
+	.has-several::after {
+		inset-inline: 1rem;
+		inset-block-end: 0;
+		background: var(--accent1);
+		z-index: -2;
+	}
+</style>
