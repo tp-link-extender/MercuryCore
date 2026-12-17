@@ -1,4 +1,5 @@
 import fs from "node:fs"
+import { rename, rm } from "node:fs/promises"
 import { error } from "@sveltejs/kit"
 import { type } from "arktype"
 import sharp from "sharp"
@@ -181,10 +182,15 @@ export const dataForm: ClientForm<typeof dataSchema.inferIn> = form(
 
 		if (!fs.existsSync("../data/places"))
 			fs.mkdirSync("../data/places", { recursive: true })
+		// written whole to a temporary file first, so a server starting mid-upload never reads a half-written place
+		const path = `../data/places/${dataPlaceId}`
+		const temp = `${path}.${crypto.randomUUID()}.tmp`
 		try {
-			await Bun.write(`../data/places/${dataPlaceId}`, file)
+			await Bun.write(temp, file)
+			await rename(temp, path)
 		} catch (err) {
 			console.error(err)
+			await rm(temp, { force: true })
 			return issues.file("Failed to save place file")
 		}
 		return { success: "Place data updated successfully!" }
