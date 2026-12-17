@@ -8,6 +8,10 @@ export interface ModerationDiscordWebhookPayload {
 	webhookUrl?: string
 }
 
+// Discord rejects embeds with a field over 1024 characters or a description over 4096, so a long reason would make the whole webhook fail silently
+const clip = (value: string, max: number): string =>
+	value.length <= max ? value : `${value.slice(0, max - 1)}…`
+
 export async function sendModerationDiscordWebhook({
 	username,
 	action,
@@ -27,19 +31,22 @@ export async function sendModerationDiscordWebhook({
 				embeds: [
 					{
 						color: 0xf59e0b,
-						description: `**${username}** was moderated by **${moderatorUsername}**.`,
+						description: clip(
+							`**${username}** was moderated by **${moderatorUsername}**.`,
+							4096
+						),
 						fields: [
 							{
 								inline: true,
 								name: "User Moderated",
-								value: username,
+								value: clip(username, 1024),
 							},
-							{ inline: true, name: "Action", value: action },
-							{ inline: false, name: "Reason", value: reason },
+							{ inline: true, name: "Action", value: clip(action, 1024) },
+							{ inline: false, name: "Reason", value: clip(reason, 1024) },
 							{
 								inline: true,
 								name: "Moderator",
-								value: moderatorUsername,
+								value: clip(moderatorUsername, 1024),
 							},
 						],
 						timestamp: new Date().toISOString(),

@@ -112,4 +112,35 @@ describe("sendModerationDiscordWebhook", () => {
 			value: "Spam",
 		})
 	})
+
+	test("clips a long reason to Discord's field limit", async () => {
+		let calledBody = ""
+
+		replaceFetch((_input, init) => {
+			if (typeof init?.body === "string") calledBody = init.body
+
+			return Promise.resolve(new Response(null, { status: 204 }))
+		})
+
+		await sendModerationDiscordWebhook({
+			action: "Ban",
+			reason: "x".repeat(5000),
+			username: "user",
+			webhookUrl: "https://discord.test/webhook",
+		})
+
+		const payload: unknown = JSON.parse(calledBody)
+		if (!isObject(payload) || !Array.isArray(payload.embeds))
+			throw new Error("expected embeds in the webhook payload")
+		const [embed] = payload.embeds
+		if (!isObject(embed) || !Array.isArray(embed.fields))
+			throw new Error("expected fields in the embed")
+		const reason = embed.fields.find(
+			(field: unknown) =>
+				isObject(field) && field.name === "Reason"
+		)
+		if (!isObject(reason) || typeof reason.value !== "string")
+			throw new Error("expected a Reason field")
+		expect(reason.value.length).toBe(1024)
+	})
 })
