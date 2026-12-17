@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { interpolateLab } from "d3-interpolate"
+	import type { Snippet } from "svelte"
 	import type { ClassValue } from "svelte/elements"
 	import { Tween } from "svelte/motion"
 	import { goto } from "$app/navigation"
@@ -13,6 +14,10 @@
 		vertical = false,
 		// keeps the selected tab in the URL, so reload, back and shared links show it. Off by default, so the tab is local state only
 		syncUrl = false,
+		compact = false,
+		hrefForTab,
+		tabSuffix,
+		ariaLabel,
 		class: class_ = ""
 	}: {
 		tabData: {
@@ -27,12 +32,16 @@
 		justify?: boolean
 		vertical?: boolean
 		syncUrl?: boolean
+		compact?: boolean
+		hrefForTab?: (tab: string) => string
+		tabSuffix?: Snippet<[string]>
+		ariaLabel?: string
 		class?: ClassValue
 	} = $props()
 
 	// prevents nested tabs from breaking
 	$effect(() => {
-		tabData.num = 0
+		if (!hrefForTab) tabData.num = 0
 	})
 
 	let colour = new Tween("white", {
@@ -72,6 +81,7 @@
 	})
 
 	const tabHref = (tab: string) => {
+		if (hrefForTab) return hrefForTab(tab)
 		const search = syncUrl
 			? new URLSearchParams(page.url.search)
 			: new URL(tabData.url).searchParams
@@ -80,6 +90,7 @@
 	}
 
 	const switchTab = (tab: string, e: MouseEvent) => {
+		if (hrefForTab) return
 		// modifier clicks are left to the browser when the tab is in the URL, such as opening it in a new one
 		const modified = e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey
 		if (syncUrl && modified) return
@@ -100,11 +111,12 @@
 <ul
 	class={[
 		"flex flex-wrap list-none min-w-28 shrink-0",
-		vertical ? "vertical flex-col gap-2 <md:pl-4" : "pl-0 pb-6",
+		vertical ? "vertical flex-col gap-2 <md:pl-4" : ["pl-0", !compact && "pb-6"],
 		class_,
 		{ justified: justify }
 	]}
-	role="tablist">
+	role={hrefForTab ? undefined : "tablist"}
+	aria-label={ariaLabel}>
 	{#each items as item}
 		{#if item.type === "group"}
 			{@const groupActive =
@@ -170,11 +182,19 @@
 						{ active: tabData.currentTab === item.tab }
 					]}
 					href={tabHref(item.tab)}
+					aria-current={hrefForTab && tabData.currentTab === item.tab ? "page" : undefined}
 					onclick={e => switchTab(item.tab, e)}>
 					{#if item.icon}
 						<fa class="{item.icon} pr-2"></fa>
 					{/if}
-					{item.tab}
+					{#if tabSuffix}
+						<span class="inline-flex items-center gap-2">
+							{item.tab}
+							{@render tabSuffix(item.tab)}
+						</span>
+					{:else}
+						{item.tab}
+					{/if}
 				</a>
 			</li>
 		{/if}
