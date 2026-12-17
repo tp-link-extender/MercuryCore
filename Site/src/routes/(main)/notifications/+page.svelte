@@ -25,7 +25,7 @@
 		linkedTabData(data.url, ["All", "Unread"], data.unreadOnly ? "Unread" : "All")
 	)
 	const filterHref = (tab: string): string =>
-		notificationUrl({ unreadOnly: tab === "Unread", oldestFirst: data.oldestFirst })
+		notificationUrl({ oldestFirst: data.oldestFirst, unreadOnly: tab === "Unread" })
 	type NotificationItem = (typeof data.notificationItems)[number]
 
 	interface DateGroup {
