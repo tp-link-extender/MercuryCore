@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto"
-import { rename, statfs } from "node:fs/promises"
+import { rename, statfs, utimes } from "node:fs/promises"
 import { error } from "@sveltejs/kit"
 import { intRegex } from "#lib/paramTests.ts"
+import { evictOldest, maxAssetCacheSize } from "#lib/server/assetCache.ts"
 import config from "#lib/server/config.ts"
 import { assetVisibility } from "#lib/server/db/assets.ts"
 import { FixedWindow } from "#lib/server/fixedWindow.ts"
@@ -75,6 +76,15 @@ const perAddress = Object.freeze({ max: 300, windowMs: 60_000 })
 // Across every address, so the quota can't be spent by spreading requests over many addresses
 const overall = Object.freeze({ max: 600, windowMs: 60_000 })
 const fetchWindows = new FixedWindow()
+const cacheDirectory = "../data/assetcache"
+// Serialised so concurrent writes can't both count the cache as under the limit
+let pruneQueue: Promise<unknown> = Promise.resolve()
+const pruneCache = (keepName: string) => {
+	pruneQueue = pruneQueue
+		.then(() => evictOldest(cacheDirectory, maxAssetCacheSize, keepName))
+		.catch(err => console.error("Failed to prune asset cache", err))
+	return pruneQueue
+}
 // Fetches in progress, so many requests for the same new asset share one fetch
 const inFlight = new Map<
 	number,
@@ -124,6 +134,7 @@ async function fetchOpenCloudAsset(
 	const temp = `${cachepath}.${crypto.randomUUID()}.tmp`
 	await Bun.write(temp, script)
 	await rename(temp, cachepath)
+	await pruneCache(String(id))
 	return script
 }
 
@@ -132,10 +143,13 @@ async function loadOpenCloudAsset(
 	id: number,
 	address: string
 ) {
-	const cachepath = `../data/assetcache/${id}`
+	const cachepath = `${cacheDirectory}/${id}`
 	const file = Bun.file(cachepath)
 	if (await file.exists()) {
 		console.log("Serving cached Open Cloud", id)
+		// Mark the cache entry as recently used so eviction keeps hot assets
+		const now = new Date()
+		utimes(cachepath, now, now).catch(() => {})
 		return response(new Uint8Array(await file.arrayBuffer()))
 	}
 
