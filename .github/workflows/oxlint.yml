@@ -10,14 +10,14 @@ concurrency:
     group: lint-fixes-${{ github.ref }}
     cancel-in-progress: false
 
-# This workflow rewrites files and commits fixes on pull requests, so it needs write access to repository contents.
+# Read-only by default. The fix job below asks for write access, and only runs for pull requests from this repository.
 permissions:
-    contents: write
+    contents: read
 
 jobs:
+    # Fork pull requests run with a read-only token, on the PR merge commit
     oxlint:
-        # The fixup push below would otherwise trigger another run that finds nothing to do.
-        if: github.actor != 'github-actions[bot]'
+        if: ${{ github.actor != 'github-actions[bot]' && !(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}
         runs-on: ubuntu-latest
         timeout-minutes: 10
         env:
@@ -26,40 +26,65 @@ jobs:
             OPEN_CLOUD_KEY: ci-placeholder
         steps:
             - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-              with:
-                  ref: ${{ github.head_ref || github.ref_name }}
-                  token: ${{ secrets.GITHUB_TOKEN }}
             # Oxlint is a devDependency of the Site, so it has to come from Site/bun.lock rather than a floating `bunx oxlint` download. Its type-aware rules also need oxlint-tsgolint from the same install. The version is pinned because Site/package.json has no packageManager field.
             - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
               with:
                   bun-version: 1.4.4
-
             - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
               with:
                   path: ~/.bun/install/cache
                   key: bun-${{ runner.os }}-${{ hashFiles('Site/bun.lock') }}
                   restore-keys: |
                       bun-${{ runner.os }}-
-
             - name: Install
               run: bun install --frozen-lockfile
               working-directory: Site
-
             # Type-aware linting reads the generated `.svelte-kit/` types. Without them, imports through those are `error` typed and the rules report them as "unsafe assignment of an error typed value" warnings. Same step as the CI workflow.
             - name: Generate SvelteKit types
               run: bunx svelte-kit sync
               working-directory: Site
+            # The Economy is Go and the Docs have their own Biome setup, so Oxlint only applies to the Site, where Site/.oxlintrc.json lives. Warnings are denied in Site/.oxlintrc.json.
+            - name: Check for issues
+              run: bunx oxlint
+              working-directory: Site
 
-            # The Economy is Go and the Docs have their own Biome setup, so Oxlint only applies to the Site, where Site/.oxlintrc.json lives. `--fix` applies Oxlint's safe fixes only. Suggestions are left alone because they can change behaviour.
-            # Fixes are only applied and pushed on pull requests from this repository. Main requires changes through a pull request, so the token cannot push fixes there, and a fork branch cannot be pushed to. On other runs the check below runs on the tree as committed and fails with the remaining issues.
+    # Same-repository pull requests get fixes applied and pushed back to the branch, which needs a write token
+    fix:
+        if: ${{ github.actor != 'github-actions[bot]' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            contents: write
+        env:
+            ORBITER_KEY: ci-placeholder
+            OPEN_CLOUD_KEY: ci-placeholder
+        steps:
+            - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+              with:
+                  ref: ${{ github.head_ref }}
+                  token: ${{ secrets.GITHUB_TOKEN }}
+            - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+              with:
+                  bun-version: 1.4.4
+            - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+              with:
+                  path: ~/.bun/install/cache
+                  key: bun-${{ runner.os }}-${{ hashFiles('Site/bun.lock') }}
+                  restore-keys: |
+                      bun-${{ runner.os }}-
+            - name: Install
+              run: bun install --frozen-lockfile
+              working-directory: Site
+            - name: Generate SvelteKit types
+              run: bunx svelte-kit sync
+              working-directory: Site
+            # `--fix` applies Oxlint's safe fixes only. Suggestions are left alone because they can change behaviour.
             # continue-on-error: `--fix` exits 1 whenever unfixable issues remain, and the fixes it did apply still need to be committed below. The check step then fails the job on what is left.
             - name: Apply Oxlint fixes
-              if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
               continue-on-error: true
               run: bunx oxlint --fix
               working-directory: Site
             - name: Commit fixes
-              if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
               run: |
                   git config user.name "github-actions[bot]"
                   git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -68,8 +93,7 @@ jobs:
                     git commit -m "Apply Oxlint fixes"
                     git push
                   fi
-
-            # Runs last so fixes that were applied are pushed even when something unfixable remains. On runs where no fixes were applied above, this checks the tree as committed. Either way it fails the job on whatever is left, since warnings are denied in Site/.oxlintrc.json.
+            # Runs last so fixes that were applied are pushed even when something unfixable remains.
             - name: Check for remaining issues
               run: bunx oxlint
               working-directory: Site
