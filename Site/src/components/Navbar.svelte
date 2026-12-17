@@ -37,7 +37,7 @@
 	const usernav = $derived.by((): UserNavEntry[] => {
 		const nav: UserNavEntry[] = [
 			["fa-money-bill-transfer", m.nav_economy(), "/economy"],
-			["fa-user-group", m.nav_friends(), "/requests"],
+			["fa-user-group", m.nav_friends(), "/friends"],
 			["fa-box-open-full", m.nav_inventory(), "/inventory"],
 			["fa-user-pen", m.nav_character(), "/character"],
 			["fa-gears", m.nav_settings(), "/settings"]

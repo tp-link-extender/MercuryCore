@@ -2,9 +2,11 @@
 	import { onMount } from "svelte"
 	import Dropdown from "#components/Dropdown.svelte"
 	import Head from "#components/Head.svelte"
+	import LocalDate from "#components/LocalDate.svelte"
 	import NotificationBadge from "#components/NotificationBadge.svelte"
 	import NotificationLink from "#components/NotificationLink.svelte"
 	import Pagination from "#components/Pagination.svelte"
+	import Tab from "#components/Tab.svelte"
 	import { linkedTabData } from "#components/TabData.ts"
 	import TabNav from "#components/TabNav.svelte"
 	import User from "#components/User.svelte"
@@ -17,12 +19,14 @@
 		selectionLabel,
 		selectionOptions,
 	} from "#lib/notifications.ts"
+	import { resultRange } from "#lib/resultRange.ts"
 	import { enhance } from "$app/forms"
 	import { afterNavigate } from "$app/navigation"
 
 	const { data } = $props()
-	const filterTabs = $derived(
-		linkedTabData(data.url, ["All", "Unread"], data.unreadOnly ? "Unread" : "All")
+	const tabs = ["All", "Unread"]
+	let filterTabs = $derived(
+		linkedTabData(data.url, tabs, data.unreadOnly ? "Unread" : "All")
 	)
 	const filterHref = (tab: string): string =>
 		notificationUrl({ oldestFirst: data.oldestFirst, unreadOnly: tab === "Unread" })
@@ -68,12 +72,8 @@
 	]
 	const sortLabel = $derived(data.oldestFirst ? sortOptions[1].label : sortOptions[0].label)
 
-	const numberFormat = new Intl.NumberFormat("en-GB")
 	const rangeOffset = $derived((data.currentPage - 1) * notificationPageSize)
-	const rangeLabel = $derived(data.notificationItems.length > 0
-		? `${numberFormat.format(rangeOffset + 1)}-${numberFormat.format(rangeOffset + data.notificationItems.length)} of ${numberFormat.format(data.resultCount)}`
-		: `0 of ${numberFormat.format(data.resultCount)}`
-	)
+	const rangeLabel = $derived(resultRange(rangeOffset, data.notificationItems.length, data.resultCount))
 	let selected = $state<string[]>([])
 	const selectedItems = $derived(
 		data.notificationItems.filter(notification => selected.includes(notification.id))
@@ -101,7 +101,7 @@
 
 <div class="ctnr max-w-200 flex flex-col gap-4 pt-8">
 	<div class="flex flex-wrap items-center justify-between gap-2 p-2">
-		<TabNav tabData={filterTabs} hrefForTab={filterHref} ariaLabel="Filter notifications" compact>
+		<TabNav bind:tabData={filterTabs} hrefForTab={filterHref} ariaLabel="Filter notifications" compact>
 			{#snippet tabSuffix(tab)}
 				{#if tab === "Unread"}
 					<NotificationBadge count={data.unreadNotificationCount} />
@@ -111,7 +111,7 @@
 		</TabNav>
 		<div class="flex flex-wrap items-center justify-end gap-2">
 			{#if data.notificationItems.length > 0}
-				<Dropdown class="notification-dropdown">
+				<Dropdown align="start">
 					{#snippet trigger({ expanded, toggle })}
 						<span class="flex items-center gap-2 px-1 py-1.5">
 							<input
@@ -167,8 +167,16 @@
 		</div>
 	</div>
 
+	{#each tabs as tab (tab)}
+		<Tab bind:tabData={filterTabs} linked class="flex flex-col gap-4">
+			{@render notificationPanel()}
+		</Tab>
+	{/each}
+</div>
+
+{#snippet notificationPanel()}
 	<div class="flex items-center justify-between gap-3 px-2">
-		<Dropdown class="notification-dropdown">
+		<Dropdown align="start">
 			{#snippet trigger({ expanded, toggle })}
 				<button
 					type="button"
@@ -234,9 +242,7 @@
 									{notificationNotes[notification.type] ?? notification.type}
 								</h3>
 							</div>
-							<time datetime={notification.created.toISOString()} class="grey-text text-sm">
-								{notification.created.toLocaleString(undefined, localTime ? undefined : { timeZone: "UTC" })}
-							</time>
+							<LocalDate date={notification.created} withTime class="grey-text text-sm" />
 						</div>
 						<NotificationLink
 							{notification}
@@ -254,7 +260,7 @@
 	{#if data.pages > 1}
 		<Pagination totalPages={data.pages} />
 	{/if}
-</div>
+{/snippet}
 
 <style>
 	.mark-read-link {
@@ -268,11 +274,6 @@
 	.mark-read-link:hover:not(:disabled) {
 		color: var(--mainaccent);
 		cursor: pointer;
-	}
-
-	:global(.notification-dropdown > .dropdown-content) {
-		inset-inline: 0 auto;
-		padding-inline-start: 0;
 	}
 
 	.notification-card {
