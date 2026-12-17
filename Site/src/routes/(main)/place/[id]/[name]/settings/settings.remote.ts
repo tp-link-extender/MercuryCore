@@ -13,6 +13,7 @@ import {
 } from "#lib/server/db/places.ts"
 import filter from "#lib/server/filter.ts"
 import { formFile } from "#lib/server/formFile.ts"
+import { readSafeImageBuffer } from "#lib/server/imagePixels.ts"
 import { closeGameserver } from "#lib/server/orbiter.ts"
 import { ownedPlace } from "#lib/server/ownership.ts"
 import {
@@ -73,7 +74,7 @@ export const viewForm: ClientForm<typeof viewSchema.inferIn> = form(
 			if (!fs.existsSync("../data/icons"))
 				fs.mkdirSync("../data/icons", { recursive: true })
 			try {
-				await sharp(await icon.arrayBuffer())
+				await sharp(await readSafeImageBuffer(icon))
 					.resize(270, 270)
 					.avif({ effort: 9 })
 					.toFile(`../data/icons/${placeId}.avif`)
