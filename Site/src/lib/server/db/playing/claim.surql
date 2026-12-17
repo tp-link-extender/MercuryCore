@@ -1,6 +1,6 @@
 BEGIN TRANSACTION;
 # Claiming the ticket is a single statement, so it can only be used once, even by concurrent requests
-LET $claimed = UPDATE $playing SET valid = false
+LET $claimed = UPDATE $playing SET valid = false, claimed = time::now(), ping = time::now()
 	WHERE valid AND created > time::now() - 5m
 	RETURN VALUE id;
 

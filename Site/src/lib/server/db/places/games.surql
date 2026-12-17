@@ -5,7 +5,7 @@ SELECT
 	clientVersion,
 	count(
 		SELECT 1 FROM $parent<-playing
-		WHERE valid AND ping > time::now() - 35s
+		WHERE claimed IS NOT NONE AND created > time::now() - 1d AND ping > time::now() - 35s
 	) AS playerCount,
 	count(<-likes) AS likeCount,
 	count(<-dislikes) AS dislikeCount
