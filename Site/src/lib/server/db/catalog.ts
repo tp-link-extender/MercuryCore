@@ -128,6 +128,7 @@ export interface AssetCheck {
 	imageAssetId: number | null
 	name: string
 	type: number
+	visibility: string
 }
 
 /** Finds what the settings forms check before changing an asset. */
