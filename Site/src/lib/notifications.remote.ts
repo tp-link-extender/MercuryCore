@@ -1,7 +1,10 @@
 import { error } from "@sveltejs/kit"
 import { type } from "arktype"
 import { authorise } from "#lib/server/auth.ts"
-import { markNotificationRead } from "#lib/server/db/notifications.ts"
+import {
+	type NotificationDestination,
+	markNotificationRead,
+} from "#lib/server/db/notifications.ts"
 import { Record } from "#lib/server/surreal.ts"
 import { form, getRequestEvent } from "$app/server"
 
@@ -13,7 +16,7 @@ export const dismissForm = form(schema, async ({ id }) => {
 	const { locals } = getRequestEvent()
 	const { user } = await authorise(locals)
 
-	let updated: unknown[]
+	let updated: NotificationDestination[]
 	try {
 		updated = await markNotificationRead(id, Record("user", user.id))
 	} catch {

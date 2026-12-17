@@ -1,10 +1,12 @@
 <script lang="ts">
 	import nprogress from "nprogress"
 	import { onMount, untrack } from "svelte"
+	import NotificationLink from "#components/NotificationLink.svelte"
 	import User from "#components/User.svelte"
+	import { notificationNotes } from "#lib/notifications.ts"
 	import { dismissForm } from "#lib/notifications.remote.ts"
 	import { statusPing } from "#lib/session.remote.ts"
-	import { navigating } from "$app/state"
+	import { navigating, page } from "$app/state"
 
 	import "../nprogress.css"
 	import "../global.css"
@@ -55,24 +57,8 @@
 	}
 	onMount(() => setInterval(ping, 30e3))
 
-	const notificationNotes: { [_: string]: string } = Object.freeze({
-		AssetApproved: "Asset approval",
-		AssetComment: "Comment on your asset",
-		AssetCommentReply: "Reply to your comment",
-		Follower: "New follower",
-		ForumMention: "Mention",
-		ForumPost: "New forum post",
-		ForumPostReply: "Reply to your post",
-		ForumReplyReply: "Reply to your reply",
-		FriendRequest: "Friend request",
-		ItemPurchase: "Item purchased",
-		Message: "New message",
-		NewFriend: "New friend"
-	})
-
-	const unreadNotifications = $derived(data.notifications.filter(n => !n.read))
-	const notification = $derived(unreadNotifications[0])
-	const remaining = $derived(unreadNotifications.length - 1)
+	const notification = $derived(data.notification)
+	const remaining = $derived(data.unreadNotificationCount - 1)
 </script>
 
 <svelte:head>
@@ -91,7 +77,7 @@
 </svelte:head>
 
 <!-- Toast notifications -->
-{#if notification}
+{#if notification && page.route.id !== "/(main)/notifications"}
 	<div class="notification-toast fixed end-0 z-10 w-full max-w-110 p-4 pointer-events-none">
 		<div class={[
 			"notification-stack pointer-events-auto",
@@ -128,11 +114,9 @@
 							</button>
 						</form>
 					</div>
-					<a
-						href={notification.link}
-						class="light-text p-5 no-underline block rounded-2">
-						{notification.note}
-					</a>
+					<NotificationLink
+						{notification}
+						class="light-text p-5 no-underline block rounded-2" />
 				</div>
 			{/key}
 		</div>

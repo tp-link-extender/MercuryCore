@@ -114,6 +114,8 @@ DEFINE TABLE OVERWRITE notification SCHEMAFULL TYPE RELATION FROM user TO user E
 	DEFINE FIELD OVERWRITE read ON notification TYPE bool;
 	DEFINE FIELD OVERWRITE relativeId ON notification TYPE string;
 	DEFINE FIELD OVERWRITE type ON notification TYPE string;
+	DEFINE INDEX IF NOT EXISTS notificationRecipientCreated ON notification FIELDS out, created;
+	DEFINE INDEX IF NOT EXISTS notificationRecipientReadCreated ON notification FIELDS out, read, created;
 
 DEFINE TABLE OVERWRITE place SCHEMAFULL TYPE NORMAL;
 	DEFINE FIELD OVERWRITE id ON place TYPE int;

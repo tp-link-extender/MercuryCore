@@ -2,23 +2,40 @@
 	@apply relative inline-block text-center;
 
 	&:before,
-	&:after {
+	&:after,
+	& > .tooltip-content {
 		opacity: 0;
+		pointer-events: none;
 		@apply transition duration-300 ease-in-out;
 	}
 
-	&:before {
+	&:before,
+	& > .tooltip-content {
 		position: absolute;
-		bottom: -160%; /* very magic */
 		left: 50%;
-		display: block;
 		width: max-content;
 		font-weight: 500;
 		color: #000;
-		content: attr(aria-label);
 		background-color: rgba(255, 255, 255, 0.624);
 		transform: translateX(-50%);
 		@apply max-w-48 rounded-2 px-2 py-1 text-sm;
+	}
+
+	&:before {
+		bottom: -160%; /* very magic */
+		display: block;
+		content: attr(aria-label);
+	}
+
+	&:has(> .tooltip-content):before {
+		content: none;
+	}
+
+	& > .tooltip-content {
+		top: calc(100% + 0.7rem);
+		display: flex;
+		align-items: center;
+		gap: 0.375rem;
 	}
 
 	&:after {
@@ -40,6 +57,9 @@
 
 	&:hover:before,
 	&:hover:after,
+	&:hover > .tooltip-content,
+	&:focus-visible:after,
+	&:focus-visible > .tooltip-content,
 	&:has(:focus-visible):after,
 	&:has(:focus-visible):before {
 		opacity: 1;
