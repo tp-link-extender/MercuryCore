@@ -81,7 +81,7 @@ const inFlight = new Map<
 	Promise<Uint8Array<ArrayBuffer> | string | undefined>
 >()
 
-// Place files are deliberately not served here, as this route is unauthenticated. Gameservers load places through /game/[id], which checks the server ticket, gameserver key, ownership, or private ticket.
+// Place files are deliberately not served here, as this route is unauthenticated. Gameservers load places through /game/[id], which checks the server ticket, gameserver key, or ownership.
 
 async function hasFreeSpace(): Promise<boolean> {
 	try {
