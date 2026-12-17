@@ -16,6 +16,7 @@ IF array::len($claimed) > 0 {
 		)[0] AS place,
 		(
 			SELECT
+				record::id(id) AS id,
 				permissionLevel,
 				username
 			FROM $parent<-user

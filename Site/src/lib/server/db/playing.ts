@@ -11,6 +11,7 @@ export interface PlayingSession {
 		serverPort: number
 	}
 	user: {
+		id: string
 		permissionLevel: number
 		username: string
 	}

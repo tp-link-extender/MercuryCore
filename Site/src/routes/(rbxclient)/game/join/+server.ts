@@ -3,6 +3,7 @@ import { membershipType } from "#lib/permissionLevels.ts"
 import config from "#lib/server/config.ts"
 import { luaId, luaName } from "#lib/server/loadscript.ts"
 import { buildNamedLoadscript } from "#lib/server/loadscriptFile.ts"
+import { numericUserId } from "#lib/server/numericUserId.ts"
 import { SignScript } from "#lib/server/sign.ts"
 import type { RequestEvent } from "./$types"
 import { claimSession } from "./session.ts"
@@ -50,7 +51,7 @@ export async function GET({ url }: RequestEvent) {
 		PLACE_ID: luaId(place.id),
 		SERVER_ADDRESS: serverAddress,
 		SERVER_PORT: serverPort,
-		USER_ID: Math.floor(Math.random() * 1e9), // todo: tho not rly used 4 much atm
+		USER_ID: numericUserId(user.id),
 		USERNAME: user.username,
 	})
 
