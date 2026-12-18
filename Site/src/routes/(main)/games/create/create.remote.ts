@@ -59,7 +59,7 @@ export const formData: ClientForm<typeof schema.infer> = form(
 
 		await createPlaceRecord({
 			clientVersion: Number(clientVersion),
-			description: filter(description),
+			description: filter(ndescription),
 			id,
 			maxPlayers,
 			name: filter(nname),

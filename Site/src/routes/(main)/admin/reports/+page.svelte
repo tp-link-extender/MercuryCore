@@ -1,9 +1,11 @@
 <script lang="ts">
+	
 	import { untrack } from "svelte"
 	import Head from "#components/Head.svelte"
 	import SidebarShell from "#components/SidebarShell.svelte"
 	import TabData from "#components/TabData.ts"
 	import User from "#components/User.svelte"
+import { formatDateTime } from "#lib/i18n.ts"
 	import Report from "./Report.svelte"
 
 	const { data } = $props()
@@ -47,7 +49,7 @@
 					<td class="max-w-35">{report.category}</td>
 					<td><User user={report.reporter} full thin /></td>
 					<td><User user={report.reportee} full thin /></td>
-					<td>{new Date(report.time).toLocaleString()}</td>
+					<td>{formatDateTime(report.time)}</td>
 				</tr>
 			{:else}
 				<tr>

@@ -4,6 +4,7 @@
 	import EllipsisMenu from "#components/EllipsisMenu.svelte"
 	import PinButton from "#components/PinButton.svelte"
 	import ReportButton from "#components/ReportButton.svelte"
+	import { m } from "#lib/paraglide/messages.js"
 
 	interface MenuComment {
 		author: { username: string }
@@ -58,7 +59,7 @@
 					class="btn pl-3 px-2 text-neutral-5"
 					href="/comment/{comment.id}">
 					<fa fa-link class="pr-2"></fa>
-					Link
+					{m.comment_link()}
 				</a>
 			</li>
 		{/if}

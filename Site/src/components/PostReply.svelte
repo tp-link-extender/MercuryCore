@@ -1,4 +1,5 @@
 <script lang="ts" generics="T extends RemoteFormInput">
+	import { m } from "#lib/paraglide/messages.js"
 	import { plainIssues } from "#lib/validate.ts"
 	import type { RemoteForm } from "$app/server"
 
@@ -11,18 +12,18 @@
 </script>
 
 <form {...formData} class="py-2">
-	<label for="content" class="light-text py-2">Post a comment</label>
+	<label for="content" class="light-text py-2">{m.comment_post_comment()}</label>
 	<fieldset class="max-w-140 flex gap-4 items-end">
 		<textarea
 			{...formData.fields.content.as("text")}
-			placeholder="What are your thoughts?"
+			placeholder={m.comment_placeholder()}
 			rows="4">
 		</textarea>
 		<button class="btn btn-secondary" disabled={pending}>
 			{#if pending}
-				Working...
+				{m.common_working()}
 			{:else}
-				Comment
+				{m.comment_comment()}
 			{/if}
 		</button>
 	</fieldset>

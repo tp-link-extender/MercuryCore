@@ -1,8 +1,10 @@
 <script lang="ts">
+	
 	import { untrack } from "svelte"
 	import Head from "#components/Head.svelte"
 	import SidebarShell from "#components/SidebarShell.svelte"
 	import TabData from "#components/TabData.ts"
+import { formatDateTime } from "#lib/i18n.ts"
 
 	const { data } = $props()
 
@@ -42,7 +44,7 @@
 					<tr>
 						<td><a href="/place/{id}">{id}</a></td>
 						<td>{g.pid}</td>
-						<td>{new Date(g.startTime).toLocaleString()}</td>
+						<td>{formatDateTime(g.startTime)}</td>
 					</tr>
 				{/each}
 			</tbody>

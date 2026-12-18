@@ -179,7 +179,7 @@ export async function acceptFriendRequest(
 	pair: Pair,
 	notice: Notice
 ): Promise<void> {
-	// The direction of the ->friends relationship matches the direction of the previous ->request relationship.
+	// The direction of the ->friends relationship matches the direction of the previous ->request relationship. Only a request the statement actually removed is accepted, so concurrent accepts can't relate the pair twice.
 	await dbQuery(acceptExistingQuery, { ...pair, ...notice })
 }
 

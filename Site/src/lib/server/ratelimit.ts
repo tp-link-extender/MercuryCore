@@ -40,6 +40,11 @@ function hit(
 
 export const tooManyRequests = msg
 
+/** Clears a key's count, for callers that reset a limit after a success. */
+export function resetLimit(category: string, key: string): void {
+	windows.reset(`${key}\0${category}`)
+}
+
 /** Whether a request is over the limit, for callers that report the failure themselves.
  * @param category The category to ratelimit by.
  * @param getClientAddress The client's IP address, set by the adapter.

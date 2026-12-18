@@ -1,10 +1,12 @@
 <script lang="ts">
+	
 	import { untrack } from "svelte"
 	import Head from "#components/Head.svelte"
 	import SidebarShell from "#components/SidebarShell.svelte"
 	import Tab from "#components/Tab.svelte"
 	import TabData from "#components/TabData.ts"
 	import User from "#components/User.svelte"
+import { formatDateTime } from "#lib/i18n.ts"
 
 	const { data } = $props()
 
@@ -132,11 +134,11 @@
 						{/if}
 						<td>{task.status}</td>
 						<td>
-							{new Date(task.created).toLocaleString()}
+							{formatDateTime(task.created)}
 						</td>
 						<td>
 							{task.completed
-								? new Date(task.completed).toLocaleString()
+								? formatDateTime(task.completed)
 								: "N/A"}
 						</td>
 					</tr>

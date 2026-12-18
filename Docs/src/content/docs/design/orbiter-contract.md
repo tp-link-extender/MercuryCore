@@ -9,8 +9,8 @@ The Orbiter is the single service on the RCC machine that manages gameservers an
 
 | Listener | Address | Caller | Auth |
 | --- | --- | --- | --- |
-| Private | `:64991` | Site | Bearer `ORBITER_KEY` |
-| Loopback | `127.0.0.1:64990` | RCC scripts and Studio, on the same machine | None (loopback only) |
+| Private | `127.0.0.1:64991` (configurable with `PRIVATE_ADDR`) | Site | Bearer `ORBITER_KEY` |
+| Loopback | `127.0.0.1:64990` | RCC scripts and Studio, on the same machine | None (loopback only); callback pings carry a per-job token |
 | Public | `:64992` in dev, `gs.{DOMAIN}` on 443 in production | Browsers | None (read-only) |
 
 The public listener serves only `GET /{id}`, on its own mux. It must never expose the private or loopback routes.

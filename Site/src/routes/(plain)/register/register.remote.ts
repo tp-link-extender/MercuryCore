@@ -1,5 +1,7 @@
 import { invalid, redirect } from "@sveltejs/kit"
 import { type } from "arktype"
+import { m } from "#lib/paraglide/messages.js"
+import { getLocale } from "#lib/paraglide/runtime.js"
 import { cookieName, cookieOptions } from "#lib/server/auth.ts"
 import config from "#lib/server/config.ts"
 import {
@@ -74,7 +76,7 @@ export const register: ClientForm<typeof schema.infer> = form(
 		)
 		if (limit) invalid(limit)
 
-		if (_cpassword !== _password) invalid("Passwords do not match")
+		if (_cpassword !== _password) invalid(m.register_passwords_mismatch())
 
 		// Checked before the uniqueness checks, so an invite-only instance can't be used to enumerate usernames or email addresses without a valid key
 		let key: RecordId<"regKey"> | undefined
@@ -83,19 +85,15 @@ export const register: ClientForm<typeof schema.infer> = form(
 			const keyId = regkey.startsWith(prefix)
 				? regkey.slice(prefix.length)
 				: ""
-			if (!keyId) invalid(issues.regkey("Registration key is invalid"))
+			if (!keyId) invalid(issues.regkey(m.register_regkey_invalid()))
 
 			key = Record("regKey", keyId)
 
 			const regkeyCheck = await regKeyUsesLeft(key)
 			if (!regkeyCheck)
-				invalid(
-					issues.regkey("Registration key is invalid or has expired")
-				)
+				invalid(issues.regkey(m.register_regkey_expired()))
 			if (regkeyCheck.usesLeft < 1)
-				invalid(
-					issues.regkey("This registration key has ran out of uses")
-				)
+				invalid(issues.regkey(m.register_regkey_used_up()))
 		}
 
 		const userCheck = await findWhere(
@@ -103,8 +101,7 @@ export const register: ClientForm<typeof schema.infer> = form(
 			"usernameLower = string::lowercase($username)",
 			{ username }
 		)
-		if (userCheck)
-			invalid(issues.username("This username is already in use"))
+		if (userCheck) invalid(issues.username(m.register_username_taken()))
 
 		if (config.Registration.Emails) {
 			const emailCheck = await findWhere(
@@ -114,8 +111,7 @@ export const register: ClientForm<typeof schema.infer> = form(
 					email,
 				}
 			)
-			if (emailCheck)
-				invalid(issues.email("This email is already in use"))
+			if (emailCheck) invalid(issues.email(m.register_email_taken()))
 		}
 
 		let user: RecordId<"user"> | undefined
@@ -126,21 +122,19 @@ export const register: ClientForm<typeof schema.infer> = form(
 				// I still love scrypt, though argon2 is better supported
 				hashedPassword: await hashPassword(_password),
 				key,
+				locale: getLocale(),
 				username,
 			})
 		} catch (err) {
 			// Another request registered this email address or username first
 			if (err instanceof Error && err.message.includes("emailLowerI"))
-				invalid(issues.email("This email is already in use"))
+				invalid(issues.email(m.register_email_taken()))
 			if (err instanceof Error && err.message.includes("usernameLowerI"))
-				invalid(issues.username("This username is already in use"))
+				invalid(issues.username(m.register_username_taken()))
 			throw err
 		}
 		if (!user) {
-			if (key)
-				invalid(
-					issues.regkey("Registration key is invalid or has expired")
-				)
+			if (key) invalid(issues.regkey(m.register_regkey_expired()))
 			throw new Error("Failed to create user")
 		}
 
@@ -164,9 +158,8 @@ export const initialAccount: ClientForm<typeof schemaInitial.infer> = form(
 		)
 		if (limit) invalid(limit)
 
-		if (_cpassword !== _password) invalid("Passwords do not match")
-		if (await accountRegistered())
-			invalid("There's already an account registered")
+		if (_cpassword !== _password) invalid(m.register_passwords_mismatch())
+		if (await accountRegistered()) invalid(m.register_already_registered())
 
 		// This is the kind of stuff that always breaks due to never getting tested
 		// Remember: untested === unworking
@@ -176,12 +169,13 @@ export const initialAccount: ClientForm<typeof schemaInitial.infer> = form(
 			user = await createInitialAccount({
 				bodyColours: config.DefaultBodyColors,
 				hashedPassword,
+				locale: getLocale(),
 				username,
 			})
 		} catch (err) {
 			// Another request created the initial account first
 			if (await accountRegistered())
-				invalid("There's already an account registered")
+				invalid(m.register_already_registered())
 			throw err
 		}
 		if (!user) throw new Error("Failed to create initial account")

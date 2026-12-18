@@ -1,5 +1,7 @@
 <script lang="ts">
+	
 	import User from "#components/User.svelte"
+import { formatDateTime } from "#lib/i18n.ts"
 	import { reportPath } from "#lib/reportUrl.ts"
 
 	const {
@@ -34,7 +36,7 @@
 			</tr>
 			<tr>
 				<td>Time</td>
-				<td>{new Date(report.time).toLocaleString()}</td>
+				<td>{formatDateTime(report.time)}</td>
 			</tr>
 			<tr>
 				<td>URL</td>

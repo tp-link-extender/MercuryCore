@@ -1,5 +1,6 @@
 import { redirect } from "@sveltejs/kit"
 import { type } from "arktype"
+import { m } from "#lib/paraglide/messages.js"
 import { cookieName, cookieOptions } from "#lib/server/auth.ts"
 import { consumeRecoveryToken, resetPassword } from "#lib/server/db/accounts.ts"
 import { createSession } from "#lib/server/db/sessions.ts"
@@ -27,14 +28,11 @@ export const formData: ClientForm<typeof schema.infer> = form(
 		if (limit) return limit
 
 		if (_npassword !== _cnpassword)
-			return issues._cnpassword("Passwords do not match")
+			return issues._cnpassword(m.recover_reset_mismatch())
 
 		// Use up the token before hashing the password, so requests without a valid token can't make the server do expensive work
 		const user = await consumeRecoveryToken(hashRecoveryToken(token))
-		if (!user)
-			return issues(
-				"This recovery link is invalid or has expired. Request a new one to try again."
-			)
+		if (!user) return issues(m.recover_reset_invalid_token())
 
 		await resetPassword(user, await hashPassword(_npassword))
 		cookies.set(cookieName, await createSession(user), cookieOptions)

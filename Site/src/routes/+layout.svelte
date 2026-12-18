@@ -5,7 +5,7 @@
 	import NotificationLink from "#components/NotificationLink.svelte"
 	import User from "#components/User.svelte"
 	import { dismissForm } from "#lib/notifications.remote.ts"
-	import { notificationNotes } from "#lib/notifications.ts"
+	import { m } from "#lib/paraglide/messages.js"
 	import { statusPing } from "#lib/session.remote.ts"
 	import { navigating, page } from "$app/state"
 
@@ -58,6 +58,22 @@
 	}
 	onMount(() => setInterval(ping, 30e3))
 
+	const notificationNotes: { [_: string]: () => string } = Object.freeze({
+		AssetApproved: m.notification_asset_approved,
+		AssetComment: m.notification_asset_comment,
+		AssetCommentReply: m.notification_asset_comment_reply,
+		CommentReply: m.notification_asset_comment_reply,
+		Follower: m.notification_follower,
+		ForumMention: m.notification_forum_mention,
+		ForumPost: m.notification_forum_post,
+		ForumPostReply: m.notification_forum_post_reply,
+		ForumReplyReply: m.notification_forum_reply_reply,
+		FriendRequest: m.notification_friend_request,
+		ItemPurchase: m.notification_item_purchase,
+		Message: m.notification_message,
+		NewFriend: m.notification_new_friend
+	})
+
 	const notification = $derived(data.notification)
 	const remaining = $derived(data.unreadNotificationCount - 1)
 </script>
@@ -93,13 +109,13 @@
 							bg="background"
 							class="shrink-0" />
 						<div class="min-w-0 flex-1">
-							<strong class="block">{notificationNotes[notification.type] ?? notification.type}</strong>
+							<strong class="block">{notificationNotes[notification.type]?.() ?? notification.type}</strong>
 							{#if remaining > 0}
 								<a
 									href="/notifications"
 									data-sveltekit-preload-data="off"
 									class="grey-text block text-xs no-underline hover:underline">
-									and {remaining} more
+									{m.notification_and_more({ count: remaining })}
 								</a>
 							{/if}
 						</div>
@@ -110,7 +126,7 @@
 						<form {...dismiss}>
 							<button
 								class="btn p-0 px-1 text-white hover:text-neutral-500"
-								aria-label="Dismiss notification">
+								aria-label={m.common_close()}>
 								<fa fa-xmark-large></fa>
 							</button>
 						</form>

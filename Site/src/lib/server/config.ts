@@ -19,6 +19,20 @@ if (!cwd.endsWith("Site")) {
 	process.exit(1)
 }
 
+const loopbackHosts = Object.freeze(["localhost", "127.0.0.1", "[::1]"])
+
+// The Orbiter key travels with every private request, so plain HTTP is only accepted to a loopback address
+export const isSafeOrbiterPrivateURL = (value: string): boolean => {
+	let url: URL
+	try {
+		url = new URL(value)
+	} catch {
+		return false
+	}
+	if (url.protocol === "https:") return true
+	return url.protocol === "http:" && loopbackHosts.includes(url.hostname)
+}
+
 const brickColourEnum = type.or(...brickColoursStrings)
 
 const optionalPages = Object.freeze(["Statistics", "Groups", "Forum"] as const)
@@ -87,7 +101,12 @@ const schema = type({
 	Name: "string >= 1",
 
 	Orbiter: type({
-		PrivateURL: "string >= 1",
+		PrivateURL: type("string >= 1")
+			.narrow(isSafeOrbiterPrivateURL)
+			.configure({
+				problem:
+					"must be an https URL, or an http URL to a loopback address, as the Orbiter key is sent with private requests",
+			}),
 		PublicURL: "string >= 1",
 	}),
 	Pages: type.enumerated(...optionalPages).array(),

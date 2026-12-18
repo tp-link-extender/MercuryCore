@@ -3,6 +3,8 @@
 	import { GLTF, OrbitControls } from "@threlte/extras"
 	import { onMount } from "svelte"
 	import Head from "#components/Head.svelte"
+	import LocaleSwitcher from "#components/LocaleSwitcher.svelte"
+	import { m } from "#lib/paraglide/messages.js"
 	import { initGradient } from "#lib/vendor/stripe-gradient/gradient.ts"
 	import Waves from "./Waves.svelte"
 	import "../../styles/landing-palette.css"
@@ -41,7 +43,11 @@
 	{description}
 	ogImage="/mercury.gif" />
 
-<div id="gradientbg" class="landing-palette w-full h-full fixed"></div>
+<div class="fixed top-4 end-4 z-10">
+	<LocaleSwitcher class="bg-transparent light-text border-0" />
+</div>
+
+<div id="gradientbg" class="w-full h-full fixed"></div>
 
 <canvas
 	bind:this={gradientCanvas}
@@ -87,19 +93,19 @@
 				type="button"
 				href="/login"
 				class="inline btn btn-sm btn-secondary">
-				<b>Login</b>
+				<b>{m.nav_login()}</b>
 				<fa fa-right-to-bracket class="pl-1"></fa>
 			</a>
 			<a
 				type="button"
 				href="/register"
 				class="inline btn btn-sm btn-primary">
-				<b>Register</b>
+				<b>{m.nav_register()}</b>
 				<fa fa-plus class="pl-1"></fa>
 			</a>
 		</div>
 		<a href="/about" class="btn btn-sm btn-tertiary">
-			About us
+			{m.landing_about()}
 			<fa fa-circle-question class="pl-1"></fa>
 		</a>
 	</div>

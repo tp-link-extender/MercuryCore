@@ -1,4 +1,5 @@
 import fs from "node:fs"
+import { rename, rm } from "node:fs/promises"
 import { error } from "@sveltejs/kit"
 import { type } from "arktype"
 import sharp from "sharp"
@@ -12,8 +13,11 @@ import {
 } from "#lib/server/db/places.ts"
 import filter from "#lib/server/filter.ts"
 import { formFile } from "#lib/server/formFile.ts"
+import { readSafeImageBuffer } from "#lib/server/imagePixels.ts"
 import { closeGameserver } from "#lib/server/orbiter.ts"
 import { ownedPlace } from "#lib/server/ownership.ts"
+import { isPlaceFile } from "#lib/server/placeFile.ts"
+import { ratelimitRemote, ratelimitRemoteKey } from "#lib/server/ratelimit.ts"
 import {
 	idTest,
 	maxPlayersTest,
@@ -72,7 +76,7 @@ export const viewForm: ClientForm<typeof viewSchema.inferIn> = form(
 			if (!fs.existsSync("../data/icons"))
 				fs.mkdirSync("../data/icons", { recursive: true })
 			try {
-				await sharp(await icon.arrayBuffer())
+				await sharp(await readSafeImageBuffer(icon))
 					.resize(270, 270)
 					.avif({ effort: 9 })
 					.toFile(`../data/icons/${placeId}.avif`)
@@ -170,21 +174,48 @@ export const privatelinkForm: ClientForm<typeof ticketSchema.inferIn> = form(
 export const dataForm: ClientForm<typeof dataSchema.inferIn> = form(
 	dataSchema,
 	async ({ id, file }, issues) => {
-		const { placeId: dataPlaceId } = await ownedPlace(
+		const { placeId: dataPlaceId, user } = await ownedPlace(
 			id,
 			"You do not have permission to update this page."
 		)
 
+		const { getClientAddress } = getRequestEvent()
+		const addressLimit = ratelimitRemote(
+			issues,
+			"placeUpload",
+			getClientAddress,
+			3600,
+			60
+		)
+		if (addressLimit) return addressLimit
+		const userLimit = ratelimitRemoteKey(
+			issues,
+			"placeUploadUser",
+			user.id,
+			3600,
+			20
+		)
+		if (userLimit) return userLimit
+
 		if (file.size === 0) return issues.file("You must upload a place file")
 		if (file.size > 100e6)
 			return issues.file("File must be less than 100MB in size")
+		if (!(await isPlaceFile(file)))
+			return issues.file(
+				"File must be a Roblox place file (XML or binary)"
+			)
 
 		if (!fs.existsSync("../data/places"))
 			fs.mkdirSync("../data/places", { recursive: true })
+		// written whole to a temporary file first, so a server starting mid-upload never reads a half-written place
+		const path = `../data/places/${dataPlaceId}`
+		const temp = `${path}.${crypto.randomUUID()}.tmp`
 		try {
-			await Bun.write(`../data/places/${dataPlaceId}`, file)
+			await Bun.write(temp, file)
+			await rename(temp, path)
 		} catch (err) {
 			console.error(err)
+			await rm(temp, { force: true })
 			return issues.file("Failed to save place file")
 		}
 		return { success: "Place data updated successfully!" }

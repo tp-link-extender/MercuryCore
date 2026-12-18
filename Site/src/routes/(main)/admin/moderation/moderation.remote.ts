@@ -1,5 +1,6 @@
 import { invalid } from "@sveltejs/kit"
 import { type } from "arktype"
+import { formatDate } from "#lib/i18n.ts"
 import { authorise } from "#lib/server/auth.ts"
 import { moderate, moderateeOf, unban } from "#lib/server/db/moderation.ts"
 import { findWhere } from "#lib/server/db/records.ts"
@@ -101,7 +102,7 @@ export const formData: ClientForm<typeof schema.inferIn> = form(
 		const actionLabels: { [_: string]: () => [string, string] } = {
 			Ban: () => [
 				`Ban ${username}`,
-				`banned until ${banDate?.toLocaleDateString()}`,
+				`banned until ${banDate ? formatDate(banDate) : undefined}`,
 			],
 			Termination: () => [`Terminate ${username}`, "terminated"],
 			Warning: () => [`Warn ${username}`, "warned"],

@@ -1,8 +1,10 @@
 import { type } from "arktype"
+import { m } from "#lib/paraglide/messages.js"
+import { getLocale, isLocale, type Locale } from "#lib/paraglide/runtime.js"
 import config from "#lib/server/config.ts"
 import { issueRecoveryToken } from "#lib/server/db/accounts.ts"
 import { sendEmail } from "#lib/server/email.ts"
-import { ratelimitRemote } from "#lib/server/ratelimit.ts"
+import { ratelimitRemote, ratelimitRemoteKey } from "#lib/server/ratelimit.ts"
 import {
 	createRecoveryToken,
 	hashRecoveryToken,
@@ -19,19 +21,18 @@ const schema = type({
 		}),
 })
 
-const sendRecoveryEmail = (email: string, token: string) =>
-	sendEmail(
+const sendRecoveryEmail = (email: string, token: string, locale: Locale) => {
+	const siteUrl = `https://${config.Domain}`
+	const link = `${siteUrl}/recover/${token}`
+	return sendEmail(
 		email,
-		`${config.Name} - Account recovery`,
-		`We received a request to recover your ${config.Name} account. Open the link below to reset your password. This link is valid for 1 hour, and can only be used once.
-
-https://${config.Domain}/recover/${token}
-
-If you did not request this, please ignore this email. Your password will not be changed.
-
-${config.Name}
-https://${config.Domain}`
+		m.recover_email_subject({ siteName: config.Name }, { locale }),
+		m.recover_email_body(
+			{ link, siteName: config.Name, siteUrl },
+			{ locale }
+		)
 	)
+}
 
 // Nodemailer's error messages can include the recipient's address (for example "Recipient address rejected: ..."), so only the error codes are logged
 function logSendError(err: unknown): void {
@@ -52,16 +53,33 @@ export const formData: ClientForm<typeof schema.infer> = form(
 		const limit = ratelimitRemote(issues, "recover", getClientAddress, 30)
 		if (limit) return limit
 
+		// Per address, so rotating addresses can't flood one mailbox
+		const emailLimit = ratelimitRemoteKey(
+			issues,
+			"recoverEmail",
+			email.trim().toLowerCase(),
+			3600,
+			5
+		)
+		if (emailLimit) return emailLimit
+
 		const token = createRecoveryToken()
 
-		const exists = await issueRecoveryToken(email, hashRecoveryToken(token))
+		const user = await issueRecoveryToken(email, hashRecoveryToken(token))
 
+		const requestLocale = getLocale()
 		// Not awaited, so the response time doesn't reveal whether an email address is registered
-		if (exists) sendRecoveryEmail(email, token).catch(logSendError)
+		if (user) {
+			const emailLocale = isLocale(user.locale)
+				? user.locale
+				: requestLocale
+			sendRecoveryEmail(email, token, emailLocale).catch(logSendError)
+		}
 
 		return {
-			success:
-				"If an account uses this email address, we've sent it a link to reset your password. The link is valid for 1 hour.",
+			success: m.recover_success(undefined, {
+				locale: requestLocale,
+			}),
 		}
 	}
 )

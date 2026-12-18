@@ -20,7 +20,6 @@ export async function GET({
 	if (!place) error(404, "Not Found")
 
 	const ticket = url.searchParams.get("serverTicket")
-	const privateTicket = url.searchParams.get("privateTicket")
 
 	let authorised =
 		bearerMatches(request, ORBITER_KEY, "ORBITER_KEY") ||
@@ -33,9 +32,6 @@ export async function GET({
 			if (!owns.ok) error(500, economyConnFailed)
 			authorised = owns.value
 		}
-
-	if (!authorised && place.privateServer && privateTicket)
-		authorised = constantTimeEqual(privateTicket, place.privateTicket)
 
 	if (!authorised) error(403, "Unauthorised")
 

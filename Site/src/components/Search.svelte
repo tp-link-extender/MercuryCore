@@ -1,6 +1,6 @@
 <script lang="ts">
 	import SearchInput from "#components/SearchInput.svelte"
-	import { searchCategoryLabels } from "#lib/searchCategories.ts"
+	import { m } from "#lib/paraglide/messages.js"
 	import { browser } from "$app/env"
 	import { goto } from "$app/navigation"
 
@@ -12,7 +12,7 @@
 		if (search === "") searchFocus = -1
 	})
 
-	let searchText = $state("Search")
+	let searchText = $state(m.search_label())
 
 	// only show after JS loads to allow for ctrl+k to be detected
 	queueMicrotask(() => {
@@ -23,12 +23,12 @@
 
 	const searchCategories = $derived.by((): [string, string][] => {
 		const categories: [string, string][] = [
-			[searchCategoryLabels.users, "users"],
-			[searchCategoryLabels.places, "places"],
-			[searchCategoryLabels.assets, "assets"]
+			[m.search_cat_users(), "users"],
+			[m.search_cat_places(), "places"],
+			[m.search_cat_assets(), "assets"]
 		]
 		if (pages.includes("Groups"))
-			categories.push([searchCategoryLabels.groups, "groups"])
+			categories.push([m.search_cat_groups(), "groups"])
 		return categories
 	})
 
@@ -100,9 +100,9 @@
 						"btn light-text block w-full py-2 text-start",
 						{ pseudofocus: num === searchFocus }
 					]}
-					title="Search {name}">
-					Search <b class="break-all">{search}</b>
-					in {name}
+					title={m.search_category_title({ name })}>
+					{m.search_label()} <b class="break-all">{search}</b>
+					{m.search_in({ name })}
 				</button>
 			{/each}
 		</div>

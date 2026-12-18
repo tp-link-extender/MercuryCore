@@ -1,7 +1,9 @@
 <script lang="ts">
+	
 	import CommentLike from "#components/CommentLike.svelte"
 	import User from "#components/User.svelte"
 	import fade from "#lib/fade.ts"
+import { formatDateTime } from "#lib/i18n.ts"
 	import type { LikeForm } from "#lib/like2.ts"
 	import type { getCategory } from "./category.remote"
 
@@ -34,7 +36,7 @@
 		<div class="flex pt-4 px-4 justify-between items-center w-full">
 			<User user={post.author} full />
 			<em class="light-text px-4">
-				{post.created.toLocaleString()}
+				{formatDateTime(post.created)}
 			</em>
 		</div>
 		<a

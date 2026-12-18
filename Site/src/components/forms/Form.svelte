@@ -1,6 +1,7 @@
 <script lang="ts" generics="T extends RemoteFormInput">
 	import type { Snippet } from "svelte"
 	import type { HTMLFormAttributes } from "svelte/elements"
+	import { m } from "#lib/paraglide/messages.js"
 	import {
 		type ClientForm,
 		failureOf,
@@ -9,8 +10,8 @@
 	} from "#lib/validate.ts"
 
 	const {
-		working = "Working...",
-		submit = "Submit",
+		working = m.common_working(),
+		submit = m.common_submit(),
 		inline = false,
 		nopad = false, // Don't pad the icon on the submit button
 		// method = "post",

@@ -1,5 +1,5 @@
 BEGIN TRANSACTION;
-LET $s = CREATE ONLY session;
+LET $s = CREATE ONLY type::record("session", $hash);
 
 RELATE $user->hasSession->$s;
 

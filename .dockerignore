@@ -14,6 +14,6 @@ Site/.gitignore
 Site/node_modules
 Site/Dockerfile
 Site/Caddyfile
-Site/.env.example
+Site/.env*
 Site/build
 Site/.svelte-kit

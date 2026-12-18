@@ -3,6 +3,7 @@
 /// <reference types="@types/bun" />
 
 import type { AttributifyAttributes } from "@unocss/preset-attributify"
+import type { Locale } from "#lib/paraglide/runtime.js"
 import type { RemoteFormInput as RFI } from "$app/server"
 
 declare global {
@@ -24,6 +25,7 @@ declare global {
 	interface SessionUser extends BasicUser {
 		css: string
 		id: string
+		locale: string | null
 		permissionLevel: number
 		theme: number
 	}
@@ -34,6 +36,8 @@ declare global {
 
 	namespace App {
 		interface Locals {
+			// The locale Paraglide resolved for this request in hooks.server.ts
+			locale: Locale
 			// Whether the user has an active moderation, checked once per request in hooks.server.ts
 			moderated: boolean
 			session: string | null
