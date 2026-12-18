@@ -2,6 +2,7 @@
 	import type { Snippet } from "svelte"
 	import LocaleSwitcher from "#components/LocaleSwitcher.svelte"
 	import { m } from "#lib/paraglide/messages.js"
+	import { locales } from "#lib/paraglide/runtime.js"
 	import { dev } from "$app/env"
 
 	const {
@@ -23,9 +24,11 @@
 	<div
 		id="dark"
 		class="lg:w-1/2 p-8vw pt-5vh {pad ? 'lg:pt-20vh' : 'lg:pt-12vh'}">
-		<div class="pb-4">
-			<LocaleSwitcher class="bg-transparent light-text border-0" />
-		</div>
+		{#if locales.length > 1}
+			<div class="pb-4">
+				<LocaleSwitcher class="bg-transparent light-text border-0" />
+			</div>
+		{/if}
 		{#if dev}
 			<a href="/" class="btn btn-lg border-0 px-0 text-base">
 				<fa fa-arrow-left class="pr-2"></fa>
