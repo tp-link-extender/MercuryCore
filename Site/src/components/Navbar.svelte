@@ -6,7 +6,13 @@
 	import User from "#components/User.svelte"
 	import { logoutForm } from "#lib/session.remote.ts"
 
-	const { data }: { data: import("../routes/$types").LayoutData } = $props()
+	const {
+		data,
+		hideNavigation = false
+	}: {
+		data: import("../routes/$types").LayoutData
+		hideNavigation?: boolean
+	} = $props()
 
 	let { user } = $derived(data)
 	const unreadNotificationCount = $derived(data.unreadNotificationCount)
@@ -53,7 +59,7 @@
 	</span>
 {/snippet}
 
-<nav class="py-0 justify-start z-11">
+<nav class="py-0 justify-start z-11" hidden={hideNavigation}>
 	<div
 		class="bg-a pt-1 px-2 sm:px-4 flex items-center w-full lg:pb-2px h-13.5">
 		<a class="light-text text-xl no-underline <sm:hidden fw-500" href="/">
@@ -148,7 +154,7 @@
 	{/each}
 {/if}
 
-{#if user}
+{#if user && !hideNavigation}
 	<nav
 		id="bottomnav"
 		class="lg:hidden fixed bottom-0 bg-darker w-full pb-2 z-11">

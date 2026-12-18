@@ -1,10 +1,19 @@
 <script lang="ts">
-	import { Canvas } from "@threlte/core"
+	import { Canvas, T } from "@threlte/core"
+	import { GLTF, OrbitControls } from "@threlte/extras"
 	import { onMount } from "svelte"
 	import Head from "#components/Head.svelte"
 	import { initGradient } from "#lib/vendor/stripe-gradient/gradient.ts"
-	import Thing3D from "./Thing3D.svelte"
 	import Waves from "./Waves.svelte"
+	import "../../styles/landing-palette.css"
+
+	const items: { name: string; camPos: [number, number, number] }[] = [
+		{ camPos: [100, 20, 100], name: "mercury" },
+		{ camPos: [100, 20, 100], name: "mercury2" },
+		{ camPos: [100, 60, 100], name: "moon" },
+		{ camPos: [100, 100, 100], name: "rock" }
+	]
+	const item = items[Math.floor(Math.random() * items.length)]
 
 	// Gradient must run upon page being loaded, and cannot be rendered on serverside.
 	let gradientCanvas = $state<HTMLCanvasElement>()
@@ -32,11 +41,11 @@
 	{description}
 	ogImage="/mercury.gif" />
 
-<div id="gradientbg" class="w-full h-full fixed"></div>
+<div id="gradientbg" class="landing-palette w-full h-full fixed"></div>
 
 <canvas
 	bind:this={gradientCanvas}
-	class="w-full h-full fixed"
+	class="landing-palette w-full h-full fixed"
 	style="opacity: {canvasOpacity}">
 </canvas>
 
@@ -51,7 +60,18 @@
 		class="absolute w-full h-20vh"
 		style="opacity: {canvasOpacity}">
 		<Canvas>
-			<Thing3D />
+			<T.PerspectiveCamera makeDefault position={item.camPos}>
+				<OrbitControls
+					autoRotate
+					autoRotateSpeed={Math.random() > 0.5 ? 10 : -10}
+					rotateSpeed={0.1}
+					enablePan={false}
+					panSpeed={0.1}
+					enableZoom={false} />
+			</T.PerspectiveCamera>
+			<T.DirectionalLight color="white" position={[15, 45, 20]} intensity={3} />
+			<T.HemisphereLight skyColor="white" groundColor="#7531ff" intensity={2} />
+			<GLTF url="/landing/{item.name}.glb" />
 		</Canvas>
 	</div>
 	<div
@@ -86,14 +106,6 @@
 </div>
 
 <style>
-	canvas,
-	#gradientbg {
-		--gradient-color-1: #161a92;
-		--gradient-color-2: #2b0574;
-		--gradient-color-3: #6c2fb9;
-		--gradient-color-4: #060e25;
-	}
-
 	canvas,
 	#moon {
 		transition: opacity 0.75s ease-in;

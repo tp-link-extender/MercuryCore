@@ -1,34 +1,70 @@
 <script lang="ts">
+	import { Canvas, T } from "@threlte/core"
+	import { GLTF, OrbitControls } from "@threlte/extras"
 	import Head from "#components/Head.svelte"
 	import { launcherFiles } from "#lib/launcher.ts"
+	import Horizon from "./Horizon.svelte"
 
 	const { data } = $props()
-
-	const names = { linux: "Linux", windows: "Windows" }
-	// Only the visitor's own platform's launcher, or both when it isn't one that has a launcher
-	const shown = $derived<("linux" | "windows")[]>(
-		data.platform === "other" ? ["windows", "linux"] : [data.platform]
-	)
+	const names = Object.freeze({ linux: "Linux", windows: "Windows (x64)" })
+	const primary = $derived(data.platform === "linux" ? "linux" : "windows")
+	const alternate = $derived(primary === "linux" ? "windows" : "linux")
 </script>
 
 <Head name={data.siteName} title="Download" />
 
-<h1 class="text-center">Download {data.siteName}</h1>
-
-<div class="ctnr pt-12 max-w-200">
-	<div class="light-text text-center">
-		<h2 class="text-base">
-			Download the {data.siteName} client to start playing.
-		</h2>
-		<div class="flex flex-wrap justify-center gap-4 mt-6">
-			{#each shown as platform}
-				<a
-					class="btn btn-primary inline-flex"
-					href="https://setup.{data.domain}/{launcherFiles[platform]}">
-					<b>Download for {names[platform]}</b>
-					<fa fa-arrow-down class="pl-1"></fa>
-				</a>
-			{/each}
+<div class="download light-text relative isolate flex items-center justify-center px-5">
+	<Horizon />
+	<h1 class="sr-only">Download the {data.siteName} client</h1>
+	<div class="actions grid w-full max-w-80 gap-3">
+		<div class="relative h-32 sm:h-36 -translate-y-6" aria-hidden="true">
+			<div class="absolute inset-x-0 -inset-y-1/4">
+				<Canvas>
+					<T.PerspectiveCamera makeDefault position={[100, 20, 100]}>
+						<OrbitControls
+							autoRotate
+							autoRotateSpeed={7}
+							rotateSpeed={0.1}
+							enablePan={false}
+							enableZoom={false} />
+					</T.PerspectiveCamera>
+					<T.DirectionalLight color="white" position={[15, 45, 20]} intensity={3} />
+					<T.HemisphereLight skyColor="white" groundColor="#7531ff" intensity={2} />
+					<GLTF url="/landing/mercury2.glb" />
+				</Canvas>
+			</div>
 		</div>
+		<a
+			class="btn btn-secondary py-4 text-center text-lg"
+			href="https://setup.{data.domain}/{launcherFiles[primary]}">
+			<b>Download for {names[primary]}</b>
+		</a>
+		<a
+			class={data.platform === "other"
+				? "btn btn-secondary py-4 text-center text-lg font-bold"
+				: "alternate justify-self-center py-2 text-sm no-underline hover:underline"}
+			href="https://setup.{data.domain}/{launcherFiles[alternate]}">
+			Download for {names[alternate]}
+		</a>
 	</div>
 </div>
+
+<style>
+	.download {
+		container-type: size;
+		min-height: 30rem;
+		padding-bottom: 6svh;
+	}
+
+	.alternate {
+		color: hsl(var(--hue) 75% 82%);
+	}
+
+	a.alternate:hover {
+		color: white;
+	}
+
+	.download:has(.actions a:is(:hover, :focus-visible)) {
+		--highlight: 1;
+	}
+</style>
