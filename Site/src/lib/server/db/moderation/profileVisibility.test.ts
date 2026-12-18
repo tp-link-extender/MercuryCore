@@ -12,8 +12,9 @@ const init = sql("../../init")
 const search = /DEFINE FUNCTION OVERWRITE fn::search\(.+?\n\};/s.exec(init)?.[0]
 const currentContent =
 	/DEFINE FUNCTION OVERWRITE fn::currentContent\(.+?\n\};/s.exec(init)?.[0]
-const clampPages =
-	/DEFINE FUNCTION OVERWRITE fn::clampPages\(.+?\n\};/s.exec(init)?.[0]
+const clampPages = /DEFINE FUNCTION OVERWRITE fn::clampPages\(.+?\n\};/s.exec(
+	init
+)?.[0]
 
 for (const { active, permissionLevel, visible } of [
 	{ active: true, permissionLevel: 1, visible: false },
@@ -144,7 +145,11 @@ for (const permissionLevel of [2, 3]) {
 				expect(secondPage[index + 1]).toBe(count)
 			}
 			expect(results.at(-1)).toMatchObject([
-				{ followerCount: count, followingCount: count, friendCount: count },
+				{
+					followerCount: count,
+					followingCount: count,
+					friendCount: count,
+				},
 			])
 		}
 	)
@@ -170,12 +175,20 @@ for (const permissionLevel of [2, 3]) {
 				${sql("../search/groups")}
 				${sql("../groups/list")}
 			`)
-			const members = visible.map((user): unknown => expect.objectContaining(user))
+			const members = visible.map((user): unknown =>
+				expect.objectContaining(user)
+			)
 			const group = { memberCount: visible.length }
 			expect(results.at(-8)).toHaveLength(visible.length)
 			expect(results.at(-8)).toEqual(expect.arrayContaining(members))
-			expect(results.at(-6)).toHaveProperty("0.members.length", visible.length)
-			expect(results.at(-6)).toHaveProperty("0.members", expect.arrayContaining(members))
+			expect(results.at(-6)).toHaveProperty(
+				"0.members.length",
+				visible.length
+			)
+			expect(results.at(-6)).toHaveProperty(
+				"0.members",
+				expect.arrayContaining(members)
+			)
 			for (const rows of results.slice(-6, -1))
 				expect(rows).toMatchObject([group])
 		}

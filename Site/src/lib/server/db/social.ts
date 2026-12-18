@@ -170,7 +170,10 @@ export async function requestCountOf(
 	user: RecordId<"user">,
 	includeModerated: boolean
 ): Promise<number> {
-	const [count] = await dbQuery<[number]>(requestCountQuery, { includeModerated, user })
+	const [count] = await dbQuery<[number]>(requestCountQuery, {
+		includeModerated,
+		user,
+	})
 	return count
 }
 

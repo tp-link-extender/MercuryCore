@@ -28,7 +28,10 @@ export async function load({
 				: { notification: undefined, unreadNotificationCount: 0 },
 			user ? balanceWithStipend(f, new User(user.id)) : undefined,
 			user
-				? requestCountOf(Record("user", user.id), user.permissionLevel >= 3)
+				? requestCountOf(
+						Record("user", user.id),
+						user.permissionLevel >= 3
+					)
 				: 0,
 		])
 	if (
