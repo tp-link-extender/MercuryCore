@@ -12,7 +12,7 @@
 		if (search === "") searchFocus = -1
 	})
 
-	let searchText = $state(m.search_label())
+	let searchText = $state<string>(m.search_label())
 
 	// only show after JS loads to allow for ctrl+k to be detected
 	queueMicrotask(() => {
@@ -77,9 +77,9 @@
 		searchInput?.focus()
 	}} />
 
-<form action="/search" role="search" class="mx-auto px-2 pb-1">
+<form action="/search" role="search" class="mx-auto px-2 pb-1 min-w-0">
 	<div
-		class="max-w-140 2xl:(absolute left-1/2 top-2 -translate-x-1/2 w-30vw) xl:w-130 lg:w-76 md:w-100 sm:w-52">
+		class="max-w-full 2xl:(absolute left-1/2 top-2 -translate-x-1/2 w-30vw max-w-140) xl:w-130 lg:w-76 md:w-100 sm:w-52">
 		<SearchInput
 			bind:element={searchInput}
 			bind:value={search}

@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -949,6 +950,44 @@ func TestRegisterRoutesDispatchesIndependently(t *testing.T) {
 
 	if buf.Len() == 0 {
 		t.Fatalf("expected balance to write a value")
+	}
+}
+
+func TestBalanceIncludesNextStipendTime(t *testing.T) {
+	srv, e := testServer(t)
+	defer srv.Close()
+	e.StipendTime = 36 * time.Hour
+	u := User{Id: "stipend-balance-user"}
+
+	readBalance := func() (string, int64) {
+		body := &bytes.Buffer{}
+		serialiseItem(u, body)
+		res := post(t, srv, "balance", body)
+		defer res.Body.Close()
+		if res.StatusCode != http.StatusOK {
+			t.Fatalf("unexpected balance status %d", res.StatusCode)
+		}
+		balance, err := io.ReadAll(res.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		next, err := strconv.ParseInt(res.Header.Get("X-Next-Stipend-At"), 10, 64)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(balance), next
+	}
+
+	if balance, next := readBalance(); balance != "0" || next != 0 {
+		t.Fatalf("expected zero balance and an immediately available stipend; got %s, %d", balance, next)
+	}
+	before := time.Now().Add(e.StipendTime).UnixMilli()
+	if _, err := e.Stipend(u); err != nil {
+		t.Fatal(err)
+	}
+	after := time.Now().Add(e.StipendTime).UnixMilli()
+	if balance, next := readBalance(); balance != "10" || next < before || next > after {
+		t.Fatalf("expected a balance of 10 and a 36-hour cooldown; got %s, %d", balance, next)
 	}
 }
 

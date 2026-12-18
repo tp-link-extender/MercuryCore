@@ -9,6 +9,7 @@
 	import TabNav from "#components/TabNav.svelte"
 	import User from "#components/User.svelte"
 	import types from "#lib/assetTypes.ts"
+	import { m } from "#lib/paraglide/messages.js"
 	import { likeForm } from "../../../like.remote"
 	import { buyForm, commentForm, rerenderForm } from "./comments.remote"
 
@@ -199,7 +200,7 @@
 </div>
 
 <div id="buy" class="light-text p-4 min-w-120" popover="auto">
-	{#if data.balance >= data.asset.price}
+	{#if itsFree || (data.userBalance !== undefined && data.userBalance >= data.asset.price)}
 		<h3 class="text-lg font-bold">Purchase {data.asset.name}</h3>
 		<p class="pb-4">
 			Would you like to {itsFree ? "get" : "buy"}
@@ -230,16 +231,20 @@
 			{data.noText}
 		</button>
 	{:else}
-		<h3 class="text-lg font-bold">Insufficient funds</h3>
-		<span>
-			You don't have enough {data.currencySymbol} to buy this item.
-		</span>
-		<p>
-			You'll need <strong>
-				{data.asset.price - data.balance}
-			</strong>
-			more.
-		</p>
+		{#if data.userBalance === undefined}
+			<h3 class="text-lg font-bold">{m.economy_balance_unavailable()}</h3>
+		{:else}
+			<h3 class="text-lg font-bold">Insufficient funds</h3>
+			<span>
+				You don't have enough {data.currencySymbol} to buy this item.
+			</span>
+			<p>
+				You'll need <strong>
+					{data.asset.price - data.userBalance}
+				</strong>
+				more.
+			</p>
+		{/if}
 
 		<button
 			popovertarget="buy"
