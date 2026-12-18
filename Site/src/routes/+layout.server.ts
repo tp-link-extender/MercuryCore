@@ -4,6 +4,7 @@ import { balanceDependency } from "#lib/balance.ts"
 import config from "#lib/server/config.ts"
 import { activeBanners } from "#lib/server/db/banners.ts"
 import { notificationSummary } from "#lib/server/db/notifications.ts"
+import { requestCountOf } from "#lib/server/db/social.ts"
 import { Record } from "#lib/server/surreal.ts"
 import type { LayoutServerLoadEvent } from "./$types"
 
@@ -17,17 +18,20 @@ export async function load({
 	// No authorise() function call, as we don't want to redirect to login page if not logged in
 
 	depends(balanceDependency)
-	const [banners, notifications, userBalance] = await Promise.all([
-		activeBanners(),
-		user
-			? notificationSummary(Record("user", user.id))
-			: { notification: undefined, unreadNotificationCount: 0 },
-		user ? balanceWithStipend(f, new User(user.id)) : undefined,
-	])
+	const [banners, notifications, userBalance, friendRequestCount] =
+		await Promise.all([
+			activeBanners(),
+			user
+				? notificationSummary(Record("user", user.id))
+				: { notification: undefined, unreadNotificationCount: 0 },
+			user ? balanceWithStipend(f, new User(user.id)) : undefined,
+			user ? requestCountOf(Record("user", user.id)) : 0,
+		])
 	return {
 		banners,
 		currencySymbol: config.CurrencySymbol,
 		domain: config.Domain,
+		friendRequestCount,
 		longTagline: config.Branding.LongTagline,
 		nextStipendAt: userBalance?.ok
 			? userBalance.value.nextStipendAt

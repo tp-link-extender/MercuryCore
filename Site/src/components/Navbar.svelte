@@ -120,9 +120,17 @@
 						<ul class="p-2 rounded-3">
 							{#each usernav as [icon, title, href]}
 								<li class="rounded-2">
-									<a class="btn light-text pl-4 pr-0" {href}>
+									<a class="btn light-text pl-4 pr-0" {href}
+										aria-label={href === "/friends" && data.friendRequestCount > 0
+											? m.nav_friends_pending({ count: data.friendRequestCount })
+											: undefined}>
 										<fa class="{icon} pr-2"></fa>
-										{title}
+										<span class="inline-flex items-center gap-2">
+											{title}
+											{#if href === "/friends"}
+												<NotificationBadge count={data.friendRequestCount} />
+											{/if}
+										</span>
 									</a>
 								</li>
 							{/each}

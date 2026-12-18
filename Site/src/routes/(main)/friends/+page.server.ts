@@ -1,7 +1,6 @@
 import { authorise } from "#lib/server/auth.ts"
 import {
 	type Relation,
-	requestCountOf,
 	type SocialPage,
 	socialPageOf,
 } from "#lib/server/db/social.ts"
@@ -17,6 +16,7 @@ interface UserList extends SocialPage {
 
 export async function load({
 	locals,
+	parent,
 	url,
 }: PageServerLoadEvent): Promise<UserList> {
 	const { user } = await authorise(locals)
@@ -33,7 +33,9 @@ export async function load({
 		tab === "friends" ? (url.searchParams.get("q")?.trim() ?? "") : ""
 	const [list, requestCount] = await Promise.all([
 		socialPageOf(tab, userId, page, search),
-		tab === "requests" ? undefined : requestCountOf(userId),
+		tab === "requests"
+			? undefined
+			: parent().then(data => data.friendRequestCount),
 	])
 	checkPages(list.pages)
 	return {
