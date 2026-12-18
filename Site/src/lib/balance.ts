@@ -4,7 +4,10 @@ import { getLocale } from "#lib/paraglide/runtime.js"
 export const balanceDependency = "app:balance"
 export const balanceRetryMs = 30000
 
-export const formatBalance = (amount: bigint | undefined, grouped = true): string =>
+export const formatBalance = (
+	amount: bigint | undefined,
+	grouped = true
+): string =>
 	amount === undefined ? "—" : formatNumber(amount, { useGrouping: grouped })
 
 const digits = Object.freeze({ minimumIntegerDigits: 2, useGrouping: false })
@@ -47,7 +50,11 @@ export class BalanceRefresh {
 		this.#refresh = refresh
 	}
 
-	async check(now: number, amount: bigint | undefined, due: number | undefined): Promise<void> {
+	async check(
+		now: number,
+		amount: bigint | undefined,
+		due: number | undefined
+	): Promise<void> {
 		if (this.#refreshing || now < this.#retryAt) return
 		if (due === undefined ? amount !== undefined : now < due) return
 		this.#refreshing = true

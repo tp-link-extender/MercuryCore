@@ -2,8 +2,8 @@
 	import { onMount } from "svelte"
 	import CurrencyAmount from "#components/CurrencyAmount.svelte"
 	import {
-		balanceDependency,
 		BalanceRefresh,
+		balanceDependency,
 		balanceRetryMs,
 		formatBalance,
 		stipendParts
@@ -12,16 +12,16 @@
 	import { invalidate } from "$app/navigation"
 
 	interface Props {
-		symbol: string
 		amount: bigint | undefined
 		nextStipendAt: number | undefined
+		symbol: string
 	}
 
 	const { symbol, amount, nextStipendAt }: Props = $props()
 	const refresh = new BalanceRefresh(() => invalidate(balanceDependency, true))
 	const label = $derived(m.nav_economy_balance({
-		symbol,
-		amount: amount === undefined ? m.economy_balance_unavailable() : formatBalance(amount)
+		amount: amount === undefined ? m.economy_balance_unavailable() : formatBalance(amount), 
+		symbol
 	}))
 	let visible = $state(false)
 	let now = $state<number>()

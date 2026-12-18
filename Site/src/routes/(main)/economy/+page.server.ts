@@ -11,7 +11,10 @@ export async function load({ depends, fetch: f, locals }: PageServerLoadEvent) {
 	depends(balanceDependency)
 	const transactions = await historyOwner(f, 100, new User(user.id))
 	if (!transactions.ok)
-		return { ownerData: { assets: {}, groups: {}, users: {} }, transactions: undefined }
+		return {
+			ownerData: { assets: {}, groups: {}, users: {} },
+			transactions: undefined,
+		}
 
 	return {
 		ownerData: await ownerData(transactions.value),

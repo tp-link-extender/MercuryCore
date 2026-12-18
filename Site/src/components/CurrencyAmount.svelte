@@ -2,9 +2,9 @@
 	import { formatBalance } from "#lib/balance.ts"
 
 	interface Props {
-		symbol: string
 		amount: bigint | undefined
 		compact?: boolean
+		symbol: string
 	}
 
 	const { symbol, amount, compact = false }: Props = $props()
