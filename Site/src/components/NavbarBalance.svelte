@@ -61,25 +61,28 @@
 <a
 	href="/economy"
 	aria-label={label}
-	aria-describedby={parts ? "next-stipend-countdown" : undefined}
+	aria-describedby="next-stipend-countdown"
 	class="tooltip light-text no-underline whitespace-nowrap">
 	<CurrencyAmount {symbol} {amount} compact />
-	{#if nextStipendAt !== undefined}
-		<span
-			class="tooltip-content stipend-tooltip"
-			id="next-stipend-countdown"
-			role="tooltip"
-			aria-label={parts ? m.nav_stipend_duration(parts) : undefined}>
+	<span
+		class="tooltip-content stipend-tooltip"
+		id="next-stipend-countdown"
+		role="tooltip"
+		aria-label={parts ? m.nav_stipend_duration(parts) : undefined}>
+		{#if nextStipendAt === undefined}
+			{m.nav_stipend_unavailable()}
+		{:else}
 			<span>{m.nav_next_stipend()}</span>
 			<span>{parts ? Object.values(parts).join(":") : "—"}</span>
-		</span>
-	{/if}
+		{/if}
+	</span>
 </a>
 
 <style>
 	.tooltip > .stipend-tooltip {
 		flex-direction: column;
 		gap: 0;
+		white-space: normal;
 	}
 
 	.stipend-tooltip > span {

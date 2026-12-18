@@ -13,7 +13,8 @@ export async function load({ fetch: f, locals, params }: PageServerLoadEvent) {
 	const { user } = await authorise(locals)
 	const userExists = await userPageOf(
 		params.username,
-		Record("user", user.id)
+		Record("user", user.id),
+		user.permissionLevel >= 3
 	)
 	if (!userExists) error(404, "Not Found")
 
@@ -25,7 +26,7 @@ export async function load({ fetch: f, locals, params }: PageServerLoadEvent) {
 	const groupIds = owned.filter(i => i instanceof EconGroup).map(i => i.ID)
 
 	const places = await ownedPlacesOf(placeIds)
-	const groupsOwned = await ownedGroupsOf(groupIds)
+	const groupsOwned = await ownedGroupsOf(groupIds, user.permissionLevel >= 3)
 
 	return { ...userExists, groupsOwned, places }
 }

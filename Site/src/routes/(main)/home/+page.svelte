@@ -82,6 +82,7 @@
 							}}>
 							<User
 								user={friend}
+								strikeThrough={friend.moderated}
 								size="7rem"
 								bg="accent"
 								bottom />

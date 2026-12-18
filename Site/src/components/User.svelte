@@ -24,6 +24,7 @@
 		thin = false,
 		image = false,
 		bottom = false,
+		strikeThrough = false,
 		rerender = null,
 		size = "2rem",
 		bg = "accent2",
@@ -34,6 +35,7 @@
 		thin?: boolean
 		image?: boolean
 		bottom?: boolean
+		strikeThrough?: boolean
 		rerender?: {
 			avatar?: string
 			pending?: boolean
@@ -82,7 +84,10 @@
 			</div>
 		</div>
 		{#if full}
-			<span class={thin ? "pl-2 text-base" : "pl-4 font-bold"}>
+			<span class={[
+				thin ? "pl-2 text-base" : "pl-4 font-bold",
+				{ "line-through": strikeThrough }
+			]}>
 				{user.username}
 			</span>
 		{/if}
@@ -113,14 +118,17 @@
 			</div>
 		</div>
 		{#if full}
-			<span class={thin ? "pl-2 text-base" : "pl-4 font-bold"}>
+			<span class={[
+				thin ? "pl-2 text-base" : "pl-4 font-bold",
+				{ "line-through": strikeThrough }
+			]}>
 				{user.username}
 			</span>
 		{:else if bottom}
 			<span
 				class={[
 					"username pt-2 text-center",
-					{ small: user.username?.length > 15 }
+					{ small: user.username?.length > 15, "line-through": strikeThrough }
 				]}
 				style="max-width: {size}">
 				{user.username}

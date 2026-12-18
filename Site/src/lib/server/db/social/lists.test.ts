@@ -12,6 +12,7 @@ test.skipIf(!surreal)(
 		const results = runQueries(`
 		CREATE user:me;
 		LET $id = user:me;
+		LET $includeModerated = false;
 		LET $pageSize = 50;
 		FOR $i IN 0..501 {
 			LET $other = type::record("user", <string>$i);
@@ -43,6 +44,7 @@ test.skipIf(!surreal)(
 		CREATE user:b SET username="Bob";
 		CREATE user:c SET username="Chris";
 		LET $user = user:me;
+		LET $includeModerated = false;
 		LET $pageSize = 1;
 		LET $offset = 1;
 		RELATE user:me->request->user:c;

@@ -25,13 +25,16 @@ export interface FeedPost {
 /**
  * Finds what the home page shows a user: the places to join, their friends, and the status feed.
  */
-export async function homeOf(user: RecordId<"user">): Promise<{
+export async function homeOf(
+	user: RecordId<"user">,
+	includeModerated: boolean
+): Promise<{
 	feed: FeedPost[]
-	friends: BasicUser[]
+	friends: UserWithModeration[]
 	places: HomePlace[]
 }> {
 	const [rows, friends, feed] = await dbQuery<
-		[Omit<HomePlace, "iconVersion">[], BasicUser[], FeedPost[]]
-	>(homeQuery, { user })
+		[Omit<HomePlace, "iconVersion">[], UserWithModeration[], FeedPost[]]
+	>(homeQuery, { includeModerated, user })
 	return { feed, friends, places: await withPlaceIconVersions(rows) }
 }

@@ -10,7 +10,11 @@ import type { PageServerLoadEvent } from "./$types"
 export async function load({ fetch: f, locals, params }: PageServerLoadEvent) {
 	exclude("Groups")
 	const { user } = await authorise(locals)
-	const group = await groupOf(params.group, Record("user", user.id))
+	const group = await groupOf(
+		params.group,
+		Record("user", user.id),
+		user.permissionLevel >= 3
+	)
 	if (!group) error(404, "Not Found")
 
 	const owner = await itemOwner(f, new EconGroup(params.group))

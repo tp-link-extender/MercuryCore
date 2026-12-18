@@ -13,7 +13,10 @@ export async function load({ locals }: PageServerLoadEvent) {
 	const { user } = await authorise(locals)
 	// (main)/+layout.server.ts will handle most redirects for logged-out users, but sometimes errors for this page.
 
-	const { feed, friends, places } = await homeOf(Record("user", user.id))
+	const { feed, friends, places } = await homeOf(
+		Record("user", user.id),
+		user.permissionLevel >= 3
+	)
 
 	return {
 		feed,

@@ -49,7 +49,14 @@
 			<tbody>
 				{#each data.users as user}
 					<tr>
-						<td><User {user} full thin bg="accent" /></td>
+						<td>
+							<User
+								{user}
+								full
+								thin
+								bg="accent"
+								strikeThrough={user.moderated} />
+						</td>
 					</tr>
 				{/each}
 			</tbody>

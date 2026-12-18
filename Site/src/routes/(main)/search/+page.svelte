@@ -34,7 +34,12 @@
 		<div class="grid gap-y-4">
 			{#each data.users as user, num}
 				<div in:fade={{ num, total: data.users.length }}>
-					<User {user} size="7rem" bg="accent" bottom />
+					<User
+						{user}
+						size="7rem"
+						bg="accent"
+						bottom
+						strikeThrough={data.user.permissionLevel >= 3 && user.moderated} />
 				</div>
 			{/each}
 		</div>

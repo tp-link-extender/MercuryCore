@@ -20,7 +20,7 @@ export interface GroupPage extends GroupListing {
 
 export interface GroupMembers {
 	memberCount: number
-	members: BasicUser[]
+	members: UserWithModeration[]
 	name: string
 }
 
@@ -29,9 +29,11 @@ export interface GroupMembers {
  * @returns The groups on the page, and how many pages there are.
  */
 export async function groupsPage(
-	page: number
+	page: number,
+	includeModerated: boolean
 ): Promise<{ groups: GroupListing[]; pages: number }> {
 	const [groups, pages] = await dbQuery<[GroupListing[], number]>(listQuery, {
+		includeModerated,
 		page,
 	})
 	return { groups, pages }
@@ -43,10 +45,12 @@ export async function groupsPage(
  */
 export function groupOf(
 	id: string,
-	viewer: RecordId<"user">
+	viewer: RecordId<"user">,
+	includeModerated: boolean
 ): Promise<GroupPage | undefined> {
 	return dbQueryOne<GroupPage>(groupQuery, {
 		group: Record("group", id),
+		includeModerated,
 		user: viewer,
 	})
 }
@@ -55,9 +59,13 @@ export function groupOf(
  * Finds a group and its members.
  * @returns The group, or undefined if there is no such group.
  */
-export function groupMembersOf(id: string): Promise<GroupMembers | undefined> {
+export function groupMembersOf(
+	id: string,
+	includeModerated: boolean
+): Promise<GroupMembers | undefined> {
 	return dbQueryOne<GroupMembers>(membersQuery, {
 		group: Record("group", id),
+		includeModerated,
 	})
 }
 
@@ -65,9 +73,13 @@ export function groupMembersOf(id: string): Promise<GroupMembers | undefined> {
  * Finds the groups with these ids, with how many members each has.
  * @returns The groups that exist.
  */
-export async function ownedGroupsOf(ids: string[]): Promise<GroupListing[]> {
+export async function ownedGroupsOf(
+	ids: string[],
+	includeModerated: boolean
+): Promise<GroupListing[]> {
 	const [groups] = await dbQuery<GroupListing[][]>(ownedQuery, {
 		ids: ids.map(id => Record("group", id)),
+		includeModerated,
 	})
 	return groups
 }

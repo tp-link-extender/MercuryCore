@@ -31,7 +31,7 @@ async function getInteractData(username: string) {
 	const { locals } = getRequestEvent()
 	const { user } = await authorise(locals)
 
-	const user2 = await userRecordOf(username)
+	const user2 = await userRecordOf(username, user.permissionLevel >= 3)
 	if (!user2) error(404, "User not found")
 	if (user.id === toRawId(user2))
 		error(400, "You can't friend/follow yourself")
@@ -110,9 +110,9 @@ export const acceptForm = form(schema, async ({ id: username }) => {
 
 export const rerenderForm = form(schema, async ({ id: username }) => {
 	const { fetch: f, locals } = getRequestEvent()
-	await authorise(locals, 5)
+	const { user } = await authorise(locals, 5)
 
-	const user2 = await userRecordOf(username)
+	const user2 = await userRecordOf(username, user.permissionLevel >= 3)
 	if (!user2) error(404, "User not found")
 
 	try {

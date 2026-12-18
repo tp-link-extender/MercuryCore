@@ -1,6 +1,7 @@
 // The friends, followers, and following pages for a user.
 
 import { error } from "@sveltejs/kit"
+import { authorise } from "#lib/server/auth.ts"
 import {
 	type Relation,
 	relationOf,
@@ -13,13 +14,15 @@ const relations = new Set<string>(["followers", "following", "friends"])
 // Checked against a list, as an object's own keys would also match inherited ones such as constructor
 const isRelation = (type: string): type is Relation => relations.has(type)
 
-export async function load({ params }: PageServerLoadEvent) {
+export async function load({ locals, params }: PageServerLoadEvent) {
 	const type = params.f
 	if (!isRelation(type)) error(404, "Not Found")
-	const user = await userRecordOf(params.username)
+	const { user: viewer } = await authorise(locals)
+	const includeModerated = viewer.permissionLevel >= 3
+	const user = await userRecordOf(params.username, includeModerated)
 	if (!user) error(404, "Not Found")
 
-	const { count, users } = await relationOf(type, user)
+	const { count, users } = await relationOf(type, user, { includeModerated })
 
 	return {
 		...params,

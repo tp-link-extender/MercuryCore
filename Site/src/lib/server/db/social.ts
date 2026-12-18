@@ -33,7 +33,7 @@ export interface Notice {
 
 export type Relation = "followers" | "following" | "friends"
 
-export interface UserPage extends BasicUser {
+export interface UserPage extends UserWithModeration {
 	comments: { content: string; created: Date }[]
 	description: string | null
 	follower: boolean
@@ -45,6 +45,12 @@ export interface UserPage extends BasicUser {
 	groups: { id: string; memberCount: number; name: string }[]
 	id: string
 	incomingRequest: boolean
+	moderation?: {
+		moderator: string
+		note: string
+		timeEnds: Date
+		type: string
+	} | null
 	outgoingRequest: boolean
 	permissionLevel: number
 }
@@ -60,12 +66,17 @@ const requestListQuery = `${requestsQuery}\n${requestCountQuery}`
 
 /**
  * Finds the record of the user with this username.
+ * @param includeModerated Whether to include moderated users in the lookup.
  * @returns The user, or undefined if there is no such user.
  */
 export async function userRecordOf(
-	username: string
+	username: string,
+	includeModerated: boolean
 ): Promise<RecordId<"user"> | undefined> {
-	const user = await dbQueryOne<{ id: string }>(findUserQuery, { username })
+	const user = await dbQueryOne<{ id: string }>(findUserQuery, {
+		includeModerated,
+		username,
+	})
 	return user ? Record("user", user.id) : undefined
 }
 
@@ -75,9 +86,11 @@ export async function userRecordOf(
  */
 export function userPageOf(
 	username: string,
-	viewer: RecordId<"user">
+	viewer: RecordId<"user">,
+	includeModerated: boolean
 ): Promise<UserPage | undefined> {
 	return dbQueryOne<UserPage>(userPageQuery, {
+		includeModerated,
 		user: viewer,
 		username,
 	})
@@ -88,18 +101,26 @@ export async function relationOf(
 	relation: Relation,
 	user: RecordId<"user">,
 	{
+		includeModerated,
 		search = "",
 		offset = 0,
 		pageSize = 500,
 	}: {
+		includeModerated: boolean
 		search?: string
 		offset?: number
 		pageSize?: number
-	} = {}
-): Promise<{ count: number; users: BasicUser[] }> {
-	const [users, count] = await dbQuery<[BasicUser[], number]>(
+	}
+): Promise<{ count: number; users: UserWithModeration[] }> {
+	const [users, count] = await dbQuery<[UserWithModeration[], number]>(
 		relationQueries[relation],
-		{ id: user, offset, pageSize, search: search.toLowerCase() }
+		{
+			id: user,
+			includeModerated,
+			offset,
+			pageSize,
+			search: search.toLowerCase(),
+		}
 	)
 	return { count, users }
 }
@@ -108,16 +129,17 @@ export interface SocialPage {
 	offset: number
 	pages: number
 	resultCount: number
-	users: BasicUser[]
+	users: UserWithModeration[]
 }
 
 async function requestsOf(
 	user: RecordId<"user">,
-	offset: number
-): Promise<{ count: number; users: BasicUser[] }> {
-	const [users, count] = await dbQuery<[BasicUser[], number]>(
+	offset: number,
+	includeModerated: boolean
+): Promise<{ count: number; users: UserWithModeration[] }> {
+	const [users, count] = await dbQuery<[UserWithModeration[], number]>(
 		requestListQuery,
-		{ offset, pageSize: friendListPageSize, user }
+		{ includeModerated, offset, pageSize: friendListPageSize, user }
 	)
 	return { count, users }
 }
@@ -127,13 +149,15 @@ export async function socialPageOf(
 	tab: Relation | "requests",
 	user: RecordId<"user">,
 	page: number,
-	search: string
+	search: string,
+	includeModerated: boolean
 ): Promise<SocialPage> {
 	const offset = (page - 1) * friendListPageSize
 	const { count, users } =
 		tab === "requests"
-			? await requestsOf(user, offset)
+			? await requestsOf(user, offset, includeModerated)
 			: await relationOf(tab, user, {
+					includeModerated,
 					offset,
 					pageSize: friendListPageSize,
 					search,
@@ -142,8 +166,14 @@ export async function socialPageOf(
 	return { offset, pages, resultCount: count, users }
 }
 
-export async function requestCountOf(user: RecordId<"user">): Promise<number> {
-	const [count] = await dbQuery<[number]>(requestCountQuery, { user })
+export async function requestCountOf(
+	user: RecordId<"user">,
+	includeModerated: boolean
+): Promise<number> {
+	const [count] = await dbQuery<[number]>(requestCountQuery, {
+		includeModerated,
+		user,
+	})
 	return count
 }
 

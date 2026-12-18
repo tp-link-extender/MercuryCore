@@ -6,6 +6,19 @@ SELECT
 	username,
 	permissionLevel,
 	status,
+	id IN (SELECT VALUE out FROM moderation WHERE active = true) AS moderated,
+	IF $user.permissionLevel >= 3 {
+		(SELECT
+			in.username AS moderator,
+			note,
+			time,
+			timeEnds,
+			type
+		FROM $parent<-moderation
+		WHERE active = true
+		ORDER BY time DESC
+		LIMIT 1)[0]
+	} AS moderation,
 	fn::currentContent($this.description) AS description,
 	(SELECT
 		created,
@@ -14,9 +27,12 @@ SELECT
 	ORDER BY created DESC, id DESC
 	LIMIT 40) AS comments,
 
-	count(<->friends) AS friendCount,
-	count(<-follows) AS followerCount,
-	count(->follows) AS followingCount,
+	count(SELECT VALUE id FROM array::distinct(array::concat($parent->friends->user, $parent<-friends<-user))
+		WHERE $includeModerated OR !(<-moderation[WHERE active = true])) AS friendCount,
+	count(SELECT VALUE id FROM array::distinct($parent<-follows<-user)
+		WHERE $includeModerated OR !(<-moderation[WHERE active = true])) AS followerCount,
+	count(SELECT VALUE id FROM array::distinct($parent->follows->user)
+		WHERE $includeModerated OR !(<-moderation[WHERE active = true])) AS followingCount,
 
 	$user IN <->friends<->user AS friends,
 	$user IN <-follows<-user AS following,
@@ -27,6 +43,7 @@ SELECT
 	(SELECT
 		record::id(id) AS id,
 		name,
-		count(<-member) AS memberCount
+		count(array::distinct(<-member<-user[WHERE $includeModerated OR !(<-moderation[WHERE active = true])])) AS memberCount
 	FROM $parent->member->group) AS groups
-FROM user WHERE usernameLower = string::lowercase($username);
+FROM user WHERE usernameLower = string::lowercase($username)
+AND ($includeModerated OR id NOT IN (SELECT VALUE out FROM moderation WHERE active = true));

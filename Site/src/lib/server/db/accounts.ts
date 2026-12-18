@@ -200,9 +200,9 @@ export async function setUserLocale(id: string, locale: string): Promise<void> {
 	await dbQuery(localeQuery, { locale, user: Record("user", id) })
 }
 
-/** Lists every user who isn't moderated, for an administrator choosing whose password to change. */
-export async function unmoderatedUsers(): Promise<BasicUser[]> {
-	const [users] = await dbQuery<BasicUser[][]>(adminUsersQuery)
+/** Lists every user and whether they are moderated, for the administrator accounts page. */
+export async function adminUsers(): Promise<UserWithModeration[]> {
+	const [users] = await dbQuery<UserWithModeration[][]>(adminUsersQuery)
 	return users
 }
 
