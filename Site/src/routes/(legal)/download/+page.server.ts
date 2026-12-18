@@ -1,6 +1,6 @@
 import { launcherPlatform } from "#lib/launcher.ts"
-import type { PageServerLoadEvent } from "./$types"
+import type { PageServerLoad } from "./$types"
 
-export function load({ request }: PageServerLoadEvent) {
-	return { platform: launcherPlatform(request.headers.get("user-agent")) }
-}
+export const load: PageServerLoad = ({ request }) => ({
+	platform: launcherPlatform(request.headers.get("user-agent")),
+})
