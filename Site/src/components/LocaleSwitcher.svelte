@@ -20,12 +20,14 @@
 	}
 </script>
 
-<select
-	onchange={change}
-	aria-label={m.language()}
-	class={["locale-switcher", className]}
-	value={getLocale()}>
-	{#each locales as locale (locale)}
-		<option value={locale}>{localeNames[locale] ?? locale}</option>
-	{/each}
-</select>
+{#if locales.length > 1}
+	<select
+		onchange={change}
+		aria-label={m.language()}
+		class={["locale-switcher", className]}
+		value={getLocale()}>
+		{#each locales as locale (locale)}
+			<option value={locale}>{localeNames[locale] ?? locale}</option>
+		{/each}
+	</select>
+{/if}

@@ -6,6 +6,7 @@
 	import Search from "#components/Search.svelte"
 	import User from "#components/User.svelte"
 	import { m } from "#lib/paraglide/messages.js"
+	import { locales } from "#lib/paraglide/runtime.js"
 	import { logoutForm } from "#lib/session.remote.ts"
 
 	const {
@@ -119,9 +120,11 @@
 									</a>
 								</li>
 							{/each}
-							<li class="rounded-2 px-2 py-1">
-								<LocaleSwitcher user class="bg-transparent light-text border-0" />
-							</li>
+							{#if locales.length > 1}
+								<li class="rounded-2 px-2 py-1">
+									<LocaleSwitcher user class="bg-transparent light-text border-0" />
+								</li>
+							{/if}
 							<li class="rounded-2">
 								<form {...logoutForm}>
 									<button class="btn text-red-500 pl-4 pr-0">
