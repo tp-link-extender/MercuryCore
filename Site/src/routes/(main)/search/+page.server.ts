@@ -1,4 +1,5 @@
 import { error } from "@sveltejs/kit"
+import { authorise } from "#lib/server/auth.ts"
 import {
 	searchAssets,
 	searchGroups,
@@ -12,6 +13,7 @@ import type { PageServerLoadEvent } from "./$types"
 export async function load({
 	fetch: f,
 	getClientAddress,
+	locals,
 	url,
 }: PageServerLoadEvent) {
 	// Search matching is fuzzy and scans the table, so an unbounded query would be a cheap way to make the database do a lot of work
@@ -41,7 +43,8 @@ export async function load({
 			// )
 			// if (foundUser) redirect(302, `/user/${query}`)
 
-			const users = await searchUsers(query)
+			const { user } = await authorise(locals)
+			const users = await searchUsers(query, user.permissionLevel >= 3)
 			return { category, query, users }
 		}
 		case "places": {
@@ -53,7 +56,8 @@ export async function load({
 			return { assets, category, query }
 		}
 		case "groups": {
-			const groups = await searchGroups(query)
+			const { user } = await authorise(locals)
+			const groups = await searchGroups(query, user.permissionLevel >= 3)
 			return { category, groups, query }
 		}
 	}

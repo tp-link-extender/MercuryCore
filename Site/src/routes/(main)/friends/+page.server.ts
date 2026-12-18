@@ -32,7 +32,7 @@ export async function load({
 	const search =
 		tab === "friends" ? (url.searchParams.get("q")?.trim() ?? "") : ""
 	const [list, requestCount] = await Promise.all([
-		socialPageOf(tab, userId, page, search),
+		socialPageOf(tab, userId, page, search, user.permissionLevel >= 3),
 		tab === "requests"
 			? undefined
 			: parent().then(data => data.friendRequestCount),

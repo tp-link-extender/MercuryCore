@@ -11,7 +11,9 @@ FROM place WHERE !privateServer AND !deleted
 LIMIT 50;
 
 # Friends
-SELECT status, username FROM array::distinct(array::concat($user->friends->user, $user<-friends<-user))
+SELECT status, username, !!(<-moderation[WHERE active = true]) AS moderated
+FROM array::distinct(array::concat($user->friends->user, $user<-friends<-user))
+WHERE $includeModerated OR !(<-moderation[WHERE active = true])
 LIMIT 200;
 
 # Feed

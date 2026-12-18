@@ -10,7 +10,7 @@
 		actions
 	}: {
 		actions?: Snippet
-		user: BasicUser
+		user: UserWithModeration
 		num: number
 		total: number
 	} = $props()
@@ -29,7 +29,7 @@
 			href="/user/{user.username}"
 			aria-label={user.username}>
 			{@render avatar()}
-			<span class="pl-12 text-xl">{user.username}</span>
+			<span class={["pl-12 text-xl", { "line-through": user.moderated }]}>{user.username}</span>
 		</a>
 		<div class="flex">
 			{@render actions()}
@@ -43,7 +43,7 @@
 		<div class="p-6 flex">
 			{@render avatar()}
 		</div>
-		<p class="w-fit break-all text-base p-6">
+		<p class={["w-fit break-all text-base p-6", { "line-through": user.moderated }]}>
 			{user.username}
 		</p>
 	</a>

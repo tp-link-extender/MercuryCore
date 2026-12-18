@@ -19,6 +19,10 @@ declare global {
 		username: string
 	}
 
+	interface UserWithModeration extends BasicUser {
+		moderated: boolean
+	}
+
 	/**
 	 * The user of the current session, as loaded on every request. Pages that need more about the user load it themselves.
 	 */

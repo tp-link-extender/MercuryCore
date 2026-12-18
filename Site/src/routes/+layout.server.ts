@@ -8,6 +8,8 @@ import { requestCountOf } from "#lib/server/db/social.ts"
 import { Record } from "#lib/server/surreal.ts"
 import type { LayoutServerLoadEvent } from "./$types"
 
+let warnedMissingStipendTime = false
+
 export async function load({
 	depends,
 	fetch: f,
@@ -25,8 +27,20 @@ export async function load({
 				? notificationSummary(Record("user", user.id))
 				: { notification: undefined, unreadNotificationCount: 0 },
 			user ? balanceWithStipend(f, new User(user.id)) : undefined,
-			user ? requestCountOf(Record("user", user.id)) : 0,
+			user
+				? requestCountOf(Record("user", user.id), user.permissionLevel >= 3)
+				: 0,
 		])
+	if (
+		userBalance?.ok &&
+		userBalance.value.nextStipendAt === undefined &&
+		!warnedMissingStipendTime
+	) {
+		warnedMissingStipendTime = true
+		console.warn(
+			"The Economy balance response omitted a valid X-Next-Stipend-At header. Check that the Economy service has been rebuilt and restarted."
+		)
+	}
 	return {
 		banners,
 		currencySymbol: config.CurrencySymbol,

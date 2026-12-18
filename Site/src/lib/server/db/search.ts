@@ -30,8 +30,14 @@ export interface SearchPlace {
 	playerCount: number
 }
 
-export async function searchUsers(query: string): Promise<BasicUser[]> {
-	const [users] = await dbQuery<BasicUser[][]>(usersQuery, { query })
+export async function searchUsers(
+	query: string,
+	includeModerated: boolean
+): Promise<UserWithModeration[]> {
+	const [users] = await dbQuery<UserWithModeration[][]>(usersQuery, {
+		includeModerated,
+		query,
+	})
 	return users
 }
 
@@ -58,7 +64,13 @@ export async function searchAssets(
 	return withAssetIconVersions(rows)
 }
 
-export async function searchGroups(query: string): Promise<SearchGroup[]> {
-	const [groups] = await dbQuery<SearchGroup[][]>(groupsQuery, { query })
+export async function searchGroups(
+	query: string,
+	includeModerated: boolean
+): Promise<SearchGroup[]> {
+	const [groups] = await dbQuery<SearchGroup[][]>(groupsQuery, {
+		includeModerated,
+		query,
+	})
 	return groups
 }

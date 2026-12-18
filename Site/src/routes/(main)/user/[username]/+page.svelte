@@ -8,6 +8,7 @@
 	import fade from "#lib/fade.ts"
 	import { formatDateTime } from "#lib/i18n.ts"
 	import { rerenderForm } from "#lib/interactions.remote.ts"
+	import { m } from "#lib/paraglide/messages.js"
 	import permissionLevels from "#lib/permissionLevels.ts"
 	import { plainIssues } from "#lib/validate.ts"
 	import Interactions from "./Interactions.svelte"
@@ -18,6 +19,29 @@
 	let { user } = $derived(data)
 
 	let perms = $derived(permissionLevels(data.permissionLevel))
+	const strikeThrough = $derived(user.permissionLevel >= 3 && data.moderated)
+	const moderation = $derived(data.moderation)
+	const moderationAlert = $derived.by(() => {
+		if (!moderation) return []
+
+		// Keep the translated markup separate from moderator-supplied text so Svelte can render all values safely.
+		const placeholders = { moderator: "{moderator}" }
+		const message =
+			moderation.type === "Ban"
+				? m.profile_moderation_ban({ ...placeholders, date: "{date}" })
+				: moderation.type === "Termination"
+					? m.profile_moderation_termination(placeholders)
+					: m.profile_moderation_warning(placeholders)
+		const values: { [_: string]: string } = {
+			"{date}": moderation.type === "Ban" ? formatDateTime(moderation.timeEnds) : "",
+			"{moderator}": moderation.moderator
+		}
+		return message.split(/<\/?strong>/).map((part, index) => ({
+			bold: index % 2 === 1,
+			moderator: part === "{moderator}",
+			text: Object.hasOwn(values, part) ? values[part] : part
+		}))
+	})
 
 	const rerenderFormFor = $derived(rerenderForm.for(data.username))
 	const rerenderState = $derived({
@@ -60,6 +84,37 @@
 <Head name={data.siteName} title={data.username} />
 
 <div class="ctnr max-w-240">
+	{#if moderation}
+		<div class="pb-4">
+			<div class="alert alert-red break-words text-white" role="alert">
+				{#each moderationAlert as part}
+					{#if part.bold}
+						<strong class="underline decoration-dotted decoration-gray-400 decoration-1 underline-offset-3">{#if part.moderator}<a href="/user/{encodeURIComponent(part.text)}" class="text-white no-underline">{part.text}</a>{:else}{part.text}{/if}</strong>
+					{:else}{part.text}{/if}
+				{/each}
+				{" "}<button
+					type="button"
+					class="text-white no-underline cursor-pointer bg-transparent border-0 p-0"
+					style="font: inherit; font-weight: bold"
+					popovertarget="moderation-reason">
+					{m.profile_moderation_see_reason()}
+				</button>
+			</div>
+		</div>
+		{#key data.username}
+			<div
+				id="moderation-reason"
+				class="light-text p-4 max-w-120"
+				popover="auto"
+				role="dialog"
+				aria-labelledby="moderation-reason-title">
+				<h2 id="moderation-reason-title" class="text-xl font-bold pb-4">
+					{m.profile_moderation_reason_title({ username: data.username })}
+				</h2>
+				<p class="whitespace-pre-wrap break-words mb-0">{moderation.note}</p>
+			</div>
+		{/key}
+	{/if}
 	<div class="card bg-darker p-4 lg:p-6">
 		<div class="grid grid-cols-[auto_1fr] items-start gap-x-4 gap-y-2 lg:grid-cols-[auto_1fr_auto] lg:gap-x-6">
 			<div class="row-span-2">
@@ -82,7 +137,7 @@
 			</div>
 			<div class="flex min-w-0 justify-between gap-2 lg:col-span-2">
 				<div class="flex min-w-0 flex-wrap items-center gap-2">
-					<h1 class="min-w-0 break-words mb-0">
+					<h1 class={["min-w-0 break-words mb-0", { "line-through": strikeThrough }]}>
 						{data.username}
 					</h1>
 					{#if data.follower}
@@ -228,6 +283,7 @@
 									size="2rem"
 									full
 									image
+									{strikeThrough}
 									bg="accent" />
 								<span class="italic">
 									{formatDateTime(comment.created)}
