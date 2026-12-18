@@ -182,6 +182,23 @@ export const inventory = (f: Fetch, o: Owner): ReturnValue<Items> =>
 export const balance = (f: Fetch, o: Owner): ReturnValue<bigint> =>
 	postParse(f, "balance", SerialiseItem(o), parseBigInt)
 
+interface UserBalance {
+	balance: bigint
+	nextStipendAt: number | undefined
+}
+
+export const balanceWithStipend = (f: Fetch, u: User): ReturnValue<UserBalance> =>
+	postParse(f, "balance", SerialiseItem(u), async res => {
+		const header = res.headers.get("X-Next-Stipend-At")
+		const nextStipendAt = header && /^\d+$/.test(header) ? Number(header) : undefined
+		return {
+			balance: await parseBigInt(res),
+			nextStipendAt: Number.isSafeInteger(nextStipendAt)
+				? nextStipendAt
+				: undefined,
+		}
+	})
+
 // The service returns its configured prices as 6 consecutive big-endian uint64s, so clients can display exactly what will be charged.
 export type Prices = {
 	placePrice: bigint

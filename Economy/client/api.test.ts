@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import {
 	balance,
+	balanceWithStipend,
 	buyUnlimitedAsset,
 	countOwnersMany,
 	createPackageSource,
@@ -103,6 +104,54 @@ describe("balance", () => {
 		})
 
 		expect(await balance(fetchFn, new User("user"))).toEqual({ ok: false })
+	})
+})
+
+describe("balanceWithStipend", () => {
+	test("preserves zero as an immediately due stipend and a valid balance", async () => {
+		const { fetchFn } = stub(() => new Response("0", {
+			headers: { "X-Next-Stipend-At": "0" },
+		}))
+		expect(await balanceWithStipend(fetchFn, new User("user"))).toEqual({
+			ok: true,
+			value: { balance: 0n, nextStipendAt: 0 },
+		})
+	})
+
+	test("ignores invalid timestamps without losing balance precision", async () => {
+		for (const header of ["", "invalid", "-1", "1.5", "1e3", "0x10", "9007199254740992"]) {
+			const { fetchFn } = stub(() => new Response("18446744073709551615", {
+				headers: { "X-Next-Stipend-At": header },
+			}))
+			expect(await balanceWithStipend(fetchFn, new User("user"))).toEqual({
+				ok: true,
+				value: { balance: 18446744073709551615n, nextStipendAt: undefined },
+			})
+		}
+	})
+
+	test("reports a failed lookup instead of a zero balance", async () => {
+		const { fetchFn } = stub(() => new Response("", { status: 503 }))
+		expect(await balanceWithStipend(fetchFn, new User("user"))).toEqual({ ok: false })
+	})
+
+	test("reads the balance and next stipend time without changing the balance response", async () => {
+		const { fetchFn } = stub(() => new Response("20", {
+			headers: { "X-Next-Stipend-At": "1797588000000" },
+		}))
+		expect(await balanceWithStipend(fetchFn, new User("user"))).toEqual({
+			ok: true,
+			value: { balance: 20n, nextStipendAt: 1797588000000 },
+		})
+		expect(await balance(fetchFn, new User("user"))).toEqual({ ok: true, value: 20n })
+	})
+
+	test("preserves the balance when the next stipend header is unavailable", async () => {
+		const { fetchFn } = stub(() => new Response("20"))
+		expect(await balanceWithStipend(fetchFn, new User("user"))).toEqual({
+			ok: true,
+			value: { balance: 20n, nextStipendAt: undefined },
+		})
 	})
 })
 

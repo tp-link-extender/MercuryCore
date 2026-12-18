@@ -259,6 +259,12 @@ func (e *EconomyServer) balanceRoute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if u, ok := o.(User); ok {
+		balance, nextStipend := e.BalanceWithStipend(u)
+		w.Header().Set("X-Next-Stipend-At", strconv.FormatInt(max(0, nextStipend.UnixMilli()), 10))
+		fmt.Fprintf(w, "%d", balance)
+		return
+	}
 	fmt.Fprintf(w, "%d", e.Balance(o))
 }
 

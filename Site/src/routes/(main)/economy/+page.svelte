@@ -1,11 +1,15 @@
 <script lang="ts">
 	import { TransferWithID } from "economy/economy"
 	import { Buf, BufReader } from "economy/items"
+	import CurrencyAmount from "#components/CurrencyAmount.svelte"
 	import Head from "#components/Head.svelte"
 	import Transaction from "#components/Transaction.svelte"
 	import fade from "#lib/fade.ts"
+	import { m } from "#lib/paraglide/messages.js"
+	import type { PageProps } from "./$types"
 
-	const { data } = $props()
+	const { data }: PageProps = $props()
+	const transactions = $derived(data.transactions ?? [])
 </script>
 
 <Head name={data.siteName} title="Economy" />
@@ -18,14 +22,7 @@
 		<!-- Current balance card -->
 		<div class="card bg-darker p-4">
 			<h2>Current balance</h2>
-			<div class="flex flex-row items-center text-2rem">
-				<span class="pr-2 text-emerald-600">{data.currencySymbol}</span>
-				<data
-					class="balancenum flex flex-row text-emerald-600"
-					value={data.balance.toString()}>
-					{data.balance.toString()}
-				</data>
-			</div>
+			<CurrencyAmount symbol={data.currencySymbol} amount={data.userBalance} />
 		</div>
 	</div>
 
@@ -43,14 +40,14 @@
 				</tr>
 			</thead>
 			<tbody>
-				{#each data.transactions as transaction, num}
+				{#each transactions as transaction, num}
 					{@const transfer = TransferWithID.Deserialise(
 						new BufReader(new Buf(transaction))
 					)}
 					<tr
 						in:fade={{
 							num,
-							total: data.transactions.length,
+							total: transactions.length,
 							max: 12
 						}}>
 						<Transaction
@@ -58,6 +55,10 @@
 							ownerData={data.ownerData}
 							currencySymbol={data.currencySymbol} />
 					</tr>
+				{:else}
+					{#if data.transactions === undefined}
+						<tr><td colspan="5">{m.economy_history_unavailable()}</td></tr>
+					{/if}
 				{/each}
 			</tbody>
 		</table>
@@ -71,9 +72,5 @@
 
 	h2 {
 		@apply text-xl font-500;
-	}
-
-	.balancenum {
-		font-feature-settings: "tnum", "calt", "zero";
 	}
 </style>

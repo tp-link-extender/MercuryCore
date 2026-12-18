@@ -70,6 +70,18 @@ func (e *Economy) Balance(o Owner) Quantity {
 	return e.OwnsMany(o, e.defaultCurrency)
 }
 
+func (e *Economy) BalanceWithStipend(u User) (Quantity, time.Time) {
+	e.ledger.mu.RLock()
+	defer e.ledger.mu.RUnlock()
+
+	balance := e.ledger.state.manyOf(u, e.defaultCurrency)
+	last, ok := e.ledger.state.userLastStipend[u]
+	if !ok {
+		return balance, time.Time{}
+	}
+	return balance, time.Unix(0, int64(last.timestamp)).Add(e.StipendTime)
+}
+
 func (e *Economy) OwnsOne(o Owner, i CanOwnOne) bool {
 	return e.ledger.OwnsOne(o, i)
 }

@@ -1,5 +1,5 @@
 import { error, redirect } from "@sveltejs/kit"
-import { balance, countOwnersOne, ownsOne } from "economy/api"
+import { countOwnersOne, ownsOne } from "economy/api"
 import { Package as EconPackage, UnlimitedAsset, User } from "economy/types"
 import { authorise } from "#lib/server/auth.ts"
 import { assetPageOf } from "#lib/server/db/catalog.ts"
@@ -46,11 +46,6 @@ export async function load({ fetch: f, locals, params }: RequestEvent) {
 		redirect(302, `/catalog/${id}/${slug}`)
 
 	const u = new User(user.id)
-	const b = await balance(f, u)
-	if (!b.ok) {
-		console.error("balance failed")
-		error(500, economyConnFailed)
-	}
 
 	// packages are a distinct type in the ledger, so they need their own item to ask about rather than the plain asset ones
 	const isPackage = asset.type === 32
@@ -82,7 +77,6 @@ export async function load({ fetch: f, locals, params }: RequestEvent) {
 			items,
 			price: BigInt(asset.price),
 		},
-		balance: b.value,
 		failText: failTexts[Math.floor(Math.random() * failTexts.length)],
 		noText: noTexts[Math.floor(Math.random() * noTexts.length)],
 		owned: owned.value,

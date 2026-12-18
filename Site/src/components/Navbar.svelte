@@ -2,6 +2,7 @@
 	import { slide } from "svelte/transition"
 	import Dropdown from "#components/Dropdown.svelte"
 	import LocaleSwitcher from "#components/LocaleSwitcher.svelte"
+	import NavbarBalance from "#components/NavbarBalance.svelte"
 	import NotificationBadge from "#components/NotificationBadge.svelte"
 	import Search from "#components/Search.svelte"
 	import User from "#components/User.svelte"
@@ -24,7 +25,6 @@
 			? m.nav_notifications_unread({ count: unreadNotificationCount })
 			: m.nav_notifications()
 	)
-
 	type NavEntry = [title: string, href: string, icon: string]
 	type UserNavEntry = [icon: string, title: string, href: string]
 
@@ -83,7 +83,13 @@
 				{/each}
 			</div>
 			<Search pages={data.pages} />
-			<div class="flex items-center gap-6">
+			<div class="flex items-center gap-3 sm:gap-6">
+				{#if !hideNavigation}
+					<NavbarBalance
+						symbol={data.currencySymbol}
+						amount={data.userBalance}
+						nextStipendAt={data.nextStipendAt} />
+				{/if}
 				<a
 					href="/notifications"
 					aria-label={notificationsLabel}
