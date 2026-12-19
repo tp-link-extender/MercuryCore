@@ -14,6 +14,7 @@ import pageQuery from "./places/page.surql"
 import pingServerQuery from "./places/pingServer.surql"
 import privacyQuery from "./places/privacy.surql"
 import privateTicketQuery from "./places/privateTicket.surql"
+import productInfoQuery from "./places/productInfo.surql"
 import serverTicketQuery from "./places/serverTicket.surql"
 import serveTicketQuery from "./places/serveTicket.surql"
 import settingsQuery from "./places/settings.surql"
@@ -93,6 +94,24 @@ export function placeSummaryOf(
 	id: number
 ): Promise<{ name: string; privateServer: boolean } | undefined> {
 	return dbQueryOne(idSummaryQuery, { place: Record("place", id) })
+}
+
+export interface PlaceProductInfo {
+	description: string | null
+	name: string
+	playing: boolean
+	privateServer: boolean
+}
+
+/** Finds the place metadata needed by the client loading screen. */
+export function placeProductInfoOf(
+	id: number,
+	viewer: RecordId<"user"> | null
+): Promise<PlaceProductInfo | undefined> {
+	return dbQueryOne<PlaceProductInfo>(productInfoQuery, {
+		place: Record("place", id),
+		viewer,
+	})
 }
 
 export interface PlaceFlags {
