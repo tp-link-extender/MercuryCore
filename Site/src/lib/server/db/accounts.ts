@@ -44,6 +44,7 @@ export function findLoginUser(username: string): Promise<
 	| {
 			id: RecordId<"user">
 			hashedPassword: string
+			username: string
 			locale?: string | null
 	  }
 	| undefined

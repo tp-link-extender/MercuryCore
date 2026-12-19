@@ -1,2 +1,2 @@
-SELECT id, hashedPassword, locale FROM user
+SELECT id, username, hashedPassword, locale FROM user
 WHERE usernameLower = string::lowercase($username);

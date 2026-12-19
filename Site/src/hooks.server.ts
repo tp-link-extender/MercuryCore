@@ -165,6 +165,19 @@ async function handleRequest(e: Parameters<Handle>[0]) {
 	const moderated = await isModerated(user.id)
 	event.locals.moderated = moderated
 
+	// Mobile endpoints need a protocol response instead of a redirect to an HTML page.
+	if (
+		moderated &&
+		!event.isRemoteRequest &&
+		[
+			"/mobileapi/login",
+			"/mobileapi/logout",
+			"/mobileapi/userinfo",
+			"/my/account/json",
+		].includes(pathname)
+	)
+		return finish(e)
+
 	if (
 		moderated &&
 		!["/moderation", "/api"].includes(pathname) &&
