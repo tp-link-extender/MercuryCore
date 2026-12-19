@@ -2,7 +2,13 @@ import { createSign } from "node:crypto"
 
 // Read once and reused, so signing doesn't hit the disk on every loadscript request
 let key: Promise<string> | undefined
-const privateKey = () => (key ??= Bun.file("../data/PrivateKey.pem").text())
+const privateKey = () =>
+	(key ??= Bun.file("../data/PrivateKey.pem")
+		.text()
+		.catch((err: unknown) => {
+			key = undefined
+			throw err
+		}))
 
 /**
  * Signs a Lua script with a private key by adding a signature to the top of the script.

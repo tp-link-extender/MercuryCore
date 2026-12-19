@@ -165,6 +165,19 @@ async function handleRequest(e: Parameters<Handle>[0]) {
 	const moderated = await isModerated(user.id)
 	event.locals.moderated = moderated
 
+	// Mobile endpoints need a protocol response instead of a redirect to an HTML page.
+	if (
+		moderated &&
+		!event.isRemoteRequest &&
+		[
+			"/mobileapi/login",
+			"/mobileapi/logout",
+			"/mobileapi/userinfo",
+			"/my/account/json",
+		].includes(pathname)
+	)
+		return finish(e)
+
 	if (
 		moderated &&
 		!["/moderation", "/api"].includes(pathname) &&
@@ -172,7 +185,9 @@ async function handleRequest(e: Parameters<Handle>[0]) {
 	)
 		redirect(302, "/moderation")
 
-	if (image) return finish(e)
+	// Mobile login processes the stipend for the account that signs in, which may differ from the current session.
+	if (image || (!event.isRemoteRequest && pathname === "/mobileapi/login"))
+		return finish(e)
 
 	try {
 		await stipend(e.event.fetch, new EconUser(user.id))
