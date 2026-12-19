@@ -5,5 +5,6 @@ export const GET = () =>
 			"0.75.0pcplayeraskljfLUZF",
 			"0.235.0pcplayer",
 			"0.285.0pcplayer",
+			"INTERNALiosapp",
 		],
 	})
