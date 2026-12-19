@@ -13,6 +13,7 @@ export const loginSchema = type({
 interface LoginUser {
 	id: RecordId<"user">
 	locale?: string | null
+	permissionLevel: number
 	username: string
 }
 
@@ -34,5 +35,6 @@ export async function authenticate(
 	if (!user || !valid) return "invalid"
 
 	resetLimit("loginUser", key)
-	return { id: user.id, locale: user.locale, username: user.username }
+	const { id, locale, permissionLevel } = user
+	return { id, locale, permissionLevel, username: user.username }
 }

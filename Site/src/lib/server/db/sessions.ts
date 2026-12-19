@@ -16,13 +16,19 @@ type SessionValidationResult =
 	| { session: null; user: null }
 
 /**
- * Starts a session for a user.
+ * Starts a session and replaces the previous token, if supplied, in the same transaction.
  * @returns The session token, which is stored in the user's cookie.
  */
-export async function createSession(user: RecordId<"user">): Promise<string> {
+export async function createSession(
+	user: RecordId<"user">,
+	previousToken: string | null = null
+): Promise<string> {
 	const token = createSessionToken()
 	const results = await dbQuery<string[]>(createQuery, {
 		hash: hashSessionToken(token),
+		previous: previousToken
+			? Record("session", hashSessionToken(previousToken))
+			: null,
 		user,
 	})
 	const session = txValue(results)

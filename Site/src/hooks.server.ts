@@ -185,7 +185,9 @@ async function handleRequest(e: Parameters<Handle>[0]) {
 	)
 		redirect(302, "/moderation")
 
-	if (image) return finish(e)
+	// Mobile login processes the stipend for the account that signs in, which may differ from the current session.
+	if (image || (!event.isRemoteRequest && pathname === "/mobileapi/login"))
+		return finish(e)
 
 	try {
 		await stipend(e.event.fetch, new EconUser(user.id))

@@ -17,6 +17,9 @@ const permissionMembershipTypes = Object.freeze([
 export const membershipType = (permissionLevel: number) =>
 	`Enum.MembershipType.${permissionMembershipTypes[permissionLevel - 1]}`
 
+export const hasMembership = (permissionLevel: number): boolean =>
+	(permissionMembershipTypes[permissionLevel - 1] ?? "None") !== "None"
+
 const permissionLevel = (level: number) => permissions[level - 1]
 
 export default permissionLevel

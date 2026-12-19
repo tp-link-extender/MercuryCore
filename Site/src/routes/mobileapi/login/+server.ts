@@ -1,9 +1,7 @@
+import { stipend } from "economy/api"
+import { User } from "economy/types"
 import { cookieName, cookieOptions } from "#lib/server/auth.ts"
-import {
-	createSession,
-	invalidateSession,
-	isModerated,
-} from "#lib/server/db/sessions.ts"
+import { createSession, isModerated } from "#lib/server/db/sessions.ts"
 import { authenticate, loginSchema } from "#lib/server/login.ts"
 import {
 	mobilePost,
@@ -33,8 +31,13 @@ export async function POST(event: RequestEvent): Promise<Response> {
 	if (typeof id !== "string") throw new TypeError("Invalid user ID")
 	if (await isModerated(id))
 		return mobileReply({ Status: "AccountNotApproved" }, 403)
-	const UserInfo = await mobileUserInfo(event.fetch, id, user.username)
-	if (event.locals.session) await invalidateSession(event.locals.session)
-	event.cookies.set(cookieName, await createSession(user.id), cookieOptions)
+	await stipend(event.fetch, new User(id))
+	const UserInfo = await mobileUserInfo(event.fetch, {
+		id,
+		permissionLevel: user.permissionLevel,
+		username: user.username,
+	})
+	const token = await createSession(user.id, event.locals.session)
+	event.cookies.set(cookieName, token, cookieOptions)
 	return mobileReply({ Status: "OK", UserInfo })
 }

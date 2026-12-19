@@ -1,6 +1,7 @@
 import type { RequestEvent } from "@sveltejs/kit"
 import { balance } from "economy/api"
 import { User } from "economy/types"
+import { hasMembership } from "#lib/permissionLevels.ts"
 import config from "#lib/server/config.ts"
 import { numericUserId } from "#lib/server/numericUserId.ts"
 
@@ -15,8 +16,11 @@ export const mobilePost = ({
 	url,
 }: Pick<RequestEvent, "request" | "url">): boolean =>
 	request.headers.get("origin") === url.origin &&
-	request.headers.get("content-type")?.split(";")[0]?.trim() ===
-		"application/x-www-form-urlencoded"
+	request.headers
+		.get("content-type")
+		?.split(";", 1)[0]
+		?.trim()
+		.toLowerCase() === "application/x-www-form-urlencoded"
 
 export function mobileUser({
 	session,
@@ -39,13 +43,16 @@ interface MobileUserInfo {
 
 export async function mobileUserInfo(
 	f: RequestEvent["fetch"],
-	id: string,
-	username: string
+	{
+		id,
+		username,
+		permissionLevel,
+	}: Pick<SessionUser, "id" | "username" | "permissionLevel">
 ): Promise<MobileUserInfo> {
 	const amount = await balance(f, new User(id))
-	// The 2016 client reads signed 32-bit balances. Mercury has one currency and no Builders Club.
+	// The 2016 client reads signed 32-bit balances. Mercury has one currency.
 	return {
-		IsAnyBuildersClubMember: false,
+		IsAnyBuildersClubMember: hasMembership(permissionLevel),
 		RobuxBalance: amount.ok
 			? Math.min(Number(amount.value), 2147483647)
 			: 0,

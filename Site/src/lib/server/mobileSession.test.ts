@@ -34,6 +34,9 @@ test("only same-origin Android form posts are accepted", () => {
 		})
 	const form = "application/x-www-form-urlencoded;charset=UTF-8"
 	expect(allowed(url.origin, form)).toBe(true)
+	expect(
+		allowed(url.origin, "Application/X-Www-Form-Urlencoded; charset=utf-8")
+	).toBe(true)
 	expect(allowed("", form)).toBe(false)
 	expect(allowed("https://other.test", form)).toBe(false)
 	expect(allowed(url.origin, "text/plain")).toBe(false)
@@ -61,11 +64,7 @@ test("mobile profiles use the game ID and fit signed Android balances", async ()
 				Promise.resolve(new Response(body, { status })),
 			{ preconnect: fetch.preconnect }
 		)
-	const profile = await mobileUserInfo(
-		stub("18446744073709551615"),
-		user.id,
-		user.username
-	)
+	const profile = await mobileUserInfo(stub("18446744073709551615"), user)
 	expect(profile).toMatchObject({
 		IsAnyBuildersClubMember: false,
 		RobuxBalance: 2147483647,
@@ -74,10 +73,13 @@ test("mobile profiles use the game ID and fit signed Android balances", async ()
 		UserName: user.username,
 	})
 	expect(new URL(profile.ThumbnailUrl).pathname).toBe("/api/avatar/TestUser")
-	const unavailable = await mobileUserInfo(
-		stub("", 503),
-		user.id,
-		user.username
-	)
+	for (const permissionLevel of [2, 3, 4, 5]) {
+		const member = await mobileUserInfo(stub("20"), {
+			...user,
+			permissionLevel,
+		})
+		expect(member.IsAnyBuildersClubMember).toBe(true)
+	}
+	const unavailable = await mobileUserInfo(stub("", 503), user)
 	expect(unavailable.RobuxBalance).toBe(0)
 })
