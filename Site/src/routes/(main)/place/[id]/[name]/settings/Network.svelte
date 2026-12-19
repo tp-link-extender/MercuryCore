@@ -16,6 +16,7 @@
 </script>
 
 <Form formData={networkFormFor} submit=" <fa fa-save></fa> Save changes">
+	<input {...networkFormFor.fields.id.as("hidden", data.id)} />
 	<Input
 		formData={networkFormFor}
 		name="dedicated"
