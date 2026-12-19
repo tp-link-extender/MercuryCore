@@ -1,6 +1,7 @@
 // This should be moved to asset thumbnails for every asset on Mercury, but for now we'll use it for the stamper tool (and other games which require it)
 
 import { error, redirect } from "@sveltejs/kit"
+import { positiveInt } from "#lib/paramTests.ts"
 import { cachedThumbnail, cacheThumbnail } from "#lib/server/db/assets.ts"
 import { ratelimited, tooManyRequests } from "#lib/server/ratelimit.ts"
 import { isTrustedRobloxUrl } from "#lib/server/robloxUrl.ts"
@@ -25,12 +26,6 @@ const isThumbnailResponse = (
 		"imageUrl" in first &&
 		typeof first.imageUrl === "string"
 	)
-}
-
-// Positive whole numbers only, so junk values can't fill the cache with records or reach the thumbnails API
-function positiveInt(value: string | null, max = Number.MAX_SAFE_INTEGER) {
-	const n = Number(value)
-	return Number.isSafeInteger(n) && n > 0 && n <= max ? n : null
 }
 
 export async function GET({ fetch: f, getClientAddress, url }: RequestEvent) {
