@@ -5,4 +5,4 @@ SELECT
 	record::id(in) AS userId,
 	record::id(out) AS placeId,
 	in.username AS username
-FROM ONLY $playing;
+FROM $playing;
