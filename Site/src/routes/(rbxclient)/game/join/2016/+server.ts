@@ -38,7 +38,8 @@ const makeConfig = (c: Config) => ({
 	IsRobloxPlace: false,
 	IsUnknownOrUnder13: false,
 	MeasurementUrl: "",
-	PingInterval: 120,
+	// Allow one missed heartbeat within the Site's 35-second presence window.
+	PingInterval: 15,
 	ScreenShotInfo: "",
 	SeleniumTestMode: false,
 	SessionId:

@@ -165,11 +165,12 @@ async function handleRequest(e: Parameters<Handle>[0]) {
 	const moderated = await isModerated(user.id)
 	event.locals.moderated = moderated
 
-	// Mobile endpoints need a protocol response instead of a redirect to an HTML page.
+	// Client endpoints handle moderated sessions with a protocol response.
 	if (
 		moderated &&
 		!event.isRemoteRequest &&
 		[
+			"/marketplace/productinfo",
 			"/mobileapi/login",
 			"/mobileapi/logout",
 			"/mobileapi/userinfo",
