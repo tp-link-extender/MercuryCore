@@ -62,7 +62,8 @@ export async function listGameservers(
 async function fetchGameserver(
 	f: typeof globalThis.fetch,
 	path: string,
-	method: string
+	method: string,
+	expectedStatus: number
 ): Promise<ReturnErr> {
 	try {
 		const res = await f(`${config.Orbiter.PrivateURL}/${path}`, {
@@ -70,6 +71,11 @@ async function fetchGameserver(
 			method,
 		})
 		if (!res.ok) return { msg: await errorMessage(res), ok: false }
+		if (res.status !== expectedStatus)
+			return {
+				msg: `Unexpected Orbiter response ${res.status}, expected ${expectedStatus}`,
+				ok: false,
+			}
 	} catch (err) {
 		return {
 			msg: err instanceof Error ? err.message : String(err),
@@ -87,11 +93,12 @@ export const startGameserver = (
 	fetchGameserver(
 		f,
 		`gameserver/${placeId}?engine=${clientVersion >= 2016 ? "rcc" : "studio"}`,
-		"PUT"
+		"PUT",
+		202
 	)
 
 export const closeGameserver = (f: typeof globalThis.fetch, placeId: number) =>
-	fetchGameserver(f, `gameserver/${placeId}`, "DELETE")
+	fetchGameserver(f, `gameserver/${placeId}`, "DELETE", 204)
 
 /**
  * Sends a render loadscript to the Orbiter. Resolves once the Orbiter has accepted it.
