@@ -14,6 +14,7 @@ DEFINE TABLE OVERWRITE asset SCHEMAFULL TYPE NORMAL;
 	DEFINE FIELD OVERWRITE type ON asset TYPE int;
 	DEFINE FIELD OVERWRITE updated ON asset TYPE datetime DEFAULT ALWAYS time::now();
 	DEFINE FIELD OVERWRITE visibility ON asset TYPE string DEFAULT "Pending";
+	DEFINE INDEX IF NOT EXISTS catalogBrowse ON asset FIELDS type, visibility, price;
 
 DEFINE TABLE OVERWRITE auditLog SCHEMAFULL TYPE NORMAL;
 	DEFINE FIELD OVERWRITE id ON auditLog TYPE string;
@@ -119,24 +120,54 @@ DEFINE TABLE OVERWRITE notification SCHEMAFULL TYPE RELATION FROM user TO user E
 	DEFINE INDEX IF NOT EXISTS notificationRecipientCreated ON notification FIELDS out, created;
 	DEFINE INDEX IF NOT EXISTS notificationRecipientReadCreated ON notification FIELDS out, read, created;
 
+BEGIN TRANSACTION;
 DEFINE TABLE OVERWRITE place SCHEMAFULL TYPE NORMAL;
 	DEFINE FIELD OVERWRITE id ON place TYPE int;
-	DEFINE FIELD OVERWRITE created ON place TYPE datetime DEFAULT ALWAYS time::now();
-	DEFINE FIELD OVERWRITE dedicated ON place TYPE bool DEFAULT ALWAYS false;
-	DEFINE FIELD OVERWRITE clientVersion ON place TYPE int DEFAULT ALWAYS 2013;
-	DEFINE FIELD OVERWRITE deleted ON place TYPE bool DEFAULT false;
-	DEFINE FIELD OVERWRITE description ON place TYPE array<object> DEFAULT ALWAYS [];
-	DEFINE FIELD OVERWRITE description.*.text ON place TYPE string;
-	DEFINE FIELD OVERWRITE description.*.updated ON place TYPE datetime DEFAULT ALWAYS time::now();
-	DEFINE FIELD OVERWRITE maxPlayers ON place TYPE int DEFAULT 0;
-	DEFINE FIELD OVERWRITE name ON place TYPE string DEFAULT "";
-	DEFINE FIELD OVERWRITE privateServer ON place TYPE bool DEFAULT false;
-	DEFINE FIELD OVERWRITE privateTicket ON place TYPE string DEFAULT rand::id();
-	DEFINE FIELD OVERWRITE serverAddress ON place TYPE string DEFAULT "";
-	DEFINE FIELD OVERWRITE serverPing ON place TYPE int DEFAULT 0;
-	DEFINE FIELD OVERWRITE serverPort ON place TYPE int;
-	DEFINE FIELD OVERWRITE serverTicket ON place TYPE string DEFAULT rand::id();
-	DEFINE FIELD OVERWRITE updated ON place TYPE datetime DEFAULT ALWAYS time::now();
+	DEFINE FIELD OVERWRITE created ON place TYPE datetime DEFAULT ALWAYS time::now()
+		MIGRATE EXISTING ROWS AS placeCreated USING <datetime> $value FALLBACK d'1970-01-01T00:00:00Z';
+	DEFINE FIELD OVERWRITE dedicated ON place TYPE bool DEFAULT ALWAYS true VALUE true
+		MIGRATE EXISTING ROWS AS placeDedicatedTrue USING true FALLBACK true;
+	DEFINE FIELD OVERWRITE clientVersion ON place TYPE int DEFAULT ALWAYS 2013
+		MIGRATE EXISTING ROWS AS placeClientVersion USING $value ?? 2013 FALLBACK 2013;
+	DEFINE FIELD OVERWRITE deleted ON place TYPE bool DEFAULT false
+		MIGRATE EXISTING ROWS AS placeDeleted USING $value ?? false FALLBACK false;
+	# SurrealDB requires migrations on the nested fields once they have been defined.
+	LET $placeFields = (INFO FOR TABLE place).fields;
+	IF $placeFields["description.*.text"] IS NONE AND $placeFields["description.*.updated"] IS NONE {
+		DEFINE FIELD OVERWRITE description ON place TYPE array<object> DEFAULT ALWAYS []
+			MIGRATE EXISTING ROWS AS placeDescription USING $value ?? [] FALLBACK [];
+	} ELSE {
+		DEFINE FIELD OVERWRITE description ON place TYPE array<object> DEFAULT ALWAYS [];
+	};
+	DEFINE FIELD OVERWRITE description.*.text ON place TYPE string
+		MIGRATE EXISTING ROWS AS placeDescriptionText USING $value ?? "" FALLBACK "";
+	DEFINE FIELD OVERWRITE description.*.updated ON place TYPE datetime DEFAULT ALWAYS time::now()
+		MIGRATE EXISTING ROWS AS placeDescriptionUpdated USING <datetime> $value FALLBACK d'1970-01-01T00:00:00Z';
+	DEFINE FIELD OVERWRITE maxPlayers ON place TYPE int DEFAULT 0
+		MIGRATE EXISTING ROWS AS placeMaxPlayers USING $value ?? 0 FALLBACK 0;
+	DEFINE FIELD OVERWRITE name ON place TYPE string DEFAULT ""
+		MIGRATE EXISTING ROWS AS placeName USING $value ?? "" FALLBACK "";
+	DEFINE FIELD OVERWRITE privateServer ON place TYPE bool DEFAULT false
+		MIGRATE EXISTING ROWS AS placePrivateServer USING $value ?? false FALLBACK false;
+	DEFINE FIELD OVERWRITE privateTicket ON place TYPE string DEFAULT rand::id()
+		MIGRATE EXISTING ROWS AS placePrivateTicket USING $value ?? "" FALLBACK "";
+	DEFINE FIELD OVERWRITE serverAddress ON place TYPE string DEFAULT ""
+		MIGRATE EXISTING ROWS AS placeServerAddress USING $value ?? "" FALLBACK "";
+	DEFINE FIELD OVERWRITE serverPing ON place TYPE int DEFAULT 0
+		MIGRATE EXISTING ROWS AS placeServerPing USING $value ?? 0 FALLBACK 0;
+	DEFINE FIELD OVERWRITE serverPort ON place TYPE int
+		MIGRATE EXISTING ROWS AS placeServerPort USING $value ?? 53640 FALLBACK 53640;
+	DEFINE FIELD OVERWRITE serverTicket ON place TYPE string DEFAULT rand::id()
+		MIGRATE EXISTING ROWS AS placeServerTicket USING $value ?? "" FALLBACK "";
+	DEFINE FIELD OVERWRITE updated ON place TYPE datetime DEFAULT ALWAYS time::now()
+		MIGRATE EXISTING ROWS AS placeUpdated USING <datetime> $value FALLBACK d'1970-01-01T00:00:00Z';
+
+	# Migration expressions cannot use randomness. Generate missing tickets per place before the transaction commits.
+	UPDATE place SET
+		privateTicket = privateTicket ?: rand::id(),
+		serverTicket = serverTicket ?: rand::id()
+	WHERE privateTicket = "" OR serverTicket = "" RETURN NONE;
+COMMIT TRANSACTION;
 
 DEFINE TABLE OVERWRITE playing SCHEMAFULL TYPE RELATION FROM user TO place ENFORCED;
 	DEFINE FIELD OVERWRITE id ON playing TYPE string;

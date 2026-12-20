@@ -50,6 +50,7 @@ export async function ownedPlace(
 	const { user } = await authorise(locals)
 
 	const placeId = Number(id)
+	if (!Number.isSafeInteger(placeId)) error(404, "Place not found")
 	const place = await placeSettingsOf(placeId)
 	if (!place) error(404, "Place not found")
 

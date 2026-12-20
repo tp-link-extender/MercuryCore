@@ -21,8 +21,9 @@ import settingsQuery from "./catalog/settings.surql"
 import updateQuery from "./catalog/update.surql"
 import setVisibilityQuery from "./catalog/visibility.surql"
 
-/** An asset as the catalog lists it. */
+/** An asset as the Catalog lists it. */
 export interface CatalogAsset {
+	forSale: boolean
 	iconVersion: string
 	id: number
 	name: string
@@ -33,7 +34,7 @@ export interface AssetPage {
 	comments: Comment[]
 	description: string | null
 	forSale: boolean
-	id: string
+	id: number
 	name: string
 	price: number
 	type: number
@@ -51,20 +52,37 @@ export interface AssetSettings {
 	visibility: string
 }
 
-/**
- * Lists a page of the catalog, for one asset type or all of them, leaving out package contents.
- * @param packageItems The ids of assets inside packages, which are sold as bundles and not listed separately. Left out by the Assets tab, where the list is already filtered by type.
- * @returns The assets on the page, and how many pages there are.
- */
-export async function catalogPage(args: {
-	packageItems?: number[]
+interface CatalogFilters {
+	descending: boolean
+	from: number
+	limitedIds: number[] | null
+	offsale: boolean
+	packageItems: number[]
 	page: number
-	type?: number
-}): Promise<{ assets: CatalogAsset[]; pages: number }> {
-	const [rows, pages] = await dbQuery<
-		[Omit<CatalogAsset, "iconVersion">[], number]
-	>(listQuery, args)
-	return { assets: await withAssetIconVersions(rows), pages }
+	search: string
+	to: number
+	type: number
+}
+
+interface CatalogPage {
+	assets: CatalogAsset[]
+	offset: number
+	pages: number
+	resultCount: number
+}
+
+export async function catalogPage(args: CatalogFilters): Promise<CatalogPage> {
+	const limit = 20
+	const offset = (args.page - 1) * limit
+	const [, resultCount, rows] = await dbQuery<
+		[unknown, number, Omit<CatalogAsset, "iconVersion">[]]
+	>(listQuery, { ...args, limit, offset })
+	return {
+		assets: await withAssetIconVersions(rows),
+		offset,
+		pages: Math.max(1, Math.ceil(resultCount / limit)),
+		resultCount,
+	}
 }
 
 /**

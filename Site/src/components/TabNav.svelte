@@ -3,7 +3,8 @@
 	import type { Snippet } from "svelte"
 	import type { ClassValue } from "svelte/elements"
 	import { Tween } from "svelte/motion"
-	import type { TabNavigation } from "#components/TabData.ts"
+	import Dropdown from "#components/Dropdown.svelte"
+	import { activeTab, type TabNavigation } from "#components/TabData.ts"
 	import { goto } from "$app/navigation"
 	import { page } from "$app/state"
 
@@ -11,6 +12,7 @@
 		tabData = $bindable(),
 		justify = false,
 		vertical = false,
+		sideIndicator = false,
 		// keeps the selected tab in the URL, so reload, back and shared links show it. Off by default, so the tab is local state only
 		syncUrl = false,
 		compact = false,
@@ -22,6 +24,7 @@
 		tabData: TabNavigation
 		justify?: boolean
 		vertical?: boolean
+		sideIndicator?: boolean
 		syncUrl?: boolean
 		compact?: boolean
 		hrefForTab?(tab: string): string
@@ -29,6 +32,14 @@
 		ariaLabel?: string
 		class?: ClassValue
 	} = $props()
+
+	let closeMenu: (() => void) | undefined
+
+	function openMenu(close: () => void): void {
+		if (closeMenu === close) return
+		closeMenu?.()
+		closeMenu = close
+	}
 
 	// prevents nested tabs from breaking
 	$effect(() => {
@@ -67,8 +78,7 @@
 	// the URL is the source of truth when syncing, so back, forward and shared links all show the tab they name
 	$effect(() => {
 		if (hrefForTab || !syncUrl) return
-		tabData.currentTab =
-			page.url.searchParams.get(tabData.name) || tabData.tabs[0]
+		tabData.currentTab = activeTab(tabData.tabs, page.url.searchParams.get(tabData.name))
 	})
 
 	const ariaCurrent = (tab: string): "page" | undefined =>
@@ -97,7 +107,7 @@
 		if (!syncUrl) return
 		// navigates within the page, so the tab is kept in the URL without a full reload, and the scroll position and focus stay put
 		// clicking the open tab again doesn't add a history entry, including the default tab, which has no parameter in the URL
-		const openTab = page.url.searchParams.get(tabData.name) || tabData.tabs[0]
+		const openTab = activeTab(tabData.tabs, page.url.searchParams.get(tabData.name))
 		if (openTab !== tab) goto(tabHref(tab), { reset: false })
 	}
 </script>
@@ -116,7 +126,7 @@
 <ul
 	class={[
 		"flex flex-wrap list-none min-w-28 shrink-0",
-		vertical ? "vertical flex-col gap-2 <md:pl-4" : ["pl-0", !compact && "pb-6"],
+		sideIndicator ? "side flex-col gap-3 pl-0" : vertical ? "vertical flex-col gap-2 <md:pl-4" : ["pl-0", !compact && "pb-6"],
 		class_,
 		{ justified: justify }
 	]}
@@ -124,51 +134,73 @@
 	aria-label={ariaLabel}>
 	{#each items as item}
 		{#if item.type === "group"}
-			{@const groupActive =
+			{const groupActive = $derived(
 				item.name === tabData.currentTab ||
-				item.tabs.includes(tabData.currentTab)}
+				item.tabs.includes(tabData.currentTab))}
 			<li
 				class={["item", vertical ? "rounded-2" : "p-1", { active: groupActive }]}
 				style="border-bottom-color: {colour.current}"
 				data-sveltekit-preload-data="false">
-				<span class="dropdown">
-					<a
-						class={[
-							"tab block bg-transparent no-underline rounded-2 cursor-pointer px-3 py-1",
-							{ active: groupActive }
-						]}
-						href={tabHref(item.name)}
-						aria-current={ariaCurrent(item.name)}
-						tabindex="0"
-						onclick={e => {
-							// blur so the dropdown doesn't linger after selecting a group view
-							switchTab(item.name, e)
-							e.currentTarget?.blur()
-						}}>
-						{@render tabLabel(item.name)}
-					</a>
-					<div class="dropdown-content">
-						<ul class="p-2 rounded-3">
+				{#if sideIndicator}
+					<Dropdown class="w-full" pad={false} onOpen={openMenu}>
+						{#snippet trigger({ expanded, toggle })}
+							<button type="button" aria-expanded={expanded} onclick={toggle}
+								class="tab w-full rounded-2 py-1">
+								{item.name}
+							</button>
+						{/snippet}
+						<ul class="p-2 rounded-2">
 							{#each item.tabs as tab}
 								<li>
-									<a
-										class={[
-											"tab block px-2 py-1 no-underline rounded-2 text-start",
-											{ "font-bold accent-text": tabData.currentTab === tab }
-										]}
-										href={tabHref(tab)}
-										aria-current={ariaCurrent(tab)}
-										onclick={e => {
-											switchTab(tab, e)
-											e.currentTarget?.blur()
-										}}>
-										{@render tabLabel(tab)}
+									<a class="tab block px-2 py-1 rounded-2 no-underline"
+										href={tabHref(tab)} aria-current={ariaCurrent(tab)}
+										onclick={e => switchTab(tab, e)}>
+										<span class="block text-center">{@render tabLabel(tab)}</span>
 									</a>
 								</li>
 							{/each}
 						</ul>
-					</div>
-				</span>
+					</Dropdown>
+				{:else}
+					<span class="dropdown">
+						<a
+							class={[
+								"tab block bg-transparent no-underline rounded-2 cursor-pointer px-3 py-1",
+								{ active: groupActive }
+							]}
+							href={tabHref(item.name)}
+							aria-current={ariaCurrent(item.name)}
+							tabindex="0"
+							onclick={e => {
+								// blur so the dropdown doesn't linger after selecting a group view
+								switchTab(item.name, e)
+								e.currentTarget?.blur()
+							}}>
+							{@render tabLabel(item.name)}
+						</a>
+						<div class="dropdown-content">
+							<ul class="p-2 rounded-3">
+								{#each item.tabs as tab}
+									<li>
+										<a
+											class={[
+												"tab block px-2 py-1 no-underline rounded-2 text-start",
+												{ "font-bold accent-text": tabData.currentTab === tab }
+											]}
+											href={tabHref(tab)}
+											aria-current={ariaCurrent(tab)}
+											onclick={e => {
+												switchTab(tab, e)
+												e.currentTarget?.blur()
+											}}>
+											{@render tabLabel(tab)}
+										</a>
+									</li>
+								{/each}
+							</ul>
+						</div>
+					</span>
+				{/if}
 			</li>
 		{:else}
 			<li
@@ -202,7 +234,56 @@
 </ul>
 
 <style>
-	.active.item {
+	.side > .item {
+		border-bottom: none;
+		border-right: 2px solid transparent;
+		text-align: center;
+		padding: 0.25rem;
+	}
+	.side > .item.active {
+		border-right-color: white;
+	}
+	.side button {
+		font: inherit;
+		border-style: none;
+	}
+	.side button,
+	.side .tab {
+		background: transparent;
+		cursor: pointer;
+	}
+	.side .item .tab:hover,
+	.side button[aria-expanded="true"],
+	.side ul .tab[aria-current="page"] {
+		background: hsla(var(--hue), 100%, 60%, 0.5);
+	}
+	.side :global([data-closed] > [data-dropdown-content]) {
+		transition: none;
+	}
+	.side :global([data-dropdown-content]) {
+		left: 100%;
+		right: auto;
+		top: 50%;
+		transform: translateY(-50%);
+		padding: 0.75rem;
+		filter: drop-shadow(0 4px 8px #0008);
+	}
+	.side ul {
+		display: grid;
+		gap: 0.25rem;
+		background: var(--accent);
+		border: 1px solid var(--accent2);
+	}
+	@media (max-width: 767px) {
+		.side :global([data-dropdown-content]) {
+			left: 50%;
+			top: 100%;
+			transform: translateX(-50%);
+			padding-top: 0.25rem;
+		}
+	}
+
+	ul:not(.side) > .active.item {
 		border-bottom-width: 2px;
 		border-bottom-style: solid;
 	}

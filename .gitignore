@@ -1,6 +1,13 @@
 .DS_Store
 .env
+/history.txt
 /data
+/data/**
+!/data/server/
+!/data/server/templates/
+!/data/server/templates/2013/
+!/data/server/templates/2016/
+!/data/server/templates/*/baseplate.rbxl
 /keys
 /Economy/Economy
 /Economy/Economy.exe

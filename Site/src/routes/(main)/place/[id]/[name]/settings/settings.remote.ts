@@ -1,12 +1,8 @@
 import fs from "node:fs"
-import { rename, rm } from "node:fs/promises"
-import { error } from "@sveltejs/kit"
 import { type } from "arktype"
 import sharp from "sharp"
 import {
 	regeneratePrivateTicket,
-	regenerateServerTicket,
-	serveTicket,
 	setPlacePrivacy,
 	updatePlaceNetwork,
 	updatePlaceText,
@@ -16,14 +12,9 @@ import { formFile } from "#lib/server/formFile.ts"
 import { readSafeImageBuffer } from "#lib/server/imagePixels.ts"
 import { closeGameserver } from "#lib/server/orbiter.ts"
 import { ownedPlace } from "#lib/server/ownership.ts"
-import { isPlaceFile } from "#lib/server/placeFile.ts"
+import { savePlaceUpload } from "#lib/server/placeFile.ts"
 import { ratelimitRemote, ratelimitRemoteKey } from "#lib/server/ratelimit.ts"
-import {
-	idTest,
-	maxPlayersTest,
-	serverAddressTest,
-	serverPortTest,
-} from "#lib/typeTests.ts"
+import { idTest, maxPlayersTest } from "#lib/typeTests.ts"
 import type { ClientForm } from "#lib/validate.ts"
 import { form, getRequestEvent } from "$app/server"
 import clientVersions from "../../../../games/create/clientVersions"
@@ -39,11 +30,8 @@ const networkSchema = type({
 		.enumerated(...clientVersions)
 		.pipe.try(Number)
 		.configure({ problem: "must be a valid client version" }),
-	"dedicated?": "boolean",
 	id: idTest,
 	maxPlayers: maxPlayersTest,
-	serverAddress: serverAddressTest.optional(),
-	serverPort: serverPortTest.optional(),
 })
 const ticketSchema = type({
 	id: idTest,
@@ -91,32 +79,9 @@ export const viewForm: ClientForm<typeof viewSchema.inferIn> = form(
 	}
 )
 
-export const ticketForm: ClientForm<
-	typeof ticketSchema.inferIn,
-	{ serverTicket: string; success: string }
-> = form(ticketSchema, async ({ id }) => {
-	const { placeId: ticketPlaceId } = await ownedPlace(
-		id,
-		"You do not have permission to update this page."
-	)
-
-	await regenerateServerTicket(ticketPlaceId)
-	// Returned so the page can show the new ticket without reloading
-	const serverTicket = await serveTicket(ticketPlaceId)
-	if (!serverTicket) error(500, "Failed to read the new server ticket")
-	return { serverTicket, success: "Regenerated!" }
-})
-
 export const networkForm: ClientForm<typeof networkSchema.inferIn> = form(
 	networkSchema,
-	async ({
-		id,
-		clientVersion,
-		dedicated,
-		maxPlayers,
-		serverAddress,
-		serverPort,
-	}) => {
+	async ({ id, clientVersion, maxPlayers }) => {
 		const { placeId } = await ownedPlace(
 			id,
 			"You do not have permission to update this page."
@@ -124,14 +89,10 @@ export const networkForm: ClientForm<typeof networkSchema.inferIn> = form(
 
 		await updatePlaceNetwork(placeId, {
 			clientVersion,
-			dedicated: Boolean(dedicated),
 			maxPlayers,
-			// The address fields are disabled while dedicated, so they aren't submitted and must keep their values
-			...(serverAddress === undefined ? {} : { serverAddress }),
-			...(serverPort === undefined ? {} : { serverPort }),
 		})
 
-		// engine / port settings changed, so any running server for this place is now invalid (wrong 2013/2016 flow, wrong bind port etc.) - shut it down
+		// Restart with the updated client version and player limit on the next launch.
 		const { fetch: f } = getRequestEvent()
 		const res = await closeGameserver(f, placeId)
 		if (!res.ok)
@@ -200,22 +161,13 @@ export const dataForm: ClientForm<typeof dataSchema.inferIn> = form(
 		if (file.size === 0) return issues.file("You must upload a place file")
 		if (file.size > 100e6)
 			return issues.file("File must be less than 100MB in size")
-		if (!(await isPlaceFile(file)))
-			return issues.file(
-				"File must be a Roblox place file (XML or binary)"
-			)
-
-		if (!fs.existsSync("../data/places"))
-			fs.mkdirSync("../data/places", { recursive: true })
-		// written whole to a temporary file first, so a server starting mid-upload never reads a half-written place
-		const path = `../data/places/${dataPlaceId}`
-		const temp = `${path}.${crypto.randomUUID()}.tmp`
 		try {
-			await Bun.write(temp, file)
-			await rename(temp, path)
+			if (!(await savePlaceUpload(dataPlaceId, file)))
+				return issues.file(
+					"File must be a Roblox place file (XML or binary)"
+				)
 		} catch (err) {
 			console.error(err)
-			await rm(temp, { force: true })
 			return issues.file("Failed to save place file")
 		}
 		return { success: "Place data updated successfully!" }

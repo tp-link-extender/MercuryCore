@@ -93,7 +93,4 @@ export default {
 		Username: "username",
 	},
 
-	Gameservers: {
-		Hosting: "Both",
-	},
 } satisfies import("./Assets/schema.ts").Config

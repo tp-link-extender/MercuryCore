@@ -1,5 +1,3 @@
-import { isValidMapName } from "../mapName"
-
 // Characters that can't end a string, comment or long bracket in any quoting style. Everything else is written as a \ddd byte escape.
 const safeCharacter = /^[A-Za-z0-9 _./:?=&,-]$/
 const encoder = new TextEncoder()
@@ -18,20 +16,6 @@ const escapeContent = (value: string): string =>
 
 /** Escapes a value as a quoted Lua string literal. */
 export const luaString = (value: string): string => `"${escapeContent(value)}"`
-
-/**
- * Decodes the autopilot map parameter and returns a safe rbxasset URL.
- * An absent or empty value means no map, while null means the value was rejected.
- */
-export const parseMapLocation = (encoded: string | null): string | null => {
-	if (!encoded) return ""
-
-	const name = Buffer.from(encoded, "base64").toString()
-	if (!name) return ""
-	if (!isValidMapName(name)) return null
-
-	return `rbxasset://maps/${name}`
-}
 
 export interface RawLua {
 	raw: string

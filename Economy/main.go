@@ -80,6 +80,7 @@ var routes = []struct {
 	// The caller must have authorised a staff member (permission level 3+): the Economy has no permission model and only the shared key protects this route.
 	{"createUnlimitedSourceFree", (*EconomyServer).createUnlimitedSourceFreeRoute},
 	{"createPlace", (*EconomyServer).createPlaceRoute},
+	{"createPlaceAt", (*EconomyServer).createPlaceAtRoute},
 	{"createGroup", (*EconomyServer).createGroupRoute},
 	{"buyUnlimitedAsset", (*EconomyServer).buyUnlimitedAssetRoute},
 	{"buyLimitedAsset", (*EconomyServer).buyLimitedAssetRoute},
@@ -88,6 +89,7 @@ var routes = []struct {
 	{"createPackageSourceFree", (*EconomyServer).createPackageSourceFreeRoute},
 	{"buyPackage", (*EconomyServer).buyPackageRoute},
 	{"packageContents", (*EconomyServer).packageContentsRoute},
+	{"limitedSources", (*EconomyServer).limitedSourcesRoute},
 	{"packageItems", (*EconomyServer).packageItemsRoute},
 	{"history", (*EconomyServer).historyRoute},
 	{"historyOwner", (*EconomyServer).historyOwnerRoute},
@@ -429,6 +431,28 @@ func (e *EconomyServer) createPackageSourceFreeRoute(w http.ResponseWriter, r *h
 	e.createPackageSourceImpl(w, r, e.CreatePackageSourceFree)
 }
 
+func (e *EconomyServer) createPlaceAtRoute(w http.ResponseWriter, r *http.Request) {
+	u, ok := getItem[User](w, r)
+	if !ok {
+		return
+	}
+	p, ok := getItem[Place](w, r)
+	if !ok {
+		return
+	}
+	if p.ID() < 100_000_000 || p.ID() >= 1_000_000_000 {
+		fail(w, http.StatusBadRequest, "expected a 9-digit place id")
+		return
+	}
+
+	// A retry after a lost response must acknowledge an existing purchase by this user.
+	if _, err := e.CreatePlaceAt(u, p); err != nil && !e.OwnsOne(u, p) {
+		fail(w, http.StatusBadRequest, "create place error: %v", err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (e *EconomyServer) createPlaceRoute(w http.ResponseWriter, r *http.Request) {
 	u, ok := getItem[User](w, r)
 	if !ok {
@@ -728,6 +752,12 @@ func (e *EconomyServer) packageContentsRoute(w http.ResponseWriter, r *http.Requ
 	if err := serialiseItemsOne(e.PackageContents(src), w); err != nil {
 		fail(w, http.StatusInternalServerError, "serialise package contents: %v", err)
 		return
+	}
+}
+
+func (e *EconomyServer) limitedSourcesRoute(w http.ResponseWriter, r *http.Request) {
+	if err := serialiseItemsOne(e.LimitedSources(), w); err != nil {
+		fail(w, http.StatusInternalServerError, "serialise limited sources: %v", err)
 	}
 }
 

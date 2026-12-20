@@ -1,0 +1,55 @@
+import { expect, test } from "bun:test"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
+import { runQueries, surreal } from "../testDatabase.ts"
+
+const sql = (name: string): string =>
+	readFileSync(join(import.meta.dir, `${name}.surql`), "utf8").replaceAll(
+		/#.*$/gm,
+		""
+	)
+
+test.skipIf(!surreal)(
+	"only the current launch credential can update presence",
+	() => {
+		const results = runQueries(`
+		CREATE place:1 SET deleted = false, serverTicket = "legacy", serverPing = 0;
+		LET $place = place:1;
+		LET $ticket = "legacy";
+		${sql("pingServer")}
+		${sql("serverTicket")}
+		LET $ticket = $place.runtimeTicket;
+		${sql("serverTicket")}
+		${sql("pingServer")}
+		SELECT VALUE serverPing FROM ONLY $place;
+		LET $ticket = $place.runtimeTicket;
+		${sql("pingServer")}
+		SELECT VALUE serverPing FROM ONLY $place;
+	`)
+		expect(results.at(-4)).toBe(0)
+		expect(results.at(-1)).toBeGreaterThan(0)
+	}
+)
+
+test.skipIf(!surreal)(
+	"place pages and settings omit all hosting credentials and addresses",
+	() => {
+		const results = runQueries(`
+		DEFINE FUNCTION fn::currentContent($items: array) { RETURN "test"; };
+		CREATE place:1 SET description = [], name = "Test", privateTicket = "invite",
+			serverTicket = "legacy", runtimeTicket = "secret", serverAddress = "old", serverPort = 1234;
+		LET $place = place:1;
+		LET $user = user:me;
+		${sql("page")}
+		${sql("settings")}
+	`)
+		for (const rows of results.slice(-2)) {
+			expect(rows).toMatchObject([
+				{ name: "Test", privateTicket: "invite" },
+			])
+			expect(JSON.stringify(rows)).not.toMatch(
+				/serverTicket|runtimeTicket|serverAddress|serverPort/
+			)
+		}
+	}
+)

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy, untrack } from "svelte"
+	import { untrack } from "svelte"
 	import Head from "#components/Head.svelte"
 	import NotificationBadge from "#components/NotificationBadge.svelte"
 	import Pagination from "#components/Pagination.svelte"
@@ -10,9 +10,7 @@
 	import UserCard from "#components/UserCard.svelte"
 	import { acceptForm, declineForm } from "#lib/interactions.remote.ts"
 	import { resultRange } from "#lib/resultRange.ts"
-	import { FriendSearch } from "#lib/ui/friendSearch.ts"
-	import { afterNavigate, beforeNavigate, goto } from "$app/navigation"
-	import { page } from "$app/state"
+	import { useSearchNavigation } from "#lib/ui/useSearchNavigation.ts"
 	import type { PageProps } from "./$types"
 
 	const { data }: PageProps = $props()
@@ -24,24 +22,13 @@
 		tab === "Friends" ? "/friends" : `/friends?tab=${tab.toLowerCase()}`
 
 	let searchValue = $state(untrack(() => data.search))
-	const search = new FriendSearch()
-
-	beforeNavigate(({ type, to }) => {
-		if (!search.isSearch(type, to?.url)) search.cancel()
-	})
-
-	afterNavigate(({ type, to }) => {
-		if (search.isSearch(type, to?.url)) return
-		search.cancel()
+	const search = useSearchNavigation(() => {
 		searchValue = data.search
 	})
 
-	onDestroy(() => search.cancel())
-
 	function submitSearch(event?: SubmitEvent): void {
 		event?.preventDefault()
-		search.submit(page.url.href, searchValue, url => goto(url, { replace: true, reset: false }))
-			.catch(error => console.error("Could not update friend search", error))
+		search.submit(searchValue)
 	}
 
 	const rangeLabel = $derived(resultRange(data.offset, data.users.length, data.resultCount))
