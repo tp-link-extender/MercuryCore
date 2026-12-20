@@ -155,30 +155,21 @@ func (e *Economy) CreateLimitedSource(u User, qty Quantity) (src LimitedSource, 
 	return src, tid, fmt.Errorf("create limited source transfers: no unused id found after %d attempts: %w", maxIdAttempts, err)
 }
 
+// CreatePlaceAt charges for a place whose file and metadata the Site has already prepared.
+func (e *Economy) CreatePlaceAt(u User, p Place) (TransferID, error) {
+	tid := MakeTransferID()
+	tf := Transfer{
+		{Owner: u, Items: Items{Many: currencyItems(e.defaultCurrency, e.PlacePrice)}},
+		{Items: Items{One: ItemsOne{p: {}}}},
+	}
+	return tid, e.ledger.Transfer(tid, tf)
+}
+
 func (e *Economy) CreatePlace(u User) (p Place, tid TransferID, err error) {
 	// Numeric ids are 9 digits, so a collision with an existing place is possible; retry rather than sharing the id, which would merge both places' ownership
 	for range maxIdAttempts {
 		p = RandPlace()
-		tid = MakeTransferID()
-
-		// tf (the fuck)
-		tf := Transfer{
-			{
-				Owner: u,
-				Items: Items{
-					Many: currencyItems(e.defaultCurrency, e.PlacePrice),
-				},
-			},
-			{
-				Items: Items{
-					One: ItemsOne{
-						p: {},
-					},
-				},
-			},
-		}
-
-		err = e.ledger.Transfer(tid, tf)
+		tid, err = e.CreatePlaceAt(u, p)
 		if err == nil {
 			return p, tid, nil
 		}

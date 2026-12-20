@@ -78,8 +78,7 @@
 	// the URL is the source of truth when syncing, so back, forward and shared links all show the tab they name
 	$effect(() => {
 		if (hrefForTab || !syncUrl) return
-		tabData.currentTab =
-			page.url.searchParams.get(tabData.name) || tabData.tabs[0]
+		tabData.currentTab = activeTab(tabData.tabs, page.url.searchParams.get(tabData.name))
 	})
 
 	const ariaCurrent = (tab: string): "page" | undefined =>
@@ -108,7 +107,7 @@
 		if (!syncUrl) return
 		// navigates within the page, so the tab is kept in the URL without a full reload, and the scroll position and focus stay put
 		// clicking the open tab again doesn't add a history entry, including the default tab, which has no parameter in the URL
-		const openTab = page.url.searchParams.get(tabData.name) || tabData.tabs[0]
+		const openTab = activeTab(tabData.tabs, page.url.searchParams.get(tabData.name))
 		if (openTab !== tab) goto(tabHref(tab), { reset: false })
 	}
 </script>

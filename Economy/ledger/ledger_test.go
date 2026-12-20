@@ -972,6 +972,7 @@ func newTestEconomy(t *testing.T) (*Ledger, *Economy) {
 	}
 
 	t.Cleanup(func() {
+		l.Close()
 		os.Remove(name)
 	})
 

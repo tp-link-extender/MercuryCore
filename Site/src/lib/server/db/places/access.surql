@@ -1,5 +1,5 @@
 SELECT
 	privateServer,
 	privateTicket,
-	serverTicket
+	runtimeTicket
 FROM $place WHERE !deleted;

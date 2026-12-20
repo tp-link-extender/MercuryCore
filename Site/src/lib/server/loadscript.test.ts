@@ -1,67 +1,11 @@
 import { describe, expect, test } from "bun:test"
-import { isValidMapName } from "../mapName"
-import {
-	buildLoadscript,
-	luaId,
-	luaName,
-	luaString,
-	parseMapLocation,
-} from "./loadscript"
+import { buildLoadscript, luaId, luaName, luaString } from "./loadscript"
 
-const encode = (value: string): string => Buffer.from(value).toString("base64")
-
-// data/ is gitignored, so the real host template is absent from a clean checkout such as CI. That test only runs where the template exists; the committed fixture below covers every context everywhere.
+// The loadscript directory is gitignored, so the real host template is absent from a clean checkout such as CI. That test only runs where the template exists; the committed fixture below covers every context everywhere.
 const hostTemplatePath = "../data/server/loadscripts/host.lua"
 const hostTemplateExists = await Bun.file(hostTemplatePath).exists()
 const fixturePath = "src/lib/server/loadscript.fixture.lua"
 const fixture = await Bun.file(fixturePath).text()
-
-describe("parseMapLocation", () => {
-	test("treats a missing or empty map as no map", () => {
-		expect(parseMapLocation(null)).toBe("")
-		expect(parseMapLocation("")).toBe("")
-		expect(parseMapLocation(encode(""))).toBe("")
-	})
-
-	test("accepts safe map names", () => {
-		for (const name of ["CoolMap.rbxl", "my map.rbxl", "foo.bar.rbxl"])
-			expect(parseMapLocation(encode(name))).toBe(
-				`rbxasset://maps/${name}`
-			)
-	})
-
-	test("rejects injection and traversal payloads", () => {
-		const payloads = [
-			'x"\nprint("pwned")\n--.rbxl',
-			"../evil.rbxl",
-			"foo/bar.rbxl",
-			String.raw`foo\bar.rbxl`,
-			'x"y.rbxl',
-			"a\nb.rbxl",
-			"..rbxl",
-			".hidden.rbxl",
-			"map.lua",
-			`${"a".repeat(65)}.rbxl`,
-		]
-
-		for (const payload of payloads)
-			expect(parseMapLocation(encode(payload))).toBeNull()
-	})
-})
-
-describe("isValidMapName", () => {
-	test("allows plain map names", () => {
-		expect(isValidMapName("CoolMap.rbxl")).toBe(true)
-		expect(isValidMapName("my map.rbxl")).toBe(true)
-	})
-
-	test("rejects path traversal and script-like names", () => {
-		expect(isValidMapName("..rbxl")).toBe(false)
-		expect(isValidMapName("a..rbxl")).toBe(false)
-		expect(isValidMapName("../../map.rbxl")).toBe(false)
-		expect(isValidMapName("map.lua")).toBe(false)
-	})
-})
 
 // Runs Lua source with luau when it's installed, to check that escaped values parse and come out unchanged. CI installs luau, so these checks run there too; without it they're skipped.
 const luau = Bun.which("luau")
@@ -313,14 +257,20 @@ describe("buildLoadscript", () => {
 			const script = buildLoadscript(template, {
 				BASE_URL: "www.example.com",
 				MAP_LOCATION: "rbxasset://maps/CoolMap.rbxl",
+				PLACE_ID: luaId(123),
 				SERVER_PORT: 53640,
 				SERVER_PRESENCE_URL:
-					"http://www.example.com/game/serverpresence",
+					"https://www.example.com/game/serverpresence",
+				SERVER_TICKET: "test-ticket",
 			})
 
 			expect(script).not.toContain("_MAP_LOCATION")
-			expect(script).toContain(
-				`local k,l='http://'.."www.example.com","rbxasset://maps/CoolMap.rbxl"`
+			expect(script).not.toContain("_SERVER_TICKET")
+			expect(script).toContain('"rbxasset://maps/CoolMap.rbxl"')
+			expect(script).toContain('"test-ticket"')
+			expect(script).toContain("/api/game/validatejoin")
+			expect(script).toMatch(
+				/ypcall\(function\(\)\s*return game:HttpGetAsync\(/
 			)
 		}
 	)

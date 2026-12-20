@@ -3,7 +3,8 @@ import { pingServer } from "#lib/server/db/places.ts"
 import type { RequestEvent } from "./$types"
 
 export async function GET({ request, url }: RequestEvent) {
-	if (request.headers.get("user-agent") !== "Roblox/WinInet")
+	const userAgent = request.headers.get("user-agent")
+	if (userAgent !== "Roblox/WinInet" && userAgent !== "Roblox/WinHttp")
 		error(400, "Good one")
 
 	const ticket = url.searchParams.get("ticket")

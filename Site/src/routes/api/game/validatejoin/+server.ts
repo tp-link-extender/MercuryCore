@@ -16,7 +16,7 @@ const no = (status: number) =>
 
 /**
  * Lets a gameserver check a joining player against the claimed play ticket.
- * The Orbiter calls this with the shared bearer key; a selfhosted gameserver calls it with the place's server ticket.
+ * Accept the Orbiter bearer key or the credential issued to its current gameserver at launch.
  * A ticket can be accepted only once.
  */
 export async function GET({ request, url }: RequestEvent) {
@@ -40,14 +40,13 @@ export async function GET({ request, url }: RequestEvent) {
 		if (!serverTicket) return no(403)
 
 		const access = await placeAccess(placeId)
-		if (!access || !constantTimeEqual(serverTicket, access.serverTicket))
+		if (!access || !constantTimeEqual(serverTicket, access.runtimeTicket))
 			return no(403)
 	}
 
 	const session = await joinSessionOf(ticket)
 	if (
-		!session ||
-		!session.claimed ||
+		!session?.claimed ||
 		!session.unused ||
 		!session.fresh ||
 		Number(session.placeId) !== placeId ||

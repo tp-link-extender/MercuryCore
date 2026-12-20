@@ -3,7 +3,6 @@ import {
 	claimPlayingSession,
 	type PlayingSession,
 } from "#lib/server/db/playing.ts"
-import { usesDedicated } from "#lib/server/dedicated.ts"
 import idToPort, { proxyOffset } from "#lib/server/idToPort.ts"
 
 interface ServerAddress {
@@ -12,8 +11,6 @@ interface ServerAddress {
 }
 
 function serverInfo(place: PlayingSession["place"]): ServerAddress {
-	if (!usesDedicated(place.dedicated)) return place
-
 	const url = new URL(config.Orbiter.PublicURL)
 	return {
 		serverAddress: url.hostname, // no scheme, the address doesn't usually have a path anyway

@@ -5,6 +5,7 @@ import {
 	buyUnlimitedAsset,
 	countOwnersMany,
 	createPackageSource,
+	createPlaceAt,
 	createUnlimitedSource,
 	history,
 	ownsOne,
@@ -18,6 +19,7 @@ import {
 	Currency,
 	DeserialiseItem,
 	PackageSource,
+	Place,
 	UnlimitedAsset,
 	UnlimitedSource,
 	User,
@@ -79,6 +81,32 @@ describe("request helpers", () => {
 		expect(calls[0]?.route).toBe("balance")
 		expect(calls[0]?.init?.method).toBe("POST")
 		expect(itemOf(calls[0]!.body)?.String()).toBe("user(user)")
+	})
+})
+
+describe("createPlaceAt", () => {
+	const user = new User("creator")
+	const place = new Place(123456789)
+
+	test("retries a lost response with the same user and place", async () => {
+		let attempts = 0
+		const { calls, fetchFn } = stub(() => {
+			if (++attempts === 1) throw new Error("connection lost")
+			return new Response(null, { status: 204 })
+		})
+		expect(await createPlaceAt(fetchFn, user, place)).toBe("created")
+		expect(calls).toHaveLength(2)
+		expect(calls[0]?.body).toEqual(calls[1]?.body)
+		expect(calls[0]?.route).toBe("createPlaceAt")
+	})
+
+	test("only a definite rejection permits cleanup", async () => {
+		const refusal = stub(() => new Response(null, { status: 400 }))
+		expect(await createPlaceAt(refusal.fetchFn, user, place)).toBe("rejected")
+		expect(refusal.calls).toHaveLength(1)
+		const outage = stub(() => new Response(null, { status: 503 }))
+		expect(await createPlaceAt(outage.fetchFn, user, place)).toBe("unknown")
+		expect(outage.calls.at(-1)?.route).toBe("ownsOne")
 	})
 })
 

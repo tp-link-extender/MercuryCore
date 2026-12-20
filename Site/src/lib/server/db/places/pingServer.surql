@@ -1,1 +1,1 @@
-UPDATE place SET serverPing = time::unix() WHERE serverTicket = $ticket;
+UPDATE place SET serverPing = time::unix() WHERE !deleted AND runtimeTicket = $ticket;
