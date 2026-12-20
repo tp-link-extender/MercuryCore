@@ -33,6 +33,14 @@
 		class?: ClassValue
 	} = $props()
 
+	let closeMenu: (() => void) | undefined
+
+	function openMenu(close: () => void): void {
+		if (closeMenu === close) return
+		closeMenu?.()
+		closeMenu = close
+	}
+
 	// prevents nested tabs from breaking
 	$effect(() => {
 		if (!hrefForTab) tabData.num = 0
@@ -135,7 +143,7 @@
 				style="border-bottom-color: {colour.current}"
 				data-sveltekit-preload-data="false">
 				{#if sideIndicator}
-					<Dropdown class="w-full" pad={false}>
+					<Dropdown class="w-full" pad={false} onOpen={openMenu}>
 						{#snippet trigger({ expanded, toggle })}
 							<button type="button" aria-expanded={expanded} onclick={toggle}
 								class="tab w-full rounded-2 py-1">
@@ -249,6 +257,9 @@
 	.side button[aria-expanded="true"],
 	.side ul .tab[aria-current="page"] {
 		background: hsla(var(--hue), 100%, 60%, 0.5);
+	}
+	.side :global([data-closed] > [data-dropdown-content]) {
+		transition: none;
 	}
 	.side :global([data-dropdown-content]) {
 		left: 100%;
