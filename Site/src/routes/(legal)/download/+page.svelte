@@ -7,7 +7,7 @@
 	import Horizon from "./Horizon.svelte"
 
 	const { data } = $props()
-	const names = Object.freeze({ android: "Android", linux: "Linux", windows: "Windows (x64)" })
+	const names = Object.freeze({ android: "Android (ARM64)", linux: "Linux", windows: "Windows (x64)" })
 	const [primary, ...alternates] = $derived(downloadOrder[data.platform])
 </script>
 
