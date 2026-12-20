@@ -1,10 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import {
-	buildLoadscript,
-	luaId,
-	luaName,
-	luaString,
-} from "./loadscript"
+import { buildLoadscript, luaId, luaName, luaString } from "./loadscript"
 
 // The loadscript directory is gitignored, so the real host template is absent from a clean checkout such as CI. That test only runs where the template exists; the committed fixture below covers every context everywhere.
 const hostTemplatePath = "../data/server/loadscripts/host.lua"
@@ -264,9 +259,9 @@ describe("buildLoadscript", () => {
 				MAP_LOCATION: "rbxasset://maps/CoolMap.rbxl",
 				PLACE_ID: luaId(123),
 				SERVER_PORT: 53640,
-				SERVER_TICKET: "test-ticket",
 				SERVER_PRESENCE_URL:
 					"https://www.example.com/game/serverpresence",
+				SERVER_TICKET: "test-ticket",
 			})
 
 			expect(script).not.toContain("_MAP_LOCATION")
@@ -274,7 +269,9 @@ describe("buildLoadscript", () => {
 			expect(script).toContain('"rbxasset://maps/CoolMap.rbxl"')
 			expect(script).toContain('"test-ticket"')
 			expect(script).toContain("/api/game/validatejoin")
-			expect(script).toMatch(/ypcall\(function\(\)\s*return game:HttpGetAsync\(/)
+			expect(script).toMatch(
+				/ypcall\(function\(\)\s*return game:HttpGetAsync\(/
+			)
 		}
 	)
 })
