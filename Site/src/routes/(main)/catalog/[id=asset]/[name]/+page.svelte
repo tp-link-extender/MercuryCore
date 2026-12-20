@@ -10,6 +10,7 @@
 	import User from "#components/User.svelte"
 	import types from "#lib/assetTypes.ts"
 	import { m } from "#lib/paraglide/messages.js"
+	import { failureOf, plainIssues } from "#lib/validate.ts"
 	import { likeForm } from "../../../like.remote"
 	import { buyForm, commentForm, rerenderForm } from "./comments.remote"
 
@@ -23,9 +24,15 @@
 
 	let comments = $derived(data.asset.comments)
 
-	const commentFormFor = $derived(commentForm.for(data.asset.id))
-	const buyFormFor = $derived(buyForm.for(data.asset.id))
-	const rerenderFormFor = $derived(rerenderForm.for(data.asset.id))
+	// SvelteKit submits the form key as the id field. All 3 schemas expect a string.
+	const formId = $derived(String(data.asset.id))
+	const commentFormFor = $derived(commentForm.for(formId))
+	const buyFormFor = $derived(buyForm.for(formId))
+	const rerenderFormFor = $derived(rerenderForm.for(formId))
+	const buying = $derived(buyFormFor.pending > 0)
+	const purchaseError = $derived(
+		plainIssues(buyFormFor.fields.allIssues())[0]?.message ?? failureOf(buyFormFor.result)
+	)
 
 	let tabData = $state(
 		untrack(() =>
@@ -199,6 +206,7 @@
 	{/if}
 </div>
 
+{#if !data.owned}
 <div id="buy" class="light-text p-4 min-w-120" popover="auto">
 	{#if itsFree || (data.userBalance !== undefined && data.userBalance >= data.asset.price)}
 		<h3 class="text-lg font-bold">Purchase {data.asset.name}</h3>
@@ -214,14 +222,17 @@
 			{/if}
 		</p>
 
+		{#if !buying && purchaseError}
+			<p role="alert" class="text-red-500">{purchaseError}</p>
+		{/if}
 		<form {...buyFormFor} class="inline">
 			<input
 				{...buyFormFor.fields.price.as(
 					"hidden",
 					data.asset.price.toString()
 				)} />
-			<button class="btn btn-success">
-				{itsFree ? "Get" : "Buy now"}
+			<button type="submit" class="btn btn-success" disabled={buying}>
+				{buying ? m.common_working() : itsFree ? "Get" : "Buy now"}
 			</button>
 		</form>
 		<button
@@ -254,6 +265,7 @@
 		</button>
 	{/if}
 </div>
+{/if}
 {/key}
 
 <style>

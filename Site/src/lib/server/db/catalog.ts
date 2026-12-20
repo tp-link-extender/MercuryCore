@@ -34,7 +34,7 @@ export interface AssetPage {
 	comments: Comment[]
 	description: string | null
 	forSale: boolean
-	id: string
+	id: number
 	name: string
 	price: number
 	type: number
