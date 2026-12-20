@@ -80,6 +80,7 @@ var routes = []struct {
 	// The caller must have authorised a staff member (permission level 3+): the Economy has no permission model and only the shared key protects this route.
 	{"createUnlimitedSourceFree", (*EconomyServer).createUnlimitedSourceFreeRoute},
 	{"createPlace", (*EconomyServer).createPlaceRoute},
+	{"createPlaceAt", (*EconomyServer).createPlaceAtRoute},
 	{"createGroup", (*EconomyServer).createGroupRoute},
 	{"buyUnlimitedAsset", (*EconomyServer).buyUnlimitedAssetRoute},
 	{"buyLimitedAsset", (*EconomyServer).buyLimitedAssetRoute},
@@ -427,6 +428,28 @@ func (e *EconomyServer) createPackageSourceRoute(w http.ResponseWriter, r *http.
 // createPackageSourceFreeRoute hands out a package source without charging. The caller must have authorised a staff member (permission level 3+), since the Economy has no permission model.
 func (e *EconomyServer) createPackageSourceFreeRoute(w http.ResponseWriter, r *http.Request) {
 	e.createPackageSourceImpl(w, r, e.CreatePackageSourceFree)
+}
+
+func (e *EconomyServer) createPlaceAtRoute(w http.ResponseWriter, r *http.Request) {
+	u, ok := getItem[User](w, r)
+	if !ok {
+		return
+	}
+	p, ok := getItem[Place](w, r)
+	if !ok {
+		return
+	}
+	if p.ID() < 100_000_000 || p.ID() >= 1_000_000_000 {
+		fail(w, http.StatusBadRequest, "expected a 9-digit place id")
+		return
+	}
+
+	// A retry after a lost response must acknowledge an existing purchase by this user.
+	if _, err := e.CreatePlaceAt(u, p); err != nil && !e.OwnsOne(u, p) {
+		fail(w, http.StatusBadRequest, "create place error: %v", err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (e *EconomyServer) createPlaceRoute(w http.ResponseWriter, r *http.Request) {

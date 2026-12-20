@@ -1,15 +1,17 @@
 import { redirect } from "@sveltejs/kit"
 import { type } from "arktype"
-import { createPlace } from "economy/api"
-import { User } from "economy/types"
+import { createPlaceAt } from "economy/api"
+import { Place, User } from "economy/types"
+import { m } from "#lib/paraglide/messages.js"
 import { authorise } from "#lib/server/auth.ts"
-import { createPlaceRecord } from "#lib/server/db/places.ts"
-import filter from "#lib/server/filter.ts"
 import {
-	maxPlayersTest,
-	serverAddressTest,
-	serverPortTest,
-} from "#lib/typeTests.ts"
+	createPlaceRecord,
+	discardPlaceRecord,
+	setPlacePrivacy,
+} from "#lib/server/db/places.ts"
+import filter from "#lib/server/filter.ts"
+import { provisionBaseplate } from "#lib/server/placeFile.ts"
+import { maxPlayersTest } from "#lib/typeTests.ts"
 import { encode } from "#lib/urlName.ts"
 import type { ClientForm } from "#lib/validate.ts"
 import { form, getRequestEvent } from "$app/server"
@@ -23,23 +25,12 @@ const schema = type({
 	maxPlayers: maxPlayersTest.default(10),
 	name: "3 <= string <= 50",
 	"privateServer?": "boolean",
-	serverAddress: serverAddressTest,
-	// eh, works well enough and the built-in z.string().url() requires a protocol
-	serverPort: serverPortTest.default(53640),
 })
 
 export const formData: ClientForm<typeof schema.infer> = form(
 	schema,
 	async (
-		{
-			serverAddress,
-			serverPort,
-			maxPlayers,
-			clientVersion,
-			privateServer,
-			name,
-			description,
-		},
+		{ maxPlayers, clientVersion, privateServer, name, description },
 		issues
 	) => {
 		const { fetch: f, locals } = getRequestEvent()
@@ -51,22 +42,35 @@ export const formData: ClientForm<typeof schema.infer> = form(
 		if (!ndescription)
 			return issues.description("Place must have a description")
 
-		const u = new User(user.id)
-		const created = await createPlace(f, u)
-		if (!created.ok) return issues("failed to create place")
+		let id: number
+		try {
+			id = await provisionBaseplate(
+				clientVersion,
+				placeId =>
+					createPlaceRecord({
+						clientVersion: Number(clientVersion),
+						description: filter(ndescription),
+						id: placeId,
+						maxPlayers,
+						name: filter(nname),
+					}),
+				placeId =>
+					createPlaceAt(f, new User(user.id), new Place(placeId)),
+				discardPlaceRecord
+			)
+		} catch (err) {
+			console.error("Failed to provision place", err)
+			return issues(m.place_creation_failed())
+		}
 
-		const id = created.value.ID
-
-		await createPlaceRecord({
-			clientVersion: Number(clientVersion),
-			description: filter(ndescription),
-			id,
-			maxPlayers,
-			name: filter(nname),
-			privateServer: Boolean(privateServer),
-			serverAddress,
-			serverPort,
-		})
+		// A paid place is already playable by its owner, even if publication fails.
+		if (!privateServer)
+			await setPlacePrivacy(id, false).catch((err: unknown) => {
+				console.error(
+					`Place ${id} was created but remains private`,
+					err
+				)
+			})
 
 		redirect(302, `/place/${id}/${encode(nname)}`)
 	}

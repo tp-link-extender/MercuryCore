@@ -7,10 +7,7 @@ import pingQuery from "./playing/ping.surql"
 
 export interface PlayingSession {
 	place: {
-		dedicated: boolean
 		id: number
-		serverAddress: string
-		serverPort: number
 	}
 	user: {
 		id: string

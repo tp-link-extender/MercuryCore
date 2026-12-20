@@ -5,8 +5,6 @@ LET $place = CREATE ONLY place CONTENT {
 	}],
 	maxPlayers: $maxPlayers,
 	name: $name,
-	privateServer: $privateServer,
+	privateServer: true,
 	clientVersion: $clientVersion,
-	serverAddress: $serverAddress,
-	serverPort: $serverPort,
 };

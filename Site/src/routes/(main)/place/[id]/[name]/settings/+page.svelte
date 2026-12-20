@@ -9,7 +9,6 @@
 	import NetworkForm from "./Network.svelte"
 	import PrivacyForm from "./Privacy.svelte"
 	import PrivatelinkForm from "./Privatelink.svelte"
-	import TicketForm from "./Ticket.svelte"
 	import ViewForm from "./View.svelte"
 
 	const { data } = $props()
@@ -53,10 +52,7 @@
 		<p class="grey-text pb-6">
 			Change the network configurations of your server.
 		</p>
-		<TicketForm {data} />
-		{#key data.serverTicket}
-			<NetworkForm {data} />
-		{/key}
+		<NetworkForm {data} />
 	</Tab>
 
 	<Tab bind:tabData>

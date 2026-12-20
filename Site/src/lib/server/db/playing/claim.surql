@@ -8,10 +8,7 @@ IF array::len($claimed) > 0 {
 	SELECT
 		(
 			SELECT
-				record::id(id) AS id,
-				dedicated,
-				serverAddress,
-				serverPort
+				record::id(id) AS id
 			FROM $parent->place
 		)[0] AS place,
 		(

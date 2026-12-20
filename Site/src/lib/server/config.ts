@@ -1,6 +1,5 @@
 import { type } from "arktype"
 import { brickColoursStrings } from "#lib/brickColours.ts"
-import type { Config } from "../../../../Assets/schema"
 import rawconfig from "../../../../mercury.core"
 
 if (!process.versions.bun || !Bun) {
@@ -82,10 +81,6 @@ const schema = type({
 		ReplaceWith: "string",
 	}),
 
-	Gameservers: type({
-		Hosting: type.enumerated("Selfhosted", "Dedicated", "Both"),
-	}),
-
 	Images: type({
 		DefaultPlaceIcons: "(string >= 1)[]",
 		DefaultPlaceThumbnails: "(string >= 1)[]",
@@ -137,9 +132,4 @@ if (parseResult instanceof type.errors) {
 
 console.log("Successfully loaded configuration file")
 
-const config = {
-	...rawconfig,
-	// Keep the other options' literal types, but let hosting be compared against any mode
-	Gameservers: rawconfig.Gameservers as Config["Gameservers"],
-} // lmfao
-export default config
+export { default } from "../../../../mercury.core"

@@ -27,18 +27,6 @@
 		placeholder="Up to 1000 characters" />
 	<Input
 		{formData}
-		name="serverAddress"
-		label="Server IP"
-		placeholder="You can use a URL instead of an IP if you wish" />
-	<Input
-		{formData}
-		type="number"
-		name="serverPort"
-		label="Server port"
-		placeholder="1024-65536"
-		help="Using a port number lower than 49152 may not work correctly." />
-	<Input
-		{formData}
 		type="number"
 		name="maxPlayers"
 		label="Player limit"

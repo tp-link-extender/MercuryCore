@@ -22,7 +22,7 @@ export async function authorisePlaceDownload(
 	const ticket = url.searchParams.get("serverTicket")
 	if (
 		bearerMatches(request, ORBITER_KEY, "ORBITER_KEY") ||
-		constantTimeEqual(ticket, place.serverTicket)
+		constantTimeEqual(ticket, place.runtimeTicket)
 	)
 		return
 

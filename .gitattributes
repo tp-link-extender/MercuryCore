@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# The Economy generator compares this file byte for byte on every platform.
+Economy/client/types.gen.ts text eol=lf
