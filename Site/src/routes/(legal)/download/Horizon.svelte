@@ -7,8 +7,8 @@
 	.sky {
 		--scale: 0.55;
 		--horizon: 28cqh;
-		--horizontal-radius: 52cqw;
 		--radius: calc(78cqh * var(--scale));
+		--horizontal-radius: max(52cqw, var(--radius));
 		--curve: ellipse var(--horizontal-radius) var(--radius) at 50% calc(100% + var(--radius) - var(--horizon) * var(--scale));
 		--fade: radial-gradient(ellipse var(--horizontal-radius) 50cqh at 50% 100%, black 18%, #000b 49%, #0003 78%, transparent);
 		z-index: -1;
