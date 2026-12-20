@@ -72,7 +72,7 @@ interface CatalogPage {
 }
 
 export async function catalogPage(args: CatalogFilters): Promise<CatalogPage> {
-	const limit = 15
+	const limit = 20
 	const offset = (args.page - 1) * limit
 	const [, resultCount, rows] = await dbQuery<
 		[unknown, number, Omit<CatalogAsset, "iconVersion">[]]
