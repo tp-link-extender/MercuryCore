@@ -8,6 +8,9 @@ export interface TabNavigation {
 	url: string
 }
 
+export const activeTab = (tabs: string[], requested: string | null): string =>
+	requested && tabs.includes(requested) ? requested : tabs[0]
+
 /** Creates tab data for links whose active tab is selected by the server. */
 export const linkedTabData = (
 	url: string,
@@ -48,7 +51,7 @@ const tabData = (
 	...linkedTabData(
 		url,
 		tabs,
-		new URL(url).searchParams.get(name || "tab") || tabs[0],
+		activeTab(tabs, new URL(url).searchParams.get(name || "tab")),
 		name
 	),
 	groups,

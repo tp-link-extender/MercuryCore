@@ -1,6 +1,5 @@
 SELECT
 	privateServer,
 	privateTicket,
-	clientVersion,
-	dedicated
+	clientVersion
 FROM $place;

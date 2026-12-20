@@ -3,10 +3,9 @@ import { withPlaceIconVersions } from "#lib/server/images.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
 import accessQuery from "./places/access.surql"
 import createQuery from "./places/create.surql"
+import discardQuery from "./places/discard.surql"
 import flagsQuery from "./places/flags.surql"
 import gamesQuery from "./places/games.surql"
-import hostPlaceQuery from "./places/hostPlace.surql"
-import hostPortQuery from "./places/hostPort.surql"
 import idSummaryQuery from "./places/idSummary.surql"
 import networkQuery from "./places/network.surql"
 import ownedPlacesQuery from "./places/owned.surql"
@@ -16,7 +15,6 @@ import privacyQuery from "./places/privacy.surql"
 import privateTicketQuery from "./places/privateTicket.surql"
 import productInfoQuery from "./places/productInfo.surql"
 import serverTicketQuery from "./places/serverTicket.surql"
-import serveTicketQuery from "./places/serveTicket.surql"
 import settingsQuery from "./places/settings.surql"
 import startPlayingQuery from "./places/startPlaying.surql"
 import updateSettingsQuery from "./places/updateSettings.surql"
@@ -24,7 +22,7 @@ import updateSettingsQuery from "./places/updateSettings.surql"
 export interface PlaceAccess {
 	privateServer: boolean
 	privateTicket: string
-	serverTicket: string
+	runtimeTicket?: string
 }
 
 export interface OwnedPlace {
@@ -52,7 +50,6 @@ export interface PlacePage {
 	privateServer: boolean
 	privateTicket: string
 	serverPing: number
-	serverTicket: string
 	updated: Date
 }
 
@@ -60,17 +57,13 @@ export interface PlacePage {
 export interface PlaceSettings {
 	clientVersion: number
 	created: string
-	dedicated: boolean
 	description: string | null
 	id: string
 	maxPlayers: number
 	name: string
 	privateServer: boolean
 	privateTicket: string
-	serverAddress: string
 	serverPing: number
-	serverPort: number
-	serverTicket: string
 	updated: Date
 }
 
@@ -116,7 +109,6 @@ export function placeProductInfoOf(
 
 export interface PlaceFlags {
 	clientVersion: number
-	dedicated: boolean
 	privateServer: boolean
 	privateTicket: string
 }
@@ -184,10 +176,7 @@ export async function updatePlaceNetwork(
 	id: number,
 	network: {
 		clientVersion: number
-		dedicated: boolean
 		maxPlayers: number
-		serverAddress?: string
-		serverPort?: number
 	}
 ): Promise<void> {
 	await dbQuery(networkQuery, { network, place: Record("place", id) })
@@ -208,10 +197,9 @@ export async function regeneratePrivateTicket(id: number): Promise<void> {
 	await dbQuery(privateTicketQuery, { place: Record("place", id) })
 }
 
-/** Makes a new server ticket, so the old one stops working. */
-export async function regenerateServerTicket(id: number): Promise<void> {
-	await dbQuery(serverTicketQuery, { place: Record("place", id) })
-}
+/** Only the Orbiter can request a new launch. Previous credentials stop working immediately. */
+export const issueRuntimeTicket = (id: number): Promise<string | undefined> =>
+	dbQueryOne<string>(serverTicketQuery, { place: Record("place", id) })
 
 /**
  * Finds the games on a page of the game list, most players first.
@@ -226,53 +214,19 @@ export async function gamesPage(
 	return { pages, places: await withPlaceIconVersions(rows) }
 }
 
-/** Creates the record of a place, with the id the Economy service issued. */
+/** Reserve the ID privately so an unconfirmed purchase cannot appear in Games. */
 export async function createPlaceRecord(place: {
 	clientVersion: number
 	description: string
 	id: number
 	maxPlayers: number
 	name: string
-	privateServer: boolean
-	serverAddress: string
-	serverPort: number
 }): Promise<void> {
 	await dbQuery(createQuery, place)
 }
 
-/**
- * Finds the id and port of the place hosted with this server ticket.
- * @returns The port, or undefined if no place has this ticket.
- */
-export async function hostPort(ticket: string): Promise<number | undefined> {
-	const place = await dbQueryOne<{ serverPort: number }>(hostPortQuery, {
-		ticket,
-	})
-	return place?.serverPort
-}
-
-export interface HostedPlace {
-	id: number
-	serverPort: number
-}
-
-/**
- * Finds the id and port of the place hosted with this server ticket.
- * @returns The place, or undefined if no place has this ticket.
- */
-export function hostPlace(ticket: string): Promise<HostedPlace | undefined> {
-	return dbQueryOne<HostedPlace>(hostPlaceQuery, { ticket })
-}
-
-/**
- * Finds the server ticket of a place, which its gameserver is started with.
- * @returns The server ticket, or undefined if there is no such place.
- */
-export async function serveTicket(id: number): Promise<string | undefined> {
-	const place = await dbQueryOne<{ serverTicket: string }>(serveTicketQuery, {
-		place: Record("place", id),
-	})
-	return place?.serverTicket
+export async function discardPlaceRecord(id: number): Promise<void> {
+	await dbQuery(discardQuery, { place: Record("place", id) })
 }
 
 /**

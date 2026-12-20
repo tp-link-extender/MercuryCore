@@ -1,6 +1,7 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"breadcrumb_label": "Breadcrumb",
+	"place_creation_failed": "The place could not be created. Please try again later.",
 	"check_alonso_alt": "Alonso reference",
 	"check_connected_database": "Connected to {database}",
 	"check_connected_ledger": "Connected to the ledger",

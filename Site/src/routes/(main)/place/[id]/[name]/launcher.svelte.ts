@@ -22,7 +22,7 @@ interface LauncherDeps {
 	scheme(): string
 }
 
-/** Owns the place-launch flow: ticket, optional dedicated-server start, orbiter readiness events, and the protocol handoff to the client. The public entry points guard against double-clicks with parallel attempts; internal steps call #begin directly once a guard has passed. */
+/** Waits for the Orbiter to report readiness before launching the Client. */
 export class PlaceLauncher {
 	current = $state<LauncherState>("not installed")
 	/** The status popover element, bound from the page template. */
@@ -54,31 +54,15 @@ export class PlaceLauncher {
 		)
 	}
 
-	readonly #begin = async (
-		joinscripturl: () => string,
-		startServer = false
-	) => {
-		this.current = "waiting"
-
-		if (!startServer) {
-			this.#launch(joinscripturl())
-			return
-		}
-
+	readonly #begin = async (joinUri: string): Promise<void> => {
 		const place = this.#deps.place()
-		let started: { dedicated: boolean }
 		try {
-			started = await start({
+			await start({
 				id: place.id,
 				privateTicket: place.privateTicket,
 			})
 		} catch {
 			this.current = "fail"
-			return
-		}
-		// A self-hosted place has no dedicated server to wait for
-		if (!started.dedicated) {
-			this.#launch(joinscripturl())
 			return
 		}
 
@@ -94,7 +78,7 @@ export class PlaceLauncher {
 			if (status === "1") this.current = "starting"
 			else if (status === "2") {
 				this.current = "ready"
-				this.#launch(joinscripturl())
+				this.#launch(joinUri)
 				done()
 			} else if (status === "0") {
 				this.current = "fail"
@@ -109,14 +93,6 @@ export class PlaceLauncher {
 
 	readonly #busy = () =>
 		this.current === "waiting" || this.current === "starting"
-
-	/** Starts joining from a Studio/Autopilot button, optionally starting the dedicated server first. We don't want to start a server if the user is just opening Studio to edit the place. */
-	beginJoining =
-		(joinscripturl: () => string, startServer = false) =>
-		() => {
-			if (this.#busy()) return Promise.resolve()
-			return this.#begin(joinscripturl, startServer)
-		}
 
 	/** The main Play button: fetch a join ticket, then start joining. */
 	joinPlace = async () => {
@@ -143,7 +119,7 @@ export class PlaceLauncher {
 		// JoinScript is my favourite programming language (-i mean scripting language)
 		const joinUri =
 			this.#deps.scheme() + this.#deps.clientVersion() + ticket
-		await this.#begin(() => joinUri, true)
+		await this.#begin(joinUri)
 	}
 
 	destroy = () => {

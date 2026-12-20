@@ -71,9 +71,9 @@ The URL of the Orbiter gameserver hoster, exposing the private API for use by th
 
 #### Orbiter &ndash; PublicURL
 
-The URL of the Orbiter gameserver hoster, exposing the public API for use by a user's browser, used for fetching server lists and joining gameservers, and also for gameserver hosting. Requires a URL scheme.
+The public URL of the Orbiter, which is used by browsers to check gameserver readiness. Its hostname is used by the Client to connect to the gameserver proxy. A URL scheme is required.
 
-By default this is automatically served with HTTP in development and HTTPS in production, so make sure to use the correct scheme and port if this is set to a custom URL. These are necessary for the information API to be accessible from the browser, though they are both stripped out when used for constructing the URI scheme for joining gameservers.
+HTTP is used by default in development and HTTPS in production. The Client uses the proxy port for the place, independently of the port in this URL.
 
 ### DefaultBodyColors
 
@@ -232,15 +232,3 @@ Whether to use a secure connection (TLS) when connecting to the SMTP server. Thi
 #### Email &ndash; Username
 
 The username to use for authentication with the SMTP server. The corresponding password should be configured in your environment variables.
-
-### Gameservers
-
-Configuration for gameserver hosting.
-
-#### Gameservers &ndash; Hosting
-
-The type of gameserver hosting to use. Accepts one of the following values:
-
-- `"Selfhosted"`: Players host gameservers on their own machines. Dedicated servers are not available.
-- `"Dedicated"`: Gameservers are hosted by Orbiter. Selfhosted servers are not available.
-- `"Both"`: Both selfhosted and dedicated gameservers are available.

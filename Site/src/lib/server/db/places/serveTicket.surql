@@ -1,1 +1,0 @@
-SELECT serverTicket FROM $place;

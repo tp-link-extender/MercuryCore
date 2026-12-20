@@ -23,13 +23,17 @@ ORBITER_KEY=change-me
 
 ## Gameservers
 
-The process for starting a gameserver with the Orbiter is very similar to that of manually starting a selfhosted gameserver. Gameservers are simply Studio sessions that are started with a Host/Serve loadscript, which starts a network server on a specific port and listens for incoming player connections. The gameserver will load a specific place, and if the server's port is forwarded correctly, players can connect to the server with their Clients and play the game. The Serve loadscript, a similar version of the Host loadscript which runs in dedicated servers, includes a few functions that run periodically for server upkeep, including checking for inactive players to shut down the server once it has been empty for a certain amount of time.
+All published places are hosted through the Orbiter. The Site asks the Orbiter to start a gameserver for the selected client version and waits for it to report that the server is ready. The Client connects through the Orbiter proxy.
 
-Mercury Core includes [configuration options](https://github.com/tp-link-extender/MercuryCore/blob/main/mercury.core.ts#L94-L96) for declaring whether selfhosted or dedicated servers should be used. When using dedicated servers, the Orbiter service is used to manage the gameserver instances, and the Orbiter is given special permissions to carry out required operations, for example getting place files in order to load them. When using selfhosted servers, gameservers are started manually by the server owner, and the Orbiter is not used.
+When a place is created, the Site copies **data/server/templates/2013/baseplate.rbxl** or **data/server/templates/2016/baseplate.rbxl** into **data/places**. Both templates must be available on the Site. A subsequent upload replaces only the owner's copy.
 
-{% aside type="tip" title="Gameserver trust" %}
-	In the near future, Mercury Core will include support for gameservers to access certain API routes to enable ingame features such as friending/following other users and chat history. This will only be possible when using dedicated servers with the Orbiter, as selfhosted servers cannot be trusted to send legitimate requests.
-{% /aside %}
+### Studio testing
+
+Start Server uses **/game/gameserver**, **/game/host**, or **/game/host/2016** to run the current Studio place with place ID 0. Start Client uses **/game/join** or **/game/join/2016** without a ticket to connect to **localhost:53640** as Player1. These sessions have no published place credentials and do not report gameserver presence.
+
+### Upgrading
+
+The **Gameservers.Hosting** option has been removed. Stop running gameservers and apply the updated Site schema before restarting the Site and the Orbiter. Old server tickets are discarded. Each request by the Orbiter for a serve script issues a fresh credential for that place, which is used for place downloads, presence, and join validation. The private invitation link is independent of this credential.
 
 ## Platforms
 

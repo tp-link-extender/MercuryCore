@@ -4,7 +4,6 @@ import { type } from "arktype"
 import { Place as EconPlace } from "economy/types"
 import { authorise } from "#lib/server/auth.ts"
 import { startPlaying } from "#lib/server/db/places.ts"
-import { usesDedicated } from "#lib/server/dedicated.ts"
 import {
 	economyConnFailed,
 	ownsItem,
@@ -50,9 +49,6 @@ export const start = command(playSchema, async ({ id, privateTicket }) => {
 	const { fetch: f, getClientAddress } = getRequestEvent()
 	const { place, placeId, user } = await findPlace(id, privateTicket)
 
-	// Self-hosted places don't use a dedicated server, so there's nothing to start
-	if (!usesDedicated(place.dedicated)) return { dedicated: false }
-
 	// check for existence of a place file
 	const placeFile = `../data/places/${placeId}`
 	if (!fs.existsSync(placeFile)) error(404, "Place file not found")
@@ -65,8 +61,11 @@ export const start = command(playSchema, async ({ id, privateTicket }) => {
 			ratelimitKey("serverstart", user.id, 20)
 		if (limited) {
 			const servers = await listGameservers(f)
-			if (servers.ok && servers.value.some(([id]) => id === placeId))
-				return { dedicated: true }
+			if (
+				servers.ok &&
+				servers.value.some(([runningId]) => runningId === placeId)
+			)
+				return
 			request = pendingStarts.get(placeId)
 			if (!request) {
 				console.warn(
@@ -84,7 +83,7 @@ export const start = command(playSchema, async ({ id, privateTicket }) => {
 
 	const res = await request
 	if (pendingStarts.get(placeId) === request) pendingStarts.delete(placeId)
-	if (res.ok) return { dedicated: true }
+	if (res.ok) return
 
 	console.error(
 		"Failed to start dedicated gameserver for id",

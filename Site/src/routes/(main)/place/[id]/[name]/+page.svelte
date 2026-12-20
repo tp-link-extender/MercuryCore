@@ -13,7 +13,6 @@
 	import { likeFns, likePercentage } from "#lib/like2.ts"
 	import { type LauncherState, PlaceLauncher } from "./launcher.svelte"
 	import { likePlaceForm } from "./like.remote"
-	import SelfhostedTab from "./SelfhostedTab.svelte"
 	import ServerList from "./ServerList.svelte"
 	import Thumbnails from "./Thumbnails.svelte"
 
@@ -77,17 +76,7 @@
 	)
 
 	const isOwner = untrack(() => data.place.ownerUser?.id === user.id)
-	const tabs = untrack(() => {
-		const labels = ["Description", "Servers"]
-		if (
-			(isOwner || user.permissionLevel === 5) &&
-			(data.hosting === "Selfhosted" || data.hosting === "Both")
-		)
-			labels.push("Selfhosted")
-		return labels
-	})
-
-	let tabData = $state(untrack(() => TabData(data.url, tabs)))
+	let tabData = $state(untrack(() => TabData(data.url, ["Description", "Servers"])))
 </script>
 
 <Head name={data.siteName} title={place.name} />
@@ -255,17 +244,6 @@
 			players={place.players} />
 	</Tab>
 
-	{#if tabs.includes("Selfhosted")}
-		<Tab bind:tabData>
-			<SelfhostedTab
-				beginJoining={launcher.beginJoining}
-				domain={data.domain}
-				scheme={data.scheme}
-				serverTicket={place.serverTicket}
-				siteName={data.siteName}
-				url={data.url} />
-		</Tab>
-	{/if}
 	<hr />
 	<div class="flex justify-around">
 		{#each statistics as stat}
