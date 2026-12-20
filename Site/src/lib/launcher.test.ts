@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { launcherPlatform } from "./launcher.ts"
+import { downloadOrder, launcherPlatform } from "./launcher.ts"
 
 const windowsChrome =
 	"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
@@ -25,8 +25,11 @@ describe("launcherPlatform", () => {
 		expect(launcherPlatform(macSafari)).toBe("other")
 	})
 
-	test("doesn't treat Android or Chrome OS as Linux", () => {
-		expect(launcherPlatform(androidChrome)).toBe("other")
+	test("detects Android before Linux and keeps Chrome OS separate", () => {
+		expect(launcherPlatform(androidChrome)).toBe("android")
+		expect(
+			launcherPlatform("Mozilla/5.0 (Linux; Android 16; Tablet)")
+		).toBe("android")
 		expect(launcherPlatform(chromeOs)).toBe("other")
 	})
 
@@ -35,4 +38,23 @@ describe("launcherPlatform", () => {
 		expect(launcherPlatform(undefined)).toBe("other")
 		expect(launcherPlatform("")).toBe("other")
 	})
+})
+
+test("offers each platform once with the matching download first", () => {
+	expect(downloadOrder[launcherPlatform(androidChrome)]).toEqual([
+		"android",
+		"windows",
+		"linux",
+	])
+	expect(downloadOrder[launcherPlatform(linuxFirefox)]).toEqual([
+		"linux",
+		"windows",
+		"android",
+	])
+	for (const agent of [windowsChrome, macSafari, chromeOs, null])
+		expect(downloadOrder[launcherPlatform(agent)]).toEqual([
+			"windows",
+			"linux",
+			"android",
+		])
 })

@@ -1,8 +1,9 @@
 /** The platform a visitor's browser runs on, as far as the launcher downloads are concerned. */
-export type LauncherPlatform = "linux" | "windows" | "other"
+export type LauncherPlatform = "android" | "linux" | "windows" | "other"
 
 /** The launcher file for each platform that has one, served from the setup domain. */
 export const launcherFiles = Object.freeze({
+	android: "android/Mercury.apk",
 	linux: "MercuryLauncher_linux-x64",
 	windows: "MercuryLauncher_win-x64.exe",
 })
@@ -14,8 +15,17 @@ export const launcherFiles = Object.freeze({
 export const launcherPlatform = (
 	userAgent: string | null | undefined
 ): LauncherPlatform => {
-	if (!userAgent || /android|cros/i.test(userAgent)) return "other"
+	if (!userAgent || /cros/i.test(userAgent)) return "other"
+	if (/android/i.test(userAgent)) return "android"
 	if (/windows/i.test(userAgent)) return "windows"
 	if (/linux|x11/i.test(userAgent)) return "linux"
 	return "other"
 }
+
+/** The first item is the main download. Keep Windows as the fallback for unknown platforms. */
+export const downloadOrder = Object.freeze({
+	android: ["android", "windows", "linux"],
+	linux: ["linux", "windows", "android"],
+	other: ["windows", "linux", "android"],
+	windows: ["windows", "linux", "android"],
+} as const)

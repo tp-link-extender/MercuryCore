@@ -39,6 +39,7 @@
 	"common_working": "Working...",
 	"error_go_home": "Head home?",
 	"error_title": "Error {status}",
+	"download_for_platform": "Download for {platform}",
 	"footer_about": "About",
 	"footer_download": "Download",
 	"footer_in": "in",
