@@ -2,9 +2,104 @@ import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test"
 import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { isPlaceFileHeader, provisionBaseplate } from "./placeFile"
+import {
+	isPlaceFileHeader,
+	provisionBaseplate,
+	savePlaceUpload,
+} from "./placeFile"
 
 const bytes = (text: string) => new TextEncoder().encode(text)
+
+// Empty version 0 place with an uncompressed parent table and end chunk.
+function binaryPlace(): Uint8Array<ArrayBuffer> {
+	const data = new Uint8Array(32 + 16 + 5 + 16 + 9)
+	data.set(bytes("<roblox!"))
+	data.set([0x89, 0xff, 13, 10, 26, 10], 8)
+	data.set(bytes("PRNT"), 32)
+	data[40] = 5
+	data.set(bytes("END\0"), 53)
+	data[61] = 9
+	data.set(bytes("</roblox>"), 69)
+	return data
+}
+
+describe("savePlaceUpload", () => {
+	let root: string
+	beforeEach(async () => {
+		root = await mkdtemp(join(tmpdir(), "mercury-upload-"))
+		await Bun.write(`${root}/places/123`, "original", { createPath: true })
+	})
+	afterEach(async () => {
+		await rm(root, { force: true, recursive: true })
+	})
+
+	// SvelteKit's remote form files report File.prototype without being native Blobs.
+	const upload = (
+		data: Uint8Array<ArrayBuffer>,
+		size = data.length
+	): Pick<Blob, "size" | "slice" | "stream"> => {
+		const blob = new Blob([data])
+		const lazyFile = {
+			size,
+			slice: blob.slice.bind(blob),
+			stream: blob.stream.bind(blob),
+			[Symbol.toStringTag]: "Blob",
+		}
+		return new Proxy(lazyFile, { getPrototypeOf: () => File.prototype })
+	}
+
+	test("preserves XML and binary bytes from a remote form", async () => {
+		for (const data of [
+			bytes('<roblox version="4"></roblox>'),
+			bytes(
+				'<?xml version="1.0"?>\n<roblox version="4"><Item/></roblox>'
+			),
+			binaryPlace(),
+		]) {
+			expect(await savePlaceUpload(123, upload(data), root)).toBe(true)
+			expect(await Bun.file(`${root}/places/123`).bytes()).toEqual(data)
+		}
+	})
+
+	test("rejects malformed documents before creating any upload directory", async () => {
+		const badLength = binaryPlace()
+		badLength[40] = 50
+		const badSignature = binaryPlace()
+		badSignature[9] = 0
+		for (const data of [
+			bytes("<robloxBackup/>"),
+			bytes("<roblox>"),
+			bytes('<roblox version="4"><Item></roblox>'),
+			bytes('<roblox version="4"><Item'),
+			bytes('<?xml version="1.0"?><html><roblox version="4"/></html>'),
+			bytes("<roblox!"),
+			binaryPlace().slice(0, 31),
+			binaryPlace().slice(0, -1),
+			badLength,
+			badSignature,
+		])
+			expect(
+				await savePlaceUpload(123, upload(data), `${root}/invalid`)
+			).toBe(false)
+		expect(await readdir(root)).toEqual(["places"])
+	})
+
+	test("invalid and incomplete uploads leave the previous file intact", async () => {
+		expect(
+			await savePlaceUpload(123, upload(bytes("[object Blob]")), root)
+		).toBe(false)
+		const incomplete = savePlaceUpload(
+			123,
+			upload(bytes('<roblox version="4"></roblox>'), 40),
+			root
+		)
+		expect(await incomplete.catch((err: unknown) => err)).toEqual(
+			new Error("Incomplete place upload")
+		)
+		expect(await Bun.file(`${root}/places/123`).text()).toBe("original")
+		expect(await readdir(`${root}/places`)).toEqual(["123"])
+	})
+})
 
 describe("provisionBaseplate", () => {
 	let root: string
@@ -112,13 +207,15 @@ describe("provisionBaseplate", () => {
 
 describe("isPlaceFileHeader", () => {
 	test("accepts binary and XML place files", () => {
+		expect(isPlaceFileHeader(binaryPlace())).toBe(true)
 		expect(
-			isPlaceFileHeader(bytes("<roblox!\u0089\u00FF\r\n\u001A\n"))
+			isPlaceFileHeader(
+				bytes('<?xml version="1.0"?><roblox version="4">')
+			)
 		).toBe(true)
-		expect(isPlaceFileHeader(bytes('<?xml version="1.0"?><roblox'))).toBe(
+		expect(isPlaceFileHeader(bytes("\uFEFF  <roblox version='4'>"))).toBe(
 			true
 		)
-		expect(isPlaceFileHeader(bytes("\uFEFF  <roblox!rest"))).toBe(true)
 		expect(isPlaceFileHeader(bytes("<roblox>"))).toBe(true)
 	})
 
@@ -132,5 +229,7 @@ describe("isPlaceFileHeader", () => {
 		).toBe(false)
 		expect(isPlaceFileHeader(bytes("not a place"))).toBe(false)
 		expect(isPlaceFileHeader(bytes("<roblox"))).toBe(false)
+		expect(isPlaceFileHeader(bytes("<roblox!"))).toBe(false)
+		expect(isPlaceFileHeader(bytes("<robloxBackup/>"))).toBe(false)
 	})
 })

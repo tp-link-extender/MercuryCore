@@ -1,42 +1,170 @@
 import { randomInt } from "node:crypto"
-import { constants, copyFile, mkdir, rm } from "node:fs/promises"
+import { constants, copyFile, mkdir, rename, rm } from "node:fs/promises"
+import { SaxesParser } from "saxes"
 
-const binaryPlaceMagic = "<roblox!"
+const binarySignature = Buffer.from(
+	"<roblox!\u0089\u00FF\r\n\u001A\n",
+	"latin1"
+)
+const binaryHeaderSize = 32
+const chunkHeaderSize = 16
+const endMarker = Buffer.from("</roblox>")
 const headerSize = 4096
 type PlaceFileFormat = "binary" | "xml"
 
-const decoder = new TextDecoder()
-
-function placeFileFormat(bytes: Uint8Array): PlaceFileFormat | undefined {
-	if (bytes.length < binaryPlaceMagic.length) return
-
-	// TextDecoder removes the UTF-8 BOM. Check the binary signature before the shared Roblox prefix.
-	const header = decoder
-		.decode(bytes.subarray(0, headerSize))
-		.trimStart()
-		.toLowerCase()
-	if (header.startsWith(binaryPlaceMagic)) return "binary"
+function placeFileFormat(header: Buffer): PlaceFileFormat | undefined {
 	if (
-		header.startsWith("<roblox") ||
-		(header.startsWith("<?xml") && header.includes("<roblox"))
-	)
-		return "xml"
+		header.length >= binaryHeaderSize &&
+		binarySignature.equals(header.subarray(0, binarySignature.length))
+	) {
+		if (header.readUInt16LE(14) !== 0 || header.readBigUInt64LE(24) !== 0n)
+			return
+		const classes = header.readInt32LE(16)
+		const instances = header.readInt32LE(20)
+		if (
+			classes >= 0 &&
+			instances >= classes &&
+			(classes > 0 || instances === 0)
+		)
+			return "binary"
+		return
+	}
+
+	const xml = header.toString("utf8").trimStart()
+	if (/^(?:<\?xml\s[^?]*\?>\s*)?<roblox(?=[\s/>])/.test(xml)) return "xml"
 }
 
 /** Whether the first bytes of an upload look like a Roblox place file: binary (`<roblox!`) or XML (`<roblox>`). */
 export const isPlaceFileHeader = (bytes: Uint8Array): boolean =>
-	placeFileFormat(bytes) !== undefined
+	placeFileFormat(Buffer.from(bytes.subarray(0, headerSize))) !== undefined
+
+const readHeader = async (file: Pick<Blob, "slice">): Promise<Buffer> =>
+	Buffer.from(await file.slice(0, headerSize).arrayBuffer())
 
 /** Inspect the same header on upload and download without loading the entire file. */
-export async function readPlaceFileFormat(
-	file: Blob
-): Promise<PlaceFileFormat | undefined> {
-	const header = await file.slice(0, headerSize).arrayBuffer()
-	return placeFileFormat(new Uint8Array(header))
+export const readPlaceFileFormat = async (
+	file: Pick<Blob, "slice">
+): Promise<PlaceFileFormat | undefined> =>
+	placeFileFormat(await readHeader(file))
+
+type PlaceUpload = Pick<Blob, "size" | "slice" | "stream">
+
+async function validXml(file: PlaceUpload): Promise<boolean> {
+	const parser = new SaxesParser({ position: false })
+	const decoder = new TextDecoder("utf-8", { fatal: true })
+	let root = false
+	parser.on("doctype", () => {
+		throw new Error("Unexpected document type")
+	})
+	parser.on("opentag", tag => {
+		if (root) return
+		if (tag.name !== "roblox" || tag.attributes.version !== "4")
+			throw new Error("Invalid place root")
+		root = true
+	})
+	let received = 0
+	for await (const chunk of file.stream()) {
+		received += chunk.byteLength
+		try {
+			parser.write(decoder.decode(chunk, { stream: true }))
+		} catch {
+			return false
+		}
+	}
+	if (received !== file.size) throw new Error("Incomplete place upload")
+	try {
+		parser.write(decoder.decode()).close()
+		return root
+	} catch {
+		return false
+	}
 }
 
-export const isPlaceFile = async (file: File): Promise<boolean> =>
-	(await readPlaceFileFormat(file)) !== undefined
+/** Walk chunk boundaries without decompressing or allocating the declared payload sizes. */
+async function validBinary(
+	file: PlaceUpload,
+	header: Buffer
+): Promise<boolean> {
+	const end = file.size - chunkHeaderSize - endMarker.length
+	if (end < binaryHeaderSize + chunkHeaderSize) return false
+	const footer = Buffer.from(await file.slice(end).arrayBuffer())
+	if (
+		footer.length !== chunkHeaderSize + endMarker.length ||
+		footer.toString("latin1", 0, 4) !== "END\0" ||
+		footer.readUInt32LE(4) !== 0 ||
+		footer.readUInt32LE(8) !== endMarker.length ||
+		footer.readUInt32LE(12) !== 0 ||
+		!footer.subarray(chunkHeaderSize).equals(endMarker)
+	)
+		return false
+
+	let classes = header.readInt32LE(16)
+	// Version byte, instance count, then a child and parent reference per instance.
+	const parentLength = 5 + 8 * header.readInt32LE(20)
+	let parents = false
+	let next = binaryHeaderSize
+	let offset = 0
+	const frame = Buffer.alloc(chunkHeaderSize)
+	for await (const chunk of file.stream()) {
+		const limit = offset + chunk.byteLength
+		while (next < end && next < limit) {
+			if (parents || next + chunkHeaderSize > end) return false
+			// A chunk header may straddle multiple reads.
+			const start = Math.max(offset, next)
+			const stop = Math.min(limit, next + chunkHeaderSize)
+			frame.set(
+				chunk.subarray(start - offset, stop - offset),
+				start - next
+			)
+			if (stop < next + chunkHeaderSize) break
+
+			const tag = frame.toString("latin1", 0, 4)
+			if (tag === "END\0" || frame.readUInt32LE(12) !== 0) return false
+			const expanded = frame.readUInt32LE(8)
+			if (tag === "INST") classes--
+			if (tag === "PRNT") {
+				if (expanded !== parentLength) return false
+				parents = true
+			}
+			const length = frame.readUInt32LE(4) || expanded
+			next += chunkHeaderSize + length
+			if (next > end) return false
+		}
+		offset = limit
+	}
+	if (offset !== file.size) throw new Error("Incomplete place upload")
+	return parents && classes === 0 && next === end
+}
+
+/** Replace a place only after the entire upload has been written and checked. */
+export async function savePlaceUpload(
+	id: number,
+	file: PlaceUpload,
+	root = "../data"
+): Promise<boolean> {
+	const header = await readHeader(file)
+	const format = placeFileFormat(header)
+	if (!format) return false
+	const valid =
+		format === "binary"
+			? await validBinary(file, header)
+			: await validXml(file)
+	if (!valid) return false
+
+	const directory = `${root}/places`
+	const path = `${directory}/${id}`
+	const temp = `${path}.${crypto.randomUUID()}.tmp`
+	await mkdir(directory, { recursive: true })
+	try {
+		// Bun can stringify SvelteKit's lazy File proxy as "[object Blob]". Stream its bytes explicitly.
+		const written = await Bun.write(temp, new Response(file.stream()))
+		if (written !== file.size) throw new Error("Incomplete place upload")
+		await rename(temp, path)
+		return true
+	} finally {
+		await rm(temp, { force: true })
+	}
+}
 
 /** Reserve the file without overwriting another place, then prepare its metadata before charging. */
 export async function provisionBaseplate(
