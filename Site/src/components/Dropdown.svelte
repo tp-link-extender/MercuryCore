@@ -14,12 +14,14 @@
 		children,
 		align = "end",
 		class: class_ = "",
+		onOpen,
 		pad = true,
 	}: {
 		trigger: Snippet<[DropdownTrigger]>
 		align?: "start" | "end"
 		children: Snippet
 		class?: ClassValue
+		onOpen?(close: () => void): void
 		pad?: boolean
 	} = $props()
 
@@ -60,18 +62,24 @@
 		if (focus) focusTrigger()
 	}
 
+	function open(): void {
+		onOpen?.(close)
+		suppressed = false
+	}
+
 	const toggle = (): void => {
 		if (pinned) {
 			close()
 			return
 		}
 		pinned = true
-		suppressed = false
+		open()
 	}
 
 	const onMouseEnter = (): void => {
-		if (canHover()) hovered = true
-		suppressed = false
+		if (!canHover()) return
+		hovered = true
+		open()
 	}
 
 	const onMouseLeave = (): void => {
@@ -81,7 +89,7 @@
 
 	const onFocusIn = (): void => {
 		focused = true
-		if (!refocusing) suppressed = false
+		if (!refocusing) open()
 	}
 
 	const onFocusOut = (e: FocusEvent): void => {
