@@ -12,14 +12,14 @@
 
 	const { data }: PageProps = $props()
 	const labels = $derived({
-		Hats: m.catalog_hats(),
-		Packages: m.catalog_packages(),
-		Heads: m.catalog_heads(),
 		Faces: m.catalog_faces(),
-		"T-Shirts": m.catalog_tshirts(),
-		Shirts: m.catalog_shirts(),
-		Pants: m.catalog_pants(),
 		Gear: m.catalog_gear(),
+		Hats: m.catalog_hats(),
+		Heads: m.catalog_heads(),
+		Packages: m.catalog_packages(),
+		Pants: m.catalog_pants(),
+		Shirts: m.catalog_shirts(),
+		"T-Shirts": m.catalog_tshirts(),
 	})
 	const tabs = ["Hats", "Packages", "Heads", "Faces", "T-Shirts", "Shirts", "Pants", "Gear"] as const
 	const tabData = $derived({
