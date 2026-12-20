@@ -21,7 +21,7 @@
 		align?: "start" | "end"
 		children: Snippet
 		class?: ClassValue
-		onOpen?: (close: () => void) => void
+		onOpen?(close: () => void): void
 		pad?: boolean
 	} = $props()
 
