@@ -91,7 +91,7 @@
 		</form>
 	</header>
 
-	<div class="grid md:grid-cols-[9.25rem_minmax(0,1fr)] gap-7">
+	<div class="grid md:grid-cols-[9.25rem_minmax(0,1fr)] gap-7 md:gap-x-12">
 		<aside class="flex flex-col gap-5 md:pt-7">
 			<nav aria-label={m.nav_catalog()} data-sveltekit-reset="false">
 				<TabNav {tabData} hrefForTab={tabHref} sideIndicator />
@@ -141,7 +141,7 @@
 
 <style>
 	.catalog {
-		max-width: 65rem;
+		max-width: 70rem;
 	}
 	header :global(input[type="search"])::placeholder {
 		color: var(--light-text);
