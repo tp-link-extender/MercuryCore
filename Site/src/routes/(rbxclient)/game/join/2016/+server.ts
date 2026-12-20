@@ -2,6 +2,7 @@ import { error } from "@sveltejs/kit"
 import config from "#lib/server/config.ts"
 import { numericUserId } from "#lib/server/numericUserId.ts"
 import { SignData } from "#lib/server/sign.ts"
+import { studioTest } from "#lib/server/studioTest.ts"
 import { claimSession } from "../session.ts"
 import type { RequestEvent } from "./$types"
 
@@ -32,7 +33,7 @@ const makeConfig = (c: Config) => ({
 	CreatorId: 0,
 	CreatorTypeEnum: "User",
 	DataCenterId: 0,
-	FollowUserId: 0,
+	FollowUserId: studioTest.userId,
 	GameId: "00000000-0000-0000-0000-000000000000",
 	GenerateTeleportJoin: false,
 	IsRobloxPlace: false,
@@ -58,14 +59,14 @@ export async function GET({ url }: RequestEvent) {
 	if (!clientTicket) {
 		const joinconfig = makeConfig({
 			CharacterAppearance: "",
-			MachineAddress: "localhost",
+			MachineAddress: studioTest.address,
 			MembershipType: "None",
 			PingUrl: "",
-			PlaceId: 0,
-			ServerPort: 53640,
+			PlaceId: studioTest.placeId,
+			ServerPort: studioTest.port,
 			UniverseId: 0,
-			UserId: 0,
-			UserName: "Player1",
+			UserId: studioTest.userId,
+			UserName: studioTest.username,
 		})
 
 		return new Response(await SignData(JSON.stringify(joinconfig)))

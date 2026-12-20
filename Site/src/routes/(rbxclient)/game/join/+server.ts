@@ -5,6 +5,7 @@ import { luaId, luaName } from "#lib/server/loadscript.ts"
 import { buildNamedLoadscript } from "#lib/server/loadscriptFile.ts"
 import { numericUserId } from "#lib/server/numericUserId.ts"
 import { SignScript } from "#lib/server/sign.ts"
+import { studioTest } from "#lib/server/studioTest.ts"
 import type { RequestEvent } from "./$types"
 import { claimSession } from "./session.ts"
 
@@ -21,14 +22,14 @@ export async function GET({ url }: RequestEvent) {
 		const script = await buildNamedLoadscript("join", {
 			CHAR_APPEARANCE: "",
 			CREATOR_ID: 0,
-			MEMBERSHIP_TYPE: luaName(membershipType(0)),
+			MEMBERSHIP_TYPE: luaName("Enum.MembershipType.None"),
 			PERMISSION_LEVEL: 0,
 			PING_URL: "",
-			PLACE_ID: 0,
-			SERVER_ADDRESS: "localhost",
-			SERVER_PORT: 53640,
-			USER_ID: 0,
-			USERNAME: "Player1",
+			PLACE_ID: studioTest.placeId,
+			SERVER_ADDRESS: studioTest.address,
+			SERVER_PORT: studioTest.port,
+			USER_ID: studioTest.userId,
+			USERNAME: studioTest.username,
 		})
 
 		return new Response(await SignScript(script), {

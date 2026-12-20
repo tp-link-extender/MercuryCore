@@ -17,5 +17,5 @@
 		name="file"
 		label="Place file"
 		type="file"
-		accept=".rbxl" />
+		accept=".rbxl,.rbxlx" />
 </Form>

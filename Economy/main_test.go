@@ -165,6 +165,7 @@ func TestAllRoutesRegistered(t *testing.T) {
 		"createUnlimitedSource",
 		"createUnlimitedSourceFree",
 		"createPlace",
+		"createPlaceAt",
 		"createGroup",
 		"buyUnlimitedAsset",
 		"buyLimitedAsset",
@@ -191,6 +192,37 @@ func TestAllRoutesRegistered(t *testing.T) {
 
 	if len(routes) != len(expected) {
 		t.Errorf("server has %d routes, client expects %d", len(routes), len(expected))
+	}
+}
+
+func TestCreatePlaceAt(t *testing.T) {
+	srv, e := testServer(t)
+	defer srv.Close()
+	creator := User{Id: "creator"}
+	other := User{Id: "other"}
+	p := NewPlace(123456789)
+	for _, u := range []User{creator, other} {
+		if _, err := e.MintCurrency(u, 2*e.PlacePrice); err != nil {
+			t.Fatal(err)
+		}
+	}
+	check := func(u User, place Place, want int) {
+		t.Helper()
+		body := &bytes.Buffer{}
+		serialiseItem(u, body)
+		putNumeric(place, body)
+		res := post(t, srv, "createPlaceAt", body)
+		res.Body.Close()
+		if res.StatusCode != want {
+			t.Fatalf("got status %d, want %d", res.StatusCode, want)
+		}
+	}
+	check(creator, NewPlace(1), http.StatusBadRequest)
+	check(creator, p, http.StatusNoContent)
+	check(creator, p, http.StatusNoContent)
+	check(other, p, http.StatusBadRequest)
+	if !e.OwnsOne(creator, p) || e.Balance(creator) != e.PlacePrice || e.Balance(other) != 2*e.PlacePrice {
+		t.Fatal("expected one purchase and no charge for the retry or collision")
 	}
 }
 

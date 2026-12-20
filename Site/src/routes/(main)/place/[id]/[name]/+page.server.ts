@@ -36,7 +36,6 @@ export async function load({
 	if (!isOwner && place.privateServer && !hasTicket)
 		error(404, "Place not found")
 
-	if (!isOwner && user.permissionLevel !== 5) place.serverTicket = ""
 	// Non-owners only get back the ticket they came with, so seeing a place while it's public doesn't give access once it's private
 	if (!isOwner)
 		place.privateTicket =
@@ -51,7 +50,6 @@ export async function load({
 
 	return {
 		clientVersion: place.clientVersion,
-		hosting: config.Gameservers.Hosting,
 		launcher: launcherPlatform(request.headers.get("user-agent")),
 		orbiterURL: config.Orbiter.PublicURL,
 		place,

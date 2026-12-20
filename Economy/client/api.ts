@@ -38,6 +38,7 @@ type Route =
 	| "createUnlimitedSource"
 	| "createUnlimitedSourceFree"
 	| "createPlace"
+	| "createPlaceAt"
 	| "createGroup"
 	| "buyUnlimitedAsset"
 	| "buyLimitedAsset"
@@ -287,6 +288,27 @@ export const createUnlimitedSourceFree = (
 
 export const createPlace = (f: Fetch, u: User): ReturnValue<Place> =>
 	create(f, "createPlace", SerialiseItem(u), Place)
+
+/** Retry a lost acknowledgement with the same ID. Only a definite refusal permits the Site to discard the place. */
+export async function createPlaceAt(
+	f: Fetch,
+	u: User,
+	p: Place
+): Promise<"created" | "rejected" | "unknown"> {
+	const body = Buf.concat([SerialiseItem(u), SerialiseItem(p)])
+	for (let attempt = 0; attempt < 2; attempt++) {
+		try {
+			const response = await request(f, "createPlaceAt", body)
+			if (response.status === 204) return "created"
+			if (attempt === 0 && response.status >= 400 && response.status < 500)
+				return "rejected"
+		} catch {
+			// The transfer may have committed before the connection closed.
+		}
+	}
+	const owned = await ownsOne(f, u, p)
+	return owned.ok && owned.value ? "created" : "unknown"
+}
 
 export const createGroup = (f: Fetch, u: User): ReturnValue<Group> =>
 	create(f, "createGroup", SerialiseItem(u), Group)
