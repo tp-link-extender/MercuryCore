@@ -6,6 +6,8 @@ import { evictOldest, maxAssetCacheSize } from "#lib/server/assetCache.ts"
 import config from "#lib/server/config.ts"
 import { assetVisibility } from "#lib/server/db/assets.ts"
 import { FixedWindow } from "#lib/server/fixedWindow.ts"
+import { authorisePlaceDownload } from "#lib/server/placeDownload.ts"
+import { readPlaceFileFormat } from "#lib/server/placeFile.ts"
 import { clientAddress } from "#lib/server/ratelimit.ts"
 import { readLimited, TooLargeError } from "#lib/server/readLimited.ts"
 import {
@@ -17,15 +19,15 @@ import { substituteRobloxAssetUrls } from "#lib/server/xmlTemplate.ts"
 import { OPEN_CLOUD_KEY } from "$app/env/private"
 import type { RequestEvent } from "./$types"
 
-const headers = (file: string | Uint8Array) => ({
-	"Content-Disposition": `attachment; filename="${createHash("md5")
-		.update(file)
-		.digest("hex")}"`,
+const headers = (digest: string) => ({
+	"Content-Disposition": `attachment; filename="${digest}"`,
 	"Content-Type": "binary/octet-stream",
 })
 
-const response = (file: string | Uint8Array<ArrayBuffer>) =>
-	new Response(file, { headers: headers(file) })
+const response = (file: string | Uint8Array<ArrayBuffer>): Response =>
+	new Response(file, {
+		headers: headers(createHash("md5").update(file).digest("hex")),
+	})
 
 const isAssetDelivery = (value: unknown): value is { location: string } =>
 	typeof value === "object" &&
@@ -33,13 +35,15 @@ const isAssetDelivery = (value: unknown): value is { location: string } =>
 	"location" in value &&
 	typeof value.location === "string"
 
+const rewriteAssetUrls = (xml: string): string =>
+	substituteRobloxAssetUrls(xml, `${config.Domain}/asset`)
+
 // Only substitute if it's an XML file (re-encoding image files tends to corrupt them)
 async function substituteURLs(file: Bun.BunFile | Response) {
 	const buf = await file.arrayBuffer()
 	if (!isXML(buf)) return new Uint8Array(buf)
 
-	const rep = `${config.Domain}/asset`
-	return substituteRobloxAssetUrls(new TextDecoder().decode(buf), rep)
+	return rewriteAssetUrls(new TextDecoder().decode(buf))
 }
 
 async function loadPrivilegedAsset(id: number) {
@@ -67,6 +71,29 @@ async function loadUserAsset(id: number) {
 	return response(script)
 }
 
+async function loadPlaceAsset(
+	id: number,
+	event: RequestEvent
+): Promise<Response | undefined> {
+	const file = Bun.file(`../data/places/${id}`)
+	if (!(await file.exists())) return
+
+	await authorisePlaceDownload(id, event)
+	const format = await readPlaceFileFormat(file)
+	let download: Response
+	if (format === "xml")
+		download = response(rewriteAssetUrls(await file.text()))
+	else {
+		// Keep the content-based filename without buffering a potentially large binary place.
+		const hash = createHash("md5")
+		for await (const chunk of file.stream()) hash.update(chunk)
+		download = new Response(file, { headers: headers(hash.digest("hex")) })
+	}
+	download.headers.set("Cache-Control", "private, no-store")
+	console.log("Serving place", id)
+	return download
+}
+
 // Limits for assets that aren't cached yet, as each one costs Open Cloud quota and disk space. Cached assets aren't limited.
 const maxAssetSize = 50 * 1024 * 1024
 // New assets aren't cached once free disk space drops below this, so the cache can't fill the disk
@@ -90,8 +117,6 @@ const inFlight = new Map<
 	number,
 	Promise<Uint8Array<ArrayBuffer> | string | undefined>
 >()
-
-// Place files are deliberately not served here, as this route is unauthenticated. Gameservers load places through /game/[id], which checks the server ticket, gameserver key, or ownership.
 
 async function hasFreeSpace(): Promise<boolean> {
 	try {
@@ -189,7 +214,8 @@ async function loadOpenCloudAsset(
 	}
 }
 
-export async function GET({ fetch: f, getClientAddress, url }: RequestEvent) {
+export async function GET(event: RequestEvent): Promise<Response> {
+	const { fetch: f, getClientAddress, url } = event
 	const assetId = url.searchParams.get("id")
 	if (!assetId || !intRegex.test(assetId)) error(400, "Invalid Request")
 
@@ -197,19 +223,21 @@ export async function GET({ fetch: f, getClientAddress, url }: RequestEvent) {
 	const id = Number(assetId)
 	console.log("Requested asset", id)
 
-	const result1 = await loadPrivilegedAsset(id)
-	if (result1) return result1
+	const place = await loadPlaceAsset(id, event)
+	if (place) return place
 
-	// Try loading as a user asset
-	const result2 = await loadUserAsset(id)
-	if (result2) return result2
+	const privileged = await loadPrivilegedAsset(id)
+	if (privileged) return privileged
 
-	const result3 = await loadOpenCloudAsset(
+	const asset = await loadUserAsset(id)
+	if (asset) return asset
+
+	const cloud = await loadOpenCloudAsset(
 		f,
 		id,
 		clientAddress(getClientAddress)
 	)
-	if (result3) return result3
+	if (cloud) return cloud
 
 	error(404, "Not Found")
 }

@@ -1,25 +1,36 @@
 const binaryPlaceMagic = "<roblox!"
+const headerSize = 4096
+type PlaceFileFormat = "binary" | "xml"
 
-const decoder = new TextDecoder("utf-8", { fatal: false })
+const decoder = new TextDecoder()
 
-const stripBom = (text: string): string =>
-	text.codePointAt(0) === 0xfeff ? text.slice(1) : text
+function placeFileFormat(bytes: Uint8Array): PlaceFileFormat | undefined {
+	if (bytes.length < binaryPlaceMagic.length) return
+
+	// TextDecoder removes the UTF-8 BOM. Check the binary signature before the shared Roblox prefix.
+	const header = decoder
+		.decode(bytes.subarray(0, headerSize))
+		.trimStart()
+		.toLowerCase()
+	if (header.startsWith(binaryPlaceMagic)) return "binary"
+	if (
+		header.startsWith("<roblox") ||
+		(header.startsWith("<?xml") && header.includes("<roblox"))
+	)
+		return "xml"
+}
 
 /** Whether the first bytes of an upload look like a Roblox place file: binary (`<roblox!`) or XML (`<roblox>`). */
-export function isPlaceFileHeader(bytes: Uint8Array): boolean {
-	if (bytes.length < binaryPlaceMagic.length) return false
+export const isPlaceFileHeader = (bytes: Uint8Array): boolean =>
+	placeFileFormat(bytes) !== undefined
 
-	const text = stripBom(decoder.decode(bytes.subarray(0, 4096))).trimStart()
-	const lower = text.toLowerCase()
-	if (lower.startsWith(binaryPlaceMagic)) return true
-	if (lower.startsWith("<roblox")) return true
-	return lower.startsWith("<?xml") && lower.includes("<roblox")
+/** Inspect the same header on upload and download without loading the entire file. */
+export async function readPlaceFileFormat(
+	file: Blob
+): Promise<PlaceFileFormat | undefined> {
+	const header = await file.slice(0, headerSize).arrayBuffer()
+	return placeFileFormat(new Uint8Array(header))
 }
 
-/** Reads only the start of an upload and checks that it is a place file. */
-export async function isPlaceFile(file: File): Promise<boolean> {
-	if (file.size === 0) return false
-	return isPlaceFileHeader(
-		new Uint8Array(await file.slice(0, 4096).arrayBuffer())
-	)
-}
+export const isPlaceFile = async (file: File): Promise<boolean> =>
+	(await readPlaceFileFormat(file)) !== undefined
