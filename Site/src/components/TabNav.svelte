@@ -4,7 +4,7 @@
 	import type { ClassValue } from "svelte/elements"
 	import { Tween } from "svelte/motion"
 	import Dropdown from "#components/Dropdown.svelte"
-	import type { TabNavigation } from "#components/TabData.ts"
+	import { activeTab, type TabNavigation } from "#components/TabData.ts"
 	import { goto } from "$app/navigation"
 	import { page } from "$app/state"
 
