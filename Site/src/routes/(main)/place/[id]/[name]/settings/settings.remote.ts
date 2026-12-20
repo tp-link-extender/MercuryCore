@@ -1,5 +1,4 @@
 import fs from "node:fs"
-import { rename, rm } from "node:fs/promises"
 import { type } from "arktype"
 import sharp from "sharp"
 import {
@@ -13,7 +12,7 @@ import { formFile } from "#lib/server/formFile.ts"
 import { readSafeImageBuffer } from "#lib/server/imagePixels.ts"
 import { closeGameserver } from "#lib/server/orbiter.ts"
 import { ownedPlace } from "#lib/server/ownership.ts"
-import { isPlaceFile } from "#lib/server/placeFile.ts"
+import { savePlaceUpload } from "#lib/server/placeFile.ts"
 import { ratelimitRemote, ratelimitRemoteKey } from "#lib/server/ratelimit.ts"
 import { idTest, maxPlayersTest } from "#lib/typeTests.ts"
 import type { ClientForm } from "#lib/validate.ts"
@@ -162,22 +161,13 @@ export const dataForm: ClientForm<typeof dataSchema.inferIn> = form(
 		if (file.size === 0) return issues.file("You must upload a place file")
 		if (file.size > 100e6)
 			return issues.file("File must be less than 100MB in size")
-		if (!(await isPlaceFile(file)))
-			return issues.file(
-				"File must be a Roblox place file (XML or binary)"
-			)
-
-		if (!fs.existsSync("../data/places"))
-			fs.mkdirSync("../data/places", { recursive: true })
-		// written whole to a temporary file first, so a server starting mid-upload never reads a half-written place
-		const path = `../data/places/${dataPlaceId}`
-		const temp = `${path}.${crypto.randomUUID()}.tmp`
 		try {
-			await Bun.write(temp, file)
-			await rename(temp, path)
+			if (!(await savePlaceUpload(dataPlaceId, file)))
+				return issues.file(
+					"File must be a Roblox place file (XML or binary)"
+				)
 		} catch (err) {
 			console.error(err)
-			await rm(temp, { force: true })
 			return issues.file("Failed to save place file")
 		}
 		return { success: "Place data updated successfully!" }
