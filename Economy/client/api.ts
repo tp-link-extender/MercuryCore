@@ -45,6 +45,7 @@ type Route =
 	| "createPackageSourceFree"
 	| "buyPackage"
 	| "packageContents"
+	| "limitedSources"
 	| "packageItems"
 	| "history"
 	| "historyOwner"
@@ -368,6 +369,14 @@ export const packageItems = (f: Fetch): ReturnValue<ItemsOne> =>
 	postParse(
 		f,
 		"packageItems",
+		Buf.from(new ArrayBuffer(0)),
+		async res => Items.Deserialise(await resReader(res)).One
+	)
+
+export const limitedSources = (f: Fetch): ReturnValue<ItemsOne> =>
+	postParse(
+		f,
+		"limitedSources",
 		Buf.from(new ArrayBuffer(0)),
 		async res => Items.Deserialise(await resReader(res)).One
 	)

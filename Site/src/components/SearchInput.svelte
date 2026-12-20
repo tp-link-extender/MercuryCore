@@ -2,8 +2,10 @@
 	import type { HTMLInputAttributes } from "svelte/elements"
 
 	interface Props {
+		class?: HTMLInputAttributes["class"]
 		element?: HTMLInputElement
 		label: string
+		maxlength?: number
 		name: string
 		oninput?: HTMLInputAttributes["oninput"]
 		onkeydown?: HTMLInputAttributes["onkeydown"]
@@ -11,8 +13,10 @@
 	}
 
 	let {
+		class: class_ = "bg-background h-10 pl-4 w-full",
 		element = $bindable(),
 		label,
+		maxlength,
 		name,
 		oninput,
 		onkeydown,
@@ -23,6 +27,7 @@
 <input
 	bind:this={element}
 	bind:value
+	{maxlength}
 	{name}
 	{oninput}
 	{onkeydown}
@@ -30,4 +35,4 @@
 	autocomplete="off"
 	placeholder={label}
 	aria-label={label}
-	class="bg-background h-10 pl-4 w-full" />
+	class={class_} />

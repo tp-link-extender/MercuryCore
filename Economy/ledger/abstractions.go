@@ -97,6 +97,10 @@ func (e *Economy) PackageItems() ItemsOne {
 	return e.ledger.PackageItems()
 }
 
+func (e *Economy) LimitedSources() ItemsOne {
+	return e.ledger.LimitedSources()
+}
+
 func (e *Economy) TransferHistory(n uint32) ([]TransferWithID, error) {
 	return e.ledger.TransferHistory(int(n))
 }

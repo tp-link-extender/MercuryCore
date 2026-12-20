@@ -1,7 +1,75 @@
+import { error } from "@sveltejs/kit"
+import { limitedSources } from "economy/api"
+import { LimitedSource } from "economy/types"
+import { catalogTabTypes } from "#lib/assetTypes.ts"
+import { authorise } from "#lib/server/auth.ts"
+import { catalogPage } from "#lib/server/db/catalog.ts"
+import { economyConnFailed } from "#lib/server/economy.ts"
+import { packageItemIds } from "#lib/server/packageItems.ts"
 import pageQuery from "#lib/server/pageQuery.ts"
-import type { PageServerLoadEvent } from "./$types"
+import { ratelimited, tooManyRequests } from "#lib/server/ratelimit.ts"
+import type { PageServerLoad } from "./$types"
 
-export function load({ url }: PageServerLoadEvent) {
-	// The tab, and so the asset type, is chosen in the browser, so the server can't know how many pages there are here. It only normalises the page number; the assets and their page count come from the tab's own query.
-	pageQuery(url)
+async function fetchLimitedIds(f: typeof fetch): Promise<number[]> {
+	const sources = await limitedSources(f)
+	if (!sources.ok) error(500, economyConnFailed)
+	return [...sources.value.set]
+		.filter(item => item instanceof LimitedSource)
+		.map(item => item.ID)
+}
+
+// Only the public source IDs are shared. Purchases and stock checks always use the live ledger.
+let limitedIdsCache: Promise<number[]> | undefined
+let expires = 0
+function limitedAssetIds(f: typeof fetch): Promise<number[]> {
+	if (limitedIdsCache && Date.now() < expires) return limitedIdsCache
+	expires = Date.now() + 30_000
+	const pending = fetchLimitedIds(f).catch((err: unknown) => {
+		if (limitedIdsCache === pending) limitedIdsCache = undefined
+		throw err
+	})
+	limitedIdsCache = pending
+	return pending
+}
+
+const price = (value: string | null, fallback: number): number =>
+	value && /^\d{1,3}$/.test(value) ? Number(value) : fallback
+
+export const load: PageServerLoad = async ({
+	fetch,
+	getClientAddress,
+	locals,
+	url,
+}) => {
+	await authorise(locals)
+	const { page, checkPages } = pageQuery(url)
+	const params = url.searchParams
+	const requested = params.get("tab") ?? ""
+	const tab = Object.hasOwn(catalogTabTypes, requested) ? requested : "Hats"
+	const to = price(params.get("to"), 999)
+	const filters = {
+		descending: params.get("sort") === "highest",
+		from: Math.min(price(params.get("from"), 0), to),
+		limited: params.has("limited"),
+		offsale: params.has("offsale"),
+		search: params.get("q")?.trim().slice(0, 100) ?? "",
+		to,
+	}
+
+	if (filters.search && ratelimited("search", getClientAddress, 60, 30))
+		error(429, tooManyRequests)
+
+	const [packageItems, limitedIds] = await Promise.all([
+		packageItemIds(fetch),
+		filters.limited ? limitedAssetIds(fetch) : null,
+	])
+	const results = await catalogPage({
+		...filters,
+		limitedIds,
+		packageItems,
+		page,
+		type: catalogTabTypes[tab],
+	})
+	checkPages(results.pages)
+	return { ...results, filters, tab }
 }

@@ -1,11 +1,20 @@
-import { ownersOne } from "economy/api"
+import {
+	countOwnersOne,
+	inventory,
+	ownersMany,
+	ownersOne,
+	ownsOne,
+} from "economy/api"
 import type { TransferWithID } from "economy/economy"
 import {
 	type CanOwnOne,
 	Group,
 	type Item,
+	LimitedAsset,
 	LimitedSource,
+	Package,
 	PackageSource,
+	UnlimitedAsset,
 	UnlimitedSource,
 	User,
 } from "economy/types"
@@ -22,16 +31,11 @@ export type OwnedUser = BasicUser & { id: string }
 
 const ownerUser = (id: string): Promise<OwnedUser | null> => ownerUserOf(id)
 
-async function itemOwnerSeen(
+async function resolveOwners(
 	f: typeof globalThis.fetch,
-	i: CanOwnOne,
+	list: Item[],
 	seen: Set<number>
 ): Promise<ReturnValue<OwnedUser | null>> {
-	const owners = await ownersOne(f, i)
-	if (!owners.ok) return { ok: false }
-
-	const list = [...owners.value.set]
-
 	// a user owner resolves directly; a package source owner means the item is nested inside a bundle
 	const user = list.find(o => o instanceof User)
 	if (user) return { ok: true, value: await ownerUser(user.ID) }
@@ -40,36 +44,121 @@ async function itemOwnerSeen(
 	if (pkg) {
 		if (seen.has(pkg.ID)) return { ok: true, value: null }
 		seen.add(pkg.ID)
-		return itemOwnerSeen(f, pkg, seen)
+		const owners = await ownersOne(f, pkg)
+		if (!owners.ok) return owners
+		return resolveOwners(f, [...owners.value.set], seen)
 	}
 
 	return { ok: true, value: null }
 }
 
 /** Resolves the owning user of an item from the Economy service, or null if nobody owns it. */
-export function itemOwner(
+export async function itemOwner(
 	f: typeof globalThis.fetch,
 	i: CanOwnOne
 ): Promise<ReturnValue<OwnedUser | null>> {
-	return itemOwnerSeen(f, i, new Set())
+	const owners = await ownersOne(f, i)
+	if (!owners.ok) return owners
+	return resolveOwners(f, [...owners.value.set], new Set())
 }
 
-/**
- * Resolves an asset's owner from the source that issues it.
- * Packages use a package source; other assets normally use an unlimited source, with a limited-source fallback.
- */
+type AssetSource = LimitedSource | PackageSource | UnlimitedSource
+
+interface AssetListing {
+	owner: OwnedUser | null
+	source: AssetSource
+}
+
+/** Resolve the source once for both the displayed owner and the purchase. */
+export async function assetListing(
+	f: typeof globalThis.fetch,
+	id: number,
+	type: number
+): Promise<ReturnValue<AssetListing>> {
+	let source: AssetSource =
+		type === 32 ? new PackageSource(id) : new UnlimitedSource(id)
+	let owners = await ownersOne(f, source)
+	if (!owners.ok) return owners
+	// Source identity comes from the ledger, even when the creator's profile is missing.
+	if (source instanceof UnlimitedSource && owners.value.set.size === 0) {
+		const limited = new LimitedSource(id)
+		owners = await ownersOne(f, limited)
+		if (!owners.ok) return owners
+		if (owners.value.set.size > 0) source = limited
+	}
+	const owner = await resolveOwners(f, [...owners.value.set], new Set())
+	if (!owner.ok) return owner
+	return { ok: true, value: { owner: owner.value, source } }
+}
+
 export async function assetOwner(
 	f: typeof globalThis.fetch,
 	id: number,
 	type: number
 ): Promise<ReturnValue<OwnedUser | null>> {
-	if (type === 32) return itemOwner(f, new PackageSource(id))
+	const result = await assetListing(f, id, type)
+	return result.ok ? { ok: true, value: result.value.owner } : result
+}
 
-	const unlimited = await itemOwner(f, new UnlimitedSource(id))
-	if (!unlimited.ok) return unlimited
-	if (unlimited.value) return unlimited
+interface AssetStock {
+	available: boolean
+	owned: boolean
+	sold: bigint
+}
 
-	return itemOwner(f, new LimitedSource(id))
+export async function assetStock(
+	f: typeof globalThis.fetch,
+	source: AssetSource,
+	user: User
+): Promise<ReturnValue<AssetStock>> {
+	if (!(source instanceof LimitedSource)) {
+		const item = source.Create()
+		const [owned, sold] = await Promise.all([
+			ownsOne(f, user, item),
+			countOwnersOne(f, item),
+		])
+		if (!owned.ok || !sold.ok) return { ok: false }
+		return {
+			ok: true,
+			value: {
+				available: true,
+				owned: owned.value,
+				sold: BigInt(sold.value),
+			},
+		}
+	}
+
+	// The source holds unsold copies. A single buyer can hold more than 1 copy.
+	const owners = await ownersMany(f, source.Create())
+	if (!owners.ok) return owners
+	let available = false
+	let owned = false
+	let sold = 0n
+	for (const [holder, quantity] of owners.value.map) {
+		if (holder instanceof LimitedSource && holder.ID === source.ID) {
+			available = quantity > 0n
+			continue
+		}
+		sold += quantity
+		if (holder instanceof User && holder.ID === user.ID)
+			owned = quantity > 0n
+	}
+	return { ok: true, value: { available, owned, sold } }
+}
+
+export async function ownedAssetIds(
+	f: typeof globalThis.fetch,
+	userId: string
+): Promise<ReturnValue<Set<number>>> {
+	const items = await inventory(f, new User(userId))
+	if (!items.ok) return items
+	const ids = new Set<number>()
+	for (const item of items.value.One)
+		if (item instanceof UnlimitedAsset || item instanceof Package)
+			ids.add(item.ID)
+	for (const [item, quantity] of items.value.Many)
+		if (item instanceof LimitedAsset && quantity > 0n) ids.add(item.ID)
+	return { ok: true, value: ids }
 }
 
 /** Whether a user owns an item, without resolving the owner's profile data. */

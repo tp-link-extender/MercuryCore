@@ -1,14 +1,24 @@
-# Items inside a package aren't listed separately, so $packageItems (their ids, from the Economy service) is excluded here rather than relying on a database relation
+LET $targets = IF $limitedIds = NULL {
+	type::table("asset")
+} ELSE {
+	$limitedIds.map(|$id| type::record("asset", $id))
+};
 
-SELECT name, price, record::id(id) AS id
-FROM asset WHERE visibility = "Visible" AND type = $type AND forSale
-	AND record::id(id) NOT IN $packageItems
-ORDER BY name ASC, id ASC
-LIMIT 50 START ($page - 1) * 50;
+RETURN (SELECT VALUE count() FROM $targets
+	WHERE visibility = "Visible" AND type = $type
+		AND (forSale OR $offsale)
+		AND price >= $from AND price <= $to
+		AND record::id(id) NOT IN $packageItems
+		AND ($search = "" OR fn::search(name, $search))
+	GROUP ALL)[0] ?? 0;
 
-# TODO: the pagination doesn't actually work like this for the catalog
-fn::clampPages(
-	count(SELECT 1 FROM asset WHERE visibility = "Visible" AND type = $type AND forSale
-		AND record::id(id) NOT IN $packageItems),
-	50
-);
+SELECT name, price, forSale, record::id(id) AS id,
+	IF $descending THEN -price ELSE price END AS sortPrice
+	FROM $targets
+	WHERE visibility = "Visible" AND type = $type
+		AND (forSale OR $offsale)
+		AND price >= $from AND price <= $to
+		AND record::id(id) NOT IN $packageItems
+		AND ($search = "" OR fn::search(name, $search))
+	ORDER BY sortPrice, name, id
+	LIMIT $limit START $offset;

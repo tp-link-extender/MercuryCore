@@ -1,11 +1,4 @@
 import { error } from "@sveltejs/kit"
-import { inventory } from "economy/api"
-import type { ItemsOne } from "economy/items"
-import {
-	Package as EconPackage,
-	UnlimitedAsset as EconUnlimitedAsset,
-	User as EconUser,
-} from "economy/types"
 import { allowedTypes, packageWearable } from "#lib/character.ts"
 import { authorise } from "#lib/server/auth.ts"
 import { bodyColoursOf } from "#lib/server/db/appearance.ts"
@@ -14,39 +7,25 @@ import {
 	wardrobeOf,
 	wornStatesOf,
 } from "#lib/server/db/character.ts"
-import { economyConnFailed } from "#lib/server/economy.ts"
+import { economyConnFailed, ownedAssetIds } from "#lib/server/economy.ts"
 import { packageItems } from "#lib/server/packageItems.ts"
 import { Record } from "#lib/server/surreal.ts"
 import type { PageServerLoadEvent } from "./$types"
 
 export type Asset = WardrobeAsset
 
-const ownedAssetIds = (items: ItemsOne) =>
-	[...items.set]
-		.filter(
-			i => i instanceof EconUnlimitedAsset || i instanceof EconPackage
-		)
-		.map(i => i.ID)
-
-async function getOwnedAssetIds(f: typeof globalThis.fetch, userId: string) {
-	const inv = await inventory(f, new EconUser(userId))
-	if (!inv.ok) error(500, economyConnFailed)
-
-	return ownedAssetIds(inv.value.One)
-}
-
 export async function load({ fetch: f, locals }: PageServerLoadEvent) {
 	const { user } = await authorise(locals)
 	const bodyColours = await bodyColoursOf(user.username)
 	if (!bodyColours) error(404, "User not found")
 
-	const ids = await getOwnedAssetIds(f, user.id)
-
-	if (ids.length === 0) return { assets: [], bodyColours }
+	const ids = await ownedAssetIds(f, user.id)
+	if (!ids.ok) error(500, economyConnFailed)
+	if (ids.value.size === 0) return { assets: [], bodyColours }
 
 	const assets = await wardrobeOf({
 		allowedTypes,
-		assets: ids.map(id => Record("asset", id)),
+		assets: [...ids.value].map(id => Record("asset", id)),
 		user: Record("user", user.id),
 	})
 

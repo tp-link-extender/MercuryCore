@@ -508,6 +508,21 @@ func (l *Ledger) PackageItems() ItemsOne {
 	return l.state.PackageItems()
 }
 
+// LimitedSources includes sold-out sources, whose owners still hold the source.
+func (l *Ledger) LimitedSources() ItemsOne {
+	l.mu.RLock()
+	defer l.mu.RUnlock()
+
+	items := ItemsOne{}
+	for item, owners := range l.state.itemOwnersOne {
+		if src, ok := item.(LimitedSource); ok && len(*owners) > 0 {
+			items.Add(src)
+		}
+	}
+
+	return items
+}
+
 // canIssue reports whether o may issue item i without holding it.
 // Only sources that have actually been issued can do so, and holding a source entitles its holder to issue what that source creates - including, for a nested package, everything inside it.
 // Only assets are covered, because they're the only items that can be owned one-per-person; places and groups must always be held.
