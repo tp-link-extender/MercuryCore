@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, jest, test } from "bun:test"
 import { resultRange } from "../resultRange.ts"
-import { FriendSearch } from "./friendSearch.ts"
+import { SearchNavigation } from "./searchNavigation.ts"
 
 beforeEach(() => {
 	jest.useFakeTimers()
@@ -11,7 +11,7 @@ afterEach(() => {
 })
 
 test("rapid typing submits only the latest value after 250 ms", () => {
-	const search = new FriendSearch()
+	const search = new SearchNavigation()
 	const queries: string[] = []
 	for (const query of ["a", "al", "alice"]) {
 		search.schedule(() => queries.push(query))
@@ -24,7 +24,7 @@ test("rapid typing submits only the latest value after 250 ms", () => {
 })
 
 test("changing or clearing the search resets pagination and preserves the tab", async () => {
-	const search = new FriendSearch()
+	const search = new SearchNavigation()
 	const current = new URL(
 		"https://mercury.test/friends?tab=friends&q=alice&p=3"
 	)
@@ -43,8 +43,27 @@ test("changing or clearing the search resets pagination and preserves the tab", 
 	expect(urls).toEqual(["?tab=friends&q=Bob", "?tab=friends"])
 })
 
+test("Catalog navigation keeps the selected filters and recognises only its own destination", async () => {
+	const search = new SearchNavigation()
+	const current = "https://mercury.test/catalog?tab=Hats&p=3"
+	const urls: URL[] = []
+	await search.submit(
+		current,
+		" purple ",
+		url => {
+			urls.push(url)
+			return Promise.resolve()
+		},
+		"/catalog?tab=Hats&limited=1&from=10"
+	)
+	expect(urls[0].search).toBe("?tab=Hats&limited=1&from=10&q=purple")
+	expect(search.isSearch("goto", urls[0])).toBe(true)
+	expect(search.isSearch("goto", new URL(current))).toBe(false)
+	expect(search.isSearch("popstate", urls[0])).toBe(false)
+})
+
 test("switching tabs cancels a pending search", () => {
-	const search = new FriendSearch()
+	const search = new SearchNavigation()
 	const submit = jest.fn()
 	search.schedule(submit)
 	const next = new URL("https://mercury.test/friends?tab=following")

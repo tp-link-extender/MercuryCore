@@ -89,6 +89,7 @@ var routes = []struct {
 	{"createPackageSourceFree", (*EconomyServer).createPackageSourceFreeRoute},
 	{"buyPackage", (*EconomyServer).buyPackageRoute},
 	{"packageContents", (*EconomyServer).packageContentsRoute},
+	{"limitedSources", (*EconomyServer).limitedSourcesRoute},
 	{"packageItems", (*EconomyServer).packageItemsRoute},
 	{"history", (*EconomyServer).historyRoute},
 	{"historyOwner", (*EconomyServer).historyOwnerRoute},
@@ -751,6 +752,12 @@ func (e *EconomyServer) packageContentsRoute(w http.ResponseWriter, r *http.Requ
 	if err := serialiseItemsOne(e.PackageContents(src), w); err != nil {
 		fail(w, http.StatusInternalServerError, "serialise package contents: %v", err)
 		return
+	}
+}
+
+func (e *EconomyServer) limitedSourcesRoute(w http.ResponseWriter, r *http.Request) {
+	if err := serialiseItemsOne(e.LimitedSources(), w); err != nil {
+		fail(w, http.StatusInternalServerError, "serialise limited sources: %v", err)
 	}
 }
 

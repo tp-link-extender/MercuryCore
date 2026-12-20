@@ -1,10 +1,10 @@
-export class FriendSearch {
+export class SearchNavigation {
 	#timer?: ReturnType<typeof setTimeout>
 	#destination?: URL
 
-	schedule(submit: () => void): void {
+	schedule(submit: () => void, delay = 250): void {
 		clearTimeout(this.#timer)
-		this.#timer = setTimeout(submit, 250)
+		this.#timer = setTimeout(submit, delay)
 	}
 
 	cancel(): void {
@@ -23,10 +23,11 @@ export class FriendSearch {
 	async submit(
 		href: string,
 		value: string,
-		navigate: (url: URL) => Promise<void>
+		navigate: (url: URL) => Promise<void>,
+		target = href
 	): Promise<void> {
 		clearTimeout(this.#timer)
-		const destination = new URL(href)
+		const destination = new URL(target, href)
 		const query = value.trim()
 		if (query !== (destination.searchParams.get("q")?.trim() ?? ""))
 			destination.searchParams.delete("p")

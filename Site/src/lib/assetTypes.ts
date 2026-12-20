@@ -35,10 +35,10 @@ export const typeToNumber: { [_: string]: number } = Object.fromEntries(
 
 /** Catalog browse tabs, by label. Shared entries must agree with characterTabTypes (enforced by test). */
 export const catalogTabTypes: { [_: string]: number } = Object.freeze({
-	Decals: 13,
 	Faces: 18,
 	Gear: 19,
 	Hats: 8,
+	Heads: 17,
 	Packages: 32,
 	Pants: 12,
 	Shirts: 11,

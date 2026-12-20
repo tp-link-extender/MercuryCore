@@ -1,10 +1,11 @@
 import { error } from "@sveltejs/kit"
 import { type } from "arktype"
-import { ownsOne } from "economy/api"
+import { ownsMany, ownsOne } from "economy/api"
 import {
 	Package as EconPackage,
 	UnlimitedAsset as EconUnlimitedAsset,
 	User as EconUser,
+	LimitedAsset,
 } from "economy/types"
 import { brickColours } from "#lib/brickColours.ts"
 import {
@@ -62,7 +63,12 @@ async function getEquipData(id: string, requireVisible = true) {
 		console.error("ownsOne failed")
 		error(500, economyConnFailed)
 	}
-	if (!owns.value) error(400, "You don't own this item")
+	if (!owns.value) {
+		if (asset.type === 32) error(400, "You don't own this item")
+		const copies = await ownsMany(f, o, new LimitedAsset(assetId))
+		if (!copies.ok) error(500, economyConnFailed)
+		if (copies.value <= 0) error(400, "You don't own this item")
+	}
 
 	if (!allowedTypes.includes(asset.type))
 		error(400, "Can't equip this type of item")

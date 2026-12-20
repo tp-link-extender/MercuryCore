@@ -4,6 +4,7 @@
 	import Head from "#components/Head.svelte"
 	import SidebarShell from "#components/SidebarShell.svelte"
 	import TabData from "#components/TabData.ts"
+	import { catalogTabTypes } from "#lib/assetTypes.ts"
 	import { getAsset } from "./inventory.remote"
 
 	const { data } = $props()
@@ -48,14 +49,12 @@
 		<h2 class="pt-12 text-center">
 			You don't have any {tabData.currentTab} yet.
 		</h2>
-		<h3 class="pt-4 text-center">
-			Head to the
-			<!--
-				?tab= works questionably due to url/local state mismatch...
-				eh, I signed up for that	
-			-->
-			<a href="/catalog?tab={tabData.currentTab}">Catalog</a>
-			to get some!
-		</h3>
+		{#if Object.hasOwn(catalogTabTypes, tabData.currentTab)}
+			<h3 class="pt-4 text-center">
+				Head to the
+				<a href="/catalog?tab={tabData.currentTab}">Catalog</a>
+				to get some!
+			</h3>
+		{/if}
 	{/if}
 </SidebarShell>

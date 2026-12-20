@@ -1,41 +1,25 @@
 <script lang="ts">
 	import Asset from "#components/Asset.svelte"
 	import Pagination from "#components/Pagination.svelte"
-	import { pageNumber } from "#lib/pageNumber.ts"
-	import { page } from "$app/state"
-	import { getAssets } from "./data.remote"
+	import { m } from "#lib/paraglide/messages.js"
+	import { resultRange } from "#lib/resultRange.ts"
+	import type { PageData } from "./$types"
 
-	let { data, tabTypes, tabData } = $props()
-
-	const currentPage = () => pageNumber(page.url.searchParams.get("p"))
-
-	const { assets, pages } = $derived(
-		await getAssets({
-			page: currentPage(),
-			type: tabTypes[tabData.currentTab as keyof typeof tabTypes]
-		})
-	)
+	const { data }: { data: PageData } = $props()
 </script>
 
-{#if assets.length > 0}
-	<div
-		class="grid gap-4 grid-cols-2 xl:grid-cols-7 md:grid-cols-6 sm:grid-cols-3">
-		{#each assets as asset, num (asset.id)}
-			<Asset
-				{asset}
-				{num}
-				total={assets.length}
-				symbol={data.currencySymbol} />
-		{/each}
+<div>
+	<div class="grey-text text-right text-sm tabular-nums pb-2" aria-live="polite">
+		{resultRange(data.offset, data.assets.length, data.resultCount)}
 	</div>
-	{#key page.url}
-		<Pagination totalPages={pages} />
-	{/key}
-{:else}
-	<h2 class="pt-12 text-center">
-		There are no {tabData.currentTab} for sale yet.
-	</h2>
-	<p class="pt-2 text-center opacity-75">
-		Items appear here once they have been approved and put up for sale.
-	</p>
-{/if}
+	{#if data.assets.length}
+		<div class="grid gap-x-4 gap-y-2.5 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
+			{#each data.assets as asset, num (asset.id)}
+				<Asset catalog {asset} {num} total={data.assets.length} symbol={data.currencySymbol} />
+			{/each}
+		</div>
+		<Pagination totalPages={data.pages} />
+	{:else}
+		<h2 class="pt-12 text-center">{m.catalog_empty()}</h2>
+	{/if}
+</div>

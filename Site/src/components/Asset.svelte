@@ -2,21 +2,23 @@
 	// A catalog item component, used in the catalog and inventory pages.
 
 	import fade from "#lib/fade.ts"
+	import { m } from "#lib/paraglide/messages.js"
 
 	const {
 		asset,
+		catalog = false,
 		num,
 		total,
 		symbol
 	}: {
 		asset: {
+			forSale?: boolean
 			iconVersion: string
 			id: number
 			name: string
 			price: number | bigint
-			// ratio?: string | number
 		}
-		// ratio?: string | number
+		catalog?: boolean
 		num: number
 		total: number
 		symbol: string
@@ -26,16 +28,20 @@
 <a
 	in:fade|global={{ num, total }}
 	href="/catalog/{asset.id}/{asset.name}"
-	class="card bg-a h-full p-4 no-underline">
+	class={["card bg-a h-full no-underline", catalog ? "px-4 pt-4 pb-3" : "p-4"]}>
 	<div class="text-center pb-4">
 		<img
 			src="/catalog/{asset.id}/{asset.name}/icon?v={asset.iconVersion}"
 			loading="lazy"
 			alt={asset.name}
-			class="w-85%" />
+			class={["w-85%", catalog && "inline-block aspect-square object-contain"]} />
 	</div>
-	<p>{asset.name}</p>
-	<p class="text-emerald-600">{symbol}{asset.price}</p>
+	<p class={{ "flex-1 pb-0": catalog }}>{asset.name}</p>
+	{#if catalog && asset.forSale === false}
+		<p class="grey-text pt-1 pb-0">{m.catalog_offsale()}</p>
+	{:else}
+		<p class={["text-emerald-600", catalog && "pt-1 pb-0"]}>{symbol}{asset.price}</p>
+	{/if}
 </a>
 
 <style>

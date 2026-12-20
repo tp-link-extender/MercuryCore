@@ -173,6 +173,7 @@ func TestAllRoutesRegistered(t *testing.T) {
 		"createPackageSourceFree",
 		"buyPackage",
 		"packageContents",
+		"limitedSources",
 		"packageItems",
 		"history",
 		"historyOwner",
@@ -302,6 +303,14 @@ func TestBuyLimitedAssetOverHTTP(t *testing.T) {
 	src, _, err := e.CreateLimitedSource(creator, 5)
 	if err != nil {
 		t.Fatalf("CreateLimitedSource: %v", err)
+	}
+
+	list := post(t, srv, "limitedSources", bytes.NewBuffer(nil))
+	defer list.Body.Close()
+
+	items, err := DeserialiseItems(list.Body)
+	if err != nil || !items.One.Has(src) || len(items.One) != 1 {
+		t.Fatalf("limitedSources: %v, %v", items, err)
 	}
 
 	body := &bytes.Buffer{}
