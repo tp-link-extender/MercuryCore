@@ -3,7 +3,9 @@ import { db, Record } from "#lib/server/surreal.ts"
 import completeQuery from "./renders/complete.surql"
 import countsQuery from "./renders/counts.surql"
 import createQuery from "./renders/create.surql"
+import downloadQuery from "./renders/download.surql"
 import queueQuery from "./renders/queue.surql"
+import startQuery from "./renders/start.surql"
 import statusQuery from "./renders/status.surql"
 import taskQuery from "./renders/task.surql"
 
@@ -12,6 +14,7 @@ export type RenderType =
 	| "Avatar"
 	| "Model"
 	| "Mesh"
+	| "Place"
 	| "Package"
 	| "Torso"
 	| "LeftArm"
@@ -44,15 +47,8 @@ export const renderTypeOf = (
 
 export interface RenderTask {
 	relativeId: number
-	type:
-		| "Clothing"
-		| "Avatar"
-		| "Package"
-		| "Torso"
-		| "LeftArm"
-		| "RightArm"
-		| "LeftLeg"
-		| "RightLeg"
+	status: Status
+	type: RenderType
 }
 
 /**
@@ -79,9 +75,11 @@ export async function activeRenderStatus(
  */
 export async function createRender(
 	relativeId: string | number,
-	renderType: RenderType
+	renderType: RenderType,
+	downloadTicket?: string
 ): Promise<string> {
 	const results = await dbQuery<string[]>(createQuery, {
+		downloadTicket,
 		relativeId,
 		renderType,
 	})
@@ -90,12 +88,20 @@ export async function createRender(
 	return renderId
 }
 
+export async function placeDownloadTicket(id: string, placeId: number) {
+	const row = await dbQueryOne<{ downloadTicket: string }>(downloadQuery, {
+		placeId,
+		render: Record("render", id),
+	})
+	return row?.downloadTicket
+}
+
 export async function failRender(id: string): Promise<void> {
 	await db.update(Record("render", id)).merge({ status: "Error" })
 }
 
 export async function markRendering(id: string): Promise<void> {
-	await db.update(Record("render", id)).merge({ status: "Rendering" })
+	await dbQuery(startQuery, { render: Record("render", id) })
 }
 
 export async function completeRender(id: string): Promise<void> {

@@ -3,6 +3,7 @@ import { Place } from "economy/types"
 import { bearerMatches } from "#lib/server/bearer.ts"
 import constantTimeEqual from "#lib/server/constantTimeEqual.ts"
 import { placeAccess } from "#lib/server/db/places.ts"
+import { placeDownloadTicket } from "#lib/server/db/renders.ts"
 import { economyConnFailed, ownsItem } from "#lib/server/economy.ts"
 import { ORBITER_KEY } from "$app/env/private"
 
@@ -23,6 +24,16 @@ export async function authorisePlaceDownload(
 	if (
 		bearerMatches(request, ORBITER_KEY, "ORBITER_KEY") ||
 		constantTimeEqual(ticket, place.runtimeTicket)
+	)
+		return
+
+	const render = url.searchParams.get("render")
+	const download = url.searchParams.get("downloadTicket")
+	if (
+		render &&
+		download &&
+		/^[a-z0-9]{20}$/.test(render) &&
+		constantTimeEqual(download, await placeDownloadTicket(render, id))
 	)
 		return
 
