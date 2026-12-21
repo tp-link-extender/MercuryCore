@@ -156,6 +156,8 @@ DEFINE TABLE OVERWRITE place SCHEMAFULL TYPE NORMAL;
 	DEFINE FIELD OVERWRITE publicationKey ON place TYPE option<string>;
 	DEFINE FIELD OVERWRITE publicationHash ON place TYPE option<string>;
 	DEFINE FIELD OVERWRITE runtimeTicket ON place TYPE option<string>;
+	DEFINE FIELD OVERWRITE customThumbnail ON place TYPE bool DEFAULT false
+		MIGRATE EXISTING ROWS AS placeCustomThumbnail USING $value ?? false FALLBACK false;
 	DEFINE FIELD OVERWRITE thumbnailTask ON place TYPE option<record<render>>;
 	DEFINE FIELD OVERWRITE thumbnailVersion ON place TYPE option<string>;
 	DEFINE FIELD OVERWRITE serverPing ON place TYPE int DEFAULT 0

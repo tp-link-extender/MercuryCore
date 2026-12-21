@@ -80,8 +80,9 @@ export async function activeRenderStatus(
 export async function createRender(
 	relativeId: string | number,
 	renderType: RenderType,
-	downloadTicket?: string
-): Promise<string> {
+	downloadTicket?: string,
+	automatic = false
+): Promise<string | undefined> {
 	if (
 		renderType === "Place" &&
 		(!downloadTicket || !Number.isSafeInteger(relativeId))
@@ -89,7 +90,8 @@ export async function createRender(
 		throw new Error(
 			"A place render requires a numeric place ID and download ticket"
 		)
-	const results = await dbQuery<string[]>(createQuery, {
+	const results = await dbQuery<(string | false)[]>(createQuery, {
+		automatic,
 		downloadHash: downloadTicket
 			? hashSessionToken(downloadTicket)
 			: undefined,
@@ -97,6 +99,7 @@ export async function createRender(
 		renderType,
 	})
 	const renderId = txValue(results)
+	if (renderId === false) return
 	if (!renderId) throw new Error("Failed to create render record")
 	return renderId
 }

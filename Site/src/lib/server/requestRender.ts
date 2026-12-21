@@ -33,42 +33,47 @@ export default async function requestRender(
 ): Promise<void> {
 	const status = await activeRenderStatus(relativeId, renderType)
 	if (status && status !== "Error") return
-	await startRender(f, renderType, relativeId, relativeName, wait)
+	await startRender(f, renderType, relativeId, { relativeName, wait })
 }
 
 async function startRender(
 	f: typeof fetch,
 	renderType: RenderType,
 	relativeId: string | number,
-	relativeName = relativeId,
-	wait = false
+	{
+		relativeName = relativeId,
+		wait = false,
+		automatic = false,
+	}: {
+		relativeName?: string | number
+		wait?: boolean
+		automatic?: boolean
+	}
 ): Promise<void> {
 	const place = renderType === "Place"
-	const scriptFile = Bun.file(`../data/server/render/render${renderType}.lua`)
-	if (!(await scriptFile.exists()))
-		throw new Error(`Script file for ${renderType} does not exist`)
-	const scriptText = await scriptFile.text()
-
-	const path =
-		renderType === "Avatar" ? "../data/avatars" : "../data/thumbnails"
-	if (!fs.existsSync(path)) fs.mkdirSync(path)
-
 	const downloadTicket = place ? crypto.randomUUID() : undefined
-	const renderId = await createRender(relativeId, renderType, downloadTicket)
-
-	// Wait for the render's file to be created or modified, but not forever
-	const waiter =
-		wait &&
-		waitForChange(
-			path,
-			renderTimeout,
-			renderFileMatcher(renderType, relativeId)
-		)
+	const renderId = await createRender(
+		relativeId,
+		renderType,
+		downloadTicket,
+		automatic
+	)
+	if (!renderId) return
 
 	// The Orbiter's loopback callback, which RCC posts render progress to (see the Orbiter contract)
 	const pingUrl = `http://127.0.0.1:64990/ping/${renderId}`
 
 	try {
+		const scriptFile = Bun.file(
+			`../data/server/render/render${renderType}.lua`
+		)
+		if (!(await scriptFile.exists()))
+			throw new Error(`Script file for ${renderType} does not exist`)
+		const scriptText = await scriptFile.text()
+		const path =
+			renderType === "Avatar" ? "../data/avatars" : "../data/thumbnails"
+		fs.mkdirSync(path, { recursive: true })
+
 		const script = buildLoadscript(scriptText, {
 			BASE_URL: config.Domain,
 			PING_URL: pingUrl,
@@ -82,6 +87,13 @@ async function startRender(
 						RENDER_TYPE: renderType,
 					}),
 		})
+		const waiter =
+			wait &&
+			waitForChange(
+				path,
+				renderTimeout,
+				renderFileMatcher(renderType, relativeId)
+			)
 		await Promise.all([waiter, submitRender(f, renderId, script)])
 	} catch (e) {
 		await failRender(renderId)
@@ -97,7 +109,7 @@ async function startRender(
 
 // A new publication must supersede a render of the previous file, even when that render is still active.
 export function queuePlaceThumbnail(f: typeof fetch, id: number): void {
-	startRender(f, "Place", id).catch(err =>
+	startRender(f, "Place", id, { automatic: true }).catch(err =>
 		console.error("Failed to queue place thumbnail", id, err)
 	)
 }
