@@ -13,6 +13,7 @@
 	const deny = $derived(denyThumbnail.for(thumbnail.version))
 	const pending = $derived(approve.pending + deny.pending > 0)
 	const preview = $derived(`/admin/asset/thumbnail?id=${thumbnail.id}&version=${thumbnail.version}`)
+	const previewId = $derived(`thumbnail-${thumbnail.version}`)
 	let image = $state<"loading" | "ready" | "failed">("loading")
 
 	const review: Parameters<typeof approve.enhance>[0] = async ({ fields, submit }) => {
@@ -25,7 +26,11 @@
 </script>
 
 <div class="card col-span-2 flex flex-col gap-2 p-3 light-text">
-	<a href={preview} target="_blank" rel="noopener">
+	<button
+		type="button"
+		class="bg-transparent border-0 p-0 cursor-pointer rounded-1"
+		popovertarget={previewId}
+		aria-haspopup="dialog">
 		<img
 			src={preview}
 			alt={thumbnail.name}
@@ -33,7 +38,7 @@
 			class="w-full aspect-video rounded-1"
 			onload={() => image = "ready"}
 			onerror={() => image = "failed"} />
-	</a>
+	</button>
 	<strong>{m.place_thumbnail_label()}</strong>
 	<span>{thumbnail.name} (#{thumbnail.id})</span>
 	{#if thumbnail.uploader}
@@ -56,4 +61,28 @@
 			</button>
 		</form>
 	</div>
+</div>
+
+<div
+	id={previewId}
+	popover="auto"
+	role="dialog"
+	aria-labelledby="{previewId}-title"
+	class="light-text p-4 text-center box-border max-w-[95vw]">
+	<div class="flex items-center justify-between gap-3 pb-3">
+		<h2 id="{previewId}-title" class="text-base break-words min-w-0">{thumbnail.name}</h2>
+		<button
+			type="button"
+			class="btn p-0 px-1 text-white hover:text-neutral-500"
+			popovertarget={previewId}
+			popovertargetaction="hide"
+			aria-label={m.common_close()}>
+			<fa fa-xmark-large></fa>
+		</button>
+	</div>
+	<img
+		src={preview}
+		alt={thumbnail.name}
+		loading="lazy"
+		class="max-w-full max-h-[70vh] object-contain" />
 </div>
