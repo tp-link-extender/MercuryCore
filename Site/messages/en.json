@@ -2,6 +2,7 @@
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"place_thumbnail_alt": "Place preview",
 	"place_thumbnail_render": "Rerender thumbnail",
+	"place_thumbnail_rerender_button": "Rerender",
 	"place_thumbnail_forbidden": "You do not have permission to rerender this thumbnail.",
 	"place_thumbnail_queued": "Thumbnail queued. Refresh the place page in a moment to see the result.",
 	"place_thumbnail_failed": "The thumbnail could not be rendered. Please try again later.",

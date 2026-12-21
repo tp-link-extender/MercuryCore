@@ -49,6 +49,7 @@
 			aria-busy={pending}
 			title={pending ? m.common_working() : failure ?? success ?? m.place_thumbnail_render()}>
 			<fa fa-rotate></fa>
+			{m.place_thumbnail_rerender_button()}
 		</button>
 	</div>
 
