@@ -239,42 +239,58 @@ func TestPlaceCreationLimit(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	create := func(route string, id uint32) int {
+	bodyFor := func(id uint32) *bytes.Buffer {
 		body := &bytes.Buffer{}
 		serialiseItem(user, body)
 		putNumeric(NewPlace(id), body)
-		res := post(t, srv, route, body)
+		return body
+	}
+	create := func(route string, id uint32) int {
+		res := post(t, srv, route, bodyFor(id))
 		res.Body.Close()
 		return res.StatusCode
 	}
-	results := make(chan uint32, 2)
-	for _, id := range []uint32{123456789, 123456790} {
+	type result struct {
+		id     uint32
+		status int
+		err    error
+	}
+	results := make(chan result, 2)
+	for _, id := range []uint32{223456789, 223456790} {
+		req, err := newPostRequest(srv, "createPlaceAt", bodyFor(id), testEconomyKey)
+		if err != nil {
+			t.Fatal(err)
+		}
 		go func() {
-			var created uint32
-			defer func() { results <- created }()
-			switch status := create("createPlaceAt", id); status {
-			case http.StatusNoContent:
-				created = id
-			case http.StatusConflict:
-			default:
-				t.Errorf("concurrent creation returned %d", status)
+			res, err := srv.Client().Do(req)
+			if err != nil {
+				results <- result{id: id, err: err}
+				return
 			}
+			res.Body.Close()
+			results <- result{id: id, status: res.StatusCode}
 		}()
 	}
 	first, second := <-results, <-results
-	if (first == 0) == (second == 0) {
-		t.Fatal("exactly one concurrent creation should succeed")
+	if first.err != nil || second.err != nil {
+		t.Fatalf("concurrent creation failed: %v, %v", first.err, second.err)
 	}
-	if status := create("createPlaceAt", first+second); status != http.StatusNoContent {
+	if second.status == http.StatusNoContent {
+		first, second = second, first
+	}
+	if first.status != http.StatusNoContent || second.status != http.StatusConflict {
+		t.Fatalf("expected one creation and one conflict, got %d and %d", first.status, second.status)
+	}
+	if status := create("createPlaceAt", first.id); status != http.StatusNoContent {
 		t.Fatalf("retry at the limit returned %d", status)
 	}
-	if status := create("createPlaceAt", 123456791); status != http.StatusConflict {
+	if status := create("createPlaceAt", second.id); status != http.StatusConflict {
 		t.Fatalf("creation at the limit returned %d", status)
 	}
 	if _, _, err := e.CreatePlace(user); err == nil {
 		t.Fatal("creation with a generated ID should also respect the limit")
 	}
-	if status := create("createPlaceAtUnlimited", 123456792); status != http.StatusNoContent {
+	if status := create("createPlaceAtUnlimited", second.id); status != http.StatusNoContent {
 		t.Fatalf("administrator creation returned %d", status)
 	}
 	if e.Balance(user) != 4*e.PlacePrice {
