@@ -13,7 +13,10 @@ IF $previous {
 			UPDATE $task SET status = "Error", downloadHash = NONE, expires = NONE
 			WHERE status IN ["Pending", "Rendering"];
 		};
-		UPDATE $place SET thumbnailVersion = $thumbnailVersion, customThumbnail = true, thumbnailTask = NONE;
+		UPDATE $place SET thumbnailVersion = $thumbnailVersion, customThumbnail = true, thumbnailTask = NONE,
+			thumbnailUploader = $uploader,
+			thumbnailSubmitted = time::now(),
+			thumbnailVisibility = IF $autoApprove { "Visible" } ELSE { "Pending" };
 	};
 
 	LET $new = $description ?? "";

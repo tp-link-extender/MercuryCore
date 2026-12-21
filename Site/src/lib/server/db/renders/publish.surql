@@ -1,6 +1,7 @@
 BEGIN TRANSACTION;
 LET $previous = $place.thumbnailVersion;
-LET $accepted = UPDATE $place SET customThumbnail = false, thumbnailVersion = $version, thumbnailTask = NONE
+LET $accepted = UPDATE $place SET customThumbnail = false, thumbnailVisibility = NONE, thumbnailUploader = NONE,
+	thumbnailSubmitted = NONE, thumbnailVersion = $version, thumbnailTask = NONE
 	WHERE !deleted AND thumbnailTask = $render
 		AND $render.status IN ["Pending", "Rendering"] AND $render.expires > time::now()
 	RETURN VALUE id;

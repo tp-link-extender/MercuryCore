@@ -10,11 +10,13 @@ import idSummaryQuery from "./places/idSummary.surql"
 import networkQuery from "./places/network.surql"
 import ownedPlacesQuery from "./places/owned.surql"
 import pageQuery from "./places/page.surql"
+import pendingThumbnailsQuery from "./places/pendingThumbnails.surql"
 import pingServerQuery from "./places/pingServer.surql"
 import privacyQuery from "./places/privacy.surql"
 import privateTicketQuery from "./places/privateTicket.surql"
 import productInfoQuery from "./places/productInfo.surql"
 import publicationQuery from "./places/publication.surql"
+import reviewThumbnailQuery from "./places/reviewThumbnail.surql"
 import serverTicketQuery from "./places/serverTicket.surql"
 import settingsQuery from "./places/settings.surql"
 import startPlayingQuery from "./places/startPlaying.surql"
@@ -29,10 +31,9 @@ export interface PlaceAccess {
 	runtimeTicket?: string
 }
 
-export interface StudioPlace {
+export interface StudioPlace extends PlacePreview {
 	id: number
 	name: string
-	thumbnailVersion?: string
 }
 
 /** Uses only the caller's Economy inventory. Private places belong in the owner's Studio gallery. */
@@ -126,12 +127,17 @@ export function placeProductInfoOf(
 	})
 }
 
-export interface PlaceFlags {
+export interface PlacePreview {
+	customThumbnail?: boolean
+	thumbnailVersion?: string
+	thumbnailVisibility?: "Pending" | "Visible" | "Moderated"
+}
+
+export interface PlaceFlags extends PlacePreview {
 	clientVersion: number
 	iconVersion?: string
 	privateServer: boolean
 	privateTicket: string
-	thumbnailVersion?: string
 }
 
 /**
@@ -188,17 +194,20 @@ export async function updatePlaceView(
 	id: number,
 	name: string,
 	description: string,
+	uploader: SessionUser,
 	{
 		iconVersion,
 		thumbnailVersion,
 	}: { iconVersion?: string; thumbnailVersion?: string }
 ): Promise<PlaceViewPublication> {
 	const result = await dbQuery<PlaceViewPublication[]>(updateSettingsQuery, {
+		autoApprove: uploader.permissionLevel >= 3,
 		description,
 		iconVersion,
 		name,
 		place: Record("place", id),
 		thumbnailVersion,
+		uploader: Record("user", uploader.id),
 	})
 	const publication = txValue(result)
 	if (!publication) throw new Error("Missing place settings result")
@@ -310,4 +319,38 @@ export async function ownedPlacesOf(ids: number[]): Promise<OwnedPlace[]> {
 		{ ids: ids.map(id => Record("place", id)) }
 	)
 	return withPlaceIconVersions(rows)
+}
+
+export interface PendingThumbnail {
+	id: number
+	name: string
+	uploader?: string
+	version: string
+}
+
+export async function pendingThumbnails(
+	page: number,
+	limit: number
+): Promise<{ thumbnails: PendingThumbnail[]; total: number }> {
+	const [total, thumbnails] = await dbQuery<[number, PendingThumbnail[]]>(
+		pendingThumbnailsQuery,
+		{ limit, offset: (page - 1) * limit }
+	)
+	return { thumbnails, total }
+}
+
+export async function reviewThumbnail(
+	id: number,
+	version: string,
+	approve: boolean,
+	reviewer: string
+): Promise<boolean> {
+	const results = await dbQuery<boolean[]>(reviewThumbnailQuery, {
+		approve,
+		note: `${approve ? "Approve" : "Deny"} thumbnail ${version} for place ${id}`,
+		place: Record("place", id),
+		reviewer: Record("user", reviewer),
+		version,
+	})
+	return txValue(results) === true
 }

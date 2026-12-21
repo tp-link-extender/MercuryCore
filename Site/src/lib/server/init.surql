@@ -161,6 +161,15 @@ DEFINE TABLE OVERWRITE place SCHEMAFULL TYPE NORMAL;
 		MIGRATE EXISTING ROWS AS placeCustomThumbnail USING $value ?? false FALLBACK false;
 	DEFINE FIELD OVERWRITE thumbnailTask ON place TYPE option<record<render>>;
 	DEFINE FIELD OVERWRITE thumbnailVersion ON place TYPE option<string>;
+	DEFINE FIELD OVERWRITE thumbnailVisibility ON place TYPE option<"Pending" | "Visible" | "Moderated">;
+	DEFINE FIELD OVERWRITE thumbnailUploader ON place TYPE option<record<user>>;
+	DEFINE FIELD OVERWRITE thumbnailSubmitted ON place TYPE option<datetime>;
+
+	# Custom uploads made before review was introduced have no approval record.
+	UPDATE place SET thumbnailVisibility = "Pending"
+	WHERE customThumbnail AND thumbnailVersion IS NOT NONE AND thumbnailVisibility IS NONE RETURN NONE;
+	UPDATE place SET thumbnailSubmitted = updated ?? created ?? time::now()
+	WHERE thumbnailVisibility = "Pending" AND thumbnailSubmitted IS NONE RETURN NONE;
 	DEFINE FIELD OVERWRITE serverPing ON place TYPE int DEFAULT 0
 		MIGRATE EXISTING ROWS AS placeServerPing USING $value ?? 0 FALLBACK 0;
 	DEFINE FIELD OVERWRITE updated ON place TYPE datetime DEFAULT ALWAYS time::now()

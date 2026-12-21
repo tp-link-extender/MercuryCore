@@ -1,5 +1,10 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"place_thumbnail_pending": "Settings saved. Your thumbnail is awaiting approval.",
+	"place_thumbnail_review_approve": "Approve",
+	"place_thumbnail_review_deny": "Deny",
+	"place_thumbnail_review_stale": "This thumbnail is no longer awaiting review.",
+	"place_thumbnail_review_unavailable": "The preview could not be loaded. Approval is unavailable.",
 	"place_thumbnail_label": "Place thumbnail",
 	"place_thumbnail_size": "Choose a thumbnail of 20 MB or less.",
 	"place_thumbnail_invalid": "Choose a valid image up to 16 megapixels.",

@@ -3,5 +3,7 @@ SELECT
 	privateServer,
 	privateTicket,
 	clientVersion,
+	customThumbnail,
+	thumbnailVisibility,
 	thumbnailVersion
-FROM $place;
+FROM $place WHERE !deleted;

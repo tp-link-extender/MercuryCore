@@ -1,4 +1,5 @@
 import { stat } from "node:fs/promises"
+import type { PlacePreview } from "./db/places.ts"
 
 /** The file a place's icon is uploaded to, which the place's icon route serves. */
 export const placeIconPath = (
@@ -12,6 +13,19 @@ export const placeThumbnailPath = (
 	version?: string,
 	directory = "../data/thumbnails"
 ): string => `${directory}/place-${id}${version ? `-${version}` : ""}`
+
+// A missing version normally selects a legacy unversioned file. Never do that for a hidden upload.
+export function placePreviewPath(
+	id: number,
+	place: PlacePreview
+): string | undefined {
+	if (
+		place.customThumbnail &&
+		(place.thumbnailVisibility !== "Visible" || !place.thumbnailVersion)
+	)
+		return
+	return placeThumbnailPath(id, place.thumbnailVersion)
+}
 
 /** The file an asset's thumbnail is written to, which the asset's icon route serves. */
 export const assetThumbnailPath = (id: number): string =>

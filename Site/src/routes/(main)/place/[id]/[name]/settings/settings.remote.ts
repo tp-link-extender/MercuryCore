@@ -112,6 +112,7 @@ export const viewForm: ClientForm<typeof viewSchema.inferIn> = form(
 						placeId,
 						filteredName,
 						filteredDescription,
+						user,
 						{
 							iconVersion: iconImage ? version : undefined,
 							thumbnailVersion: preview ? version : undefined,
@@ -123,7 +124,12 @@ export const viewForm: ClientForm<typeof viewSchema.inferIn> = form(
 			console.error("Failed to save place view settings", placeId, err)
 			return issues(m.place_view_save_failed())
 		}
-		return { success: "View settings updated successfully!" }
+		return {
+			success:
+				preview && user.permissionLevel < 3
+					? m.place_thumbnail_pending()
+					: "View settings updated successfully!",
+		}
 	}
 )
 

@@ -2,7 +2,7 @@ import { error } from "@sveltejs/kit"
 import { assetRegex } from "#lib/paramTests.ts"
 import config from "#lib/server/config.ts"
 import { imageResponse } from "#lib/server/imageResponse.ts"
-import { placeThumbnailPath } from "#lib/server/images.ts"
+import { placePreviewPath } from "#lib/server/images.ts"
 import { findPlace } from "../../findPlace.ts"
 import type { RequestEvent } from "./$types"
 
@@ -19,11 +19,11 @@ export async function GET({ params, request, url }: RequestEvent) {
 	const num = Number(params.num)
 	if (num < 0 || num >= thumbnails.length) error(404, "Not Found")
 
-	const file = Bun.file(placeThumbnailPath(placeId, place.thumbnailVersion), {
-		type: "image/png",
-	})
-	if (num === placeId % thumbnails.length && (await file.exists()))
-		return imageResponse(request, file)
+	const path = placePreviewPath(placeId, place)
+	if (path && num === placeId % thumbnails.length) {
+		const file = Bun.file(path, { type: "image/png" })
+		if (await file.exists()) return imageResponse(request, file)
+	}
 
 	return imageResponse(request, Bun.file(`../Assets/${thumbnails[num]}`))
 }
