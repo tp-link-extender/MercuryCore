@@ -71,22 +71,33 @@ describe("savePlaceUpload", () => {
 		}
 	})
 
-	test("rejects malformed documents before creating any upload directory", async () => {
-		const badLength = binaryPlace()
-		badLength[40] = 50
+	test("leaves validation of the place contents to Roblox", async () => {
+		const badChunkLength = binaryPlace()
+		badChunkLength[40] = 50
+		for (const data of [
+			bytes('<roblox version="4"><string>&#0;&#27;</string></roblox>'),
+			bytes('<roblox version="4"><Item'),
+			badChunkLength,
+			binaryPlace().slice(0, -1),
+		]) {
+			expect(await savePlaceUpload(123, upload(data), root)).toBe(true)
+			expect(await Bun.file(`${root}/places/123`).bytes()).toEqual(data)
+		}
+	})
+
+	test("rejects invalid headers before creating any upload directory", async () => {
 		const badSignature = binaryPlace()
 		badSignature[9] = 0
+		const badVersion = binaryPlace()
+		badVersion[14] = 1
 		for (const data of [
+			bytes(""),
 			bytes("<robloxBackup/>"),
-			bytes("<roblox>"),
-			bytes('<roblox version="4"><Item></roblox>'),
-			bytes('<roblox version="4"><Item'),
 			bytes('<?xml version="1.0"?><html><roblox version="4"/></html>'),
 			bytes("<roblox!"),
 			binaryPlace().slice(0, 31),
-			binaryPlace().slice(0, -1),
-			badLength,
 			badSignature,
+			badVersion,
 		])
 			expect(
 				await savePlaceUpload(123, upload(data), `${root}/invalid`)
