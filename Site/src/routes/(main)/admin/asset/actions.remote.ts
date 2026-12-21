@@ -1,6 +1,7 @@
 import fs from "node:fs/promises"
-import { error } from "@sveltejs/kit"
+import { error, invalid } from "@sveltejs/kit"
 import { type } from "arktype"
+import { m } from "#lib/paraglide/messages.js"
 import { authorise } from "#lib/server/auth.ts"
 import {
 	assetFind,
@@ -8,11 +9,16 @@ import {
 	purgeAsset,
 	setAssetVisibility,
 } from "#lib/server/db/catalog.ts"
+import { reviewThumbnail } from "#lib/server/db/places.ts"
+import { placeThumbnailPath } from "#lib/server/images.ts"
+import { validateThumbnail } from "#lib/server/placeThumbnail.ts"
 import { ratelimitRemote } from "#lib/server/ratelimit.ts"
 import requestRender from "#lib/server/requestRender.ts"
 import { Record } from "#lib/server/surreal.ts"
 import { idTest } from "#lib/typeTests.ts"
+import type { Issues } from "#lib/validate.ts"
 import { form, getRequestEvent } from "$app/server"
+import { pendingThumbnailFile } from "./pendingThumbnail.server.ts"
 
 // Catalog Managers (level 3) review the pending queue. Acting on an asset that's already been reviewed, such as making a moderated asset visible again or purging a visible one, needs a Moderator (level 4).
 const reviewedLevel = 4
@@ -100,3 +106,43 @@ export const purgeForm = form(schema, async ({ id }) => {
 	if (iaid !== undefined) paths.push(`../data/assets/${iaid}`)
 	await Promise.all(paths.map(path => fs.rm(path, { force: true })))
 })
+
+// Bind the decision to the version the reviewer saw, even if a new upload has replaced it.
+const thumbnailSchema = type({ id: "string.uuid", placeId: idTest })
+
+async function decideThumbnail(
+	{ id: version, placeId }: typeof thumbnailSchema.infer,
+	issues: Issues,
+	approve: boolean
+): Promise<void> {
+	const { user } = await authorise(getRequestEvent().locals, 3)
+	const id = Number(placeId)
+	if (!Number.isSafeInteger(id))
+		invalid(issues(m.place_thumbnail_review_stale()))
+	if (approve) {
+		const file = await pendingThumbnailFile(id, version)
+		if (!file) invalid(issues(m.place_thumbnail_review_stale()))
+		try {
+			await validateThumbnail(await file.bytes())
+		} catch {
+			invalid(issues(m.place_thumbnail_review_unavailable()))
+		}
+	}
+
+	// The upload may have changed while the file was being read.
+	if (!(await reviewThumbnail(id, version, approve, user.id)))
+		invalid(issues(m.place_thumbnail_review_stale()))
+	if (!approve)
+		await fs
+			.rm(placeThumbnailPath(id, version), { force: true })
+			.catch(err =>
+				console.error("Failed to remove denied thumbnail", id, err)
+			)
+}
+
+export const approveThumbnail = form(thumbnailSchema, (data, issues) =>
+	decideThumbnail(data, issues, true)
+)
+export const denyThumbnail = form(thumbnailSchema, (data, issues) =>
+	decideThumbnail(data, issues, false)
+)

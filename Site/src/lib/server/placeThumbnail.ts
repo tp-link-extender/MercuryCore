@@ -16,7 +16,7 @@ export const preparePlaceThumbnail = async (file: File): Promise<Uint8Array> =>
 		.png()
 		.toBuffer()
 
-async function validateThumbnail(image: Uint8Array): Promise<void> {
+export async function validateThumbnail(image: Uint8Array): Promise<void> {
 	try {
 		const png = sharp(image, { failOn: "warning" })
 		const metadata = await png.metadata()
