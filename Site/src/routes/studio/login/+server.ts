@@ -50,7 +50,7 @@ export async function POST(event: RequestEvent): Promise<Response> {
 	const user = await authenticate(credentials, event.getClientAddress)
 	if (user === "limited") return page(event, tooManyRequests, 429)
 	if (user === "invalid") return page(event, m.login_invalid(), 401)
-	const id = user.id.id
+	const {id} = user.id
 	if (typeof id !== "string") throw new TypeError("Invalid user ID")
 	if (await isModerated(id)) return page(event, m.studio_moderated(), 403)
 	event.cookies.set(cookieName, await createSession(user.id), cookieOptions)

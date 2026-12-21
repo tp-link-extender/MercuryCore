@@ -33,7 +33,7 @@ export interface StudioPlace {
 
 /** Uses only the caller's Economy inventory. Private places belong in the owner's Studio gallery. */
 export async function studioPlacesOf(ids: number[]): Promise<StudioPlace[]> {
-	if (!ids.length) return []
+	if (ids.length === 0) return []
 	const [rows] = await dbQuery<StudioPlace[][]>(studioQuery, {
 		ids: ids.map(id => Record("place", id)),
 	})

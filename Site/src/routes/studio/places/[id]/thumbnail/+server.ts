@@ -48,7 +48,7 @@ export async function GET({
 	const id = Number(params.id)
 	const owned = await ownsItem(f, locals.user.id, new Place(id))
 	if (!owned.ok) error(503, economyConnFailed)
-	if (!owned.value || !(await studioPlacesOf([id])).length)
+	if (!owned.value || (await studioPlacesOf([id])).length === 0)
 		error(404, "Not Found")
 	return new Response(await preview(id), {
 		headers: {
