@@ -35,8 +35,8 @@ export async function createGame(
 				id: placeId,
 				maxPlayers: settings.maxPlayers,
 				name,
-				publicationKey: upload?.publicationKey,
 				publicationHash: upload?.publicationHash,
+				publicationKey: upload?.publicationKey,
 			})
 		},
 		placeId =>
