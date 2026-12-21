@@ -8,11 +8,11 @@ body {
 }
 body {
 	margin: 0;
-	background: #0f0e11;
-	color: #f4f2f7;
 	font:
 		16px / 1.5 "Segoe UI",
 		sans-serif;
+	color: #f4f2f7;
+	background: #0f0e11;
 }
 .light-text {
 	display: table;
@@ -22,9 +22,9 @@ body {
 #dark,
 #light {
 	display: table-cell;
-	vertical-align: top;
 	width: 50%;
 	padding: 10% 7% 6%;
+	vertical-align: top;
 }
 #dark {
 	background: #160b2e;
@@ -58,16 +58,16 @@ h2 {
 	opacity: 0.55;
 }
 hr {
-	border: 0;
 	height: 24px;
+	border: 0;
 }
 #dark div h2 {
-	font-size: 21px;
 	padding-top: 16px;
+	font-size: 21px;
 }
 p {
-	line-height: 1.5;
 	padding: 10px 0;
+	line-height: 1.5;
 	opacity: 0.8;
 }
 #dark p {
@@ -85,18 +85,18 @@ input,
 button {
 	display: block;
 	width: 100%;
+	padding: 10px 13px;
 	font: inherit;
 	color: inherit;
 	background: #242228;
 	border: 1px solid #39353f;
 	border-radius: 6px;
-	padding: 10px 13px;
 }
 button {
 	margin-top: 26px;
-	background: #7733ff;
 	font-weight: 600;
 	cursor: pointer;
+	background: #7733ff;
 }
 button:hover {
 	background: #8750fa;

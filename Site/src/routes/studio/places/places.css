@@ -4,12 +4,12 @@
 }
 body {
 	margin: 0;
-	background: #0f0e11;
-	color: #f4f2f7;
 	font:
 		16px / 1.45 Inter,
 		"Segoe UI",
 		sans-serif;
+	color: #f4f2f7;
+	background: #0f0e11;
 }
 nav,
 main {
@@ -22,8 +22,8 @@ main {
 }
 /* NavbarShell's Site utilities expressed as table cells for Qt 4 WebKit. */
 nav {
-	background: #1e1d20;
 	padding: 0 16px;
+	background: #1e1d20;
 }
 nav > div {
 	display: table;
@@ -55,16 +55,16 @@ nav > div > a img {
 	padding: 0 8px 0 12px;
 }
 nav .btn {
+	padding: 11px 16px;
 	font: inherit;
 	font-size: 14px;
-	padding: 11px 16px;
-	border: none;
-	background: transparent;
 	cursor: pointer;
+	background: transparent;
+	border: none;
 }
 nav button.btn {
-	color: #ef4444;
 	padding-right: 0;
+	color: #ef4444;
 }
 nav .btn:hover {
 	text-decoration: underline;
@@ -94,8 +94,8 @@ nav .pfp img {
 }
 nav .status {
 	position: absolute;
-	bottom: 2px;
 	right: 2px;
+	bottom: 2px;
 	width: 8px;
 	height: 8px;
 	border-radius: 50%;
@@ -121,16 +121,16 @@ nav span {
 	}
 }
 h1 {
+	padding: 34px 0 22px;
 	margin: 0;
 	font-size: 31px;
 	letter-spacing: -0.65px;
-	padding: 34px 0 22px;
 }
 ul {
 	padding: 0 0 32px;
 	margin: 0 -10px;
-	list-style: none;
 	overflow: hidden;
+	list-style: none;
 }
 li {
 	float: left;
@@ -143,50 +143,50 @@ a {
 }
 li a {
 	display: block;
-	border-radius: 12px;
 	overflow: hidden;
 	color: #f4f2f7;
 	text-decoration: none;
+	border-radius: 12px;
 }
 li a:hover img,
 li a:focus img {
 	opacity: 0.85;
 }
 .place-preview {
-	border-radius: 12px;
 	position: relative;
 	height: 0;
 	padding-bottom: 56.25%;
+	border-radius: 12px;
 }
 li img {
-	border-radius: 12px;
-	display: block;
 	position: absolute;
 	top: 0;
 	left: 0;
+	display: block;
 	width: 100%;
 	height: 100%;
+	border-radius: 12px;
 }
 li p {
-	margin: 0;
-	font-weight: 600;
 	padding: 14px 16px;
+	margin: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
+	font-weight: 600;
 	white-space: nowrap;
 }
 .new {
-	color: #c8b5ff;
 	position: relative;
+	color: #c8b5ff;
 	text-align: center;
 }
 .new:after {
-	content: "";
 	position: absolute;
 	top: 0;
 	right: 0;
 	bottom: 0;
 	left: 0;
+	content: "";
 	background-image:
 		-webkit-radial-gradient(#ac8af3 1.3px, transparent 1.6px),
 		-webkit-radial-gradient(#ac8af3 1.3px, transparent 1.6px),
@@ -197,40 +197,40 @@ li p {
 		radial-gradient(#ac8af3 1.3px, transparent 1.6px),
 		radial-gradient(#ac8af3 1.3px, transparent 1.6px),
 		radial-gradient(#ac8af3 1.3px, transparent 1.6px);
-	background-size: 7px 7px;
+	background-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
 	background-position:
 		top left,
 		bottom left,
 		top left,
 		top right;
-	background-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
+	background-size: 7px 7px;
 	border-radius: 12px;
 }
 .plus {
 	position: absolute;
-	left: 50%;
 	top: 50%;
+	left: 50%;
 	z-index: 2;
-	margin: -23px 0 0 -23px;
 	width: 46px;
 	height: 46px;
+	margin: -23px 0 0 -23px;
 }
 .plus:before,
 .plus:after {
-	content: "";
 	position: absolute;
+	content: "";
 	background: #b593ff;
 	border-radius: 3px;
 }
 .plus:before {
-	left: 0;
 	top: 21px;
+	left: 0;
 	width: 46px;
 	height: 4px;
 }
 .plus:after {
-	left: 21px;
 	top: 0;
+	left: 21px;
 	width: 4px;
 	height: 46px;
 }

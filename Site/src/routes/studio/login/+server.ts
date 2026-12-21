@@ -7,10 +7,10 @@ import { createSession, isModerated } from "#lib/server/db/sessions.ts"
 import { authenticate, loginSchema } from "#lib/server/login.ts"
 import { mobilePost } from "#lib/server/mobileSession.ts"
 import { tooManyRequests } from "#lib/server/ratelimit.ts"
-import type { RequestEvent } from "./$types"
 import { studioPage } from "../studioPage.ts"
-import css from "./studio.css?raw"
+import type { RequestEvent } from "./$types"
 import StudioLogin from "./StudioLogin.svelte"
+import css from "./studio.css?raw"
 
 // One self-contained document for Qt WebKit and CEF, without hydration or remote forms.
 async function page(
@@ -27,7 +27,7 @@ async function page(
 			username: locals.user?.username,
 		},
 	})
-	return studioPage(locals, { head, body }, css, status)
+	return studioPage(locals, { body, head }, css, status)
 }
 
 export const GET = (event: RequestEvent): Promise<Response> => {
@@ -50,7 +50,7 @@ export async function POST(event: RequestEvent): Promise<Response> {
 	const user = await authenticate(credentials, event.getClientAddress)
 	if (user === "limited") return page(event, tooManyRequests, 429)
 	if (user === "invalid") return page(event, m.login_invalid(), 401)
-	const id = user.id.id
+	const {id} = user.id
 	if (typeof id !== "string") throw new TypeError("Invalid user ID")
 	if (await isModerated(id)) return page(event, m.studio_moderated(), 403)
 	event.cookies.set(cookieName, await createSession(user.id), cookieOptions)
