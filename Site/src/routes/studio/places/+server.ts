@@ -46,7 +46,7 @@ export async function GET({
 		navbarImage("static/dots.png")
 	)
 	const document = await render(StudioPlaces, {
-		props: { name: config.Name, places, user, avatar, icon: logo },
+		props: { avatar, icon: logo, name: config.Name, places, user },
 	})
 	return studioPage(locals, document, css)
 }

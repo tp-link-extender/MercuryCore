@@ -7,10 +7,10 @@ import { createSession, isModerated } from "#lib/server/db/sessions.ts"
 import { authenticate, loginSchema } from "#lib/server/login.ts"
 import { mobilePost } from "#lib/server/mobileSession.ts"
 import { tooManyRequests } from "#lib/server/ratelimit.ts"
-import type { RequestEvent } from "./$types"
 import { studioPage } from "../studioPage.ts"
-import css from "./studio.css?raw"
+import type { RequestEvent } from "./$types"
 import StudioLogin from "./StudioLogin.svelte"
+import css from "./studio.css?raw"
 
 // One self-contained document for Qt WebKit and CEF, without hydration or remote forms.
 async function page(
@@ -27,7 +27,7 @@ async function page(
 			username: locals.user?.username,
 		},
 	})
-	return studioPage(locals, { head, body }, css, status)
+	return studioPage(locals, { body, head }, css, status)
 }
 
 export const GET = (event: RequestEvent): Promise<Response> => {

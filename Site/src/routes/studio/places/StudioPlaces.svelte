@@ -1,10 +1,11 @@
 <script lang="ts">
-	import { m } from "#lib/paraglide/messages.js"
-	import type { StudioPlace } from "#lib/server/db/places.ts"
+	
 	import Head from "#components/Head.svelte"
 	import NavbarShell from "#components/NavbarShell.svelte"
-	import User from "#components/User.svelte"
 	import Place from "#components/Place.svelte"
+	import User from "#components/User.svelte"
+import { m } from "#lib/paraglide/messages.js"
+	import type { StudioPlace } from "#lib/server/db/places.ts"
 
 	const { name, places, user, avatar, icon }: {
 		name: string
