@@ -5,7 +5,11 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import sharp from "sharp"
 import { runQueries, surreal } from "./db/testDatabase.ts"
-import { placeIconPath, placeThumbnailPath } from "./images.ts"
+import {
+	placeIconPath,
+	placePreviewPath,
+	placeThumbnailPath,
+} from "./images.ts"
 import { buildLoadscript } from "./loadscript.ts"
 import {
 	InvalidThumbnailError,
@@ -363,3 +367,178 @@ test.skipIf(!surreal)("view saves reject deleted and missing places", () => {
 		},
 	])
 })
+
+test("hidden uploads never fall back to an unversioned RCC file", () => {
+	expect(placePreviewPath(7, {})).toBe("../data/thumbnails/place-7")
+	expect(
+		placePreviewPath(7, {
+			customThumbnail: true,
+			thumbnailVersion: "upload",
+			thumbnailVisibility: "Pending",
+		})
+	).toBeUndefined()
+	expect(
+		placePreviewPath(7, {
+			customThumbnail: true,
+			thumbnailVersion: "upload",
+			thumbnailVisibility: "Visible",
+		})
+	).toBe("../data/thumbnails/place-7-upload")
+	expect(
+		placePreviewPath(7, {
+			customThumbnail: true,
+			thumbnailVersion: "legacy",
+		})
+	).toBeUndefined()
+	expect(
+		placePreviewPath(7, {
+			customThumbnail: true,
+			thumbnailVisibility: "Moderated",
+		})
+	).toBeUndefined()
+})
+
+test.skipIf(!surreal)(
+	"thumbnail decisions are version-specific and denial keeps the default without rendering",
+	() => {
+		const results = runQueries(`
+		${thumbnailSchema()}
+		DEFINE FUNCTION fn::currentContent($items: array) { RETURN ""; };
+		DEFINE FUNCTION fn::auditLog($action: string, $note: string, $user: record<user>) { CREATE auditLog SET note = $note; };
+		CREATE user:owner SET username = "Owner";
+		CREATE place:7 SET name = "Game";
+		LET $place = place:7;
+		LET $ids = [$place];
+		LET $name = "Game";
+		LET $description = "";
+		LET $uploader = user:owner;
+		LET $reviewer = user:staff;
+		LET $note = "Review";
+		LET $limit = 24;
+		LET $offset = 0;
+		LET $autoApprove = false;
+		LET $thumbnailVersion = "old";
+		${sql("db/places/updateSettings")}
+		LET $thumbnailVersion = "new";
+		${sql("db/places/updateSettings")}
+		LET $version = "old";
+		LET $approve = true;
+		${sql("db/places/reviewThumbnail")}
+		${sql("db/places/pendingThumbnails")}
+		${sql("db/places/flags")}
+		${sql("db/places/studio")}
+		LET $version = "new";
+		${sql("db/places/reviewThumbnail")}
+		${sql("db/places/flags")}
+		LET $thumbnailVersion = "deny";
+		${sql("db/places/updateSettings")}
+		LET $version = "deny";
+		LET $approve = false;
+		${sql("db/places/reviewThumbnail")}
+		LET $automatic = true;
+		LET $relativeId = 7;
+		LET $renderType = "Place";
+		${sql("db/renders/create")}
+		${sql("db/places/studio")}
+		LET $autoApprove = true;
+		LET $thumbnailVersion = "staff";
+		${sql("db/places/updateSettings")}
+		${sql("db/places/studio")}
+		${sql("db/places/pendingThumbnails")}
+		RETURN { logs: array::len(SELECT id FROM auditLog), jobs: array::len(SELECT id FROM render) };
+	`)
+		expect(results).toContainEqual([
+			{ id: 7, name: "Game", uploader: "Owner", version: "new" },
+		])
+		const previews = results.flatMap(row => {
+			const preview: unknown = Array.isArray(row) ? row[0] : undefined
+			return preview &&
+				typeof preview === "object" &&
+				"thumbnailVisibility" in preview
+				? [preview]
+				: []
+		})
+		expect(previews).toMatchObject([
+			{
+				customThumbnail: true,
+				thumbnailVersion: "new",
+				thumbnailVisibility: "Pending",
+			},
+			{
+				customThumbnail: true,
+				thumbnailVersion: "new",
+				thumbnailVisibility: "Pending",
+			},
+			{
+				customThumbnail: true,
+				thumbnailVersion: "new",
+				thumbnailVisibility: "Visible",
+			},
+			{
+				customThumbnail: true,
+				thumbnailVersion: null,
+				thumbnailVisibility: "Moderated",
+			},
+			{
+				customThumbnail: true,
+				thumbnailVersion: "staff",
+				thumbnailVisibility: "Visible",
+			},
+		])
+		expect(results.at(-2)).toEqual([])
+		expect(results.at(-1)).toEqual({ jobs: 0, logs: 2 })
+	}
+)
+
+test.skipIf(!surreal)(
+	"schema upgrades queue only unreviewed custom images and preserve prior decisions",
+	() => {
+		const schema = thumbnailSchema()
+		const results = runQueries(`
+		${schema}
+		CREATE place:1 SET name = "Old", customThumbnail = true, thumbnailVersion = "old";
+		CREATE place:2 SET name = "RCC", thumbnailVersion = "render";
+		CREATE place:3 SET name = "Approved", customThumbnail = true, thumbnailVersion = "ok", thumbnailVisibility = "Visible";
+		CREATE place:4 SET name = "Denied", customThumbnail = true, thumbnailVisibility = "Moderated";
+		${schema}
+		LET $limit = 24;
+		LET $offset = 0;
+		${sql("db/places/pendingThumbnails")}
+	`)
+		expect(results.at(-1)).toMatchObject([{ id: 1, version: "old" }])
+	}
+)
+
+test.skipIf(!surreal)(
+	"review pages are bounded and ordered by submission time then ID",
+	() => {
+		const results = runQueries(`
+		${thumbnailSchema()}
+		LET $limit = 2;
+		LET $offset = 0;
+		FOR $id IN [3, 2, 1] {
+			LET $date = IF $id = 1 { d"2026-01-01T00:00:00Z" } ELSE { d"2025-01-01T00:00:00Z" };
+			CREATE type::record("place", $id) SET name = "Game", customThumbnail = true, thumbnailVersion = <string>$id, thumbnailVisibility = "Pending", thumbnailSubmitted = $date;
+			CREATE type::record("asset", $id) SET name = "Shirt", type = 11, visibility = "Pending", created = $date;
+		};
+		CREATE place:4 SET deleted = true, customThumbnail = true, thumbnailVersion = "hidden", thumbnailVisibility = "Pending";
+		CREATE asset:4 SET type = 1, visibility = "Pending";
+		${sql("db/places/pendingThumbnails")}
+		${sql("db/catalog/pending")}
+		LET $offset = 2;
+		${sql("db/places/pendingThumbnails")}
+		${sql("db/catalog/pending")}
+	`)
+		for (const start of [-9, -7])
+			expect(results.slice(start, start + 2)).toMatchObject([
+				3,
+				[{ id: 2 }, { id: 3 }],
+			])
+		expect(results.slice(-4)).toMatchObject([
+			3,
+			[{ id: 1 }],
+			3,
+			[{ id: 1 }],
+		])
+	}
+)

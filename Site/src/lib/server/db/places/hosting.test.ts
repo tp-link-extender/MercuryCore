@@ -146,17 +146,29 @@ test.skipIf(!surreal)(
 	() => {
 		const results = runQueries(`
 		${schema}
-		CREATE place:1 SET name = "Game", iconVersion = "cover", thumbnailVersion = "uploaded";
+		CREATE place:1 SET name = "Game", iconVersion = "cover", customThumbnail = true, thumbnailVisibility = "Visible", thumbnailVersion = "uploaded";
 		LET $ids = [place:1];
 		${sql("studio")}
-		UPDATE place:1 SET thumbnailVersion = "rendered";
+		UPDATE place:1 SET customThumbnail = false, thumbnailVisibility = NONE, thumbnailVersion = "rendered";
 		${sql("studio")}
 	`)
 		expect(results.at(-3)).toEqual([
-			{ id: 1, name: "Game", thumbnailVersion: "uploaded" },
+			{
+				customThumbnail: true,
+				id: 1,
+				name: "Game",
+				thumbnailVersion: "uploaded",
+				thumbnailVisibility: "Visible",
+			},
 		])
 		expect(results.at(-1)).toEqual([
-			{ id: 1, name: "Game", thumbnailVersion: "rendered" },
+			{
+				customThumbnail: false,
+				id: 1,
+				name: "Game",
+				thumbnailVersion: "rendered",
+				thumbnailVisibility: null,
+			},
 		])
 	}
 )
