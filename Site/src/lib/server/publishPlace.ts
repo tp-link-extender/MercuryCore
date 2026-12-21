@@ -5,16 +5,19 @@ import { savePlaceUpload } from "./placeFile.ts"
 export async function publishPlace(
 	f: typeof fetch,
 	id: number,
-	file: Blob
+	file: Blob,
+	version?: "2013" | "2016"
 ): Promise<boolean> {
 	if (!(await savePlaceUpload(id, file))) return false
 
 	// The new file is already live. Always close the old server even if recording the time fails.
 	try {
-		await touchPlace(id)
+		await touchPlace(id, version)
 	} catch (err) {
-		console.error("Failed to record publication time for place", id, err)
+		console.error("Failed to record place publication", id, err)
+		if (version) throw err
+	} finally {
+		await closeAfterPlaceUpdate(f, id)
 	}
-	await closeAfterPlaceUpdate(f, id)
 	return true
 }

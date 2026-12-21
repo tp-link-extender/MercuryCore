@@ -209,8 +209,14 @@ export async function setPlacePrivacy(
 	})
 }
 
-export async function touchPlace(id: number): Promise<void> {
-	await dbQuery(touchQuery, { place: Record("place", id) })
+export async function touchPlace(
+	id: number,
+	version?: "2013" | "2016"
+): Promise<void> {
+	await dbQuery(touchQuery, {
+		place: Record("place", id),
+		version: version ? Number(version) : null,
+	})
 }
 
 /** Makes a new link to a private place, so the old one stops working. */

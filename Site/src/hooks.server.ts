@@ -181,6 +181,8 @@ async function handleRequest(e: Parameters<Handle>[0]) {
 			"/mobileapi/login",
 			"/mobileapi/logout",
 			"/mobileapi/userinfo",
+			"/My/Places.aspx",
+			"/game/GetCurrentUser.ashx",
 			"/studio/login",
 			"/studio/places",
 			"/studio/places/[id]/edit",

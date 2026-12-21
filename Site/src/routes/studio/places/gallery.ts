@@ -19,7 +19,7 @@ async function navbarImage(path: string): Promise<string> {
 let logo: string | undefined
 
 export async function gallery(
-	{ locals, fetch: f }: RequestEvent,
+	{ locals, fetch: f, url }: RequestEvent,
 	mode: "develop" | "publish" | "create"
 ): Promise<Response> {
 	const { session, user, moderated } = locals
@@ -54,6 +54,8 @@ export async function gallery(
 			creationIssue: issue,
 			currency: config.CurrencySymbol,
 			icon: logo,
+			legacy:
+				mode !== "develop" && url.searchParams.get("studio") === "2013",
 			limit,
 			mode,
 			name: config.Name,

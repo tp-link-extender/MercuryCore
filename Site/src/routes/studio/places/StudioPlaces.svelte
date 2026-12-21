@@ -7,7 +7,8 @@
 	import type { StudioPlace } from "#lib/server/db/places.ts"
 	import CreateGame from "../publish/CreateGame.svelte"
 
-	const { name, places, placeCount, limit, creationIssue, user, avatar, icon, mode, price, currency }: {
+	const { name, places, placeCount, limit, creationIssue, user, avatar, icon, mode, price, currency, legacy }: {
+		legacy: boolean
 		mode: "develop" | "publish" | "create"
 		price?: string
 		currency: string
@@ -20,9 +21,14 @@
 		avatar: string
 		icon: string
 	} = $props()
-	const home = $derived(mode === "develop" ? "/studio/places" : "/studio/publish")
+	const suffix = $derived(legacy ? "?studio=2013" : "")
+	const home = $derived(mode === "develop" ? "/studio/places" : `/studio/publish${suffix}`)
 	const title = $derived(mode === "develop" ? m.studio_develop() :
-		mode === "create" ? m.studio_create_new() : m.studio_publish_as({ siteName: name }))
+		mode === "create" ? m.studio_create_new() :
+		legacy ? m.studio_upload_as({ siteName: name }) : m.studio_publish_as({ siteName: name }))
+	const placeUrl = (place: StudioPlace): string =>
+		mode === "develop" ? `/studio/places/${place.id}/edit` :
+		`/studio/publish/${place.id}${legacy ? `#name=${encodeURIComponent(place.name)}` : ""}`
 	const canCreate = $derived(!creationIssue)
 	const createLabel = $derived(limit !== undefined && placeCount !== undefined
 		? m.studio_create_new_count({ count: placeCount, limit }) : m.studio_create_new())
@@ -47,7 +53,7 @@
 		{#if creationIssue}
 			<p role="alert">{creationIssue} <a href={home}>{m.studio_back()}</a></p>
 		{:else}
-			<CreateGame {price} {currency} />
+			<CreateGame {price} {currency} {legacy} {home} />
 		{/if}
 	{:else}
 		{#if places === undefined}
@@ -58,7 +64,7 @@
 			{#each places ?? [] as place, num (place.id)}
 				<li>
 					<Place
-						href={mode === "publish" ? `/studio/publish/${place.id}` : `/studio/places/${place.id}/edit`}
+						href={placeUrl(place)}
 						place={{ ...place, thumbnail: `/studio/places/${place.id}/thumbnail` }}
 						{num}
 						total={places?.length ?? 0} />
@@ -66,7 +72,7 @@
 			{/each}
 			<li>
 				<a class={["new", !canCreate && "disabled"]}
-					href={canCreate ? (mode === "publish" ? "/studio/publish/create" : "/games/create") : undefined}
+					href={canCreate ? (mode === "publish" ? `/studio/publish/create${suffix}` : "/games/create") : undefined}
 					aria-disabled={!canCreate || undefined}
 					title={creationIssue}
 					role={canCreate ? undefined : "link"}>

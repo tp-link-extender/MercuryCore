@@ -1,1 +1,1 @@
-UPDATE $place SET updated = time::now() RETURN NONE;
+UPDATE $place SET updated = time::now(), clientVersion = $version ?? clientVersion RETURN NONE;

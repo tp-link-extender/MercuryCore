@@ -7,8 +7,8 @@ export const hasUnlimitedPlaces = (user: SessionUser): boolean =>
 
 interface PlaceAvailability {
 	ids?: number[]
-	limit?: number
 	issue?: string
+	limit?: number
 }
 
 export async function placeAvailability(
@@ -27,8 +27,8 @@ export async function placeAvailability(
 	if (unlimited) return { ids }
 	return {
 		ids,
-		limit,
 		issue:
 			ids.length >= limit ? m.place_creation_limit({ limit }) : undefined,
+		limit,
 	}
 }
