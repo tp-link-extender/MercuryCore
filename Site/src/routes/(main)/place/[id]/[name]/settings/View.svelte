@@ -33,6 +33,13 @@
 		type="file"
 		accept="image/*" />
 
+	<Input
+		formData={viewFormFor}
+		name="thumbnail"
+		label={m.place_thumbnail_label()}
+		type="file"
+		accept="image/*" />
+
 	<div class="flex items-center pb-8">
 		<label for="rerender-thumbnail" class="mr-4 md:mr-0 md:w-1/4">
 			{m.place_thumbnail_render()}

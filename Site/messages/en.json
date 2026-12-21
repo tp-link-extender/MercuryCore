@@ -1,5 +1,11 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"place_thumbnail_label": "Place thumbnail",
+	"place_thumbnail_size": "Choose a thumbnail of 20 MB or less.",
+	"place_thumbnail_invalid": "Choose a valid image up to 16 megapixels.",
+	"place_view_save_failed": "The view settings could not be saved. Please try again.",
+	"place_icon_size": "Choose an icon of 1 MB or less.",
+	"place_icon_invalid": "Choose a valid icon up to 16 megapixels.",
 	"place_thumbnail_alt": "Place preview",
 	"place_thumbnail_render": "Rerender thumbnail",
 	"place_thumbnail_rerender_button": "Rerender",

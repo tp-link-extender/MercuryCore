@@ -21,6 +21,7 @@ import startPlayingQuery from "./places/startPlaying.surql"
 import studioQuery from "./places/studio.surql"
 import touchQuery from "./places/touch.surql"
 import updateSettingsQuery from "./places/updateSettings.surql"
+import type { ThumbnailPublication } from "./renders.ts"
 
 export interface PlaceAccess {
 	privateServer: boolean
@@ -179,16 +180,29 @@ export function placeSettingsOf(
 	})
 }
 
-export async function updatePlaceText(
+export interface PlaceViewPublication extends ThumbnailPublication {
+	previousIcon?: string
+}
+
+export async function updatePlaceView(
 	id: number,
 	name: string,
-	description: string
-): Promise<void> {
-	await dbQuery(updateSettingsQuery, {
+	description: string,
+	{
+		iconVersion,
+		thumbnailVersion,
+	}: { iconVersion?: string; thumbnailVersion?: string }
+): Promise<PlaceViewPublication> {
+	const result = await dbQuery<PlaceViewPublication[]>(updateSettingsQuery, {
 		description,
+		iconVersion,
 		name,
 		place: Record("place", id),
+		thumbnailVersion,
 	})
+	const publication = txValue(result)
+	if (!publication) throw new Error("Missing place settings result")
+	return publication
 }
 
 /** Sets the network settings of a place. Only the fields given are changed. */
