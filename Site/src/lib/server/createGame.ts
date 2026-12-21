@@ -10,9 +10,9 @@ import { provisionBaseplate, savePlaceUpload } from "./placeFile.ts"
 
 interface GameSettings {
 	clientVersion: "2013" | "2016"
-	name: string
 	description: string
 	maxPlayers: number
+	name: string
 	privateServer?: boolean
 }
 

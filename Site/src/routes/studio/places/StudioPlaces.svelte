@@ -3,9 +3,9 @@
 	import NavbarShell from "#components/NavbarShell.svelte"
 	import Place from "#components/Place.svelte"
 	import User from "#components/User.svelte"
-	import CreateGame from "../publish/CreateGame.svelte"
 	import { m } from "#lib/paraglide/messages.js"
 	import type { StudioPlace } from "#lib/server/db/places.ts"
+	import CreateGame from "../publish/CreateGame.svelte"
 
 	const { name, places, user, avatar, icon, mode, price, currency }: {
 		mode: "develop" | "publish" | "create"

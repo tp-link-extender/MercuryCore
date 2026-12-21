@@ -42,5 +42,5 @@ export function studioUpload(
 		ratelimitKey("placeUploadUser", user.id, 3600, 20)
 	)
 		error(429, tooManyRequests)
-	return { version, size, user }
+	return { size, user, version }
 }

@@ -1,4 +1,4 @@
-import { redirect, type RequestEvent } from "@sveltejs/kit"
+import { type RequestEvent, redirect } from "@sveltejs/kit"
 import { inventory, prices } from "economy/api"
 import { Place, User } from "economy/types"
 import sharp from "sharp"
@@ -52,12 +52,12 @@ export async function gallery(
 	const document = await render(StudioPlaces, {
 		props: {
 			avatar,
+			currency: config.CurrencySymbol,
 			icon: logo,
 			mode,
-			price,
-			currency: config.CurrencySymbol,
 			name: config.Name,
 			places,
+			price,
 			user,
 		},
 	})

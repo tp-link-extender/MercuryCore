@@ -262,8 +262,8 @@ li p {
 }
 .create-game {
 	max-width: 560px;
-	margin: 0 auto;
 	padding-bottom: 32px;
+	margin: 0 auto;
 }
 .create-game > div {
 	padding-bottom: 18px;
@@ -289,9 +289,9 @@ li p {
 	resize: vertical;
 }
 .create-game button {
-	background: #7733ff;
-	cursor: pointer;
 	margin: 16px 0;
+	cursor: pointer;
+	background: #7733ff;
 }
 .create-game button:hover {
 	background: #8750fa;

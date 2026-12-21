@@ -39,8 +39,8 @@ export const formData: ClientForm<typeof schema.infer> = form(
 			const game = await createGame(f, user.id, {
 				clientVersion,
 				description: ndescription,
-				name: nname,
 				maxPlayers,
+				name: nname,
 				privateServer,
 			})
 			id = game.id

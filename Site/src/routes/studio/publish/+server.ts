@@ -39,20 +39,20 @@ export async function POST(event: RequestEvent): Promise<Response> {
 			user.id,
 			{
 				clientVersion: version,
-				name,
 				description,
 				maxPlayers,
+				name,
 				privateServer: fields.has("privateServer"),
 			},
 			file
 		)
 		return new Response(String(game.id), {
-			status: 201,
 			headers: {
 				"cache-control": "private, no-store",
 				"x-studio-place-name": encodeURIComponent(game.name),
 				"x-studio-privacy-failed": String(game.privacyFailed),
 			},
+			status: 201,
 		})
 	} catch (err) {
 		if (err instanceof InvalidPlaceUpload) error(422, "Invalid place file")
