@@ -1,15 +1,12 @@
 import { randomInt } from "node:crypto"
 import { constants, copyFile, mkdir, rename, rm } from "node:fs/promises"
 import { resolve } from "node:path"
-import { SaxesParser } from "saxes"
 
 const binarySignature = Buffer.from(
 	"<roblox!\u0089\u00FF\r\n\u001A\n",
 	"latin1"
 )
 const binaryHeaderSize = 32
-const chunkHeaderSize = 16
-const endMarker = Buffer.from("</roblox>")
 const headerSize = 4096
 type PlaceFileFormat = "binary" | "xml"
 
@@ -50,118 +47,15 @@ export const readPlaceFileFormat = async (
 
 type PlaceUpload = Pick<Blob, "size" | "slice" | "stream">
 
-async function validXml(file: PlaceUpload, legacy = false): Promise<boolean> {
-	// Older Roblox XML writers escape control characters which XML 1.0 forbids but XML 1.1 permits as character references.
-	const parser = new SaxesParser(
-		legacy
-			? {
-					defaultXMLVersion: "1.1",
-					forceXMLVersion: true,
-					position: false,
-				}
-			: { position: false }
-	)
-	const decoder = new TextDecoder("utf-8", { fatal: true })
-	let root = false
-	parser.on("doctype", () => {
-		throw new Error("Unexpected document type")
-	})
-	parser.on("opentag", tag => {
-		if (root) return
-		if (tag.name !== "roblox" || tag.attributes.version !== "4")
-			throw new Error("Invalid place root")
-		root = true
-	})
-	let received = 0
-	for await (const chunk of file.stream()) {
-		received += chunk.byteLength
-		try {
-			parser.write(decoder.decode(chunk, { stream: true }))
-		} catch {
-			return false
-		}
-	}
-	if (received !== file.size) throw new Error("Incomplete place upload")
-	try {
-		parser.write(decoder.decode()).close()
-		return root
-	} catch {
-		return false
-	}
-}
-
-/** Walk chunk boundaries without decompressing or allocating the declared payload sizes. */
-async function validBinary(
-	file: PlaceUpload,
-	header: Buffer
-): Promise<boolean> {
-	const end = file.size - chunkHeaderSize - endMarker.length
-	if (end < binaryHeaderSize + chunkHeaderSize) return false
-	const footer = Buffer.from(await file.slice(end).arrayBuffer())
-	if (
-		footer.length !== chunkHeaderSize + endMarker.length ||
-		footer.toString("latin1", 0, 4) !== "END\0" ||
-		footer.readUInt32LE(4) !== 0 ||
-		footer.readUInt32LE(8) !== endMarker.length ||
-		footer.readUInt32LE(12) !== 0 ||
-		!footer.subarray(chunkHeaderSize).equals(endMarker)
-	)
-		return false
-
-	let classes = header.readInt32LE(16)
-	// Version byte, instance count, then a child and parent reference per instance.
-	const parentLength = 5 + 8 * header.readInt32LE(20)
-	let parents = false
-	let next = binaryHeaderSize
-	let offset = 0
-	const frame = Buffer.alloc(chunkHeaderSize)
-	for await (const chunk of file.stream()) {
-		const limit = offset + chunk.byteLength
-		while (next < end && next < limit) {
-			if (parents || next + chunkHeaderSize > end) return false
-			// A chunk header may straddle multiple reads.
-			const start = Math.max(offset, next)
-			const stop = Math.min(limit, next + chunkHeaderSize)
-			frame.set(
-				chunk.subarray(start - offset, stop - offset),
-				start - next
-			)
-			if (stop < next + chunkHeaderSize) break
-
-			const tag = frame.toString("latin1", 0, 4)
-			if (tag === "END\0" || frame.readUInt32LE(12) !== 0) return false
-			const expanded = frame.readUInt32LE(8)
-			if (tag === "INST") classes--
-			if (tag === "PRNT") {
-				if (expanded !== parentLength) return false
-				parents = true
-			}
-			const length = frame.readUInt32LE(4) || expanded
-			next += chunkHeaderSize + length
-			if (next > end) return false
-		}
-		offset = limit
-	}
-	if (offset !== file.size) throw new Error("Incomplete place upload")
-	return parents && classes === 0 && next === end
-}
-
 const publishing = new Set<number>()
 
-/** Replace a place only after the entire upload has been written and checked. */
+/** Check the header and write the complete upload before replacing a place. Roblox handles deserialisation. */
 export async function savePlaceUpload(
 	id: number,
 	file: PlaceUpload,
 	root = "../data"
 ): Promise<boolean> {
-	const header = await readHeader(file)
-	const format = placeFileFormat(header)
-	if (!format) return false
-	const valid =
-		format === "binary"
-			? await validBinary(file, header)
-			: (await validXml(file)) || (await validXml(file, true))
-	if (!valid) return false
+	if (!(await readPlaceFileFormat(file))) return false
 
 	// Bun on Windows can report EEXIST for recursive mkdir with a leading "..".
 	const directory = resolve(root, "places")

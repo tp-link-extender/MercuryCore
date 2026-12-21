@@ -10,8 +10,8 @@ export async function GET(event: RequestEvent): Promise<Response> {
 	if (!(await readPlaceFileFormat(file))) error(422, "Invalid place file")
 	// CEF supplies the suggested filename to Studio 2013. Studio 2016 reads the title header.
 	const title = encodeURIComponent(name)
-	const filename = title.replace(/['()*]/g, c =>
-		"%" + c.charCodeAt(0).toString(16).toUpperCase()
+	const filename = title.replaceAll(/['()*]/g, c =>
+		`%${  c.charCodeAt(0).toString(16).toUpperCase()}`
 	)
 	return new Response(file, {
 		headers: {
