@@ -1,4 +1,5 @@
 SELECT
+	iconVersion,
 	privateServer,
 	privateTicket,
 	clientVersion,

@@ -14,8 +14,11 @@ async function jpeg(path: string): Promise<Uint8Array<ArrayBuffer>> {
 }
 
 const defaults = new Map<string, Uint8Array<ArrayBuffer>>()
-async function preview(id: number): Promise<Uint8Array<ArrayBuffer>> {
-	const icon = placeIconPath(id)
+async function preview(
+	id: number,
+	iconVersion?: string
+): Promise<Uint8Array<ArrayBuffer>> {
+	const icon = placeIconPath(id, iconVersion)
 	if (await Bun.file(icon).exists())
 		try {
 			return await jpeg(icon)
@@ -34,8 +37,8 @@ async function preview(id: number): Promise<Uint8Array<ArrayBuffer>> {
 }
 
 export async function GET(event: RequestEvent): Promise<Response> {
-	const { id } = await ownedPlace(event)
-	return new Response(await preview(id), {
+	const { id, iconVersion } = await ownedPlace(event)
+	return new Response(await preview(id, iconVersion), {
 		headers: {
 			"cache-control": "private, no-store",
 			"content-type": "image/jpeg",

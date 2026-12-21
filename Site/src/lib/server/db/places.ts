@@ -1,5 +1,5 @@
 import { dbQuery, dbQueryOne, txValue } from "#lib/server/db/query.ts"
-import { withPlaceIconVersions } from "#lib/server/images.ts"
+import { type PlaceIconRow, withPlaceIconVersions } from "#lib/server/images.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
 import accessQuery from "./places/access.surql"
 import createQuery from "./places/create.surql"
@@ -29,6 +29,7 @@ export interface PlaceAccess {
 }
 
 export interface StudioPlace {
+	iconVersion?: string
 	id: number
 	name: string
 }
@@ -126,6 +127,7 @@ export function placeProductInfoOf(
 
 export interface PlaceFlags {
 	clientVersion: number
+	iconVersion?: string
 	privateServer: boolean
 	privateTicket: string
 	thumbnailVersion?: string
@@ -236,9 +238,10 @@ export const issueRuntimeTicket = (id: number): Promise<string | undefined> =>
 export async function gamesPage(
 	page: number
 ): Promise<{ pages: number; places: GamePlace[] }> {
-	const [rows, pages] = await dbQuery<
-		[Omit<GamePlace, "iconVersion">[], number]
-	>(gamesQuery, { page })
+	const [rows, pages] = await dbQuery<[PlaceIconRow<GamePlace>[], number]>(
+		gamesQuery,
+		{ page }
+	)
 	return { pages, places: await withPlaceIconVersions(rows) }
 }
 
@@ -288,7 +291,7 @@ export async function pingServer(ticket: string): Promise<void> {
  * @returns The places that exist.
  */
 export async function ownedPlacesOf(ids: number[]): Promise<OwnedPlace[]> {
-	const [rows] = await dbQuery<Omit<OwnedPlace, "iconVersion">[][]>(
+	const [rows] = await dbQuery<PlaceIconRow<OwnedPlace>[][]>(
 		ownedPlacesQuery,
 		{ ids: ids.map(id => Record("place", id)) }
 	)

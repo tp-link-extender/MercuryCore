@@ -145,6 +145,7 @@ DEFINE TABLE OVERWRITE place SCHEMAFULL TYPE NORMAL;
 		MIGRATE EXISTING ROWS AS placeDescriptionText USING $value ?? "" FALLBACK "";
 	DEFINE FIELD OVERWRITE description.*.updated ON place TYPE datetime DEFAULT ALWAYS time::now()
 		MIGRATE EXISTING ROWS AS placeDescriptionUpdated USING <datetime> $value FALLBACK d'1970-01-01T00:00:00Z';
+	DEFINE FIELD OVERWRITE iconVersion ON place TYPE option<string>;
 	DEFINE FIELD OVERWRITE maxPlayers ON place TYPE int DEFAULT 0
 		MIGRATE EXISTING ROWS AS placeMaxPlayers USING $value ?? 0 FALLBACK 0;
 	DEFINE FIELD OVERWRITE name ON place TYPE string DEFAULT ""

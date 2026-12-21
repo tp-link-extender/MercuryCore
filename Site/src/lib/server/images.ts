@@ -1,7 +1,11 @@
 import { stat } from "node:fs/promises"
 
 /** The file a place's icon is uploaded to, which the place's icon route serves. */
-export const placeIconPath = (id: number): string => `../data/icons/${id}.avif`
+export const placeIconPath = (
+	id: number,
+	version?: string,
+	directory = "../data/icons"
+): string => `${directory}/${id}${version ? `-${version}` : ""}.avif`
 
 export const placeThumbnailPath = (
 	id: number,
@@ -27,17 +31,23 @@ export async function fileVersion(path: string): Promise<string> {
 	}
 }
 
+export type PlaceIconRow<T> = Omit<T, "iconVersion"> & { iconVersion?: string }
+
 /**
  * Adds the version of each place's icon, for the place's icon URL.
  * @param places The places to add versions to, which must have an id.
  */
-export const withPlaceIconVersions = <T extends { id: number }>(
+export const withPlaceIconVersions = <
+	T extends { id: number; iconVersion?: string },
+>(
 	places: T[]
 ): Promise<(T & { iconVersion: string })[]> =>
 	Promise.all(
 		places.map(async place => ({
 			...place,
-			iconVersion: await fileVersion(placeIconPath(place.id)),
+			iconVersion:
+				place.iconVersion ??
+				(await fileVersion(placeIconPath(place.id))),
 		}))
 	)
 
