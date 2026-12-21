@@ -66,7 +66,7 @@
 	"studio_signed_in": "Signed in as {username}",
 	"studio_develop": "Develop",
 	"studio_create_new": "Create New",
-	"studio_create_new_count": "Create New ({count}/5)",
+	"studio_create_new_count": "Create New ({count}/{limit})",
 	"studio_publish_as": "Publish to {siteName} As...",
 	"studio_game_name": "Game name",
 	"studio_description": "Description",
