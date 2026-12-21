@@ -101,7 +101,9 @@ async function finish({ event, resolve }: Parameters<Handle>[0]) {
 	if (
 		!res.headers.get("content-type")?.includes("text/html") ||
 		event.url.pathname === "/studio/login" ||
-		event.url.pathname === "/studio/places"
+		event.url.pathname === "/studio/places" ||
+		event.url.pathname === "/studio/publish" ||
+		event.url.pathname === "/studio/publish/create"
 	)
 		return res
 

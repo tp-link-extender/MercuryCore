@@ -137,11 +137,14 @@ async function validBinary(
 	return parents && classes === 0 && next === end
 }
 
+const publishing = new Set<number>()
+
 /** Replace a place only after the entire upload has been written and checked. */
 export async function savePlaceUpload(
 	id: number,
 	file: PlaceUpload,
-	root = "../data"
+	root = "../data",
+	updateVersion?: () => Promise<void>
 ): Promise<boolean> {
 	const header = await readHeader(file)
 	const format = placeFileFormat(header)
@@ -156,14 +159,33 @@ export async function savePlaceUpload(
 	const directory = resolve(root, "places")
 	const path = `${directory}/${id}`
 	const temp = `${path}.${crypto.randomUUID()}.tmp`
-	await mkdir(directory, { recursive: true })
+	if (publishing.has(id)) throw new Error("A publish is already in progress")
+	publishing.add(id)
 	try {
+		await mkdir(directory, { recursive: true })
 		// Bun can stringify SvelteKit's lazy File proxy as "[object Blob]". Stream its bytes explicitly.
 		const written = await Bun.write(temp, new Response(file.stream()))
 		if (written !== file.size) throw new Error("Incomplete place upload")
-		await rename(temp, path)
+		if (updateVersion) {
+			const backup = `${temp}.previous`
+			await copyFile(path, backup, constants.COPYFILE_EXCL)
+			try {
+				await rename(temp, path)
+			} catch (err) {
+				await rm(backup, { force: true })
+				throw err
+			}
+			try {
+				await updateVersion()
+			} catch (err) {
+				await rename(backup, path)
+				throw err
+			}
+			await rm(backup, { force: true })
+		} else await rename(temp, path)
 		return true
 	} finally {
+		publishing.delete(id)
 		await rm(temp, { force: true })
 	}
 }
@@ -176,7 +198,7 @@ export async function provisionBaseplate(
 	discardRecord: (id: number) => Promise<void>,
 	root = "../data"
 ): Promise<number> {
-	const directory = `${root}/places`
+	const directory = resolve(root, "places")
 	await mkdir(directory, { recursive: true })
 	const template = `${root}/server/templates/${version}/baseplate.rbxl`
 	for (let attempt = 0; attempt < 5; attempt++) {

@@ -48,6 +48,24 @@ describe("savePlaceUpload", () => {
 		return new Proxy(lazyFile, { getPrototypeOf: () => File.prototype })
 	}
 
+	test("restores the previous file if the Studio version update fails", async () => {
+		const file = upload(binaryPlace())
+		const updateVersion = async (): Promise<void> => {
+			throw new Error("Version update failed")
+		}
+		await expect(
+			savePlaceUpload(123, file, root, updateVersion)
+		).rejects.toThrow("Version update failed")
+		expect(await Bun.file(`${root}/places/123`).text()).toBe("original")
+		expect(await readdir(`${root}/places`)).toEqual(["123"])
+		expect(await savePlaceUpload(123, file, root, async () => {})).toBe(
+			true
+		)
+		expect(await Bun.file(`${root}/places/123`).bytes()).toEqual(
+			binaryPlace()
+		)
+	})
+
 	test("preserves XML and binary bytes from a remote form", async () => {
 		for (const data of [
 			bytes('<roblox version="4"></roblox>'),
