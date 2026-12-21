@@ -1,5 +1,6 @@
 import { randomInt } from "node:crypto"
 import { constants, copyFile, mkdir, rename, rm } from "node:fs/promises"
+import { resolve } from "node:path"
 import { SaxesParser } from "saxes"
 
 const binarySignature = Buffer.from(
@@ -151,7 +152,8 @@ export async function savePlaceUpload(
 			: await validXml(file)
 	if (!valid) return false
 
-	const directory = `${root}/places`
+	// Bun on Windows can report EEXIST for recursive mkdir with a leading "..".
+	const directory = resolve(root, "places")
 	const path = `${directory}/${id}`
 	const temp = `${path}.${crypto.randomUUID()}.tmp`
 	await mkdir(directory, { recursive: true })
