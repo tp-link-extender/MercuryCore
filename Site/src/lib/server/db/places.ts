@@ -191,7 +191,7 @@ export async function updatePlaceNetwork(
 	id: number,
 	network: {
 		clientVersion: number
-		maxPlayers: number
+		maxPlayers?: number
 	}
 ): Promise<void> {
 	await dbQuery(networkQuery, { network, place: Record("place", id) })

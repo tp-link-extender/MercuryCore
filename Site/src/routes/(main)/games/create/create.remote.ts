@@ -1,16 +1,8 @@
 import { redirect } from "@sveltejs/kit"
 import { type } from "arktype"
-import { createPlaceAt } from "economy/api"
-import { Place, User } from "economy/types"
 import { m } from "#lib/paraglide/messages.js"
 import { authorise } from "#lib/server/auth.ts"
-import {
-	createPlaceRecord,
-	discardPlaceRecord,
-	setPlacePrivacy,
-} from "#lib/server/db/places.ts"
-import filter from "#lib/server/filter.ts"
-import { provisionBaseplate } from "#lib/server/placeFile.ts"
+import { createGame } from "#lib/server/createGame.ts"
 import { maxPlayersTest } from "#lib/typeTests.ts"
 import { encode } from "#lib/urlName.ts"
 import type { ClientForm } from "#lib/validate.ts"
@@ -44,33 +36,18 @@ export const formData: ClientForm<typeof schema.infer> = form(
 
 		let id: number
 		try {
-			id = await provisionBaseplate(
+			const game = await createGame(f, user.id, {
 				clientVersion,
-				placeId =>
-					createPlaceRecord({
-						clientVersion: Number(clientVersion),
-						description: filter(ndescription),
-						id: placeId,
-						maxPlayers,
-						name: filter(nname),
-					}),
-				placeId =>
-					createPlaceAt(f, new User(user.id), new Place(placeId)),
-				discardPlaceRecord
-			)
+				description: ndescription,
+				maxPlayers,
+				name: nname,
+				privateServer,
+			})
+			id = game.id
 		} catch (err) {
 			console.error("Failed to provision place", err)
 			return issues(m.place_creation_failed())
 		}
-
-		// A paid place is already playable by its owner, even if publication fails.
-		if (!privateServer)
-			await setPlacePrivacy(id, false).catch((err: unknown) => {
-				console.error(
-					`Place ${id} was created but remains private`,
-					err
-				)
-			})
 
 		redirect(302, `/place/${id}/${encode(nname)}`)
 	}
