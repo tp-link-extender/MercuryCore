@@ -4,10 +4,10 @@ import type { RequestEvent } from "./$types"
 export function GET({ locals }: Pick<RequestEvent, "locals">): Response {
 	const signedIn = locals.session && locals.user && !locals.moderated
 	return new Response(null, {
-		status: 303,
 		headers: {
-			location: signedIn ? "/studio/places" : "/studio/login",
 			"cache-control": "private, no-store",
+			location: signedIn ? "/studio/places" : "/studio/login",
 		},
+		status: 303,
 	})
 }
