@@ -72,6 +72,7 @@ var routes = []struct {
 	{"countOwnersOne", (*EconomyServer).countOwnersOneRoute},
 	{"countOwnersMany", (*EconomyServer).countOwnersManyRoute},
 	{"inventory", (*EconomyServer).inventoryRoute},
+	{"placeInventory", (*EconomyServer).placeInventoryRoute},
 	{"balance", (*EconomyServer).balanceRoute},
 	{"prices", (*EconomyServer).pricesRoute},
 	{"stipend", (*EconomyServer).stipendRoute},
@@ -81,7 +82,7 @@ var routes = []struct {
 	{"createUnlimitedSourceFree", (*EconomyServer).createUnlimitedSourceFreeRoute},
 	{"createPlace", (*EconomyServer).createPlaceRoute},
 	{"createPlaceAt", (*EconomyServer).createPlaceAtRoute},
-	// The caller must have authorised an administrator (permission level 5+).
+	// The Site verifies administrator permissions.
 	{"createPlaceAtUnlimited", (*EconomyServer).createPlaceAtUnlimitedRoute},
 	{"createGroup", (*EconomyServer).createGroupRoute},
 	{"buyUnlimitedAsset", (*EconomyServer).buyUnlimitedAssetRoute},
@@ -528,6 +529,18 @@ func (e *EconomyServer) historyOwnerRoute(w http.ResponseWriter, r *http.Request
 	}
 
 	writeTransfers(w, history)
+}
+
+func (e *EconomyServer) placeInventoryRoute(w http.ResponseWriter, r *http.Request) {
+	u, ok := getItem[User](w, r)
+	if !ok {
+		return
+	}
+
+	w.Header().Set("X-Place-Limit", strconv.Itoa(PlaceLimit))
+	if err := serialiseItemsOne(e.PlaceInventory(u), w); err != nil {
+		fail(w, http.StatusInternalServerError, "serialise place inventory: %v", err)
+	}
 }
 
 func (e *EconomyServer) inventoryRoute(w http.ResponseWriter, r *http.Request) {

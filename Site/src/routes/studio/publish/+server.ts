@@ -6,6 +6,7 @@ import { m } from "#lib/paraglide/messages.js"
 import { createGame, InvalidPlaceUploadError } from "#lib/server/createGame.ts"
 import { publicationOf } from "#lib/server/db/places.ts"
 import { PlaceLimitReachedError } from "#lib/server/placeFile.ts"
+import { placeAvailability } from "#lib/server/placeLimit.ts"
 import { maxPlayersTest } from "#lib/typeTests.ts"
 import { gallery } from "../places/gallery.ts"
 import type { RequestEvent } from "./$types"
@@ -82,6 +83,8 @@ export async function POST(event: RequestEvent): Promise<Response> {
 
 	const previous = await previousPublication()
 	if (previous) return previous
+	const { issue, limit } = await placeAvailability(event.fetch, user)
+	if (issue) error(limit === undefined ? 503 : 409, issue)
 	const price = await prices(event.fetch)
 	if (!price.ok || String(price.value.placePrice) !== fields.get("price"))
 		error(409, "Check the current price before creating a game")
@@ -100,8 +103,8 @@ export async function POST(event: RequestEvent): Promise<Response> {
 		)
 		return published(game)
 	} catch (err) {
-		if (err instanceof PlaceLimitReachedError)
-			error(409, m.place_creation_limit())
+		if (err instanceof PlaceLimitReachedError && limit !== undefined)
+			error(409, m.place_creation_limit({ limit }))
 		if (err instanceof InvalidPlaceUploadError)
 			error(422, "Invalid place file")
 		// A simultaneous request may have reserved the key since the first lookup.

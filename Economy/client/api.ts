@@ -31,6 +31,7 @@ type Route =
 	| "countOwnersOne"
 	| "countOwnersMany"
 	| "inventory"
+	| "placeInventory"
 	| "balance"
 	| "prices"
 	| "stipend"
@@ -106,8 +107,10 @@ const resReader = async (res: Response): Promise<BufReader> =>
 
 /** Parses a response body holding a single 0/1 byte. */
 const parseByteBool = async (res: Response): Promise<boolean> => {
-	const buf = await res.arrayBuffer()
-	return new DataView(buf).getUint8(0) === 1
+	const bytes = new Uint8Array(await res.arrayBuffer())
+	if (bytes.length !== 1 || (bytes[0] !== 0 && bytes[0] !== 1))
+		throw new Error("Expected a single ownership byte")
+	return bytes[0] === 1
 }
 
 /** Parses a response body holding a decimal number. */
@@ -181,6 +184,22 @@ export const inventory = (f: Fetch, o: Owner): ReturnValue<Items> =>
 	postParse(f, "inventory", SerialiseItem(o), async res =>
 		Items.Deserialise(await resReader(res))
 	)
+
+export const placeInventory = (
+	f: Fetch,
+	user: User
+): ReturnValue<{ ids: number[]; limit: number }> =>
+	postParse(f, "placeInventory", SerialiseItem(user), async res => {
+		const limit = Number(res.headers.get("X-Place-Limit"))
+		if (!Number.isSafeInteger(limit) || limit < 1)
+			throw new Error("Invalid place limit")
+		const ids: number[] = []
+		for (const item of Items.Deserialise(await resReader(res)).One) {
+			if (!(item instanceof Place)) throw new Error("Expected a place")
+			ids.push(item.ID)
+		}
+		return { ids, limit }
+	})
 
 export const balance = (f: Fetch, o: Owner): ReturnValue<bigint> =>
 	postParse(f, "balance", SerialiseItem(o), parseBigInt)
@@ -299,11 +318,16 @@ export async function createPlaceAt(
 ): Promise<"created" | "rejected" | "unknown" | "limit"> {
 	const body = Buf.concat([SerialiseItem(u), SerialiseItem(p)])
 	const route = unlimited ? "createPlaceAtUnlimited" : "createPlaceAt"
+	let limitReached = false
 	for (let attempt = 0; attempt < 2; attempt++) {
 		try {
 			const response = await request(f, route, body)
 			if (response.status === 204) return "created"
-			if (attempt === 0 && response.status === 409) return "limit"
+			if (response.status === 409) {
+				if (attempt === 0) return "limit"
+				limitReached = true
+				break
+			}
 			if (attempt === 0 && response.status >= 400 && response.status < 500)
 				return "rejected"
 		} catch {
@@ -311,7 +335,9 @@ export async function createPlaceAt(
 		}
 	}
 	const owned = await ownsOne(f, u, p)
-	return owned.ok && owned.value ? "created" : "unknown"
+	if (!owned.ok) return "unknown"
+	if (owned.value) return "created"
+	return limitReached ? "limit" : "unknown"
 }
 
 export const createGroup = (f: Fetch, u: User): ReturnValue<Group> =>

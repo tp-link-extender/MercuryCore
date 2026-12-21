@@ -10,6 +10,7 @@ import {
 	history,
 	ownsOne,
 	packageItems,
+	placeInventory,
 	prices,
 	stipend,
 } from "./api"
@@ -87,6 +88,38 @@ describe("request helpers", () => {
 describe("createPlaceAt", () => {
 	const user = new User("creator")
 	const place = new Place(123456789)
+
+	test("reads the place IDs and limit from Economy", async () => {
+		const items = new Items(new ItemsOne([place]))
+		const { fetchFn } = stub(() =>
+			new Response(items.Serialise().buf, {
+				headers: { "X-Place-Limit": "7" },
+			})
+		)
+		expect(await placeInventory(fetchFn, user)).toEqual({
+			ok: true,
+			value: { ids: [place.ID], limit: 7 },
+		})
+	})
+
+	for (const [ownership, outcome] of [
+		[0, "limit"],
+		[1, "created"],
+		[2, "unknown"],
+		[null, "unknown"],
+	] as const)
+		test(`reconciles a retried limit response with ownership ${ownership} as ${outcome}`, async () => {
+			let attempts = 0
+			const { fetchFn } = stub(({ route }) => {
+				if (++attempts === 1) throw new Error("connection lost")
+				if (route === "createPlaceAt")
+					return new Response(null, { status: 409 })
+				return ownership === null
+					? new Response(null, { status: 503 })
+					: new Response(Uint8Array.of(ownership))
+			})
+			expect(await createPlaceAt(fetchFn, user, place)).toBe(outcome)
+		})
 
 	test("retries a lost response with the same user and place", async () => {
 		let attempts = 0

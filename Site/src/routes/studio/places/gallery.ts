@@ -1,10 +1,10 @@
 import { type RequestEvent, redirect } from "@sveltejs/kit"
-import { inventory, prices } from "economy/api"
-import { Place, User } from "economy/types"
+import { prices } from "economy/api"
 import sharp from "sharp"
 import { render } from "svelte/server"
 import config from "#lib/server/config.ts"
 import { type StudioPlace, studioPlacesOf } from "#lib/server/db/places.ts"
+import { placeAvailability } from "#lib/server/placeLimit.ts"
 import { toRawId } from "#lib/server/recordId.ts"
 import { studioPage } from "../studioPage.ts"
 import css from "./places.css?raw"
@@ -25,22 +25,19 @@ export async function gallery(
 	const { session, user, moderated } = locals
 	if (!session || !user || moderated) redirect(303, "/studio/login")
 
+	const { ids, limit, issue } = await placeAvailability(
+		f,
+		user,
+		mode !== "create"
+	)
 	let places: StudioPlace[] | undefined
-	let placeCount: number | undefined
 	let price: string | undefined
-	if (mode === "create") {
+	if (mode === "create" && !issue) {
 		const result = await prices(f)
 		if (result.ok) price = String(result.value.placePrice)
-	} else
+	} else if (mode !== "create" && ids)
 		try {
-			const owned = await inventory(f, new User(user.id))
-			if (owned.ok) {
-				const ids = [...owned.value.One]
-					.filter(item => item instanceof Place)
-					.map(item => item.ID)
-				placeCount = ids.length
-				places = await studioPlacesOf(ids)
-			}
+			places = await studioPlacesOf(ids)
 		} catch (err) {
 			console.error("Failed to load Studio places", err)
 		}
@@ -54,11 +51,13 @@ export async function gallery(
 	const document = await render(StudioPlaces, {
 		props: {
 			avatar,
+			creationIssue: issue,
 			currency: config.CurrencySymbol,
 			icon: logo,
+			limit,
 			mode,
 			name: config.Name,
-			placeCount,
+			placeCount: ids?.length,
 			places,
 			price,
 			user,

@@ -21,12 +21,14 @@ type (
 // maxIdAttempts bounds the retries when a random numeric id collides with an existing source or place.
 const maxIdAttempts = 10
 
+const PlaceLimit = 5
+
 var (
 	ErrStipendNotReady = errors.New("stipend not available yet")
 	ErrNoStock = errors.New("limited source needs a stock of at least one")
 	ErrPriceOverflow = errors.New("total price overflows")
 	ErrBalanceOverflow = errors.New("mint would overflow balance")
-	ErrPlaceLimit = errors.New("user already owns 5 places")
+	ErrPlaceLimit = errors.New("place ownership limit reached")
 	ErrEmptyPackage = errors.New("package needs at least one component")
 	ErrSelfNestedPackage = errors.New("package cannot contain itself")
 

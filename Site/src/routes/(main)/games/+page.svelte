@@ -13,7 +13,12 @@
 	<div class="flex pb-12 gap-4 <sm:flex-wrap">
 		<div class="flex w-full sm:w-1/2">
 			<h1 class="pr-6">Games</h1>
-			<a href="/games/create" class="btn btn-primary">
+			<a
+				href={data.creationIssue ? undefined : "/games/create"}
+				class="btn btn-primary"
+				aria-disabled={data.creationIssue ? true : undefined}
+				role={data.creationIssue ? "link" : undefined}
+				title={data.creationIssue}>
 				<fa fa-plus class="pr-2"></fa>
 				Create
 			</a>

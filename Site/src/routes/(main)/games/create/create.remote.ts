@@ -4,6 +4,7 @@ import { m } from "#lib/paraglide/messages.js"
 import { authorise } from "#lib/server/auth.ts"
 import { createGame } from "#lib/server/createGame.ts"
 import { PlaceLimitReachedError } from "#lib/server/placeFile.ts"
+import { placeAvailability } from "#lib/server/placeLimit.ts"
 import { maxPlayersTest } from "#lib/typeTests.ts"
 import { encode } from "#lib/urlName.ts"
 import type { ClientForm } from "#lib/validate.ts"
@@ -35,6 +36,9 @@ export const formData: ClientForm<typeof schema.infer> = form(
 		if (!ndescription)
 			return issues.description("Place must have a description")
 
+		const { issue, limit } = await placeAvailability(f, user)
+		if (issue) return issues(issue)
+
 		let game: Awaited<ReturnType<typeof createGame>>
 		try {
 			game = await createGame(f, user, {
@@ -45,8 +49,8 @@ export const formData: ClientForm<typeof schema.infer> = form(
 				privateServer,
 			})
 		} catch (err) {
-			if (err instanceof PlaceLimitReachedError)
-				return issues(m.place_creation_limit())
+			if (err instanceof PlaceLimitReachedError && limit !== undefined)
+				return issues(m.place_creation_limit({ limit }))
 			console.error("Failed to provision place", err)
 			return issues(m.place_creation_failed())
 		}

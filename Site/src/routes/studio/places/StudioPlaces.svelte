@@ -7,12 +7,14 @@
 	import type { StudioPlace } from "#lib/server/db/places.ts"
 	import CreateGame from "../publish/CreateGame.svelte"
 
-	const { name, places, placeCount, user, avatar, icon, mode, price, currency }: {
+	const { name, places, placeCount, limit, creationIssue, user, avatar, icon, mode, price, currency }: {
 		mode: "develop" | "publish" | "create"
 		price?: string
 		currency: string
 		name: string
 		placeCount?: number
+		limit?: number
+		creationIssue?: string
 		places?: StudioPlace[]
 		user: SessionUser
 		avatar: string
@@ -21,10 +23,9 @@
 	const home = $derived(mode === "develop" ? "/studio/places" : "/studio/publish")
 	const title = $derived(mode === "develop" ? m.studio_develop() :
 		mode === "create" ? m.studio_create_new() : m.studio_publish_as({ siteName: name }))
-	const limited = $derived(user.permissionLevel < 5)
-	const canCreate = $derived(!limited || (placeCount !== undefined && placeCount < 5))
-	const createLabel = $derived(limited && placeCount !== undefined
-		? m.studio_create_new_count({ count: placeCount }) : m.studio_create_new())
+	const canCreate = $derived(!creationIssue)
+	const createLabel = $derived(limit !== undefined && placeCount !== undefined
+		? m.studio_create_new_count({ count: placeCount, limit }) : m.studio_create_new())
 </script>
 
 <Head name="{name} Studio" {title} />
@@ -43,7 +44,11 @@
 <main class="wrap">
 	<h1 class="text-center pb-8">{title}</h1>
 	{#if mode === "create"}
-		<CreateGame {price} {currency} />
+		{#if creationIssue}
+			<p role="alert">{creationIssue} <a href={home}>{m.studio_back()}</a></p>
+		{:else}
+			<CreateGame {price} {currency} />
+		{/if}
 	{:else}
 		{#if places === undefined}
 			<p role="alert">{m.studio_games_unavailable()} <a href={home}>{m.studio_retry()}</a></p>
@@ -63,6 +68,7 @@
 				<a class={["new", !canCreate && "disabled"]}
 					href={canCreate ? (mode === "publish" ? "/studio/publish/create" : "/games/create") : undefined}
 					aria-disabled={!canCreate || undefined}
+					title={creationIssue}
 					role={canCreate ? undefined : "link"}>
 					<div class="place-preview"></div>
 					<span class="plus" aria-hidden="true"></span>
