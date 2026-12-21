@@ -7,6 +7,7 @@ import {
 } from "./db/places.ts"
 import filter from "./filter.ts"
 import { provisionBaseplate, savePlaceUpload } from "./placeFile.ts"
+import { hasUnlimitedPlaces } from "./placeLimit.ts"
 
 interface GameSettings {
 	clientVersion: "2013" | "2016"
@@ -44,7 +45,7 @@ export async function createGame(
 				f,
 				new User(user.id),
 				new Place(placeId),
-				user.permissionLevel >= 5
+				hasUnlimitedPlaces(user)
 			),
 		discardPlaceRecord
 	)
