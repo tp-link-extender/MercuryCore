@@ -34,14 +34,3 @@
 		</form>
 	{/if}
 </LoginShell>
-
-<!-- Inline the landing wave so embedded browsers need no additional network requests. -->
-<svg class="wave" aria-hidden="true" viewBox="0 0 1600 198" preserveAspectRatio="none">
-	<defs>
-		<linearGradient id="crest" x1="50%" x2="50%" y1="-11%" y2="100%">
-			<stop offset="0%" stop-color="#fff" stop-opacity="0" />
-			<stop offset="100%" stop-color="#fff" stop-opacity=".1" />
-		</linearGradient>
-	</defs>
-	<path d="M.005 121C311 121 409.898-.25 811 0c400 0 500 121 789 121v77H0s.005-48 .005-77z" fill="url(#crest)" />
-</svg>
