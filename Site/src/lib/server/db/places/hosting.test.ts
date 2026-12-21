@@ -140,3 +140,23 @@ test.skipIf(!surreal)(
 		}
 	}
 )
+
+test.skipIf(!surreal)(
+	"Studio previews use the current place thumbnail independently of the icon",
+	() => {
+		const results = runQueries(`
+		${schema}
+		CREATE place:1 SET name = "Game", iconVersion = "cover", thumbnailVersion = "uploaded";
+		LET $ids = [place:1];
+		${sql("studio")}
+		UPDATE place:1 SET thumbnailVersion = "rendered";
+		${sql("studio")}
+	`)
+		expect(results.at(-3)).toEqual([
+			{ id: 1, name: "Game", thumbnailVersion: "uploaded" },
+		])
+		expect(results.at(-1)).toEqual([
+			{ id: 1, name: "Game", thumbnailVersion: "rendered" },
+		])
+	}
+)

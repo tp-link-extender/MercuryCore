@@ -30,9 +30,9 @@ export interface PlaceAccess {
 }
 
 export interface StudioPlace {
-	iconVersion?: string
 	id: number
 	name: string
+	thumbnailVersion?: string
 }
 
 /** Uses only the caller's Economy inventory. Private places belong in the owner's Studio gallery. */
