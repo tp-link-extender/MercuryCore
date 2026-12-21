@@ -8,7 +8,7 @@ IF $render AND (
 	($render.status = "Pending" AND $render.created + 5m < time::now())
 	OR ($render.status = "Rendering" AND $render.created + 10m < time::now())
 ) {
-	UPDATE $render.id SET status = "Error"
+	UPDATE $render.id SET status = "Error", downloadHash = NONE, expires = NONE
 };
 # need the updated one. Only the status is read back
 SELECT status FROM ONLY $render.id;

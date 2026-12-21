@@ -156,6 +156,8 @@ DEFINE TABLE OVERWRITE place SCHEMAFULL TYPE NORMAL;
 	DEFINE FIELD OVERWRITE publicationKey ON place TYPE option<string>;
 	DEFINE FIELD OVERWRITE publicationHash ON place TYPE option<string>;
 	DEFINE FIELD OVERWRITE runtimeTicket ON place TYPE option<string>;
+	DEFINE FIELD OVERWRITE thumbnailTask ON place TYPE option<record<render>>;
+	DEFINE FIELD OVERWRITE thumbnailVersion ON place TYPE option<string>;
 	DEFINE FIELD OVERWRITE serverPing ON place TYPE int DEFAULT 0
 		MIGRATE EXISTING ROWS AS placeServerPing USING $value ?? 0 FALLBACK 0;
 	DEFINE FIELD OVERWRITE updated ON place TYPE datetime DEFAULT ALWAYS time::now()
@@ -211,6 +213,8 @@ DEFINE TABLE OVERWRITE render SCHEMAFULL TYPE NORMAL;
 	DEFINE FIELD OVERWRITE id ON render TYPE string;
 	DEFINE FIELD OVERWRITE created ON render TYPE datetime DEFAULT ALWAYS time::now();
 	DEFINE FIELD OVERWRITE completed ON render TYPE option<datetime>; # hmm...
+	DEFINE FIELD OVERWRITE downloadHash ON render TYPE option<string>;
+	DEFINE FIELD OVERWRITE expires ON render TYPE option<datetime>;
 	DEFINE FIELD OVERWRITE relativeId ON render TYPE string | int;
 	DEFINE FIELD OVERWRITE status ON render TYPE string DEFAULT "Pending";
 	DEFINE FIELD OVERWRITE type ON render TYPE string;

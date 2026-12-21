@@ -1,15 +1,22 @@
 import { dbQuery, dbQueryOne, txValue } from "#lib/server/db/query.ts"
-import { db, Record } from "#lib/server/surreal.ts"
+import { hashSessionToken } from "#lib/server/sessionToken.ts"
+import { Record } from "#lib/server/surreal.ts"
 import completeQuery from "./renders/complete.surql"
 import countsQuery from "./renders/counts.surql"
 import createQuery from "./renders/create.surql"
+import downloadQuery from "./renders/download.surql"
+import expireQuery from "./renders/expire.surql"
+import failQuery from "./renders/fail.surql"
+import publishQuery from "./renders/publish.surql"
 import queueQuery from "./renders/queue.surql"
+import renderingQuery from "./renders/rendering.surql"
 import statusQuery from "./renders/status.surql"
 import taskQuery from "./renders/task.surql"
 
 export type RenderType =
 	| "Clothing"
 	| "Avatar"
+	| "Place"
 	| "Model"
 	| "Mesh"
 	| "Package"
@@ -43,16 +50,9 @@ export const renderTypeOf = (
 	type === 32 && packages ? "Package" : assetRenderTypes[type]
 
 export interface RenderTask {
-	relativeId: number
-	type:
-		| "Clothing"
-		| "Avatar"
-		| "Package"
-		| "Torso"
-		| "LeftArm"
-		| "RightArm"
-		| "LeftLeg"
-		| "RightLeg"
+	relativeId: number | string
+	status: Status
+	type: RenderType
 }
 
 /**
@@ -79,9 +79,20 @@ export async function activeRenderStatus(
  */
 export async function createRender(
 	relativeId: string | number,
-	renderType: RenderType
+	renderType: RenderType,
+	downloadTicket?: string
 ): Promise<string> {
+	if (
+		renderType === "Place" &&
+		(!downloadTicket || !Number.isSafeInteger(relativeId))
+	)
+		throw new Error(
+			"A place render requires a numeric place ID and download ticket"
+		)
 	const results = await dbQuery<string[]>(createQuery, {
+		downloadHash: downloadTicket
+			? hashSessionToken(downloadTicket)
+			: undefined,
 		relativeId,
 		renderType,
 	})
@@ -91,11 +102,11 @@ export async function createRender(
 }
 
 export async function failRender(id: string): Promise<void> {
-	await db.update(Record("render", id)).merge({ status: "Error" })
+	await dbQuery(failQuery, { render: Record("render", id) })
 }
 
 export async function markRendering(id: string): Promise<void> {
-	await db.update(Record("render", id)).merge({ status: "Rendering" })
+	await dbQuery(renderingQuery, { render: Record("render", id) })
 }
 
 export async function completeRender(id: string): Promise<void> {
@@ -106,12 +117,42 @@ export function renderTask(id: string): Promise<RenderTask | undefined> {
 	return dbQueryOne<RenderTask>(taskQuery, { render: Record("render", id) })
 }
 
+export const renderDownloadHash = (
+	id: string,
+	placeId: number
+): Promise<string | undefined> =>
+	dbQueryOne<string>(downloadQuery, { placeId, render: Record("render", id) })
+
+export async function expirePlaceRenders(): Promise<void> {
+	await dbQuery(expireQuery)
+}
+
+export interface ThumbnailPublication {
+	previous?: string
+	published: boolean
+}
+
+export async function publishThumbnail(
+	id: string,
+	placeId: number,
+	version: string
+): Promise<ThumbnailPublication> {
+	const results = await dbQuery<ThumbnailPublication[]>(publishQuery, {
+		place: Record("place", placeId),
+		render: Record("render", id),
+		version,
+	})
+	const result = txValue(results)
+	if (!result) throw new Error("Missing thumbnail publication result")
+	return result
+}
+
 export interface QueuedRender {
 	asset?: { id: number; name: string }
 	completed: string | null
 	created: string
-	id: number
-	relativeId: number
+	id: string
+	relativeId: number | string
 	status: Status
 	type: RenderType
 	user?: BasicUser
