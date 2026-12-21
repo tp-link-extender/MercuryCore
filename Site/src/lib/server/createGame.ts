@@ -40,14 +40,14 @@ export async function createGame(
 		placeId => createPlaceAt(f, new User(userId), new Place(placeId)),
 		discardPlaceRecord
 	)
-	if (!settings.privateServer) {
+	if (!settings.privateServer) 
 		try {
 			await setPlacePrivacy(id, false)
 		} catch (err) {
 			console.error(`Place ${id} was created but remains private`, err)
 			return { id, name, privacyFailed: true }
 		}
-	}
+	
 	return { id, name, privacyFailed: false }
 }
 
