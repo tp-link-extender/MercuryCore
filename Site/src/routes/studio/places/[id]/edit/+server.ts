@@ -11,8 +11,8 @@ export async function GET(event: RequestEvent): Promise<Response> {
 	return new Response(file, {
 		headers: {
 			"cache-control": "private, no-store, no-transform",
-			"content-type": "application/octet-stream",
 			"content-length": String(file.size),
+			"content-type": "application/octet-stream",
 			"x-studio-place-name": encodeURIComponent(name),
 		},
 	})

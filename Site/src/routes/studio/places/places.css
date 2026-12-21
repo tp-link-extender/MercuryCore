@@ -125,7 +125,11 @@ nav span {
 h1 {
 	padding: 40px 0 32px;
 	margin: 0;
-	font: 300 32px / 1.2 Inter, "Segoe UI Light", "Segoe UI", sans-serif;
+	font:
+		300 32px / 1.2 Inter,
+		"Segoe UI Light",
+		"Segoe UI",
+		sans-serif;
 	text-align: center;
 }
 ul {
