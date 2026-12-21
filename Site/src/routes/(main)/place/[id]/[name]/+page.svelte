@@ -86,6 +86,7 @@
 		<div class="col-span-2 pb-4">
 			<Thumbnails
 				thumbnails={data.thumbnails}
+				privateTicket={place.privateServer ? place.privateTicket : ""}
 				id={place.id}
 				slug={data.slug} />
 		</div>

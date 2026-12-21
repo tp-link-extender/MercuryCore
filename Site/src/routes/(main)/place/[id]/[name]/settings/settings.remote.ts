@@ -1,6 +1,7 @@
 import fs from "node:fs"
 import { type } from "arktype"
 import sharp from "sharp"
+import { m } from "#lib/paraglide/messages.js"
 import {
 	regeneratePrivateTicket,
 	setPlacePrivacy,
@@ -14,6 +15,7 @@ import { closeAfterPlaceUpdate } from "#lib/server/orbiter.ts"
 import { ownedPlace } from "#lib/server/ownership.ts"
 import { publishPlace } from "#lib/server/publishPlace.ts"
 import { ratelimitRemote, ratelimitRemoteKey } from "#lib/server/ratelimit.ts"
+import requestRender from "#lib/server/requestRender.ts"
 import { idTest, maxPlayersTest } from "#lib/typeTests.ts"
 import type { ClientForm } from "#lib/validate.ts"
 import { form, getRequestEvent } from "$app/server"
@@ -164,5 +166,24 @@ export const dataForm: ClientForm<typeof dataSchema.inferIn> = form(
 			return issues.file("Failed to save place file")
 		}
 		return { success: "Place data updated successfully!" }
+	}
+)
+
+export const thumbnailForm: ClientForm<typeof ticketSchema.inferIn> = form(
+	ticketSchema,
+	async ({ id }, issues) => {
+		const { placeId, user } = await ownedPlace(
+			id,
+			m.place_thumbnail_forbidden()
+		)
+		const limit = ratelimitRemoteKey(issues, "placeThumbnail", user.id, 30)
+		if (limit) return limit
+		try {
+			await requestRender(getRequestEvent().fetch, "Place", placeId)
+			return { success: m.place_thumbnail_queued() }
+		} catch (err) {
+			console.error("Failed to rerender place thumbnail", placeId, err)
+			return issues(m.place_thumbnail_failed())
+		}
 	}
 )

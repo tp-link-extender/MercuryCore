@@ -128,6 +128,7 @@ export interface PlaceFlags {
 	clientVersion: number
 	privateServer: boolean
 	privateTicket: string
+	thumbnailVersion?: string
 }
 
 /**
