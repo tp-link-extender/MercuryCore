@@ -100,6 +100,16 @@ export const startGameserver = (
 export const closeGameserver = (f: typeof globalThis.fetch, placeId: number) =>
 	fetchGameserver(f, `gameserver/${placeId}`, "DELETE", 204)
 
+// The update has already committed, so a shutdown failure must not report a failed save.
+export async function closeAfterPlaceUpdate(
+	f: typeof globalThis.fetch,
+	placeId: number
+): Promise<void> {
+	const res = await closeGameserver(f, placeId)
+	if (!res.ok)
+		console.error("Failed to close active server for place", placeId, res.msg)
+}
+
 /**
  * Sends a render loadscript to the Orbiter. Resolves once the Orbiter has accepted it.
  * @param f The fetch to use.

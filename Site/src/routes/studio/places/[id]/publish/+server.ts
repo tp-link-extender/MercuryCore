@@ -1,5 +1,6 @@
 import { error } from "@sveltejs/kit"
 import { updatePlaceNetwork } from "#lib/server/db/places.ts"
+import { closeAfterPlaceUpdate } from "#lib/server/orbiter.ts"
 import { savePlaceUpload } from "#lib/server/placeFile.ts"
 import { studioUpload } from "../../../publish/upload.ts"
 import { ownedPlace } from "../ownedPlace.ts"
@@ -15,6 +16,7 @@ export async function POST(event: RequestEvent): Promise<Response> {
 		: undefined
 	if (!(await savePlaceUpload(id, file, undefined, updateVersion)))
 		error(422, "Invalid place file")
+	await closeAfterPlaceUpdate(event.fetch, id)
 	return new Response(String(id), {
 		headers: {
 			"cache-control": "private, no-store",
