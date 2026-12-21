@@ -10,6 +10,62 @@ const sql = (name: string): string =>
 	)
 
 test.skipIf(!surreal)(
+	"place creation and client version changes survive a legacy upgrade and restart",
+	() => {
+		const init = sql("../../init")
+		const table = init.indexOf("DEFINE TABLE OVERWRITE place ")
+		const commit = "COMMIT TRANSACTION;"
+		const schema = init.slice(
+			init.lastIndexOf("BEGIN TRANSACTION;", table),
+			init.indexOf(commit, table) + commit.length
+		)
+		const results = runQueries(`
+			DEFINE TABLE place SCHEMALESS;
+			CREATE place:1 SET dedicated = false, serverAddress = "", serverPort = 53640, serverTicket = "old", privateTicket = "invite";
+			DEFINE TABLE OVERWRITE place SCHEMAFULL;
+			DEFINE FIELD id ON place TYPE int;
+			DEFINE FIELD privateTicket ON place TYPE option<string>;
+			${schema}
+			LET $id = 2;
+			LET $description = "test";
+			LET $name = "New";
+			LET $clientVersion = 2013;
+			LET $maxPlayers = 10;
+			${sql("create")}
+			LET $place = place:2;
+			${sql("serverTicket")}
+			LET $launch = $place.runtimeTicket;
+			${schema}
+			RETURN $launch IS NOT NONE AND $launch = $place.runtimeTicket;
+			LET $network = { clientVersion: 2016, maxPlayers: 12 };
+			${sql("network")}
+			LET $place = place:1;
+			${sql("network")}
+			SELECT * FROM place ORDER BY id;
+		`)
+		expect(results).toContain(true)
+		const rows = results.at(-1)
+		expect(rows).toMatchObject([
+			{
+				clientVersion: 2016,
+				id: "place:1",
+				maxPlayers: 12,
+				privateTicket: "invite",
+			},
+			{
+				clientVersion: 2016,
+				id: "place:2",
+				maxPlayers: 12,
+				name: "New",
+			},
+		])
+		expect(JSON.stringify(rows)).not.toMatch(
+			/serverPort|serverTicket|serverAddress|dedicated/
+		)
+	}
+)
+
+test.skipIf(!surreal)(
 	"only the current launch credential can update presence",
 	() => {
 		const results = runQueries(`

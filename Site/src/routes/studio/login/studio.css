@@ -1,0 +1,136 @@
+/* Inline the standard Site theme for WebKit builds without CSS variables or flexbox. */
+* {
+	box-sizing: border-box;
+}
+html,
+body {
+	height: 100%;
+}
+body {
+	margin: 0;
+	background: #0f0e11;
+	color: #f4f2f7;
+	font:
+		16px / 1.5 "Segoe UI",
+		sans-serif;
+}
+.light-text {
+	display: table;
+	width: 100%;
+	height: 100%;
+}
+#dark,
+#light {
+	display: table-cell;
+	vertical-align: top;
+	width: 50%;
+	padding: 10% 7% 6%;
+}
+#dark {
+	background: #160b2e;
+	background: -webkit-linear-gradient(70deg, #0b051f 25%, #361477);
+	background: linear-gradient(-20deg, #0b051f 25%, #361477);
+}
+#light {
+	background-image: -webkit-radial-gradient(#29262e 1px, transparent 1px);
+	background-image: radial-gradient(#29262e 1px, transparent 1px);
+	background-size: 32px 32px;
+}
+.wave {
+	position: fixed;
+	bottom: 0;
+	left: 0;
+	width: 100%;
+	height: 155px;
+	pointer-events: none;
+}
+#light > div {
+	max-width: 480px;
+	margin: auto;
+}
+h1,
+h2,
+p {
+	margin: 0;
+	line-height: 1.25;
+}
+h1 {
+	font-size: 56px;
+}
+h2 {
+	font-size: 27px;
+	font-weight: 600;
+}
+#dark > h2 {
+	font-size: 40px;
+	opacity: 0.55;
+}
+hr {
+	border: 0;
+	height: 24px;
+}
+#dark div h2 {
+	font-size: 21px;
+	padding-top: 16px;
+}
+p {
+	line-height: 1.5;
+	padding: 10px 0;
+	opacity: 0.8;
+}
+#dark p {
+	padding: 4px 0 0 16px;
+}
+[role="alert"] {
+	color: #ffacb6;
+}
+label {
+	display: block;
+	padding: 20px 0 6px;
+	font-weight: 600;
+}
+input,
+button {
+	display: block;
+	width: 100%;
+	font: inherit;
+	color: inherit;
+	background: #242228;
+	border: 1px solid #39353f;
+	border-radius: 6px;
+	padding: 10px 13px;
+}
+button {
+	margin-top: 26px;
+	background: #7733ff;
+	font-weight: 600;
+	cursor: pointer;
+}
+button:hover {
+	background: #8750fa;
+}
+input:focus,
+button:focus {
+	outline: 2px solid #b69aff;
+}
+@media (max-width: 840px) {
+	.light-text,
+	#dark,
+	#light {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+	#dark,
+	#light {
+		padding: 6% 8%;
+	}
+	#dark div,
+	#dark hr,
+	#dark > h2 {
+		display: none;
+	}
+	h1 {
+		font-size: 36px;
+	}
+}
