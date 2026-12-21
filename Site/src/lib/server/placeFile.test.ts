@@ -64,6 +64,13 @@ describe("savePlaceUpload", () => {
 			bytes(
 				'<?xml version="1.0"?>\n<roblox version="4"><Item/></roblox>'
 			),
+			bytes(
+				'<roblox version="4"><ProtectedString name="Source">if key == &apos;&#27;&apos; then</ProtectedString></roblox>'
+			),
+			bytes(
+				'<?xml version="1.0"?><roblox version="4"><string name="Control">&#x1b;</string></roblox>'
+			),
+			bytes('<roblox version="4"><string>\u0080</string></roblox>'),
 			binaryPlace(),
 		]) {
 			expect(await savePlaceUpload(123, upload(data), root)).toBe(true)
@@ -81,6 +88,9 @@ describe("savePlaceUpload", () => {
 			bytes("<roblox>"),
 			bytes('<roblox version="4"><Item></roblox>'),
 			bytes('<roblox version="4"><Item'),
+			bytes('<roblox version="4"><string>&#27;</roblox>'),
+			bytes('<roblox version="4"><string>&#x110000;</string></roblox>'),
+			bytes('<roblox version="4"><string>\u001b</string></roblox>'),
 			bytes('<?xml version="1.0"?><html><roblox version="4"/></html>'),
 			bytes("<roblox!"),
 			binaryPlace().slice(0, 31),

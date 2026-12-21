@@ -50,8 +50,17 @@ export const readPlaceFileFormat = async (
 
 type PlaceUpload = Pick<Blob, "size" | "slice" | "stream">
 
-async function validXml(file: PlaceUpload): Promise<boolean> {
-	const parser = new SaxesParser({ position: false })
+async function validXml(file: PlaceUpload, legacy = false): Promise<boolean> {
+	// Older Roblox XML writers escape control characters which XML 1.0 forbids but XML 1.1 permits as character references.
+	const parser = new SaxesParser(
+		legacy
+			? {
+					defaultXMLVersion: "1.1",
+					forceXMLVersion: true,
+					position: false,
+				}
+			: { position: false }
+	)
 	const decoder = new TextDecoder("utf-8", { fatal: true })
 	let root = false
 	parser.on("doctype", () => {
@@ -151,7 +160,7 @@ export async function savePlaceUpload(
 	const valid =
 		format === "binary"
 			? await validBinary(file, header)
-			: await validXml(file)
+			: (await validXml(file)) || (await validXml(file, true))
 	if (!valid) return false
 
 	// Bun on Windows can report EEXIST for recursive mkdir with a leading "..".
