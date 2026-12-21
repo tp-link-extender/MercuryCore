@@ -1,6 +1,5 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
-	"place_thumbnail_hint": "Capture the saved camera view for the place page. The games page cover stays unchanged.",
 	"place_thumbnail_alt": "Place preview",
 	"place_thumbnail_render": "Rerender thumbnail",
 	"place_thumbnail_forbidden": "You do not have permission to rerender this thumbnail.",

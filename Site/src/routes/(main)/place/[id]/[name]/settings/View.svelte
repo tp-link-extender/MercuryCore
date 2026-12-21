@@ -2,12 +2,20 @@
 	import Form from "#components/forms/Form.svelte"
 	import Input from "#components/forms/Input.svelte"
 	import Textarea from "#components/forms/Textarea.svelte"
-	import { viewForm } from "./settings.remote.js"
+	import { m } from "#lib/paraglide/messages.js"
+	import { failureOf, successOf } from "#lib/validate.ts"
+	import { thumbnailForm, viewForm } from "./settings.remote.js"
 
 	const { data }: { data: import("./$types").PageData } = $props()
 
 	const viewFormFor = $derived(viewForm.for(data.id))
+	const thumbnail = $derived(thumbnailForm.for(data.id))
+	const pending = $derived(thumbnail.pending > 0)
+	const failure = $derived(failureOf(thumbnail.result) ?? thumbnail.fields.allIssues()?.[0]?.message)
+	const success = $derived(successOf(thumbnail.result))
 </script>
+
+<form id="place-thumbnail" {...thumbnail}></form>
 
 <Form
 	formData={viewFormFor}
@@ -24,6 +32,25 @@
 		label="Place icon"
 		type="file"
 		accept="image/*" />
+
+	<div class="flex items-center pb-8">
+		<label for="rerender-thumbnail" class="mr-4 md:mr-0 md:w-1/4">
+			{m.place_thumbnail_render()}
+		</label>
+		<button
+			id="rerender-thumbnail"
+			form="place-thumbnail"
+			type="submit"
+			class="btn btn-secondary"
+			class:animate-pulse={pending}
+			class:text-red-500={!pending && !!failure}
+			class:text-emerald-500={!pending && !!success && !failure}
+			disabled={pending}
+			aria-busy={pending}
+			title={pending ? m.common_working() : failure ?? success ?? m.place_thumbnail_render()}>
+			<fa fa-rotate></fa>
+		</button>
+	</div>
 
 	<hr class="grey-text pb-6" />
 

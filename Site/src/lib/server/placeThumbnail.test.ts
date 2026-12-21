@@ -10,7 +10,7 @@ import { buildLoadscript } from "./loadscript.ts"
 import { InvalidThumbnailError, savePlaceThumbnail } from "./placeThumbnail.ts"
 import { renderFileMatcher } from "./renderFileMatch.ts"
 
-test("place render uses a quoted Orbiter callback and captures the sky with scripts disabled", async () => {
+test("place render uses the widescreen Orbiter callback and captures the sky with scripts disabled", async () => {
 	const script = buildLoadscript(
 		await Bun.file(join(import.meta.dir, "renderPlace.lua")).text(),
 		{
@@ -27,7 +27,7 @@ test("place render uses a quoted Orbiter callback and captures the sky with scri
 	)
 	expect(script).toMatch(/ScriptsDisabled = true[\s\S]*game:Load/)
 	expect(script).toContain('Click("PNG", 1280, 720, false, false)')
-	expect(script).toContain(String.raw`report("Completed\n" .. image)`)
+	expect(script).toContain(String.raw`report("CompletedPlace\n" .. image)`)
 })
 
 test("place thumbnails are extensionless and late results leave the current frame intact", async () => {
@@ -64,7 +64,9 @@ test("place thumbnails are extensionless and late results leave the current fram
 			dir
 		)
 		const jpeg = await sharp(image).jpeg().toBuffer()
+		const square = await sharp(image).resize(420, 420).png().toBuffer()
 		for (const invalid of [
+			square,
 			jpeg,
 			Buffer.from("not PNG"),
 			image.subarray(0, image.length / 2),

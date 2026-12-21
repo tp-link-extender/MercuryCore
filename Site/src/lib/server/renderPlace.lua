@@ -34,7 +34,7 @@ end
 report("Rendering")
 local ok, image = pcall(capture)
 if ok and image then
-	report("Completed\n" .. image)
+	report("CompletedPlace\n" .. image)
 else
 	report("Error")
 end
