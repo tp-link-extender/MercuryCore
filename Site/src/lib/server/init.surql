@@ -125,8 +125,10 @@ DEFINE TABLE OVERWRITE place SCHEMAFULL TYPE NORMAL;
 	DEFINE FIELD OVERWRITE id ON place TYPE int;
 	DEFINE FIELD OVERWRITE created ON place TYPE datetime DEFAULT ALWAYS time::now()
 		MIGRATE EXISTING ROWS AS placeCreated USING <datetime> $value FALLBACK d'1970-01-01T00:00:00Z';
-	DEFINE FIELD OVERWRITE dedicated ON place TYPE bool DEFAULT ALWAYS true VALUE true
-		MIGRATE EXISTING ROWS AS placeDedicatedTrue USING true FALLBACK true;
+	REMOVE FIELD IF EXISTS dedicated ON place;
+	REMOVE FIELD IF EXISTS serverAddress ON place;
+	REMOVE FIELD IF EXISTS serverPort ON place;
+	REMOVE FIELD IF EXISTS serverTicket ON place;
 	DEFINE FIELD OVERWRITE clientVersion ON place TYPE int DEFAULT ALWAYS 2013
 		MIGRATE EXISTING ROWS AS placeClientVersion USING $value ?? 2013 FALLBACK 2013;
 	DEFINE FIELD OVERWRITE deleted ON place TYPE bool DEFAULT false
@@ -151,22 +153,19 @@ DEFINE TABLE OVERWRITE place SCHEMAFULL TYPE NORMAL;
 		MIGRATE EXISTING ROWS AS placePrivateServer USING $value ?? false FALLBACK false;
 	DEFINE FIELD OVERWRITE privateTicket ON place TYPE string DEFAULT rand::id()
 		MIGRATE EXISTING ROWS AS placePrivateTicket USING $value ?? "" FALLBACK "";
-	DEFINE FIELD OVERWRITE serverAddress ON place TYPE string DEFAULT ""
-		MIGRATE EXISTING ROWS AS placeServerAddress USING $value ?? "" FALLBACK "";
+	DEFINE FIELD OVERWRITE runtimeTicket ON place TYPE option<string>;
 	DEFINE FIELD OVERWRITE serverPing ON place TYPE int DEFAULT 0
 		MIGRATE EXISTING ROWS AS placeServerPing USING $value ?? 0 FALLBACK 0;
-	DEFINE FIELD OVERWRITE serverPort ON place TYPE int
-		MIGRATE EXISTING ROWS AS placeServerPort USING $value ?? 53640 FALLBACK 53640;
-	DEFINE FIELD OVERWRITE serverTicket ON place TYPE string DEFAULT rand::id()
-		MIGRATE EXISTING ROWS AS placeServerTicket USING $value ?? "" FALLBACK "";
 	DEFINE FIELD OVERWRITE updated ON place TYPE datetime DEFAULT ALWAYS time::now()
 		MIGRATE EXISTING ROWS AS placeUpdated USING <datetime> $value FALLBACK d'1970-01-01T00:00:00Z';
 
-	# Migration expressions cannot use randomness. Generate missing tickets per place before the transaction commits.
-	UPDATE place SET
-		privateTicket = privateTicket ?: rand::id(),
-		serverTicket = serverTicket ?: rand::id()
-	WHERE privateTicket = "" OR serverTicket = "" RETURN NONE;
+	# Older stores can retain values after their field definitions have been removed.
+	UPDATE place UNSET dedicated, serverAddress, serverPort, serverTicket
+	WHERE dedicated IS NOT NONE OR serverAddress IS NOT NONE OR serverPort IS NOT NONE OR serverTicket IS NOT NONE
+	RETURN NONE;
+
+	# Migration expressions cannot use randomness. Generate missing private tickets before the transaction commits.
+	UPDATE place SET privateTicket = rand::id() WHERE privateTicket = "" RETURN NONE;
 COMMIT TRANSACTION;
 
 DEFINE TABLE OVERWRITE playing SCHEMAFULL TYPE RELATION FROM user TO place ENFORCED;

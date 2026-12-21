@@ -17,12 +17,27 @@ import productInfoQuery from "./places/productInfo.surql"
 import serverTicketQuery from "./places/serverTicket.surql"
 import settingsQuery from "./places/settings.surql"
 import startPlayingQuery from "./places/startPlaying.surql"
+import studioQuery from "./places/studio.surql"
 import updateSettingsQuery from "./places/updateSettings.surql"
 
 export interface PlaceAccess {
 	privateServer: boolean
 	privateTicket: string
 	runtimeTicket?: string
+}
+
+export interface StudioPlace {
+	id: number
+	name: string
+}
+
+/** Uses only the caller's Economy inventory. Private places belong in the owner's Studio gallery. */
+export async function studioPlacesOf(ids: number[]): Promise<StudioPlace[]> {
+	if (ids.length === 0) return []
+	const [rows] = await dbQuery<StudioPlace[][]>(studioQuery, {
+		ids: ids.map(id => Record("place", id)),
+	})
+	return rows
 }
 
 export interface OwnedPlace {

@@ -3,6 +3,7 @@
 	import Dropdown from "#components/Dropdown.svelte"
 	import LocaleSwitcher from "#components/LocaleSwitcher.svelte"
 	import NavbarBalance from "#components/NavbarBalance.svelte"
+	import NavbarShell from "#components/NavbarShell.svelte"
 	import NotificationBadge from "#components/NotificationBadge.svelte"
 	import Search from "#components/Search.svelte"
 	import User from "#components/User.svelte"
@@ -62,26 +63,8 @@
 	</span>
 {/snippet}
 
-<nav class="py-0 justify-start z-11" hidden={hideNavigation}>
-	<div
-		class="bg-a pt-1 px-2 sm:px-4 flex items-center w-full lg:pb-2px h-13.5">
-		<a class="light-text text-xl no-underline <sm:hidden fw-500" href="/">
-			{data.siteName}
-		</a>
-		<a class="light-text text-xl no-underline sm:hidden" href="/">
-			<img
-				src="/assets/icon"
-				alt={m.nav_logo_alt({ siteName: data.siteName })}
-				class=" size-8" />
-		</a>
+<NavbarShell siteName={data.siteName} hidden={hideNavigation} links={user ? nav1 : undefined}>
 		{#if user}
-			<div class="<lg:hidden pl-6 pr-2 flex flex-row pl-3">
-				{#each nav1 as [title, href]}
-					<a class="btn light-text border-0" {href}>
-						{title}
-					</a>
-				{/each}
-			</div>
 			<Search pages={data.pages} />
 			<div class="flex items-center gap-3 sm:gap-6">
 				{#if !hideNavigation}
@@ -160,8 +143,7 @@
 				<a href="/register" class="btn btn-primary py-2">{m.nav_register()}</a>
 			</div>
 		{/if}
-	</div>
-</nav>
+</NavbarShell>
 
 {#if data.banners && user}
 	{#each data.banners as banner (banner.id)}

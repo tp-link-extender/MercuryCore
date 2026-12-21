@@ -98,7 +98,12 @@ async function finish({ event, resolve }: Parameters<Handle>[0]) {
 	if (!res.headers.has("referrer-policy"))
 		res.headers.set("Referrer-Policy", "strict-origin-when-cross-origin")
 
-	if (!res.headers.get("content-type")?.includes("text/html")) return res
+	if (
+		!res.headers.get("content-type")?.includes("text/html") ||
+		event.url.pathname === "/studio/login" ||
+		event.url.pathname === "/studio/places"
+	)
+		return res
 
 	// if it's html, add the user's theme and custom CSS before the </body> tag
 	// A theme removed from the config leaves users with a stored index that no longer exists, so fall back to the first theme rather than failing every page they request
@@ -174,6 +179,10 @@ async function handleRequest(e: Parameters<Handle>[0]) {
 			"/mobileapi/login",
 			"/mobileapi/logout",
 			"/mobileapi/userinfo",
+			"/studio/login",
+			"/studio/places",
+			"/studio/logout",
+			"/studio/session",
 			"/my/account/json",
 		].includes(pathname)
 	)
