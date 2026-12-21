@@ -155,6 +155,22 @@ func (e *Economy) CreateLimitedSource(u User, qty Quantity) (src LimitedSource, 
 	return src, tid, fmt.Errorf("create limited source transfers: no unused id found after %d attempts: %w", maxIdAttempts, err)
 }
 
+func (s *State) placesOf(u User) ItemsOne {
+	places := make(ItemsOne)
+	for item := range s.inventoryOne(u) {
+		if place, ok := item.(Place); ok {
+			places[place] = struct{}{}
+		}
+	}
+	return places
+}
+
+func (e *Economy) PlaceInventory(u User) ItemsOne {
+	e.ledger.mu.RLock()
+	defer e.ledger.mu.RUnlock()
+	return e.ledger.state.placesOf(u)
+}
+
 func (e *Economy) createPlaceAt(u User, p Place, unlimited bool) (TransferID, error) {
 	tid := MakeTransferID()
 	tf := Transfer{
@@ -162,18 +178,8 @@ func (e *Economy) createPlaceAt(u User, p Place, unlimited bool) (TransferID, er
 		{Items: Items{One: ItemsOne{p: {}}}},
 	}
 	return tid, e.ledger.transferWithCheck(tid, tf, func(s *State) error {
-		if unlimited {
-			return nil
-		}
-		count := 0
-		for item := range s.inventoryOne(u) {
-			if _, ok := item.(Place); !ok {
-				continue
-			}
-			count++
-			if count >= 5 {
-				return ErrPlaceLimit
-			}
+		if !unlimited && len(s.placesOf(u)) >= PlaceLimit {
+			return ErrPlaceLimit
 		}
 		return nil
 	})

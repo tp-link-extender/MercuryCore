@@ -158,6 +158,7 @@ func TestAllRoutesRegistered(t *testing.T) {
 		"countOwnersOne",
 		"countOwnersMany",
 		"inventory",
+		"placeInventory",
 		"balance",
 		"prices",
 		"stipend",
@@ -231,10 +232,10 @@ func TestPlaceCreationLimit(t *testing.T) {
 	srv, e := testServer(t)
 	defer srv.Close()
 	user := User{Id: "creator"}
-	if _, err := e.MintCurrency(user, 10*e.PlacePrice); err != nil {
+	if _, err := e.MintCurrency(user, (PlaceLimit+2)*e.PlacePrice); err != nil {
 		t.Fatal(err)
 	}
-	for i := range 4 {
+	for i := range PlaceLimit - 1 {
 		if _, err := e.CreatePlaceAt(user, NewPlace(uint32(123456780+i))); err != nil {
 			t.Fatal(err)
 		}
@@ -293,8 +294,19 @@ func TestPlaceCreationLimit(t *testing.T) {
 	if status := create("createPlaceAtUnlimited", second.id); status != http.StatusNoContent {
 		t.Fatalf("administrator creation returned %d", status)
 	}
-	if e.Balance(user) != 4*e.PlacePrice {
-		t.Fatal("expected charges only for the six successful creations")
+	if e.Balance(user) != e.PlacePrice {
+		t.Fatal("expected charges only for successful creations")
+	}
+	body := &bytes.Buffer{}
+	serialiseItem(user, body)
+	res := post(t, srv, "placeInventory", body)
+	defer res.Body.Close()
+	if res.Header.Get("X-Place-Limit") != strconv.Itoa(PlaceLimit) {
+		t.Fatal("place inventory should expose the enforced limit")
+	}
+	items, err := DeserialiseItems(res.Body)
+	if err != nil || len(items.One) != PlaceLimit+1 || len(items.Many) != 0 {
+		t.Fatalf("unexpected place inventory: %v, %v", items, err)
 	}
 }
 

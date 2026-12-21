@@ -10,6 +10,7 @@ import {
 	history,
 	ownsOne,
 	packageItems,
+	placeInventory,
 	prices,
 	stipend,
 } from "./api"
@@ -87,6 +88,19 @@ describe("request helpers", () => {
 describe("createPlaceAt", () => {
 	const user = new User("creator")
 	const place = new Place(123456789)
+
+	test("reads the place IDs and limit from Economy", async () => {
+		const items = new Items(new ItemsOne([place]))
+		const { fetchFn } = stub(() =>
+			new Response(items.Serialise().buf, {
+				headers: { "X-Place-Limit": "7" },
+			})
+		)
+		expect(await placeInventory(fetchFn, user)).toEqual({
+			ok: true,
+			value: { ids: [place.ID], limit: 7 },
+		})
+	})
 
 	for (const [ownership, outcome] of [
 		[0, "limit"],

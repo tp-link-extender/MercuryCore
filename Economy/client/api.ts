@@ -31,6 +31,7 @@ type Route =
 	| "countOwnersOne"
 	| "countOwnersMany"
 	| "inventory"
+	| "placeInventory"
 	| "balance"
 	| "prices"
 	| "stipend"
@@ -183,6 +184,22 @@ export const inventory = (f: Fetch, o: Owner): ReturnValue<Items> =>
 	postParse(f, "inventory", SerialiseItem(o), async res =>
 		Items.Deserialise(await resReader(res))
 	)
+
+export const placeInventory = (
+	f: Fetch,
+	user: User
+): ReturnValue<{ ids: number[]; limit: number }> =>
+	postParse(f, "placeInventory", SerialiseItem(user), async res => {
+		const limit = Number(res.headers.get("X-Place-Limit"))
+		if (!Number.isSafeInteger(limit) || limit < 1)
+			throw new Error("Invalid place limit")
+		const ids: number[] = []
+		for (const item of Items.Deserialise(await resReader(res)).One) {
+			if (!(item instanceof Place)) throw new Error("Expected a place")
+			ids.push(item.ID)
+		}
+		return { ids, limit }
+	})
 
 export const balance = (f: Fetch, o: Owner): ReturnValue<bigint> =>
 	postParse(f, "balance", SerialiseItem(o), parseBigInt)
