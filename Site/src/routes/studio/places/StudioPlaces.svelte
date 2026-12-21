@@ -16,13 +16,13 @@ import { m } from "#lib/paraglide/messages.js"
 	} = $props()
 </script>
 
-<Head name="{name} Studio" title={m.studio_my_games()} />
+<Head name="{name} Studio" title={m.studio_develop()} />
 
 <NavbarShell
 	siteName={name}
 	home="/studio/places"
 	{icon}
-	links={[[m.studio_my_games(), "/studio/places"], [m.nav_create(), "/games/create"]]}>
+	links={[[m.studio_develop(), "/studio/places"]]}>
 	<User class="account" {user} image thin full bg="background" size="2.4rem" rerender={{ avatar }} />
 	<form method="post" action="/studio/logout">
 		<button class="btn text-red-500"><b>{m.nav_logout()}</b></button>
@@ -30,7 +30,7 @@ import { m } from "#lib/paraglide/messages.js"
 </NavbarShell>
 
 <main class="wrap">
-	<h1>{m.studio_my_games()}</h1>
+	<h1 class="text-center pb-8">{m.studio_develop()}</h1>
 	{#if places === undefined}
 		<p role="alert">{m.studio_games_unavailable()} <a href="/studio/places">{m.studio_retry()}</a></p>
 	{/if}
@@ -39,6 +39,7 @@ import { m } from "#lib/paraglide/messages.js"
 		{#each places ?? [] as place, num (place.id)}
 			<li>
 				<Place
+					href="/studio/places/{place.id}/edit"
 					place={{ ...place, thumbnail: `/studio/places/${place.id}/thumbnail` }}
 					{num}
 					total={places?.length ?? 0} />

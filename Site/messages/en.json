@@ -62,7 +62,7 @@
 	"login_title": "Log in",
 	"login_username": "Username",
 	"studio_signed_in": "Signed in as {username}",
-	"studio_my_games": "My Games",
+	"studio_develop": "Develop",
 	"studio_create_new": "Create New",
 	"studio_games_unavailable": "Your games couldn’t be loaded. Please try again.",
 	"studio_retry": "Try again",
