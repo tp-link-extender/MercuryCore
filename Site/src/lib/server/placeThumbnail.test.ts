@@ -5,9 +5,14 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import sharp from "sharp"
 import { runQueries, surreal } from "./db/testDatabase.ts"
-import { placeThumbnailPath } from "./images.ts"
+import { placeIconPath, placeThumbnailPath } from "./images.ts"
 import { buildLoadscript } from "./loadscript.ts"
-import { InvalidThumbnailError, savePlaceThumbnail } from "./placeThumbnail.ts"
+import {
+	InvalidThumbnailError,
+	preparePlaceThumbnail,
+	savePlaceImages,
+	savePlaceThumbnail,
+} from "./placeThumbnail.ts"
 import { renderFileMatcher } from "./renderFileMatch.ts"
 
 // Render scripts are compiled separately from the 2013 repository.
@@ -30,7 +35,7 @@ test.skipIf(!(await template.exists()))(
 		expect(script).toMatch(
 			/:Click\(\s*["']PNG["']\s*,\s*1280\s*,\s*720\s*,\s*false\s*,\s*false\s*\)/
 		)
-		expect(script).toContain("CompletedPlace\\n")
+		expect(script).toContain(String.raw`CompletedPlace\n`)
 	}
 )
 
@@ -94,30 +99,103 @@ test("place thumbnails are extensionless and late results leave the current fram
 	}
 })
 
+test("uploaded images are cropped around the centre without stretching", async () => {
+	const input = await sharp({
+		create: { background: "blue", channels: 3, height: 720, width: 1280 },
+	})
+		.extend({ background: "red", bottom: 400, top: 400 })
+		.png()
+		.toBuffer()
+	const image = await preparePlaceThumbnail(
+		new File([new Uint8Array(input)], "portrait.png")
+	)
+	const { data, info } = await sharp(image)
+		.raw()
+		.toBuffer({ resolveWithObject: true })
+	expect(info).toMatchObject({ height: 720, width: 1280 })
+	expect([...data.subarray(0, 3)]).toEqual([0, 0, 255])
+	expect([...data.subarray(-3)]).toEqual([0, 0, 255])
+	const failure = await preparePlaceThumbnail(
+		new File(["bad"], "bad.png")
+	).catch((err: unknown) => err)
+	expect(failure).toBeInstanceOf(Error)
+})
+
+test("a rejected view save keeps both old images and removes both staged files", async () => {
+	const dir = await mkdtemp(join(tmpdir(), "place-view-"))
+	try {
+		await Bun.write(placeIconPath(7, undefined, dir), "old icon")
+		await Bun.write(placeThumbnailPath(7, "first", dir), "old thumbnail")
+		const images = {
+			icon: Buffer.from("icon"),
+			thumbnail: Buffer.from("thumbnail"),
+		}
+		const rejected = await savePlaceImages(
+			7,
+			images,
+			async version => {
+				expect(
+					await Bun.file(placeIconPath(7, version, dir)).text()
+				).toBe("icon")
+				expect(
+					await Bun.file(placeThumbnailPath(7, version, dir)).text()
+				).toBe("thumbnail")
+				return { published: false }
+			},
+			dir
+		)
+		expect(rejected).toBe(false)
+		expect((await readdir(dir)).toSorted()).toEqual([
+			"7.avif",
+			"place-7-first",
+		])
+		let current = ""
+		const saved = await savePlaceImages(
+			7,
+			images,
+			version => {
+				current = version
+				return Promise.resolve({ previous: "first", published: true })
+			},
+			dir
+		)
+		expect(saved).toBe(true)
+		expect((await readdir(dir)).toSorted()).toEqual([
+			`7-${current}.avif`,
+			`place-7-${current}`,
+		])
+	} finally {
+		await rm(dir, { force: true, recursive: true })
+	}
+})
+
 const sql = (name: string): string =>
 	readFileSync(join(import.meta.dir, `${name}.surql`), "utf8").replaceAll(
 		/#.*$/gm,
 		""
 	)
 
+function thumbnailSchema(): string {
+	const init = sql("init")
+	const placeSchema = init.slice(
+		init.lastIndexOf(
+			"BEGIN TRANSACTION;",
+			init.indexOf("DEFINE TABLE OVERWRITE place ")
+		),
+		init.indexOf("DEFINE TABLE OVERWRITE playing ")
+	)
+	const renderSchema = init.slice(
+		init.indexOf("DEFINE TABLE OVERWRITE render "),
+		init.indexOf("DEFINE TABLE OVERWRITE thumbnailCache ")
+	)
+	return placeSchema + renderSchema
+}
+
 test.skipIf(!surreal)(
 	"only the current place render can download and publish before expiry",
 	() => {
-		const init = sql("init")
-		const placeSchema = init.slice(
-			init.lastIndexOf(
-				"BEGIN TRANSACTION;",
-				init.indexOf("DEFINE TABLE OVERWRITE place ")
-			),
-			init.indexOf("DEFINE TABLE OVERWRITE playing ")
-		)
-		const renderSchema = init.slice(
-			init.indexOf("DEFINE TABLE OVERWRITE render "),
-			init.indexOf("DEFINE TABLE OVERWRITE thumbnailCache ")
-		)
 		const results = runQueries(`
-		${placeSchema}
-		${renderSchema}
+		${thumbnailSchema()}
 		CREATE place:7 SET name = "Game";
 		LET $place = place:7;
 		LET $relativeId = 7;
@@ -167,3 +245,121 @@ test.skipIf(!surreal)(
 		})
 	}
 )
+
+test.skipIf(!surreal)(
+	"custom uploads block automatic jobs until a manual render succeeds",
+	() => {
+		const results = runQueries(`
+		${thumbnailSchema()}
+		DEFINE FUNCTION fn::currentContent($items: array) { RETURN ""; };
+		CREATE place:7 SET name = "Game", thumbnailVersion = "first", iconVersion = "old";
+		LET $place = place:7;
+		LET $relativeId = 7;
+		LET $renderType = "Place";
+		LET $downloadHash = "hash";
+		LET $automatic = true;
+		${sql("db/renders/create")}
+		LET $render = $place.thumbnailTask;
+		LET $name = "Game";
+		LET $description = "";
+		LET $thumbnailVersion = "upload";
+		LET $iconVersion = "icon";
+		${sql("db/places/updateSettings")}
+		LET $version = "late";
+		${sql("db/renders/publish")}
+		LET $thumbnailVersion = NONE;
+		LET $iconVersion = NONE;
+		${sql("db/places/updateSettings")}
+		${sql("db/renders/create")}
+		RETURN { stage: "upload", custom: $place.customThumbnail, version: $place.thumbnailVersion, jobs: array::len(SELECT id FROM render), old: $render.status };
+		LET $automatic = false;
+		${sql("db/renders/create")}
+		LET $render = $place.thumbnailTask;
+		${sql("db/renders/fail")}
+		RETURN { stage: "failed", custom: $place.customThumbnail, version: $place.thumbnailVersion };
+		${sql("db/renders/create")}
+		LET $render = $place.thumbnailTask;
+		${sql("db/renders/rendering")}
+		LET $automatic = true;
+		${sql("db/renders/create")}
+		LET $version = "stale";
+		${sql("db/renders/publish")}
+		RETURN { stage: "republished", version: $place.thumbnailVersion, custom: $place.customThumbnail, cancelled: $render.status, cleared: $place.thumbnailTask IS NONE, icon: $place.iconVersion };
+		LET $automatic = false;
+		${sql("db/renders/create")}
+		LET $render = $place.thumbnailTask;
+		LET $version = "fresh";
+		${sql("db/renders/publish")}
+		LET $automatic = true;
+		${sql("db/renders/create")}
+		RETURN { stage: "restored", custom: $place.customThumbnail, version: $place.thumbnailVersion, next: $place.thumbnailTask.status };
+	`)
+		expect(results).toContainEqual({
+			previous: "first",
+			previousIcon: "old",
+			published: true,
+		})
+		expect(results.filter(item => item === false)).toHaveLength(2)
+		expect(results).toContainEqual({
+			custom: true,
+			jobs: 1,
+			old: "Error",
+			stage: "upload",
+			version: "upload",
+		})
+		expect(results).toContainEqual({
+			custom: true,
+			stage: "failed",
+			version: "upload",
+		})
+		expect(results).toContainEqual({
+			cancelled: "Error",
+			cleared: true,
+			custom: true,
+			icon: "icon",
+			stage: "republished",
+			version: "upload",
+		})
+		expect(results.at(-1)).toEqual({
+			custom: false,
+			next: "Pending",
+			stage: "restored",
+			version: "fresh",
+		})
+	}
+)
+
+test.skipIf(!surreal)("view saves reject deleted and missing places", () => {
+	const results = runQueries(`
+		${thumbnailSchema()}
+		DEFINE FUNCTION fn::currentContent($items: array) { RETURN ""; };
+		CREATE place:7 SET deleted = true, name = "Game", thumbnailVersion = "first";
+		LET $name = "Changed";
+		LET $description = "New";
+		LET $thumbnailVersion = "upload";
+		LET $iconVersion = "icon";
+		LET $place = place:7;
+		${sql("db/places/updateSettings")}
+		LET $place = place:8;
+		${sql("db/places/updateSettings")}
+		SELECT name, thumbnailVersion, customThumbnail, description, iconVersion FROM place;
+	`)
+	expect(
+		results.filter(
+			row =>
+				typeof row === "object" &&
+				row &&
+				"published" in row &&
+				!row.published
+		)
+	).toHaveLength(2)
+	expect(results.at(-1)).toEqual([
+		{
+			customThumbnail: false,
+			description: [],
+			iconVersion: null,
+			name: "Game",
+			thumbnailVersion: "first",
+		},
+	])
+})
