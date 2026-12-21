@@ -15,7 +15,7 @@
 	<FormField forId="maxPlayers" label={m.studio_limit()}>
 		<input id="maxPlayers" type="number" name="maxPlayers" min="1" max="100" value="10" required />
 	</FormField>
-	<label><input type="checkbox" name="privateServer" checked /> {m.studio_private()}</label>
+	<label><input type="checkbox" name="privateServer" /> {m.studio_private()}</label>
 	{#if price !== undefined}
 		<input type="hidden" name="publicationId" value={crypto.randomUUID()} />
 		<input type="hidden" name="price" value={price} />
