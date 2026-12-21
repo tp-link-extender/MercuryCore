@@ -68,6 +68,8 @@
 	"studio_create_new": "Create New",
 	"studio_create_new_count": "Create New ({count}/{limit})",
 	"studio_publish_as": "Publish to {siteName} As...",
+	"studio_upload_as": "Upload to {siteName} As...",
+	"studio_create_upload": "Create and upload for {price}",
 	"studio_game_name": "Game name",
 	"studio_description": "Description",
 	"studio_limit": "Player limit",

@@ -1,15 +1,16 @@
 import { error } from "@sveltejs/kit"
 import { publishPlace } from "#lib/server/publishPlace.ts"
-import { studioUpload } from "../../../publish/upload.ts"
+import { studioUpload, studioVersion } from "../../../publish/upload.ts"
 import { ownedPlace } from "../ownedPlace.ts"
 import type { RequestEvent } from "./$types"
 
 export async function POST(event: RequestEvent): Promise<Response> {
 	const { size } = studioUpload(event, false)
+	const version = studioVersion(event.request)
 	const { id, name } = await ownedPlace(event)
 	const file = await event.request.blob()
 	if (file.size !== size) error(400, "Incomplete place upload")
-	if (!(await publishPlace(event.fetch, id, file)))
+	if (!(await publishPlace(event.fetch, id, file, version)))
 		error(422, "Invalid place file")
 	return new Response(String(id), {
 		headers: {

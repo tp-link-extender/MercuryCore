@@ -2,7 +2,12 @@
 	import FormField from "#components/forms/FormField.svelte"
 	import { m } from "#lib/paraglide/messages.js"
 
-	const { price, currency }: { price?: string; currency: string } = $props()
+	const { price, currency, legacy, home }: {
+		price?: string
+		currency: string
+		legacy: boolean
+		home: string
+	} = $props()
 </script>
 
 <form class="create-game" action="/studio/publish/submit" method="get">
@@ -19,9 +24,10 @@
 	{#if price !== undefined}
 		<input type="hidden" name="publicationId" value={crypto.randomUUID()} />
 		<input type="hidden" name="price" value={price} />
-		<button type="submit">{m.studio_create_publish({ price: currency + price })}</button>
+		<button type="submit">{legacy ? m.studio_create_upload({ price: currency + price }) :
+			m.studio_create_publish({ price: currency + price })}</button>
 	{:else}
-		<p role="alert">{m.studio_price_unavailable()} <a href="/studio/publish/create">{m.studio_retry()}</a></p>
+		<p role="alert">{m.studio_price_unavailable()} <a href={legacy ? "/studio/publish/create?studio=2013" : "/studio/publish/create"}>{m.studio_retry()}</a></p>
 	{/if}
-	<a href="/studio/publish">{m.studio_back()}</a>
+	<a href={home}>{m.studio_back()}</a>
 </form>
