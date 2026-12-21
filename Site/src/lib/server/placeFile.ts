@@ -143,8 +143,7 @@ const publishing = new Set<number>()
 export async function savePlaceUpload(
 	id: number,
 	file: PlaceUpload,
-	root = "../data",
-	updateVersion?: () => Promise<void>
+	root = "../data"
 ): Promise<boolean> {
 	const header = await readHeader(file)
 	const format = placeFileFormat(header)
@@ -166,27 +165,19 @@ export async function savePlaceUpload(
 		// Bun can stringify SvelteKit's lazy File proxy as "[object Blob]". Stream its bytes explicitly.
 		const written = await Bun.write(temp, new Response(file.stream()))
 		if (written !== file.size) throw new Error("Incomplete place upload")
-		if (updateVersion) {
-			const backup = `${temp}.previous`
-			await copyFile(path, backup, constants.COPYFILE_EXCL)
-			try {
-				await rename(temp, path)
-			} catch (err) {
-				await rm(backup, { force: true })
-				throw err
-			}
-			try {
-				await updateVersion()
-			} catch (err) {
-				await rename(backup, path)
-				throw err
-			}
-			await rm(backup, { force: true })
-		} else await rename(temp, path)
+		await rename(temp, path)
 		return true
+	} catch (err) {
+		await rm(temp, { force: true }).catch(cleanupError =>
+			console.error(
+				"Failed to remove temporary place upload",
+				temp,
+				cleanupError
+			)
+		)
+		throw err
 	} finally {
 		publishing.delete(id)
-		await rm(temp, { force: true })
 	}
 }
 
@@ -194,7 +185,9 @@ export async function savePlaceUpload(
 export async function provisionBaseplate(
 	version: "2013" | "2016",
 	createRecord: (id: number) => Promise<void>,
-	purchase: (id: number) => Promise<"created" | "rejected" | "unknown">,
+	purchase: (
+		id: number
+	) => Promise<"created" | "rejected" | "unknown" | "limit">,
 	discardRecord: (id: number) => Promise<void>,
 	root = "../data"
 ): Promise<number> {
@@ -234,7 +227,12 @@ export async function provisionBaseplate(
 
 		await discardRecord(id)
 		await rm(path, { force: true })
+		if (result === "limit") throw new PlaceLimitReachedError()
 		throw new Error("Economy rejected place creation")
 	}
 	throw new Error("Could not reserve an unused place ID")
+}
+
+export class PlaceLimitReachedError extends Error {
+	override name = "PlaceLimitReachedError"
 }

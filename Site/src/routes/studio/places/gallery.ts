@@ -26,6 +26,7 @@ export async function gallery(
 	if (!session || !user || moderated) redirect(303, "/studio/login")
 
 	let places: StudioPlace[] | undefined
+	let placeCount: number | undefined
 	let price: string | undefined
 	if (mode === "create") {
 		const result = await prices(f)
@@ -37,6 +38,7 @@ export async function gallery(
 				const ids = [...owned.value.One]
 					.filter(item => item instanceof Place)
 					.map(item => item.ID)
+				placeCount = ids.length
 				places = await studioPlacesOf(ids)
 			}
 		} catch (err) {
@@ -56,6 +58,7 @@ export async function gallery(
 			icon: logo,
 			mode,
 			name: config.Name,
+			placeCount,
 			places,
 			price,
 			user,

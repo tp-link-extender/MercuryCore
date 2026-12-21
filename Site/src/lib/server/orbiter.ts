@@ -11,8 +11,8 @@ type GameserverId = [number, Gameserver]
 
 const bearer = (): HeadersInit => ({ Authorization: `Bearer ${ORBITER_KEY}` })
 
-// The Orbiter answers from the same machine, so a reply slower than this means pages listing its state would hang
-const listTimeout = 5e3
+// Listing and closing local gameservers should not stall a page or a completed publication.
+const gameserverTimeout = 5e3
 
 /**
  * The message in an Orbiter error response: its JSON `error` field, or the raw body if it isn't JSON.
@@ -48,7 +48,7 @@ export async function listGameservers(
 	try {
 		const res = await f(`${config.Orbiter.PrivateURL}/gameservers`, {
 			headers: bearer(),
-			signal: AbortSignal.timeout(listTimeout),
+			signal: AbortSignal.timeout(gameserverTimeout),
 		})
 		if (!res.ok) return { ok: false }
 		// the gameserver API is trusted and its shape is verified on the other side
@@ -62,13 +62,17 @@ export async function listGameservers(
 async function fetchGameserver(
 	f: typeof globalThis.fetch,
 	path: string,
-	method: string,
+	method: "PUT" | "DELETE",
 	expectedStatus: number
 ): Promise<ReturnErr> {
 	try {
 		const res = await f(`${config.Orbiter.PrivateURL}/${path}`, {
 			headers: bearer(),
 			method,
+			signal:
+				method === "DELETE"
+					? AbortSignal.timeout(gameserverTimeout)
+					: undefined,
 		})
 		if (!res.ok) return { msg: await errorMessage(res), ok: false }
 		if (res.status !== expectedStatus)
@@ -99,6 +103,20 @@ export const startGameserver = (
 
 export const closeGameserver = (f: typeof globalThis.fetch, placeId: number) =>
 	fetchGameserver(f, `gameserver/${placeId}`, "DELETE", 204)
+
+// The update has already committed, so a shutdown failure must not report a failed save.
+export async function closeAfterPlaceUpdate(
+	f: typeof globalThis.fetch,
+	placeId: number
+): Promise<void> {
+	const res = await closeGameserver(f, placeId)
+	if (!res.ok)
+		console.error(
+			"Failed to close active server for place",
+			placeId,
+			res.msg
+		)
+}
 
 /**
  * Sends a render loadscript to the Orbiter. Resolves once the Orbiter has accepted it.

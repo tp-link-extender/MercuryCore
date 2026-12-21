@@ -9,16 +9,16 @@ const sql = (name: string): string =>
 		""
 	)
 
+const init = sql("../../init")
+const table = init.indexOf("DEFINE TABLE OVERWRITE place ")
+const schema = init.slice(
+	init.lastIndexOf("BEGIN TRANSACTION;", table),
+	init.indexOf("DEFINE TABLE OVERWRITE playing ", table)
+)
+
 test.skipIf(!surreal)(
 	"place creation and client version changes survive a legacy upgrade and restart",
 	() => {
-		const init = sql("../../init")
-		const table = init.indexOf("DEFINE TABLE OVERWRITE place ")
-		const commit = "COMMIT TRANSACTION;"
-		const schema = init.slice(
-			init.lastIndexOf("BEGIN TRANSACTION;", table),
-			init.indexOf(commit, table) + commit.length
-		)
 		const results = runQueries(`
 			DEFINE TABLE place SCHEMALESS;
 			CREATE place:1 SET dedicated = false, serverAddress = "", serverPort = 53640, serverTicket = "old", privateTicket = "invite";
@@ -62,6 +62,37 @@ test.skipIf(!surreal)(
 		expect(JSON.stringify(rows)).not.toMatch(
 			/serverPort|serverTicket|serverAddress|dedicated/
 		)
+	}
+)
+
+test.skipIf(!surreal)(
+	"Studio reserves a publication once and republishing only changes the timestamp",
+	() => {
+		const results = runQueries(`
+			${schema}
+			LET $id = 1;
+			LET $description = "test";
+			LET $name = "New";
+			LET $clientVersion = 2013;
+			LET $maxPlayers = 10;
+			LET $publicationKey = "alice:submission";
+			LET $publicationHash = "original";
+			${sql("create")}
+			${schema}
+			LET $id = 2;
+			${sql("create")}
+			LET $place = place:1;
+			UPDATE $place SET updated = d'2020-01-01T00:00:00Z';
+			${sql("touch")}
+			${sql("publication")}
+			SELECT clientVersion, maxPlayers, updated > d'2020-01-01T00:00:00Z' AS published FROM place;
+		`)
+		expect(results.at(-2)).toMatchObject([
+			{ id: 1, publicationHash: "original" },
+		])
+		expect(results.at(-1)).toEqual([
+			{ clientVersion: 2013, maxPlayers: 10, published: true },
+		])
 	}
 )
 

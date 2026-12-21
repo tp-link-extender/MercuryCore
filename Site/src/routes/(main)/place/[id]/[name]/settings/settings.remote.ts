@@ -10,9 +10,9 @@ import {
 import filter from "#lib/server/filter.ts"
 import { formFile } from "#lib/server/formFile.ts"
 import { readSafeImageBuffer } from "#lib/server/imagePixels.ts"
-import { closeGameserver } from "#lib/server/orbiter.ts"
+import { closeAfterPlaceUpdate } from "#lib/server/orbiter.ts"
 import { ownedPlace } from "#lib/server/ownership.ts"
-import { savePlaceUpload } from "#lib/server/placeFile.ts"
+import { publishPlace } from "#lib/server/publishPlace.ts"
 import { ratelimitRemote, ratelimitRemoteKey } from "#lib/server/ratelimit.ts"
 import { idTest, maxPlayersTest } from "#lib/typeTests.ts"
 import type { ClientForm } from "#lib/validate.ts"
@@ -93,14 +93,7 @@ export const networkForm: ClientForm<typeof networkSchema.inferIn> = form(
 		})
 
 		// Restart with the updated client version and player limit on the next launch.
-		const { fetch: f } = getRequestEvent()
-		const res = await closeGameserver(f, placeId)
-		if (!res.ok)
-			console.error(
-				"Failed to close active server for place",
-				placeId,
-				res.msg
-			)
+		await closeAfterPlaceUpdate(getRequestEvent().fetch, placeId)
 
 		return { success: "Network settings updated successfully!" }
 	}
@@ -140,7 +133,7 @@ export const dataForm: ClientForm<typeof dataSchema.inferIn> = form(
 			"You do not have permission to update this page."
 		)
 
-		const { getClientAddress } = getRequestEvent()
+		const { getClientAddress, fetch: f } = getRequestEvent()
 		const addressLimit = ratelimitRemote(
 			issues,
 			"placeUpload",
@@ -162,7 +155,7 @@ export const dataForm: ClientForm<typeof dataSchema.inferIn> = form(
 		if (file.size > 100e6)
 			return issues.file("File must be less than 100MB in size")
 		try {
-			if (!(await savePlaceUpload(dataPlaceId, file)))
+			if (!(await publishPlace(f, dataPlaceId, file)))
 				return issues.file(
 					"File must be a Roblox place file (XML or binary)"
 				)

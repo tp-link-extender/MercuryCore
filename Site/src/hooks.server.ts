@@ -183,10 +183,15 @@ async function handleRequest(e: Parameters<Handle>[0]) {
 			"/mobileapi/userinfo",
 			"/studio/login",
 			"/studio/places",
+			"/studio/places/[id]/edit",
+			"/studio/places/[id]/publish",
+			"/studio/places/[id]/thumbnail",
+			"/studio/publish",
+			"/studio/publish/create",
 			"/studio/logout",
 			"/studio/session",
 			"/my/account/json",
-		].includes(pathname)
+		].some(route => route === pathname || route === event.route.id)
 	)
 		return finish(e)
 

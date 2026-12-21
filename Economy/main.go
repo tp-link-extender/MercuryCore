@@ -81,6 +81,8 @@ var routes = []struct {
 	{"createUnlimitedSourceFree", (*EconomyServer).createUnlimitedSourceFreeRoute},
 	{"createPlace", (*EconomyServer).createPlaceRoute},
 	{"createPlaceAt", (*EconomyServer).createPlaceAtRoute},
+	// The caller must have authorised an administrator (permission level 5+).
+	{"createPlaceAtUnlimited", (*EconomyServer).createPlaceAtUnlimitedRoute},
 	{"createGroup", (*EconomyServer).createGroupRoute},
 	{"buyUnlimitedAsset", (*EconomyServer).buyUnlimitedAssetRoute},
 	{"buyLimitedAsset", (*EconomyServer).buyLimitedAssetRoute},
@@ -431,7 +433,7 @@ func (e *EconomyServer) createPackageSourceFreeRoute(w http.ResponseWriter, r *h
 	e.createPackageSourceImpl(w, r, e.CreatePackageSourceFree)
 }
 
-func (e *EconomyServer) createPlaceAtRoute(w http.ResponseWriter, r *http.Request) {
+func (e *EconomyServer) createPlaceAtImpl(w http.ResponseWriter, r *http.Request, create func(User, Place) (TransferID, error)) {
 	u, ok := getItem[User](w, r)
 	if !ok {
 		return
@@ -446,11 +448,23 @@ func (e *EconomyServer) createPlaceAtRoute(w http.ResponseWriter, r *http.Reques
 	}
 
 	// A retry after a lost response must acknowledge an existing purchase by this user.
-	if _, err := e.CreatePlaceAt(u, p); err != nil && !e.OwnsOne(u, p) {
+	if _, err := create(u, p); err != nil && !e.OwnsOne(u, p) {
+		if errors.Is(err, ErrPlaceLimit) {
+			fail(w, http.StatusConflict, "%v", err)
+			return
+		}
 		fail(w, http.StatusBadRequest, "create place error: %v", err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (e *EconomyServer) createPlaceAtRoute(w http.ResponseWriter, r *http.Request) {
+	e.createPlaceAtImpl(w, r, e.CreatePlaceAt)
+}
+
+func (e *EconomyServer) createPlaceAtUnlimitedRoute(w http.ResponseWriter, r *http.Request) {
+	e.createPlaceAtImpl(w, r, e.CreatePlaceAtUnlimited)
 }
 
 func (e *EconomyServer) createPlaceRoute(w http.ResponseWriter, r *http.Request) {
@@ -461,6 +475,10 @@ func (e *EconomyServer) createPlaceRoute(w http.ResponseWriter, r *http.Request)
 
 	p, _, err := e.CreatePlace(u)
 	if err != nil {
+		if errors.Is(err, ErrPlaceLimit) {
+			fail(w, http.StatusConflict, "%v", err)
+			return
+		}
 		fail(w, http.StatusBadRequest, "create place error: %v", err)
 		return
 	}

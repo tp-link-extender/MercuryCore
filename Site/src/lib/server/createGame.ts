@@ -18,37 +18,47 @@ interface GameSettings {
 
 export async function createGame(
 	f: typeof fetch,
-	userId: string,
+	user: SessionUser,
 	settings: GameSettings,
-	upload?: File
+	upload?: { file: File; publicationKey: string; publicationHash: string }
 ): Promise<{ id: number; name: string; privacyFailed: boolean }> {
 	const name = filter(settings.name)
 	const id = await provisionBaseplate(
 		settings.clientVersion,
 		async placeId => {
 			// Prepare the owner's content before Economy can charge for the game.
-			if (upload && !(await savePlaceUpload(placeId, upload)))
-				throw new InvalidPlaceUpload()
+			if (upload && !(await savePlaceUpload(placeId, upload.file)))
+				throw new InvalidPlaceUploadError()
 			await createPlaceRecord({
 				clientVersion: Number(settings.clientVersion),
 				description: filter(settings.description),
 				id: placeId,
 				maxPlayers: settings.maxPlayers,
 				name,
+				publicationKey: upload?.publicationKey,
+				publicationHash: upload?.publicationHash,
 			})
 		},
-		placeId => createPlaceAt(f, new User(userId), new Place(placeId)),
+		placeId =>
+			createPlaceAt(
+				f,
+				new User(user.id),
+				new Place(placeId),
+				user.permissionLevel >= 5
+			),
 		discardPlaceRecord
 	)
-	if (!settings.privateServer) {
+	if (!settings.privateServer)
 		try {
 			await setPlacePrivacy(id, false)
 		} catch (err) {
 			console.error(`Place ${id} was created but remains private`, err)
 			return { id, name, privacyFailed: true }
 		}
-	}
+
 	return { id, name, privacyFailed: false }
 }
 
-export class InvalidPlaceUpload extends Error {}
+export class InvalidPlaceUploadError extends Error {
+	override name = "InvalidPlaceUploadError"
+}

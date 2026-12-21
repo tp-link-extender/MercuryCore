@@ -155,14 +155,38 @@ func (e *Economy) CreateLimitedSource(u User, qty Quantity) (src LimitedSource, 
 	return src, tid, fmt.Errorf("create limited source transfers: no unused id found after %d attempts: %w", maxIdAttempts, err)
 }
 
-// CreatePlaceAt charges for a place whose file and metadata the Site has already prepared.
-func (e *Economy) CreatePlaceAt(u User, p Place) (TransferID, error) {
+func (e *Economy) createPlaceAt(u User, p Place, unlimited bool) (TransferID, error) {
 	tid := MakeTransferID()
 	tf := Transfer{
 		{Owner: u, Items: Items{Many: currencyItems(e.defaultCurrency, e.PlacePrice)}},
 		{Items: Items{One: ItemsOne{p: {}}}},
 	}
-	return tid, e.ledger.Transfer(tid, tf)
+	return tid, e.ledger.transferWithCheck(tid, tf, func(s *State) error {
+		if unlimited {
+			return nil
+		}
+		count := 0
+		for item := range s.inventoryOne(u) {
+			if _, ok := item.(Place); !ok {
+				continue
+			}
+			count++
+			if count >= 5 {
+				return ErrPlaceLimit
+			}
+		}
+		return nil
+	})
+}
+
+// CreatePlaceAt charges for a place whose file and metadata the Site has already prepared.
+func (e *Economy) CreatePlaceAt(u User, p Place) (TransferID, error) {
+	return e.createPlaceAt(u, p, false)
+}
+
+// CreatePlaceAtUnlimited is reserved for users whose administrator status the Site has verified.
+func (e *Economy) CreatePlaceAtUnlimited(u User, p Place) (TransferID, error) {
+	return e.createPlaceAt(u, p, true)
 }
 
 func (e *Economy) CreatePlace(u User) (p Place, tid TransferID, err error) {
