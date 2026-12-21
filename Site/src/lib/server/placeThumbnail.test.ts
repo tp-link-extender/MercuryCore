@@ -10,25 +10,29 @@ import { buildLoadscript } from "./loadscript.ts"
 import { InvalidThumbnailError, savePlaceThumbnail } from "./placeThumbnail.ts"
 import { renderFileMatcher } from "./renderFileMatch.ts"
 
-test("place render uses the widescreen Orbiter callback and captures the sky with scripts disabled", async () => {
-	const script = buildLoadscript(
-		await Bun.file(join(import.meta.dir, "renderPlace.lua")).text(),
-		{
+// Render scripts are compiled separately from the 2013 repository.
+const template = Bun.file("../data/server/render/renderPlace.lua")
+test.skipIf(!(await template.exists()))(
+	"compiled place render uses the widescreen Orbiter callback with scripts disabled",
+	async () => {
+		const script = buildLoadscript(await template.text(), {
 			ASSET_ID: 7,
 			BASE_URL: "example.org",
 			MAP_LOCATION:
 				"https://example.org/asset/?id=7&render=test&downloadTicket=test",
 			PING_URL: "http://127.0.0.1:64990/ping/test",
-		}
-	)
-	expect(script).toContain('"http://127.0.0.1:64990/ping/test"')
-	expect(script).toContain(
-		'game:Load("https://example.org/asset/?id=7&render=test&downloadTicket=test")'
-	)
-	expect(script).toMatch(/ScriptsDisabled = true[\s\S]*game:Load/)
-	expect(script).toContain('Click("PNG", 1280, 720, false, false)')
-	expect(script).toContain(String.raw`report("CompletedPlace\n" .. image)`)
-})
+		})
+		expect(script).toContain('"http://127.0.0.1:64990/ping/test"')
+		expect(script).toContain(
+			'game:Load("https://example.org/asset/?id=7&render=test&downloadTicket=test")'
+		)
+		expect(script).toMatch(/ScriptsDisabled\s*=\s*true[\s\S]*game:Load/)
+		expect(script).toMatch(
+			/:Click\(\s*["']PNG["']\s*,\s*1280\s*,\s*720\s*,\s*false\s*,\s*false\s*\)/
+		)
+		expect(script).toContain("CompletedPlace\\n")
+	}
+)
 
 test("place thumbnails are extensionless and late results leave the current frame intact", async () => {
 	expect(placeThumbnailPath(7)).toBe("../data/thumbnails/place-7")

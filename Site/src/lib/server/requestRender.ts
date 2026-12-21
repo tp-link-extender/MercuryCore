@@ -11,7 +11,6 @@ import { buildLoadscript } from "#lib/server/loadscript.ts"
 import { submitRender } from "#lib/server/orbiter.ts"
 import { waitForChange } from "#lib/server/waitForChange.ts"
 import { renderFileMatcher } from "./renderFileMatch.ts"
-import placeScript from "./renderPlace.lua?raw"
 
 export type { RenderType, Status } from "#lib/server/db/renders.ts"
 
@@ -45,15 +44,10 @@ async function startRender(
 	wait = false
 ): Promise<void> {
 	const place = renderType === "Place"
-	let scriptText = placeScript
-	if (!place) {
-		const scriptFile = Bun.file(
-			`../data/server/render/render${renderType}.lua`
-		)
-		if (!(await scriptFile.exists()))
-			throw new Error(`Script file for ${renderType} does not exist`)
-		scriptText = await scriptFile.text()
-	}
+	const scriptFile = Bun.file(`../data/server/render/render${renderType}.lua`)
+	if (!(await scriptFile.exists()))
+		throw new Error(`Script file for ${renderType} does not exist`)
+	const scriptText = await scriptFile.text()
 
 	const path =
 		renderType === "Avatar" ? "../data/avatars" : "../data/thumbnails"
