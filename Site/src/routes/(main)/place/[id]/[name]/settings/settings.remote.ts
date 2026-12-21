@@ -12,7 +12,7 @@ import { formFile } from "#lib/server/formFile.ts"
 import { readSafeImageBuffer } from "#lib/server/imagePixels.ts"
 import { closeAfterPlaceUpdate } from "#lib/server/orbiter.ts"
 import { ownedPlace } from "#lib/server/ownership.ts"
-import { savePlaceUpload } from "#lib/server/placeFile.ts"
+import { publishPlace } from "#lib/server/publishPlace.ts"
 import { ratelimitRemote, ratelimitRemoteKey } from "#lib/server/ratelimit.ts"
 import { idTest, maxPlayersTest } from "#lib/typeTests.ts"
 import type { ClientForm } from "#lib/validate.ts"
@@ -155,7 +155,7 @@ export const dataForm: ClientForm<typeof dataSchema.inferIn> = form(
 		if (file.size > 100e6)
 			return issues.file("File must be less than 100MB in size")
 		try {
-			if (!(await savePlaceUpload(dataPlaceId, file)))
+			if (!(await publishPlace(f, dataPlaceId, file)))
 				return issues.file(
 					"File must be a Roblox place file (XML or binary)"
 				)
@@ -163,7 +163,6 @@ export const dataForm: ClientForm<typeof dataSchema.inferIn> = form(
 			console.error(err)
 			return issues.file("Failed to save place file")
 		}
-		await closeAfterPlaceUpdate(f, dataPlaceId)
 		return { success: "Place data updated successfully!" }
 	}
 )

@@ -212,6 +212,17 @@ li p {
 	background-size: 7px 7px;
 	border-radius: 12px;
 }
+.new.disabled {
+	color: #88858d;
+	cursor: default;
+}
+.new.disabled:after {
+	opacity: 0.35;
+}
+.new.disabled .plus:before,
+.new.disabled .plus:after {
+	background: #88858d;
+}
 .plus {
 	position: absolute;
 	top: 50%;

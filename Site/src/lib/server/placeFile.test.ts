@@ -48,22 +48,14 @@ describe("savePlaceUpload", () => {
 		return new Proxy(lazyFile, { getPrototypeOf: () => File.prototype })
 	}
 
-	test("restores the previous file if the Studio version update fails", async () => {
-		const file = upload(binaryPlace())
-		const updateVersion = async (): Promise<void> => {
-			throw new Error("Version update failed")
-		}
-		await expect(
-			savePlaceUpload(123, file, root, updateVersion)
-		).rejects.toThrow("Version update failed")
-		expect(await Bun.file(`${root}/places/123`).text()).toBe("original")
-		expect(await readdir(`${root}/places`)).toEqual(["123"])
-		expect(await savePlaceUpload(123, file, root, async () => {})).toBe(
-			true
-		)
-		expect(await Bun.file(`${root}/places/123`).bytes()).toEqual(
-			binaryPlace()
-		)
+	test("publishing restores a missing place file", async () => {
+		const data = binaryPlace()
+		expect(await savePlaceUpload(456, upload(data), root)).toBe(true)
+		expect(await Bun.file(`${root}/places/456`).bytes()).toEqual(data)
+		expect((await readdir(`${root}/places`)).toSorted()).toEqual([
+			"123",
+			"456",
+		])
 	})
 
 	test("preserves XML and binary bytes from a remote form", async () => {
@@ -198,7 +190,7 @@ describe("provisionBaseplate", () => {
 		expect(await readdir(`${root}/places`)).toEqual([])
 	})
 
-	for (const outcome of ["rejected", "unknown"] as const)
+	for (const outcome of ["rejected", "unknown", "limit"] as const)
 		test(`only a definitive refusal discards the place (outcome: ${outcome})`, async () => {
 			await Bun.write(
 				`${root}/server/templates/2013/baseplate.rbxl`,
@@ -215,10 +207,10 @@ describe("provisionBaseplate", () => {
 			)
 			expect(await result.catch(failure)).toBeInstanceOf(Error)
 			const [[id]] = create.mock.calls
-			if (outcome === "rejected") expect(discard).toHaveBeenCalledWith(id)
+			if (outcome !== "unknown") expect(discard).toHaveBeenCalledWith(id)
 			else expect(discard).not.toHaveBeenCalled()
 			expect(await readdir(`${root}/places`)).toEqual(
-				outcome === "rejected" ? [] : [String(id)]
+				outcome !== "unknown" ? [] : [String(id)]
 			)
 		})
 })

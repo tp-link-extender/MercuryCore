@@ -1,17 +1,36 @@
+import { createHash } from "node:crypto"
 import { error } from "@sveltejs/kit"
-import { prices } from "economy/api"
-import { createGame, InvalidPlaceUpload } from "#lib/server/createGame.ts"
+import { ownsOne, prices } from "economy/api"
+import { Place, User } from "economy/types"
+import { m } from "#lib/paraglide/messages.js"
+import { createGame, InvalidPlaceUploadError } from "#lib/server/createGame.ts"
+import { publicationOf } from "#lib/server/db/places.ts"
+import { PlaceLimitReachedError } from "#lib/server/placeFile.ts"
 import { maxPlayersTest } from "#lib/typeTests.ts"
 import { gallery } from "../places/gallery.ts"
 import type { RequestEvent } from "./$types"
-import { studioUpload } from "./upload.ts"
+import { studioUpload, studioVersion } from "./upload.ts"
 
 export const GET = (event: RequestEvent): Promise<Response> =>
 	gallery(event, "publish")
 
+const published = ({
+	id,
+	name,
+	privacyFailed,
+}: Awaited<ReturnType<typeof createGame>>): Response =>
+	new Response(String(id), {
+		headers: {
+			"cache-control": "private, no-store",
+			"x-studio-place-name": encodeURIComponent(name),
+			"x-studio-privacy-failed": String(privacyFailed),
+		},
+		status: 201,
+	})
+
 export async function POST(event: RequestEvent): Promise<Response> {
-	const { user, version } = studioUpload(event, true)
-	if (!version) error(400, "Missing Studio version")
+	const { user } = studioUpload(event, true)
+	const version = studioVersion(event.request)
 	const form = await event.request.formData()
 	const file = form.get("file")
 	const settings = form.get("settings")
@@ -19,6 +38,9 @@ export async function POST(event: RequestEvent): Promise<Response> {
 		error(400, "Missing place or settings")
 	if (file.size > 100e6) error(413, "Place exceeds 100 MB")
 	const fields = new URLSearchParams(settings)
+	const publicationId = fields.get("publicationId") ?? ""
+	if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(publicationId))
+		error(400, m.studio_publication_invalid())
 	const name = fields.get("name")?.trim() ?? ""
 	const description = fields.get("description")?.trim() ?? ""
 	const maxPlayers = Number(fields.get("maxPlayers"))
@@ -30,32 +52,61 @@ export async function POST(event: RequestEvent): Promise<Response> {
 		!maxPlayersTest.allows(maxPlayers)
 	)
 		error(400, "Invalid game settings")
+	const publicationKey = `${user.id}:${publicationId}`
+	const hash = createHash("sha256").update(
+		JSON.stringify([version, settings])
+	)
+	for await (const chunk of file.stream()) hash.update(chunk)
+	const publicationHash = hash.digest("hex")
+	const privateServer = fields.has("privateServer")
+
+	// The unique key is reserved with the private place before Economy is called.
+	async function previousPublication(): Promise<Response | undefined> {
+		const place = await publicationOf(publicationKey)
+		if (!place) return
+		if (place.deleted || place.publicationHash !== publicationHash)
+			error(409, m.studio_publication_changed())
+		const owned = await ownsOne(
+			event.fetch,
+			new User(user.id),
+			new Place(place.id)
+		)
+		if (!owned.ok) error(503, m.studio_publication_pending())
+		if (!owned.value) error(409, m.studio_publication_pending())
+		return published({
+			id: place.id,
+			name: place.name,
+			privacyFailed: !privateServer && place.privateServer,
+		})
+	}
+
+	const previous = await previousPublication()
+	if (previous) return previous
 	const price = await prices(event.fetch)
 	if (!price.ok || String(price.value.placePrice) !== fields.get("price"))
 		error(409, "Check the current price before creating a game")
 	try {
 		const game = await createGame(
 			event.fetch,
-			user.id,
+			user,
 			{
 				clientVersion: version,
 				description,
 				maxPlayers,
 				name,
-				privateServer: fields.has("privateServer"),
+				privateServer,
 			},
-			file
+			{ file, publicationHash, publicationKey }
 		)
-		return new Response(String(game.id), {
-			headers: {
-				"cache-control": "private, no-store",
-				"x-studio-place-name": encodeURIComponent(game.name),
-				"x-studio-privacy-failed": String(game.privacyFailed),
-			},
-			status: 201,
-		})
+		return published(game)
 	} catch (err) {
-		if (err instanceof InvalidPlaceUpload) error(422, "Invalid place file")
+		if (err instanceof PlaceLimitReachedError)
+			error(409, m.place_creation_limit())
+		if (err instanceof InvalidPlaceUploadError)
+			error(422, "Invalid place file")
+		// A simultaneous request may have reserved the key since the first lookup.
+		const existing = await previousPublication()
+		if (existing) return existing
 		throw err
 	}
 }

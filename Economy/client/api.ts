@@ -39,6 +39,7 @@ type Route =
 	| "createUnlimitedSourceFree"
 	| "createPlace"
 	| "createPlaceAt"
+	| "createPlaceAtUnlimited"
 	| "createGroup"
 	| "buyUnlimitedAsset"
 	| "buyLimitedAsset"
@@ -293,13 +294,16 @@ export const createPlace = (f: Fetch, u: User): ReturnValue<Place> =>
 export async function createPlaceAt(
 	f: Fetch,
 	u: User,
-	p: Place
-): Promise<"created" | "rejected" | "unknown"> {
+	p: Place,
+	unlimited = false
+): Promise<"created" | "rejected" | "unknown" | "limit"> {
 	const body = Buf.concat([SerialiseItem(u), SerialiseItem(p)])
+	const route = unlimited ? "createPlaceAtUnlimited" : "createPlaceAt"
 	for (let attempt = 0; attempt < 2; attempt++) {
 		try {
-			const response = await request(f, "createPlaceAt", body)
+			const response = await request(f, route, body)
 			if (response.status === 204) return "created"
+			if (attempt === 0 && response.status === 409) return "limit"
 			if (attempt === 0 && response.status >= 400 && response.status < 500)
 				return "rejected"
 		} catch {

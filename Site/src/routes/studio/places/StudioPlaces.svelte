@@ -7,19 +7,24 @@
 	import type { StudioPlace } from "#lib/server/db/places.ts"
 	import CreateGame from "../publish/CreateGame.svelte"
 
-	const { name, places, user, avatar, icon, mode, price, currency }: {
+	const { name, places, placeCount, user, avatar, icon, mode, price, currency }: {
 		mode: "develop" | "publish" | "create"
 		price?: string
 		currency: string
 		name: string
+		placeCount?: number
 		places?: StudioPlace[]
-		user: BasicUser
+		user: SessionUser
 		avatar: string
 		icon: string
 	} = $props()
 	const home = $derived(mode === "develop" ? "/studio/places" : "/studio/publish")
 	const title = $derived(mode === "develop" ? m.studio_develop() :
 		mode === "create" ? m.studio_create_new() : m.studio_publish_as({ siteName: name }))
+	const limited = $derived(user.permissionLevel < 5)
+	const canCreate = $derived(!limited || (placeCount !== undefined && placeCount < 5))
+	const createLabel = $derived(limited && placeCount !== undefined
+		? m.studio_create_new_count({ count: placeCount }) : m.studio_create_new())
 </script>
 
 <Head name="{name} Studio" {title} />
@@ -55,10 +60,13 @@
 				</li>
 			{/each}
 			<li>
-				<a class="new" href={mode === "publish" ? "/studio/publish/create" : "/games/create"}>
+				<a class={["new", !canCreate && "disabled"]}
+					href={canCreate ? (mode === "publish" ? "/studio/publish/create" : "/games/create") : undefined}
+					aria-disabled={!canCreate || undefined}
+					role={canCreate ? undefined : "link"}>
 					<div class="place-preview"></div>
 					<span class="plus" aria-hidden="true"></span>
-					<p>{m.studio_create_new()}</p>
+					<p>{createLabel}</p>
 				</a>
 			</li>
 		</ul>

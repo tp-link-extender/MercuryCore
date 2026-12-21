@@ -3,6 +3,7 @@ import { type } from "arktype"
 import { m } from "#lib/paraglide/messages.js"
 import { authorise } from "#lib/server/auth.ts"
 import { createGame } from "#lib/server/createGame.ts"
+import { PlaceLimitReachedError } from "#lib/server/placeFile.ts"
 import { maxPlayersTest } from "#lib/typeTests.ts"
 import { encode } from "#lib/urlName.ts"
 import type { ClientForm } from "#lib/validate.ts"
@@ -34,21 +35,22 @@ export const formData: ClientForm<typeof schema.infer> = form(
 		if (!ndescription)
 			return issues.description("Place must have a description")
 
-		let id: number
+		let game: Awaited<ReturnType<typeof createGame>>
 		try {
-			const game = await createGame(f, user.id, {
+			game = await createGame(f, user, {
 				clientVersion,
 				description: ndescription,
 				maxPlayers,
 				name: nname,
 				privateServer,
 			})
-			id = game.id
 		} catch (err) {
+			if (err instanceof PlaceLimitReachedError)
+				return issues(m.place_creation_limit())
 			console.error("Failed to provision place", err)
 			return issues(m.place_creation_failed())
 		}
 
-		redirect(302, `/place/${id}/${encode(nname)}`)
+		redirect(302, `/place/${game.id}/${encode(nname)}`)
 	}
 )

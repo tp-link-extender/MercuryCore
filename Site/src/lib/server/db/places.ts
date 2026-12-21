@@ -14,10 +14,12 @@ import pingServerQuery from "./places/pingServer.surql"
 import privacyQuery from "./places/privacy.surql"
 import privateTicketQuery from "./places/privateTicket.surql"
 import productInfoQuery from "./places/productInfo.surql"
+import publicationQuery from "./places/publication.surql"
 import serverTicketQuery from "./places/serverTicket.surql"
 import settingsQuery from "./places/settings.surql"
 import startPlayingQuery from "./places/startPlaying.surql"
 import studioQuery from "./places/studio.surql"
+import touchQuery from "./places/touch.surql"
 import updateSettingsQuery from "./places/updateSettings.surql"
 
 export interface PlaceAccess {
@@ -191,7 +193,7 @@ export async function updatePlaceNetwork(
 	id: number,
 	network: {
 		clientVersion: number
-		maxPlayers?: number
+		maxPlayers: number
 	}
 ): Promise<void> {
 	await dbQuery(networkQuery, { network, place: Record("place", id) })
@@ -205,6 +207,10 @@ export async function setPlacePrivacy(
 		place: Record("place", id),
 		privateServer,
 	})
+}
+
+export async function touchPlace(id: number): Promise<void> {
+	await dbQuery(touchQuery, { place: Record("place", id) })
 }
 
 /** Makes a new link to a private place, so the old one stops working. */
@@ -229,6 +235,17 @@ export async function gamesPage(
 	return { pages, places: await withPlaceIconVersions(rows) }
 }
 
+interface StudioPublication extends StudioPlace {
+	deleted: boolean
+	privateServer: boolean
+	publicationHash: string
+}
+
+export const publicationOf = (
+	publicationKey: string
+): Promise<StudioPublication | undefined> =>
+	dbQueryOne<StudioPublication>(publicationQuery, { publicationKey })
+
 /** Reserve the ID privately so an unconfirmed purchase cannot appear in Games. */
 export async function createPlaceRecord(place: {
 	clientVersion: number
@@ -236,6 +253,8 @@ export async function createPlaceRecord(place: {
 	id: number
 	maxPlayers: number
 	name: string
+	publicationKey?: string
+	publicationHash?: string
 }): Promise<void> {
 	await dbQuery(createQuery, place)
 }

@@ -26,6 +26,7 @@ var (
 	ErrNoStock = errors.New("limited source needs a stock of at least one")
 	ErrPriceOverflow = errors.New("total price overflows")
 	ErrBalanceOverflow = errors.New("mint would overflow balance")
+	ErrPlaceLimit = errors.New("user already owns 5 places")
 	ErrEmptyPackage = errors.New("package needs at least one component")
 	ErrSelfNestedPackage = errors.New("package cannot contain itself")
 

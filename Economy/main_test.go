@@ -166,6 +166,7 @@ func TestAllRoutesRegistered(t *testing.T) {
 		"createUnlimitedSourceFree",
 		"createPlace",
 		"createPlaceAt",
+		"createPlaceAtUnlimited",
 		"createGroup",
 		"buyUnlimitedAsset",
 		"buyLimitedAsset",
@@ -223,6 +224,61 @@ func TestCreatePlaceAt(t *testing.T) {
 	check(other, p, http.StatusBadRequest)
 	if !e.OwnsOne(creator, p) || e.Balance(creator) != e.PlacePrice || e.Balance(other) != 2*e.PlacePrice {
 		t.Fatal("expected one purchase and no charge for the retry or collision")
+	}
+}
+
+func TestPlaceCreationLimit(t *testing.T) {
+	srv, e := testServer(t)
+	defer srv.Close()
+	user := User{Id: "creator"}
+	if _, err := e.MintCurrency(user, 10*e.PlacePrice); err != nil {
+		t.Fatal(err)
+	}
+	for i := range 4 {
+		if _, err := e.CreatePlaceAt(user, NewPlace(uint32(123456780+i))); err != nil {
+			t.Fatal(err)
+		}
+	}
+	create := func(route string, id uint32) int {
+		body := &bytes.Buffer{}
+		serialiseItem(user, body)
+		putNumeric(NewPlace(id), body)
+		res := post(t, srv, route, body)
+		res.Body.Close()
+		return res.StatusCode
+	}
+	results := make(chan uint32, 2)
+	for _, id := range []uint32{123456789, 123456790} {
+		go func() {
+			var created uint32
+			defer func() { results <- created }()
+			switch status := create("createPlaceAt", id); status {
+			case http.StatusNoContent:
+				created = id
+			case http.StatusConflict:
+			default:
+				t.Errorf("concurrent creation returned %d", status)
+			}
+		}()
+	}
+	first, second := <-results, <-results
+	if (first == 0) == (second == 0) {
+		t.Fatal("exactly one concurrent creation should succeed")
+	}
+	if status := create("createPlaceAt", first+second); status != http.StatusNoContent {
+		t.Fatalf("retry at the limit returned %d", status)
+	}
+	if status := create("createPlaceAt", 123456791); status != http.StatusConflict {
+		t.Fatalf("creation at the limit returned %d", status)
+	}
+	if _, _, err := e.CreatePlace(user); err == nil {
+		t.Fatal("creation with a generated ID should also respect the limit")
+	}
+	if status := create("createPlaceAtUnlimited", 123456792); status != http.StatusNoContent {
+		t.Fatalf("administrator creation returned %d", status)
+	}
+	if e.Balance(user) != 4*e.PlacePrice {
+		t.Fatal("expected charges only for the six successful creations")
 	}
 }
 

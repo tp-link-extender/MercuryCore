@@ -108,6 +108,20 @@ describe("createPlaceAt", () => {
 		expect(await createPlaceAt(outage.fetchFn, user, place)).toBe("unknown")
 		expect(outage.calls.at(-1)?.route).toBe("ownsOne")
 	})
+
+	test("reports the limit and uses the administrator route for unlimited creation", async () => {
+		const { calls, fetchFn } = stub(call =>
+			new Response(null, {
+				status: call.route === "createPlaceAtUnlimited" ? 204 : 409,
+			})
+		)
+		expect(await createPlaceAt(fetchFn, user, place)).toBe("limit")
+		expect(await createPlaceAt(fetchFn, user, place, true)).toBe("created")
+		expect(calls.map(call => call.route)).toEqual([
+			"createPlaceAt",
+			"createPlaceAtUnlimited",
+		])
+	})
 })
 
 describe("balance", () => {

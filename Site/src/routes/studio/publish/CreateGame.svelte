@@ -17,6 +17,7 @@
 	</FormField>
 	<label><input type="checkbox" name="privateServer" checked /> {m.studio_private()}</label>
 	{#if price !== undefined}
+		<input type="hidden" name="publicationId" value={crypto.randomUUID()} />
 		<input type="hidden" name="price" value={price} />
 		<button type="submit">{m.studio_create_publish({ price: currency + price })}</button>
 	{:else}

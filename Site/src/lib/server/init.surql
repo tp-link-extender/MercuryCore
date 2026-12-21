@@ -153,6 +153,8 @@ DEFINE TABLE OVERWRITE place SCHEMAFULL TYPE NORMAL;
 		MIGRATE EXISTING ROWS AS placePrivateServer USING $value ?? false FALLBACK false;
 	DEFINE FIELD OVERWRITE privateTicket ON place TYPE string DEFAULT rand::id()
 		MIGRATE EXISTING ROWS AS placePrivateTicket USING $value ?? "" FALLBACK "";
+	DEFINE FIELD OVERWRITE publicationKey ON place TYPE option<string>;
+	DEFINE FIELD OVERWRITE publicationHash ON place TYPE option<string>;
 	DEFINE FIELD OVERWRITE runtimeTicket ON place TYPE option<string>;
 	DEFINE FIELD OVERWRITE serverPing ON place TYPE int DEFAULT 0
 		MIGRATE EXISTING ROWS AS placeServerPing USING $value ?? 0 FALLBACK 0;
@@ -167,6 +169,7 @@ DEFINE TABLE OVERWRITE place SCHEMAFULL TYPE NORMAL;
 	# Migration expressions cannot use randomness. Generate missing private tickets before the transaction commits.
 	UPDATE place SET privateTicket = rand::id() WHERE privateTicket = "" RETURN NONE;
 COMMIT TRANSACTION;
+DEFINE INDEX IF NOT EXISTS placePublicationI ON place FIELDS publicationKey UNIQUE;
 
 DEFINE TABLE OVERWRITE playing SCHEMAFULL TYPE RELATION FROM user TO place ENFORCED;
 	DEFINE FIELD OVERWRITE id ON playing TYPE string;

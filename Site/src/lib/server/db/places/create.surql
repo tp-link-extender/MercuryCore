@@ -6,5 +6,7 @@ LET $place = CREATE ONLY place CONTENT {
 	maxPlayers: $maxPlayers,
 	name: $name,
 	privateServer: true,
+	publicationKey: $publicationKey,
+	publicationHash: $publicationHash,
 	clientVersion: $clientVersion,
 };
