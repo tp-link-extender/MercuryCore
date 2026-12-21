@@ -3,6 +3,12 @@ import { stat } from "node:fs/promises"
 /** The file a place's icon is uploaded to, which the place's icon route serves. */
 export const placeIconPath = (id: number): string => `../data/icons/${id}.avif`
 
+export const placeThumbnailPath = (
+	id: number,
+	version?: string,
+	directory = "../data/thumbnails"
+): string => `${directory}/place-${id}${version ? `-${version}` : ""}`
+
 /** The file an asset's thumbnail is written to, which the asset's icon route serves. */
 export const assetThumbnailPath = (id: number): string =>
 	`../data/thumbnails/${id}`

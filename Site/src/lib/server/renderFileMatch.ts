@@ -8,6 +8,15 @@ export function renderFileMatcher(
 	relativeId: string | number
 ): (filename: string | null) => boolean {
 	const id = relativeId.toString()
+	if (renderType === "Place") {
+		const prefix = `place-${id}-`
+		return filename => {
+			if (!filename?.startsWith(prefix)) return filename === `place-${id}`
+			return /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(
+				filename.slice(prefix.length)
+			)
+		}
+	}
 	if (renderType === "Avatar")
 		return filename =>
 			filename === `${id}-head.png` || filename === `${id}-body.png`

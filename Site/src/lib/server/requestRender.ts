@@ -5,11 +5,13 @@ import {
 	createRender,
 	failRender,
 	type RenderType,
+	renderTask,
 } from "#lib/server/db/renders.ts"
 import { buildLoadscript } from "#lib/server/loadscript.ts"
 import { submitRender } from "#lib/server/orbiter.ts"
 import { waitForChange } from "#lib/server/waitForChange.ts"
 import { renderFileMatcher } from "./renderFileMatch.ts"
+import placeScript from "./renderPlace.lua?raw"
 
 export type { RenderType, Status } from "#lib/server/db/renders.ts"
 
@@ -18,7 +20,7 @@ const renderTimeout = 60_000
 
 /**
  * Requests a render from the Orbiter
- * @param renderType The type of render to request: "Clothing", "Avatar", "Model", "Mesh", "Package", "Torso", "LeftArm", "RightArm", "LeftLeg", or "RightLeg".
+ * @param renderType The type of render to request: "Clothing", "Avatar", "Place", "Model", "Mesh", "Package", "Torso", "LeftArm", "RightArm", "LeftLeg", or "RightLeg".
  * @param relativeId If "Avatar", the id of the user to render their avatar, otherwise the id of the asset to render.
  * @param relativeName If "Avatar", the name of the user to render their avatar.
  * @param wait Whether to wait for the render to be completed before resolving.
@@ -29,29 +31,36 @@ export default async function requestRender(
 	relativeId: string | number,
 	relativeName = relativeId,
 	wait = false
-) {
-	// console.log(
-	// 	`Requesting render of type ${renderType} for ${relativeId} (${relativeName})`
-	// )
-
+): Promise<void> {
 	const status = await activeRenderStatus(relativeId, renderType)
 	if (status && status !== "Error") return
+	await startRender(f, renderType, relativeId, relativeName, wait)
+}
 
-	// Check the script exists before creating a render record, otherwise a
-	// pending render would be created that blocks all future retries
-	const scriptFile = Bun.file(`../data/server/render/render${renderType}.lua`)
-	if (!(await scriptFile.exists()))
-		throw new Error(`Script file for ${renderType} does not exist`)
+async function startRender(
+	f: typeof fetch,
+	renderType: RenderType,
+	relativeId: string | number,
+	relativeName = relativeId,
+	wait = false
+): Promise<void> {
+	const place = renderType === "Place"
+	let scriptText = placeScript
+	if (!place) {
+		const scriptFile = Bun.file(
+			`../data/server/render/render${renderType}.lua`
+		)
+		if (!(await scriptFile.exists()))
+			throw new Error(`Script file for ${renderType} does not exist`)
+		scriptText = await scriptFile.text()
+	}
 
-	const scriptText = await scriptFile.text()
-	const renderId = await createRender(relativeId, renderType)
-
-	// console.log(`Created new render with ID ${renderId}`)
-
-	// Tap in rcc
 	const path =
 		renderType === "Avatar" ? "../data/avatars" : "../data/thumbnails"
 	if (!fs.existsSync(path)) fs.mkdirSync(path)
+
+	const downloadTicket = place ? crypto.randomUUID() : undefined
+	const renderId = await createRender(relativeId, renderType, downloadTicket)
 
 	// Wait for the render's file to be created or modified, but not forever
 	const waiter =
@@ -65,23 +74,36 @@ export default async function requestRender(
 	// The Orbiter's loopback callback, which RCC posts render progress to (see the Orbiter contract)
 	const pingUrl = `http://127.0.0.1:64990/ping/${renderId}`
 
-	const script = buildLoadscript(scriptText, {
-		ASSET_ID: relativeName.toString(), // TODO: make not string
-		BASE_URL: config.Domain,
-		PING_URL: pingUrl,
-		RENDER_TYPE: renderType,
-	})
-
-	// console.log(
-	// 	`Sending render request to the Orbiter for render ID ${renderId}`
-	// )
 	try {
-		// Uhh carrot just got the
+		const script = buildLoadscript(scriptText, {
+			BASE_URL: config.Domain,
+			PING_URL: pingUrl,
+			...(place
+				? {
+						ASSET_ID: Number(relativeId),
+						MAP_LOCATION: `https://${config.Domain}/asset/?id=${relativeId}&render=${renderId}&downloadTicket=${downloadTicket}`,
+					}
+				: {
+						ASSET_ID: relativeName.toString(),
+						RENDER_TYPE: renderType,
+					}),
+		})
 		await Promise.all([waiter, submitRender(f, renderId, script)])
 	} catch (e) {
-		// Mark the render as errored so that a retry can try again, rather
-		// than early-returning forever
 		await failRender(renderId)
 		throw e
 	}
+
+	// BatchJobEx can report a failure before Orbiter acknowledges submission.
+	if (place && (await renderTask(renderId))?.status === "Error")
+		throw new Error(
+			"RCC failed to capture the place or the request was superseded"
+		)
+}
+
+// A new publication must supersede a render of the previous file, even when that render is still active.
+export function queuePlaceThumbnail(f: typeof fetch, id: number): void {
+	startRender(f, "Place", id).catch(err =>
+		console.error("Failed to queue place thumbnail", id, err)
+	)
 }

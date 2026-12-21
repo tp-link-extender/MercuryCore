@@ -2,9 +2,15 @@ import { error } from "@sveltejs/kit"
 import { bearerMatches } from "#lib/server/bearer.ts"
 import {
 	completeRender,
+	failRender,
 	markRendering,
+	publishThumbnail,
 	renderTask,
 } from "#lib/server/db/renders.ts"
+import {
+	InvalidThumbnailError,
+	savePlaceThumbnail,
+} from "#lib/server/placeThumbnail.ts"
 import { parseRenderUpdate } from "#lib/server/renderUpdate.ts"
 import { ORBITER_KEY } from "$app/env/private"
 import type { RequestEvent } from "./$types"
@@ -15,6 +21,8 @@ export async function POST({ params, request }: RequestEvent) {
 
 	const task = await renderTask(params.taskId)
 	if (!task) error(404, "Task not found")
+	if (task.status === "Error" || task.status === "Completed")
+		return new Response()
 
 	// Render targets are numeric asset ids or generated user ids; anything else must never reach a file path
 	const relativeId = String(task.relativeId)
@@ -25,10 +33,11 @@ export async function POST({ params, request }: RequestEvent) {
 	// content has the following format:
 	// {status}
 	// {bodylen [4]}{headlen [4]}{body}{head}
-	const parse = (content: Uint8Array) => {
+	const parse = async (content: Uint8Array) => {
 		try {
 			return parseRenderUpdate(content)
 		} catch {
+			if (task.type === "Place") await failRender(params.taskId)
 			error(400, "Malformed render update")
 		}
 	}
@@ -37,13 +46,38 @@ export async function POST({ params, request }: RequestEvent) {
 		body: clickBody,
 		head: clickHead,
 		status,
-	} = parse(new Uint8Array(await request.bytes()))
+	} = await parse(new Uint8Array(await request.bytes()))
 
+	if (status === "Error") {
+		await failRender(params.taskId)
+		return new Response()
+	}
 	if (status === "Rendering") {
 		await markRendering(params.taskId)
 		return new Response()
 	}
 	if (status !== "Completed") return new Response()
+
+	if (task.type === "Place") {
+		const placeId = task.relativeId
+		try {
+			if (
+				typeof placeId !== "number" ||
+				!Number.isSafeInteger(placeId) ||
+				!clickBody ||
+				clickHead
+			)
+				throw new InvalidThumbnailError("Invalid place thumbnail")
+			await savePlaceThumbnail(placeId, clickBody, version =>
+				publishThumbnail(params.taskId, placeId, version)
+			)
+		} catch (err) {
+			await failRender(params.taskId)
+			if (err instanceof InvalidThumbnailError) error(400, err.message)
+			throw err
+		}
+		return new Response()
+	}
 
 	const getPath = (name: string) =>
 		task.type === "Avatar"
