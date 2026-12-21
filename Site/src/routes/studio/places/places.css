@@ -101,7 +101,9 @@ nav .status {
 	border-radius: 50%;
 }
 nav span {
+	display: inline-block;
 	padding-left: 8px;
+	vertical-align: middle;
 }
 @media (max-width: 1023px) {
 	.nav-links {
@@ -121,10 +123,14 @@ nav span {
 	}
 }
 h1 {
-	padding: 34px 0 22px;
+	padding: 40px 0 32px;
 	margin: 0;
-	font-size: 31px;
-	letter-spacing: -0.65px;
+	font:
+		300 32px / 1.2 Inter,
+		"Segoe UI Light",
+		"Segoe UI",
+		sans-serif;
+	text-align: center;
 }
 ul {
 	padding: 0 0 32px;

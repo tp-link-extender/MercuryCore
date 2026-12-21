@@ -7,6 +7,7 @@
 
 	const {
 		place,
+		href,
 		num,
 		total
 	}: {
@@ -18,6 +19,7 @@
 			playerCount: number
 			iconVersion: string
 		}
+		href?: string
 		num: number
 		total: number
 	} = $props()
@@ -39,7 +41,7 @@
 	in:fade|global={{ num, total }}
 	class="rounded-3 text-center light-text no-underline"
 	title={"thumbnail" in place ? place.name : undefined}
-	href="/place/{place.id}/{slug}">
+	href={href ?? `/place/${place.id}/${slug}`}>
 	<div class="place-preview rounded-1 mb-2 overflow-hidden bg-black">
 		<img
 			src={image}

@@ -1,11 +1,7 @@
-import { error } from "@sveltejs/kit"
-import { Place } from "economy/types"
 import sharp from "sharp"
-import { assetRegex } from "#lib/paramTests.ts"
 import config from "#lib/server/config.ts"
-import { studioPlacesOf } from "#lib/server/db/places.ts"
-import { economyConnFailed, ownsItem } from "#lib/server/economy.ts"
 import { placeIconPath } from "#lib/server/images.ts"
+import { ownedPlace } from "../ownedPlace.ts"
 import type { RequestEvent } from "./$types"
 
 // Studio's Qt WebKit cannot decode the AVIF files used by Site.
@@ -37,19 +33,8 @@ async function preview(id: number): Promise<Uint8Array<ArrayBuffer>> {
 	return image
 }
 
-export async function GET({
-	locals,
-	fetch: f,
-	params,
-}: RequestEvent): Promise<Response> {
-	if (!locals.session || !locals.user || locals.moderated)
-		error(403, "Forbidden")
-	if (!assetRegex.test(params.id)) error(404, "Not Found")
-	const id = Number(params.id)
-	const owned = await ownsItem(f, locals.user.id, new Place(id))
-	if (!owned.ok) error(503, economyConnFailed)
-	if (!owned.value || (await studioPlacesOf([id])).length === 0)
-		error(404, "Not Found")
+export async function GET(event: RequestEvent): Promise<Response> {
+	const { id } = await ownedPlace(event)
 	return new Response(await preview(id), {
 		headers: {
 			"cache-control": "private, no-store",
