@@ -1,6 +1,7 @@
 import { type } from "arktype"
 import sharp from "sharp"
 import { m } from "#lib/paraglide/messages.js"
+import { autoApproveAssets } from "#lib/permissionLevels.ts"
 import {
 	regeneratePrivateTicket,
 	setPlacePrivacy,
@@ -126,7 +127,7 @@ export const viewForm: ClientForm<typeof viewSchema.inferIn> = form(
 		}
 		return {
 			success:
-				preview && user.permissionLevel < 3
+				preview && !autoApproveAssets(user.permissionLevel)
 					? m.place_thumbnail_pending()
 					: "View settings updated successfully!",
 		}

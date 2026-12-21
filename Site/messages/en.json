@@ -1,5 +1,11 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"catalog_reupload_automatic": "Your upload will be automatically approved.",
+	"catalog_reupload_pending": "This asset is currently pending approval – your upload will stay pending until an admin approves it.",
+	"catalog_reupload_review": "Your upload will need to be approved by an admin before going live.",
+	"catalog_reupload_moderated": "This asset has been moderated and cannot be reuploaded.",
+	"catalog_reupload_approved": "Asset reuploaded and approved successfully!",
+	"catalog_reupload_submitted": "Asset reuploaded and is pending approval!",
 	"place_thumbnail_pending": "Settings saved. Your thumbnail is awaiting approval.",
 	"place_thumbnail_review_approve": "Approve",
 	"place_thumbnail_review_deny": "Deny",

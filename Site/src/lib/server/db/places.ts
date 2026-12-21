@@ -1,3 +1,4 @@
+import { autoApproveAssets } from "#lib/permissionLevels.ts"
 import { dbQuery, dbQueryOne, txValue } from "#lib/server/db/query.ts"
 import { type PlaceIconRow, withPlaceIconVersions } from "#lib/server/images.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
@@ -201,7 +202,7 @@ export async function updatePlaceView(
 	}: { iconVersion?: string; thumbnailVersion?: string }
 ): Promise<PlaceViewPublication> {
 	const result = await dbQuery<PlaceViewPublication[]>(updateSettingsQuery, {
-		autoApprove: uploader.permissionLevel >= 3,
+		autoApprove: autoApproveAssets(uploader.permissionLevel),
 		description,
 		iconVersion,
 		name,

@@ -1,5 +1,7 @@
 import fs from "node:fs"
 import { type } from "arktype"
+import { m } from "#lib/paraglide/messages.js"
+import { autoApproveAssets } from "#lib/permissionLevels.ts"
 import {
 	type AssetCheck,
 	recordReupload,
@@ -79,7 +81,7 @@ export const settingsForm: ClientForm<typeof schema.infer> = form(
 			minLevel: 4,
 		})
 
-		const review = user.permissionLevel < 3
+		const review = !autoApproveAssets(user.permissionLevel)
 		const changed = await updateAsset({
 			asset: Record("asset", assetId),
 			description: filter(description || ""),
@@ -98,8 +100,6 @@ export const settingsForm: ClientForm<typeof schema.infer> = form(
 	}
 )
 
-// the approval rule matches asset creation: regular users go to the review queue, catalog managers and above (permissionLevel 3+) skip approval.
-// this stops users from replacing their approved asset with new content to bypass moderation.
 export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 	reuploadSchema,
 	async ({ asset: file, id }, issues) => {
@@ -120,9 +120,7 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 
 		// a moderated asset can't be taken out of moderation by its owner reuploading it
 		if (asset.visibility === "Moderated" && user.permissionLevel < 4)
-			return issues.asset(
-				"This asset has been moderated and can't be reuploaded"
-			)
+			return issues.asset(m.catalog_reupload_moderated())
 
 		// limited before reading and validating the file, so invalid-image spam still counts
 		if (user.permissionLevel < 3) {
@@ -148,14 +146,15 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 		if (!fs.existsSync("../data/thumbnails"))
 			fs.mkdirSync("../data/thumbnails")
 
-		// mark pending before writing files: the writes are in-place at the live paths, so new content must never be reachable under a still-Visible record
-		const visibility = user.permissionLevel >= 3 ? "Visible" : "Pending"
-		await recordReupload({
+		const autoApprove = autoApproveAssets(user.permissionLevel)
+		const upload = {
 			asset: Record("asset", assetId),
 			note: `Reupload asset ${asset.name} (id ${assetId})`,
 			user: Record("user", user.id),
-			visibility,
-		})
+		}
+		// Hide unreviewed content before replacing files at their live paths.
+		if (!autoApprove)
+			await recordReupload({ ...upload, visibility: "Pending" })
 
 		const jobs: Promise<unknown>[] = []
 
@@ -209,6 +208,10 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 			return issues.asset("Asset failed to upload")
 		}
 
+		// A failed replacement must never approve the previous file.
+		if (autoApprove)
+			await recordReupload({ ...upload, visibility: "Visible" })
+
 		if ([11, 12].includes(asset.type))
 			try {
 				await requestRender(f, "Clothing", assetId)
@@ -218,10 +221,9 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 			}
 
 		return {
-			success:
-				user.permissionLevel >= 3
-					? "Asset reuploaded and approved successfully!"
-					: "Asset reuploaded and is pending approval!",
+			success: autoApprove
+				? m.catalog_reupload_approved()
+				: m.catalog_reupload_submitted(),
 		}
 	}
 )

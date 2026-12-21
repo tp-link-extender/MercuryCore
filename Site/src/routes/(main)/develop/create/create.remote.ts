@@ -4,6 +4,7 @@ import { type } from "arktype"
 import { createUnlimitedSource, createUnlimitedSourceFree } from "economy/api"
 import { User } from "economy/types"
 import { typeToNumber } from "#lib/assetTypes.ts"
+import { autoApproveAssets } from "#lib/permissionLevels.ts"
 import { authorise } from "#lib/server/auth.ts"
 import { createAsset } from "#lib/server/db/catalog.ts"
 import filter from "#lib/server/filter.ts"
@@ -142,7 +143,9 @@ export const formData: ClientForm<typeof schema.infer> = form(
 				imageAssetId,
 				name: filteredName,
 				price,
-				visibility: user.permissionLevel < 3 ? "Pending" : "Visible",
+				visibility: autoApproveAssets(user.permissionLevel)
+					? "Visible"
+					: "Pending",
 			})
 		} catch (e) {
 			console.error(e)
