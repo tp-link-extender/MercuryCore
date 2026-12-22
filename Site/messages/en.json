@@ -153,7 +153,7 @@
 	"audio_upload_help": ".mp3, .wav, .ogg, or .flac, up to {maxMB} MB and {maxMinutes} minutes.",
 	"audio_upload_too_large": "Audio must be no larger than {maxMB} MB.",
 	"audio_upload_too_long": "Audio must be no longer than {maxMinutes} minutes.",
-	"audio_upload_invalid": "Upload a valid MP3, WAV, Ogg (Vorbis or Opus), or FLAC audio file.",
+	"audio_upload_invalid": "Upload a valid audio file.",
 	"audio_upload_conversion_failed": "Audio conversion failed. Please try again.",
 	"audio_upload_failed": "The audio upload failed. Please try again.",
 	"audio_reupload_changed": "This asset changed while you were uploading. Please try again.",
