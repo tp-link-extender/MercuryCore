@@ -1,5 +1,6 @@
 // Routes that only return an image file. Browsers request these for every icon and avatar on a page, so they skip the work that only matters for a person browsing, such as recording them as seen and sending their stipend
 const imagePaths: readonly RegExp[] = Object.freeze([
+	/^\/admin\/asset\/thumbnail$/,
 	/^\/studio\/places\/\d+\/thumbnail$/,
 	/^\/api\/avatar\/[^/]+$/,
 	/^\/place\/[^/]+\/[^/]+\/(icon|thumbnail\/[^/]+)$/,

@@ -6,6 +6,7 @@ describe("redactSearch", () => {
 		for (const name of [
 			"ticket",
 			"serverTicket",
+			"downloadTicket",
 			"privateTicket",
 			"privateServer",
 		])

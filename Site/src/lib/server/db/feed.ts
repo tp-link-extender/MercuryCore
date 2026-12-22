@@ -1,5 +1,5 @@
 import { dbQuery } from "#lib/server/db/query.ts"
-import { withPlaceIconVersions } from "#lib/server/images.ts"
+import { type PlaceIconRow, withPlaceIconVersions } from "#lib/server/images.ts"
 import type { RecordId } from "#lib/server/surreal.ts"
 import homeQuery from "./feed/home.surql"
 
@@ -34,7 +34,7 @@ export async function homeOf(
 	places: HomePlace[]
 }> {
 	const [rows, friends, feed] = await dbQuery<
-		[Omit<HomePlace, "iconVersion">[], UserWithModeration[], FeedPost[]]
+		[PlaceIconRow<HomePlace>[], UserWithModeration[], FeedPost[]]
 	>(homeQuery, { includeModerated, user })
 	return { feed, friends, places: await withPlaceIconVersions(rows) }
 }

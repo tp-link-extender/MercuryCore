@@ -1,6 +1,6 @@
 import sharp from "sharp"
 import config from "#lib/server/config.ts"
-import { placeIconPath } from "#lib/server/images.ts"
+import { placePreviewPath } from "#lib/server/images.ts"
 import { ownedPlace } from "../ownedPlace.ts"
 import type { RequestEvent } from "./$types"
 
@@ -14,13 +14,15 @@ async function jpeg(path: string): Promise<Uint8Array<ArrayBuffer>> {
 }
 
 const defaults = new Map<string, Uint8Array<ArrayBuffer>>()
-async function preview(id: number): Promise<Uint8Array<ArrayBuffer>> {
-	const icon = placeIconPath(id)
-	if (await Bun.file(icon).exists())
+async function preview(
+	id: number,
+	thumbnail?: string
+): Promise<Uint8Array<ArrayBuffer>> {
+	if (thumbnail && (await Bun.file(thumbnail).exists()))
 		try {
-			return await jpeg(icon)
+			return await jpeg(thumbnail)
 		} catch (err) {
-			console.error("Failed to read Studio place icon", id, err)
+			console.error("Failed to read Studio place thumbnail", id, err)
 		}
 
 	const thumbnails = config.Images.DefaultPlaceThumbnails
@@ -34,11 +36,14 @@ async function preview(id: number): Promise<Uint8Array<ArrayBuffer>> {
 }
 
 export async function GET(event: RequestEvent): Promise<Response> {
-	const { id } = await ownedPlace(event)
-	return new Response(await preview(id), {
-		headers: {
-			"cache-control": "private, no-store",
-			"content-type": "image/jpeg",
-		},
-	})
+	const place = await ownedPlace(event)
+	return new Response(
+		await preview(place.id, placePreviewPath(place.id, place)),
+		{
+			headers: {
+				"cache-control": "private, no-store",
+				"content-type": "image/jpeg",
+			},
+		}
+	)
 }

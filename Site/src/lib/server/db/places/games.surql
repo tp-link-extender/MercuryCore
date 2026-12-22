@@ -1,5 +1,6 @@
 SELECT
 	record::id(id) AS id,
+	iconVersion,
 	name,
 	serverPing,
 	clientVersion,

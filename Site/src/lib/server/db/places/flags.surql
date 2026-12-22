@@ -1,5 +1,9 @@
 SELECT
+	iconVersion,
 	privateServer,
 	privateTicket,
-	clientVersion
-FROM $place;
+	clientVersion,
+	customThumbnail,
+	thumbnailVisibility,
+	thumbnailVersion
+FROM $place WHERE !deleted;

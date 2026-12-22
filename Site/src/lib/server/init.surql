@@ -145,6 +145,7 @@ DEFINE TABLE OVERWRITE place SCHEMAFULL TYPE NORMAL;
 		MIGRATE EXISTING ROWS AS placeDescriptionText USING $value ?? "" FALLBACK "";
 	DEFINE FIELD OVERWRITE description.*.updated ON place TYPE datetime DEFAULT ALWAYS time::now()
 		MIGRATE EXISTING ROWS AS placeDescriptionUpdated USING <datetime> $value FALLBACK d'1970-01-01T00:00:00Z';
+	DEFINE FIELD OVERWRITE iconVersion ON place TYPE option<string>;
 	DEFINE FIELD OVERWRITE maxPlayers ON place TYPE int DEFAULT 0
 		MIGRATE EXISTING ROWS AS placeMaxPlayers USING $value ?? 0 FALLBACK 0;
 	DEFINE FIELD OVERWRITE name ON place TYPE string DEFAULT ""
@@ -156,6 +157,19 @@ DEFINE TABLE OVERWRITE place SCHEMAFULL TYPE NORMAL;
 	DEFINE FIELD OVERWRITE publicationKey ON place TYPE option<string>;
 	DEFINE FIELD OVERWRITE publicationHash ON place TYPE option<string>;
 	DEFINE FIELD OVERWRITE runtimeTicket ON place TYPE option<string>;
+	DEFINE FIELD OVERWRITE customThumbnail ON place TYPE bool DEFAULT false
+		MIGRATE EXISTING ROWS AS placeCustomThumbnail USING $value ?? false FALLBACK false;
+	DEFINE FIELD OVERWRITE thumbnailTask ON place TYPE option<record<render>>;
+	DEFINE FIELD OVERWRITE thumbnailVersion ON place TYPE option<string>;
+	DEFINE FIELD OVERWRITE thumbnailVisibility ON place TYPE option<"Pending" | "Visible" | "Moderated">;
+	DEFINE FIELD OVERWRITE thumbnailUploader ON place TYPE option<record<user>>;
+	DEFINE FIELD OVERWRITE thumbnailSubmitted ON place TYPE option<datetime>;
+
+	# Custom uploads made before review was introduced have no approval record.
+	UPDATE place SET thumbnailVisibility = "Pending"
+	WHERE customThumbnail AND thumbnailVersion IS NOT NONE AND thumbnailVisibility IS NONE RETURN NONE;
+	UPDATE place SET thumbnailSubmitted = updated ?? created ?? time::now()
+	WHERE thumbnailVisibility = "Pending" AND thumbnailSubmitted IS NONE RETURN NONE;
 	DEFINE FIELD OVERWRITE serverPing ON place TYPE int DEFAULT 0
 		MIGRATE EXISTING ROWS AS placeServerPing USING $value ?? 0 FALLBACK 0;
 	DEFINE FIELD OVERWRITE updated ON place TYPE datetime DEFAULT ALWAYS time::now()
@@ -211,10 +225,11 @@ DEFINE TABLE OVERWRITE render SCHEMAFULL TYPE NORMAL;
 	DEFINE FIELD OVERWRITE id ON render TYPE string;
 	DEFINE FIELD OVERWRITE created ON render TYPE datetime DEFAULT ALWAYS time::now();
 	DEFINE FIELD OVERWRITE completed ON render TYPE option<datetime>; # hmm...
+	DEFINE FIELD OVERWRITE downloadHash ON render TYPE option<string>;
+	DEFINE FIELD OVERWRITE expires ON render TYPE option<datetime>;
 	DEFINE FIELD OVERWRITE relativeId ON render TYPE string | int;
 	DEFINE FIELD OVERWRITE status ON render TYPE string DEFAULT "Pending";
 	DEFINE FIELD OVERWRITE type ON render TYPE string;
-	DEFINE FIELD OVERWRITE downloadTicket ON render TYPE option<string>;
 
 DEFINE TABLE OVERWRITE thumbnailCache SCHEMAFULL TYPE NORMAL;
 	DEFINE FIELD OVERWRITE id ON thumbnailCache TYPE int;

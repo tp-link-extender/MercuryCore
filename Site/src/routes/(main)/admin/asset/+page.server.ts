@@ -1,21 +1,53 @@
-import { error } from "@sveltejs/kit"
 import { authorise } from "#lib/server/auth.ts"
-import { pendingAssets } from "#lib/server/db/catalog.ts"
-import { assetOwner, economyConnFailed } from "#lib/server/economy.ts"
+import { type PendingAsset, pendingAssets } from "#lib/server/db/catalog.ts"
+import {
+	type PendingThumbnail,
+	pendingThumbnails,
+} from "#lib/server/db/places.ts"
+import { assetOwner, type OwnedUser } from "#lib/server/economy.ts"
+import pageQuery from "#lib/server/pageQuery.ts"
 import type { PageServerLoadEvent } from "./$types"
 
-export async function load({ fetch: f, locals }: PageServerLoadEvent) {
+// Keep both kinds of submission in reach even when one queue has a backlog.
+const perQueue = 24
+
+interface ApprovalPage {
+	assets: (PendingAsset & { owner: OwnedUser | null })[]
+	pages: number
+	thumbnails: PendingThumbnail[]
+}
+
+export async function load({
+	fetch: f,
+	locals,
+	url,
+}: PageServerLoadEvent): Promise<ApprovalPage> {
 	await authorise(locals, 3)
+	const { page, checkPages } = pageQuery(url)
+	const [catalog, places] = await Promise.all([
+		pendingAssets(page, perQueue),
+		pendingThumbnails(page, perQueue),
+	])
+	const pages = Math.ceil(Math.max(catalog.total, places.total) / perQueue)
+	checkPages(pages)
 
-	const assets = await pendingAssets()
-
-	const withOwners = await Promise.all(
-		assets.map(async asset => {
-			const owner = await assetOwner(f, asset.id, asset.type)
-			if (!owner.ok) error(500, economyConnFailed)
-			return Object.assign(asset, { owner: owner.value })
+	const assets = await Promise.all(
+		catalog.assets.map(async asset => {
+			const owner = await assetOwner(f, asset.id, asset.type).catch(
+				err => {
+					console.error(
+						"Failed to load owner for pending asset",
+						asset.id,
+						err
+					)
+					return null
+				}
+			)
+			return Object.assign(asset, {
+				owner: owner?.ok ? owner.value : null,
+			})
 		})
 	)
 
-	return { assets: withOwners }
+	return { assets, pages, thumbnails: places.thumbnails }
 }

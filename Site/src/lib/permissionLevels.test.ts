@@ -1,5 +1,13 @@
 import { describe, expect, test } from "bun:test"
-import permissionLevel, { membershipType } from "./permissionLevels"
+import permissionLevel, {
+	autoApproveAssets,
+	membershipType,
+} from "./permissionLevels"
+
+test("asset uploads are automatically approved from Catalog Manager upwards", () => {
+	for (const level of [1, 2]) expect(autoApproveAssets(level)).toBe(false)
+	for (const level of [3, 4, 5]) expect(autoApproveAssets(level)).toBe(true)
+})
 
 describe("membershipType", () => {
 	test("maps permission levels to membership types", () => {

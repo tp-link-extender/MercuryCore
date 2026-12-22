@@ -30,7 +30,7 @@
 		bg = "accent2",
 		class: class_ = ""
 	}: {
-		user: BasicUser
+		user: BasicUser | string
 		full?: boolean
 		thin?: boolean
 		image?: boolean
@@ -54,7 +54,9 @@
 	)
 </script>
 
-{#if image}
+{#if typeof user === "string"}
+	<a href="/user/{user}" class={["no-underline text-inherit", class_, { "line-through": strikeThrough }]}>@{user}</a>
+{:else if image}
 	<div class={["flex", class_, { "items-center": full }]}>
 		<div class="relative">
 			<!-- css hell -->

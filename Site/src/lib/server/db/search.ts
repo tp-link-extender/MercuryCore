@@ -1,5 +1,6 @@
 import { dbQuery } from "#lib/server/db/query.ts"
 import {
+	type PlaceIconRow,
 	withAssetIconVersions,
 	withPlaceIconVersions,
 } from "#lib/server/images.ts"
@@ -42,10 +43,9 @@ export async function searchUsers(
 }
 
 export async function searchPlaces(query: string): Promise<SearchPlace[]> {
-	const [rows] = await dbQuery<Omit<SearchPlace, "iconVersion">[][]>(
-		placesQuery,
-		{ query }
-	)
+	const [rows] = await dbQuery<PlaceIconRow<SearchPlace>[][]>(placesQuery, {
+		query,
+	})
 	return withPlaceIconVersions(rows)
 }
 

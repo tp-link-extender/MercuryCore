@@ -1,7 +1,31 @@
 import { stat } from "node:fs/promises"
+import type { PlacePreview } from "./db/places.ts"
 
 /** The file a place's icon is uploaded to, which the place's icon route serves. */
-export const placeIconPath = (id: number): string => `../data/icons/${id}.avif`
+export const placeIconPath = (
+	id: number,
+	version?: string,
+	directory = "../data/icons"
+): string => `${directory}/${id}${version ? `-${version}` : ""}.avif`
+
+export const placeThumbnailPath = (
+	id: number,
+	version?: string,
+	directory = "../data/thumbnails"
+): string => `${directory}/place-${id}${version ? `-${version}` : ""}`
+
+// A missing version normally selects a legacy unversioned file. Never do that for a hidden upload.
+export function placePreviewPath(
+	id: number,
+	place: PlacePreview
+): string | undefined {
+	if (
+		place.customThumbnail &&
+		(place.thumbnailVisibility !== "Visible" || !place.thumbnailVersion)
+	)
+		return
+	return placeThumbnailPath(id, place.thumbnailVersion)
+}
 
 /** The file an asset's thumbnail is written to, which the asset's icon route serves. */
 export const assetThumbnailPath = (id: number): string =>
@@ -21,17 +45,23 @@ export async function fileVersion(path: string): Promise<string> {
 	}
 }
 
+export type PlaceIconRow<T> = Omit<T, "iconVersion"> & { iconVersion?: string }
+
 /**
  * Adds the version of each place's icon, for the place's icon URL.
  * @param places The places to add versions to, which must have an id.
  */
-export const withPlaceIconVersions = <T extends { id: number }>(
+export const withPlaceIconVersions = <
+	T extends { id: number; iconVersion?: string },
+>(
 	places: T[]
 ): Promise<(T & { iconVersion: string })[]> =>
 	Promise.all(
 		places.map(async place => ({
 			...place,
-			iconVersion: await fileVersion(placeIconPath(place.id)),
+			iconVersion:
+				place.iconVersion ??
+				(await fileVersion(placeIconPath(place.id))),
 		}))
 	)
 

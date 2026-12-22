@@ -6,4 +6,4 @@ SELECT
 	clientVersion,
 	privateServer,
 	privateTicket
-FROM $place;
+FROM $place WHERE !deleted;

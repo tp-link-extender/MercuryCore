@@ -1,4 +1,2 @@
-UPDATE $render MERGE {
-	status: "Completed",
-	completed: time::now(),
-} WHERE status IN ["Pending", "Rendering"];
+UPDATE $render SET status = "Completed", completed = time::now()
+WHERE type != "Place" AND status IN ["Pending", "Rendering"];

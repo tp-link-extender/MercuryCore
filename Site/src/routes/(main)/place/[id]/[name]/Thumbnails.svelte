@@ -1,15 +1,20 @@
 <script lang="ts">
+	import { m } from "#lib/paraglide/messages.js"
 	import fade from "#lib/fade.ts"
 
 	const {
+		privateTicket,
 		thumbnails,
 		id,
 		slug
 	}: {
+		privateTicket: string
 		thumbnails: number[]
 		id: number | string
 		slug: string
 	} = $props()
+
+	const query = $derived(privateTicket ? `?privateServer=${encodeURIComponent(privateTicket)}` : "")
 
 	function scroll(e: MouseEvent) {
 		const url = new URL((e.target as HTMLAnchorElement)?.href).hash.slice(1)
@@ -29,10 +34,10 @@
 				{ active: !i }
 			]}>
 			<img
-				src="/place/{id}/{slug}/thumbnail/{thumbnails[i]}"
+				src="/place/{id}/{slug}/thumbnail/{thumbnails[i]}{query}"
 				loading={i ? "lazy" : "eager"}
 				class="w-full"
-				alt="Placeholder place thumbnail" />
+				alt={m.place_thumbnail_alt()} />
 			{#if thumbs > 1}
 				<div
 					class="absolute flex justify-between top-1/2 -translate-y-1/2 left-4 right-4">

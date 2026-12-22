@@ -234,9 +234,18 @@ export interface PendingAsset {
 }
 
 /** Lists the assets waiting for approval. */
-export async function pendingAssets(): Promise<PendingAsset[]> {
-	const [assets] = await dbQuery<PendingAsset[][]>(pendingQuery)
-	return assets
+export async function pendingAssets(
+	page: number,
+	limit: number
+): Promise<{ assets: PendingAsset[]; total: number }> {
+	const [total, assets] = await dbQuery<[number, PendingAsset[]]>(
+		pendingQuery,
+		{
+			limit,
+			offset: (page - 1) * limit,
+		}
+	)
+	return { assets, total }
 }
 
 /** Finds the id of an asset's image asset, which is only set for items with textures. */

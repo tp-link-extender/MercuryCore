@@ -1,21 +1,27 @@
-import fs from "node:fs"
 import { type } from "arktype"
 import sharp from "sharp"
+import { m } from "#lib/paraglide/messages.js"
+import { autoApproveAssets } from "#lib/permissionLevels.ts"
 import {
 	regeneratePrivateTicket,
 	setPlacePrivacy,
 	updatePlaceNetwork,
-	updatePlaceText,
+	updatePlaceView,
 } from "#lib/server/db/places.ts"
 import filter from "#lib/server/filter.ts"
 import { formFile } from "#lib/server/formFile.ts"
 import { readSafeImageBuffer } from "#lib/server/imagePixels.ts"
 import { closeAfterPlaceUpdate } from "#lib/server/orbiter.ts"
 import { ownedPlace } from "#lib/server/ownership.ts"
+import {
+	preparePlaceThumbnail,
+	savePlaceImages,
+} from "#lib/server/placeThumbnail.ts"
 import { publishPlace } from "#lib/server/publishPlace.ts"
 import { ratelimitRemote, ratelimitRemoteKey } from "#lib/server/ratelimit.ts"
+import requestRender from "#lib/server/requestRender.ts"
 import { idTest, maxPlayersTest } from "#lib/typeTests.ts"
-import type { ClientForm } from "#lib/validate.ts"
+import type { ClientForm, Issues } from "#lib/validate.ts"
 import { form, getRequestEvent } from "$app/server"
 import clientVersions from "../../../../games/create/clientVersions"
 
@@ -24,6 +30,7 @@ const viewSchema = type({
 	"icon?": formFile,
 	id: idTest,
 	name: "string <= 100",
+	"thumbnail?": formFile,
 })
 const networkSchema = type({
 	clientVersion: type
@@ -45,10 +52,23 @@ const dataSchema = type({
 	id: idTest,
 })
 
+const uploadLimit = (
+	issues: Issues,
+	category: "placeUpload" | "placeThumbnailUpload",
+	userId: string
+): ReturnType<Issues> | undefined =>
+	ratelimitRemote(
+		issues,
+		category,
+		getRequestEvent().getClientAddress,
+		3600,
+		60
+	) ?? ratelimitRemoteKey(issues, `${category}User`, userId, 3600, 20)
+
 export const viewForm: ClientForm<typeof viewSchema.inferIn> = form(
 	viewSchema,
-	async ({ id, name, icon, description }, issues) => {
-		const { placeId } = await ownedPlace(
+	async ({ id, name, icon, thumbnail, description }, issues) => {
+		const { placeId, user } = await ownedPlace(
 			id,
 			"You do not have permission to update this page."
 		)
@@ -56,26 +76,61 @@ export const viewForm: ClientForm<typeof viewSchema.inferIn> = form(
 		// An empty name would leave the place with no page URL to open
 		const nname = name.trim()
 		if (!nname) return issues.name("Place must have a name")
+		if (icon && icon.size > 1e6) return issues.icon(m.place_icon_size())
 
-		if (icon && icon.size > 0) {
-			if (icon.size > 1e6)
-				return issues.icon("Icon must be less than 1MB in size")
-
-			if (!fs.existsSync("../data/icons"))
-				fs.mkdirSync("../data/icons", { recursive: true })
+		let preview: Uint8Array | undefined
+		if (thumbnail && thumbnail.size > 0) {
+			if (thumbnail.size > 20e6)
+				return issues.thumbnail(m.place_thumbnail_size())
+			const limit = uploadLimit(issues, "placeThumbnailUpload", user.id)
+			if (limit) return limit
 			try {
-				await sharp(await readSafeImageBuffer(icon))
-					.resize(270, 270)
-					.avif({ effort: 9 })
-					.toFile(`../data/icons/${placeId}.avif`)
-			} catch (err) {
-				console.error(`Failed to save icon for place ${placeId}`, err)
-				return issues.icon("Icon failed to save")
+				preview = await preparePlaceThumbnail(thumbnail)
+			} catch {
+				return issues.thumbnail(m.place_thumbnail_invalid())
 			}
 		}
 
-		await updatePlaceText(placeId, filter(nname), filter(description || ""))
-		return { success: "View settings updated successfully!" }
+		let iconImage: Uint8Array | undefined
+		if (icon && icon.size > 0)
+			try {
+				iconImage = await sharp(await readSafeImageBuffer(icon))
+					.resize(270, 270)
+					.avif({ effort: 9 })
+					.toBuffer()
+			} catch {
+				return issues.icon(m.place_icon_invalid())
+			}
+
+		const filteredName = filter(nname)
+		const filteredDescription = filter(description || "")
+		try {
+			const saved = await savePlaceImages(
+				placeId,
+				{ icon: iconImage, thumbnail: preview },
+				version =>
+					updatePlaceView(
+						placeId,
+						filteredName,
+						filteredDescription,
+						user,
+						{
+							iconVersion: iconImage ? version : undefined,
+							thumbnailVersion: preview ? version : undefined,
+						}
+					)
+			)
+			if (!saved) return issues(m.place_view_save_failed())
+		} catch (err) {
+			console.error("Failed to save place view settings", placeId, err)
+			return issues(m.place_view_save_failed())
+		}
+		return {
+			success:
+				preview && !autoApproveAssets(user.permissionLevel)
+					? m.place_thumbnail_pending()
+					: "View settings updated successfully!",
+		}
 	}
 )
 
@@ -133,23 +188,9 @@ export const dataForm: ClientForm<typeof dataSchema.inferIn> = form(
 			"You do not have permission to update this page."
 		)
 
-		const { getClientAddress, fetch: f } = getRequestEvent()
-		const addressLimit = ratelimitRemote(
-			issues,
-			"placeUpload",
-			getClientAddress,
-			3600,
-			60
-		)
-		if (addressLimit) return addressLimit
-		const userLimit = ratelimitRemoteKey(
-			issues,
-			"placeUploadUser",
-			user.id,
-			3600,
-			20
-		)
-		if (userLimit) return userLimit
+		const { fetch: f } = getRequestEvent()
+		const limit = uploadLimit(issues, "placeUpload", user.id)
+		if (limit) return limit
 
 		if (file.size === 0) return issues.file("You must upload a place file")
 		if (file.size > 100e6)
@@ -164,5 +205,24 @@ export const dataForm: ClientForm<typeof dataSchema.inferIn> = form(
 			return issues.file("Failed to save place file")
 		}
 		return { success: "Place data updated successfully!" }
+	}
+)
+
+export const thumbnailForm: ClientForm<typeof ticketSchema.inferIn> = form(
+	ticketSchema,
+	async ({ id }, issues) => {
+		const { placeId, user } = await ownedPlace(
+			id,
+			m.place_thumbnail_forbidden()
+		)
+		const limit = ratelimitRemoteKey(issues, "placeThumbnail", user.id, 30)
+		if (limit) return limit
+		try {
+			await requestRender(getRequestEvent().fetch, "Place", placeId)
+			return { success: m.place_thumbnail_queued() }
+		} catch (err) {
+			console.error("Failed to rerender place thumbnail", placeId, err)
+			return issues(m.place_thumbnail_failed())
+		}
 	}
 )

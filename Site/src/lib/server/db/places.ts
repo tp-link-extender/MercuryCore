@@ -1,5 +1,6 @@
+import { autoApproveAssets } from "#lib/permissionLevels.ts"
 import { dbQuery, dbQueryOne, txValue } from "#lib/server/db/query.ts"
-import { withPlaceIconVersions } from "#lib/server/images.ts"
+import { type PlaceIconRow, withPlaceIconVersions } from "#lib/server/images.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
 import accessQuery from "./places/access.surql"
 import createQuery from "./places/create.surql"
@@ -10,17 +11,20 @@ import idSummaryQuery from "./places/idSummary.surql"
 import networkQuery from "./places/network.surql"
 import ownedPlacesQuery from "./places/owned.surql"
 import pageQuery from "./places/page.surql"
+import pendingThumbnailsQuery from "./places/pendingThumbnails.surql"
 import pingServerQuery from "./places/pingServer.surql"
 import privacyQuery from "./places/privacy.surql"
 import privateTicketQuery from "./places/privateTicket.surql"
 import productInfoQuery from "./places/productInfo.surql"
 import publicationQuery from "./places/publication.surql"
+import reviewThumbnailQuery from "./places/reviewThumbnail.surql"
 import serverTicketQuery from "./places/serverTicket.surql"
 import settingsQuery from "./places/settings.surql"
 import startPlayingQuery from "./places/startPlaying.surql"
 import studioQuery from "./places/studio.surql"
 import touchQuery from "./places/touch.surql"
 import updateSettingsQuery from "./places/updateSettings.surql"
+import type { ThumbnailPublication } from "./renders.ts"
 
 export interface PlaceAccess {
 	privateServer: boolean
@@ -28,7 +32,7 @@ export interface PlaceAccess {
 	runtimeTicket?: string
 }
 
-export interface StudioPlace {
+export interface StudioPlace extends PlacePreview {
 	id: number
 	name: string
 }
@@ -124,8 +128,15 @@ export function placeProductInfoOf(
 	})
 }
 
-export interface PlaceFlags {
+export interface PlacePreview {
+	customThumbnail?: boolean
+	thumbnailVersion?: string
+	thumbnailVisibility?: "Pending" | "Visible" | "Moderated"
+}
+
+export interface PlaceFlags extends PlacePreview {
 	clientVersion: number
+	iconVersion?: string
 	privateServer: boolean
 	privateTicket: string
 }
@@ -176,16 +187,32 @@ export function placeSettingsOf(
 	})
 }
 
-export async function updatePlaceText(
+export interface PlaceViewPublication extends ThumbnailPublication {
+	previousIcon?: string
+}
+
+export async function updatePlaceView(
 	id: number,
 	name: string,
-	description: string
-): Promise<void> {
-	await dbQuery(updateSettingsQuery, {
+	description: string,
+	uploader: SessionUser,
+	{
+		iconVersion,
+		thumbnailVersion,
+	}: { iconVersion?: string; thumbnailVersion?: string }
+): Promise<PlaceViewPublication> {
+	const result = await dbQuery<PlaceViewPublication[]>(updateSettingsQuery, {
+		autoApprove: autoApproveAssets(uploader.permissionLevel),
 		description,
+		iconVersion,
 		name,
 		place: Record("place", id),
+		thumbnailVersion,
+		uploader: Record("user", uploader.id),
 	})
+	const publication = txValue(result)
+	if (!publication) throw new Error("Missing place settings result")
+	return publication
 }
 
 /** Sets the network settings of a place. Only the fields given are changed. */
@@ -235,9 +262,10 @@ export const issueRuntimeTicket = (id: number): Promise<string | undefined> =>
 export async function gamesPage(
 	page: number
 ): Promise<{ pages: number; places: GamePlace[] }> {
-	const [rows, pages] = await dbQuery<
-		[Omit<GamePlace, "iconVersion">[], number]
-	>(gamesQuery, { page })
+	const [rows, pages] = await dbQuery<[PlaceIconRow<GamePlace>[], number]>(
+		gamesQuery,
+		{ page }
+	)
 	return { pages, places: await withPlaceIconVersions(rows) }
 }
 
@@ -287,9 +315,43 @@ export async function pingServer(ticket: string): Promise<void> {
  * @returns The places that exist.
  */
 export async function ownedPlacesOf(ids: number[]): Promise<OwnedPlace[]> {
-	const [rows] = await dbQuery<Omit<OwnedPlace, "iconVersion">[][]>(
+	const [rows] = await dbQuery<PlaceIconRow<OwnedPlace>[][]>(
 		ownedPlacesQuery,
 		{ ids: ids.map(id => Record("place", id)) }
 	)
 	return withPlaceIconVersions(rows)
+}
+
+export interface PendingThumbnail {
+	id: number
+	name: string
+	uploader?: string
+	version: string
+}
+
+export async function pendingThumbnails(
+	page: number,
+	limit: number
+): Promise<{ thumbnails: PendingThumbnail[]; total: number }> {
+	const [total, thumbnails] = await dbQuery<[number, PendingThumbnail[]]>(
+		pendingThumbnailsQuery,
+		{ limit, offset: (page - 1) * limit }
+	)
+	return { thumbnails, total }
+}
+
+export async function reviewThumbnail(
+	id: number,
+	version: string,
+	approve: boolean,
+	reviewer: string
+): Promise<boolean> {
+	const results = await dbQuery<boolean[]>(reviewThumbnailQuery, {
+		approve,
+		note: `${approve ? "Approve" : "Deny"} thumbnail ${version} for place ${id}`,
+		place: Record("place", id),
+		reviewer: Record("user", reviewer),
+		version,
+	})
+	return txValue(results) === true
 }

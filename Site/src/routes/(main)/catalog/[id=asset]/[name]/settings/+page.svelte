@@ -3,6 +3,8 @@
 	import Input from "#components/forms/Input.svelte"
 	import Textarea from "#components/forms/Textarea.svelte"
 	import Head from "#components/Head.svelte"
+	import { m } from "#lib/paraglide/messages.js"
+	import { autoApproveAssets } from "#lib/permissionLevels.ts"
 	import { reuploadForm, settingsForm } from "./settings.remote.js"
 
 	const { data } = $props()
@@ -58,15 +60,14 @@
 		<h2 class="text-xl">Reupload asset</h2>
 		<p class="grey-text">
 			Replace the file for this asset.
-			{#if data.visibility === "Pending"}
-				This asset is currently pending approval &ndash; your upload will
-				stay pending until an admin approves it.
-			{:else if user.permissionLevel >= 3}
-				Your upload will be
-				automatically approved.
+			{#if data.visibility === "Moderated" && user.permissionLevel < 4}
+				{m.catalog_reupload_moderated()}
+			{:else if autoApproveAssets(user.permissionLevel)}
+				{m.catalog_reupload_automatic()}
+			{:else if data.visibility === "Pending"}
+				{m.catalog_reupload_pending()}
 			{:else}
-				Your upload will need to be approved by an admin before going
-				live.
+				{m.catalog_reupload_review()}
 			{/if}
 		</p>
 	</div>

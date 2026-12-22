@@ -3,6 +3,7 @@ import { isImageRoute } from "./imageRoute"
 
 describe("isImageRoute", () => {
 	test("accepts image routes", () => {
+		expect(isImageRoute("/admin/asset/thumbnail")).toBe(true)
 		expect(isImageRoute("/api/avatar/someone")).toBe(true)
 		expect(isImageRoute("/api/avatar/someone-body")).toBe(true)
 		expect(isImageRoute("/place/12/some-place/icon")).toBe(true)

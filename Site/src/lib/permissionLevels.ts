@@ -20,6 +20,9 @@ export const membershipType = (permissionLevel: number) =>
 export const hasMembership = (permissionLevel: number): boolean =>
 	(permissionMembershipTypes[permissionLevel - 1] ?? "None") !== "None"
 
+export const autoApproveAssets = (permissionLevel: number): boolean =>
+	permissionLevel >= 3
+
 const permissionLevel = (level: number) => permissions[level - 1]
 
 export default permissionLevel

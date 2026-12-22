@@ -8,6 +8,7 @@ import {
 import filter from "./filter.ts"
 import { provisionBaseplate, savePlaceUpload } from "./placeFile.ts"
 import { hasUnlimitedPlaces } from "./placeLimit.ts"
+import { queuePlaceThumbnail } from "./requestRender.ts"
 
 interface GameSettings {
 	clientVersion: "2013" | "2016"
@@ -49,6 +50,7 @@ export async function createGame(
 			),
 		discardPlaceRecord
 	)
+	queuePlaceThumbnail(f, id)
 	if (!settings.privateServer)
 		try {
 			await setPlacePrivacy(id, false)
