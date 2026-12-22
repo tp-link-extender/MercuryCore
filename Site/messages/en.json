@@ -137,6 +137,8 @@
 	"library_audio": "Audio",
 	"library_meshes": "Meshes",
 	"library_create_new": "Create New",
+	"develop_my_library": "My Library",
+	"develop_library_empty": "No items found in this category.",
 	"develop_asset_type_invalid": "This type of asset cannot be created here.",
 	"develop_asset_type_forbidden": "You do not have permission to upload this type of asset",
 	"develop_create_title": "Create asset",

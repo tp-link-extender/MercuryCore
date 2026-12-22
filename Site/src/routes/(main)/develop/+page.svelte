@@ -7,6 +7,7 @@
 	import TabData from "#components/TabData.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { canCreateAssetType } from "./create/assetTypes"
+	import MyLibrary from "./MyLibrary.svelte"
 
 	const { data } = $props()
 
@@ -23,7 +24,7 @@
 	] as const).filter(asset => canCreateAssetType(asset[2], data.user.permissionLevel)))
 
 	let tabData = $state(
-		untrack(() => TabData(data.url, [m.nav_create()]))
+		untrack(() => TabData(data.url, [m.nav_create(), m.develop_my_library()]))
 	)
 </script>
 
@@ -31,7 +32,7 @@
 
 <h1 class="text-center pb-8">{m.nav_create()}</h1>
 
-<SidebarShell bind:tabData balanced={false} class="max-w-331">
+<SidebarShell bind:tabData balanced={false} syncUrl class="max-w-331">
 	<Tab bind:tabData class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 min-w-0">
 		<AdminLink
 			href="/games/create"
@@ -47,5 +48,8 @@
 				total={assetTypes.length + 1}
 				name={asset[0]} />
 		{/each}
+	</Tab>
+	<Tab bind:tabData class="min-w-0">
+		<MyLibrary permissionLevel={data.user.permissionLevel} symbol={data.currencySymbol} />
 	</Tab>
 </SidebarShell>
