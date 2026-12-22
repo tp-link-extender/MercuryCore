@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { m } from "#lib/paraglide/messages.js"
+	
 	import fade from "#lib/fade.ts"
+import { m } from "#lib/paraglide/messages.js"
 
 	const {
 		privateTicket,
