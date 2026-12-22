@@ -59,7 +59,7 @@
 			})
 			if (!response.ok) throw new Error()
 			const source: unknown = await response.json()
-			if (typeof source !== "string") throw new Error()
+			if (typeof source !== "string") throw new TypeError()
 			scriptPages = scriptPreviewPages(source)
 		} catch {
 			scriptFailed = true
