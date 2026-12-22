@@ -28,7 +28,7 @@ export async function GET({ locals, params, request, url }: RequestEvent) {
 		redirect(302, "/error/mQuestion.svg")
 
 	if (asset.type === 3) redirect(302, "/audio.png")
-	if (asset.type === 5) redirect(302, "/script.svg")
+	if (asset.type === 5) redirect(302, "/script.png")
 	if (asset.type === 4 || asset.type === 10) {
 		const version = asset.fileVersion
 		if (
