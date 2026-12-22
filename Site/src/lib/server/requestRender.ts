@@ -1,5 +1,7 @@
 import fs from "node:fs"
+import { resolve } from "node:path"
 import config from "#lib/server/config.ts"
+import { assetFind } from "#lib/server/db/catalog.ts"
 import {
 	activeRenderStatus,
 	createRender,
@@ -33,7 +35,17 @@ export default async function requestRender(
 ): Promise<void> {
 	const status = await activeRenderStatus(relativeId, renderType)
 	if (status && status !== "Error") return
-	await startRender(f, renderType, relativeId, { relativeName, wait })
+	const asset =
+		renderType === "Mesh" || renderType === "Model"
+			? await assetFind(Number(relativeId))
+			: undefined
+	if (asset?.type === 10 && asset.visibility !== "Visible") return
+	const fileVersion = asset?.fileVersion
+	await startRender(f, renderType, relativeId, {
+		fileVersion,
+		relativeName,
+		wait,
+	})
 }
 
 async function startRender(
@@ -44,19 +56,24 @@ async function startRender(
 		relativeName = relativeId,
 		wait = false,
 		automatic = false,
+		fileVersion,
 	}: {
 		relativeName?: string | number
 		wait?: boolean
 		automatic?: boolean
+		fileVersion?: string
 	}
 ): Promise<void> {
 	const place = renderType === "Place"
-	const downloadTicket = place ? crypto.randomUUID() : undefined
+	const mesh = renderType === "Mesh"
+	const downloadTicket =
+		place || (mesh && fileVersion) ? crypto.randomUUID() : undefined
 	const renderId = await createRender(
 		relativeId,
 		renderType,
 		downloadTicket,
-		automatic
+		automatic,
+		fileVersion
 	)
 	if (!renderId) return
 
@@ -70,8 +87,17 @@ async function startRender(
 		if (!(await scriptFile.exists()))
 			throw new Error(`Script file for ${renderType} does not exist`)
 		const scriptText = await scriptFile.text()
-		const path =
+		if (mesh && !scriptText.includes("_MESH_LOCATION"))
+			throw new Error(
+				"Render script for Mesh must support _MESH_LOCATION"
+			)
+		const assetLocation = `https://${config.Domain}/asset?id=${relativeId}`
+		const downloadLocation = downloadTicket
+			? `${assetLocation}&render=${renderId}&downloadTicket=${downloadTicket}`
+			: assetLocation
+		const path = resolve(
 			renderType === "Avatar" ? "../data/avatars" : "../data/thumbnails"
+		)
 		fs.mkdirSync(path, { recursive: true })
 
 		const script = buildLoadscript(scriptText, {
@@ -80,11 +106,12 @@ async function startRender(
 			...(place
 				? {
 						ASSET_ID: Number(relativeId),
-						MAP_LOCATION: `https://${config.Domain}/asset/?id=${relativeId}&render=${renderId}&downloadTicket=${downloadTicket}`,
+						MAP_LOCATION: downloadLocation,
 					}
 				: {
 						ASSET_ID: relativeName.toString(),
 						RENDER_TYPE: renderType,
+						...(mesh ? { MESH_LOCATION: downloadLocation } : {}),
 					}),
 		})
 		const waiter =
@@ -92,7 +119,9 @@ async function startRender(
 			waitForChange(
 				path,
 				renderTimeout,
-				renderFileMatcher(renderType, relativeId)
+				(mesh || renderType === "Model") && fileVersion
+					? filename => filename === `${relativeId}-${fileVersion}`
+					: renderFileMatcher(renderType, relativeId)
 			)
 		await Promise.all([waiter, submitRender(f, renderId, script)])
 	} catch (e) {
@@ -111,5 +140,15 @@ async function startRender(
 export function queuePlaceThumbnail(f: typeof fetch, id: number): void {
 	startRender(f, "Place", id, { automatic: true }).catch(err =>
 		console.error("Failed to queue place thumbnail", id, err)
+	)
+}
+
+export function queueMeshThumbnail(
+	f: typeof fetch,
+	id: number,
+	fileVersion: string
+): void {
+	startRender(f, "Mesh", id, { automatic: true, fileVersion }).catch(err =>
+		console.error("Failed to queue mesh thumbnail", id, err)
 	)
 }

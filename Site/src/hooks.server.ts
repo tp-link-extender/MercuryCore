@@ -20,7 +20,7 @@ import {
 	recordSeen,
 	validateSession,
 } from "#lib/server/db/sessions.ts"
-import { isImageRoute } from "#lib/server/imageRoute.ts"
+import { isMediaRoute } from "#lib/server/mediaRoute.ts"
 import { redactSearch } from "#lib/server/redact.ts"
 import { styleText } from "#lib/server/styleText.ts"
 
@@ -165,10 +165,10 @@ async function handleRequest(e: Parameters<Handle>[0]) {
 		event.cookies.set(localeCookieName, user.locale, cookieOptions)
 
 	const { pathname } = event.url
-	// Image requests come in for every icon on a page, so they aren't counted as the user being seen, nor do they send the stipend
-	const image = isImageRoute(pathname)
+	// Media requests can repeat during browsing and playback, so skip recording presence and sending the stipend.
+	const media = isMediaRoute(pathname)
 
-	if (!image) await recordSeen(user.id)
+	if (!media) await recordSeen(user.id)
 	const moderated = await isModerated(user.id)
 	event.locals.moderated = moderated
 
@@ -205,7 +205,7 @@ async function handleRequest(e: Parameters<Handle>[0]) {
 		redirect(302, "/moderation")
 
 	// Mobile login processes the stipend for the account that signs in, which may differ from the current session.
-	if (image || (!event.isRemoteRequest && pathname === "/mobileapi/login"))
+	if (media || (!event.isRemoteRequest && pathname === "/mobileapi/login"))
 		return finish(e)
 
 	try {

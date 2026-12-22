@@ -13,6 +13,9 @@ WORKDIR /app/Site
 RUN bun install --frozen-lockfile
 
 FROM base AS release
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
 COPY --from=install --chown=bun:bun /app/Site/node_modules /app/Site/node_modules
 COPY --chown=bun:bun Economy/client Economy/client
 COPY --chown=bun:bun Assets Assets

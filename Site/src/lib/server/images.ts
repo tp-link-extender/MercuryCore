@@ -28,8 +28,8 @@ export function placePreviewPath(
 }
 
 /** The file an asset's thumbnail is written to, which the asset's icon route serves. */
-export const assetThumbnailPath = (id: number): string =>
-	`../data/thumbnails/${id}`
+export const assetThumbnailPath = (id: number, version?: string): string =>
+	`../data/thumbnails/${id}${version ? `-${version}` : ""}`
 
 /**
  * Finds a version of a file that changes whenever the file is written, so it can go in an image's URL. A URL with a new version is a new address, so an old version can be cached forever.
@@ -69,12 +69,16 @@ export const withPlaceIconVersions = <
  * Adds the version of each asset's thumbnail, for the asset's icon URL.
  * @param assets The assets to add versions to, which must have an id.
  */
-export const withAssetIconVersions = <T extends { id: number }>(
+export const withAssetIconVersions = <
+	T extends { id: number; fileVersion?: string },
+>(
 	assets: T[]
 ): Promise<(T & { iconVersion: string })[]> =>
 	Promise.all(
 		assets.map(async asset => ({
 			...asset,
-			iconVersion: await fileVersion(assetThumbnailPath(asset.id)),
+			iconVersion: await fileVersion(
+				assetThumbnailPath(asset.id, asset.fileVersion)
+			),
 		}))
 	)

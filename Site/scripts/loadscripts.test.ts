@@ -5,7 +5,7 @@ import { generate, manifestPath, outputPath, parseManifest } from "./loadscripts
 describe("loadscripts", () => {
 	test("the generated types are current", async () => {
 		const manifest = parseManifest(await Bun.file(manifestPath).text())
-		expect(await Bun.file(outputPath).text()).toBe(generate(manifest))
+		expect((await Bun.file(outputPath).text()).replaceAll("\r\n", "\n")).toBe(generate(manifest))
 	})
 
 	test("placeholders are sorted and each name becomes a required value", () => {

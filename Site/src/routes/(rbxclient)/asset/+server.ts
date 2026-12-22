@@ -1,11 +1,19 @@
 import { createHash } from "node:crypto"
 import { rename, statfs, utimes } from "node:fs/promises"
 import { error } from "@sveltejs/kit"
-import { intRegex } from "#lib/paramTests.ts"
+import { assetRegex, idRegex, intRegex } from "#lib/paramTests.ts"
 import { evictOldest, maxAssetCacheSize } from "#lib/server/assetCache.ts"
+import { fileVersionMatches, readMeshFile } from "#lib/server/assetDelivery.ts"
+import {
+	audioVersionMatches,
+	readAudioFile,
+} from "#lib/server/audioDelivery.ts"
 import config from "#lib/server/config.ts"
-import { assetVisibility } from "#lib/server/db/assets.ts"
+import constantTimeEqual from "#lib/server/constantTimeEqual.ts"
+import { type AssetFind, assetFind } from "#lib/server/db/catalog.ts"
+import { meshRenderDownloadHash } from "#lib/server/db/renders.ts"
 import { FixedWindow } from "#lib/server/fixedWindow.ts"
+import { readModelFile } from "#lib/server/modelDelivery.ts"
 import { authorisePlaceDownload } from "#lib/server/placeDownload.ts"
 import { readPlaceFileFormat } from "#lib/server/placeFile.ts"
 import { clientAddress } from "#lib/server/ratelimit.ts"
@@ -14,6 +22,12 @@ import {
 	fetchTrustedRobloxUrl,
 	isTrustedRobloxUrl,
 } from "#lib/server/robloxUrl.ts"
+import {
+	readScriptFile,
+	scriptDeliveryAllowed,
+} from "#lib/server/scriptDelivery.ts"
+import { hashSessionToken } from "#lib/server/sessionToken.ts"
+import { isPublishingAsset } from "#lib/server/stagedAssetFile.ts"
 import { isXML } from "#lib/server/xml.ts"
 import { substituteRobloxAssetUrls } from "#lib/server/xmlTemplate.ts"
 import { OPEN_CLOUD_KEY } from "$app/env/private"
@@ -56,12 +70,106 @@ async function loadPrivilegedAsset(id: number) {
 	return response(new Uint8Array(await file.arrayBuffer()))
 }
 
-async function loadUserAsset(id: number) {
-	const file = Bun.file(`../data/assets/${id}`)
-	if (!(await file.exists())) return
+async function meshRenderAllowed(
+	id: number,
+	version: string,
+	url: URL
+): Promise<boolean> {
+	const render = url.searchParams.get("render")
+	const ticket = url.searchParams.get("downloadTicket")
+	return Boolean(
+		render &&
+			idRegex.test(render) &&
+			ticket &&
+			constantTimeEqual(
+				hashSessionToken(ticket),
+				await meshRenderDownloadHash(render, id, version)
+			)
+	)
+}
 
-	const visibility = await assetVisibility(id)
-	if (visibility === undefined || visibility === "Moderated") return
+async function loadUserAsset(
+	id: number,
+	url: URL,
+	file: Bun.BunFile,
+	asset: AssetFind | undefined
+) {
+	if (asset?.type === 5 || asset?.type === 10) {
+		if (asset.visibility !== "Visible" || isPublishingAsset(id))
+			error(404, "Not Found")
+		const bytes =
+			asset.type === 5
+				? await readScriptFile(id, asset.fileVersion == null)
+				: await readModelFile(
+						id,
+						"Visible",
+						asset.fileVersion ?? "legacy"
+					)
+		if (!bytes) error(404, "Not Found")
+		if (asset.type === 5) {
+			const current = await assetFind(id)
+			if (
+				isPublishingAsset(id) ||
+				(current?.fileVersion ?? undefined) !==
+					(asset.fileVersion ?? undefined) ||
+				!scriptDeliveryAllowed(current, bytes)
+			)
+				error(404, "Not Found")
+		}
+		const download = response(
+			asset.type === 10 &&
+				(await readPlaceFileFormat(new Blob([bytes]))) === "xml"
+				? rewriteAssetUrls(new TextDecoder().decode(bytes))
+				: bytes
+		)
+		download.headers.set("Cache-Control", "private, no-store")
+		console.log(asset.type === 5 ? "Serving script" : "Serving model", id)
+		return download
+	}
+	if (asset?.type === 3 || asset?.type === 4) {
+		if (isPublishingAsset(id)) error(404, "Not Found")
+		// Local versioned assets never fall through to the Open Cloud cache, even when their file is missing.
+		const audio = asset.type === 3
+		const pending = asset.visibility === "Pending"
+		if (
+			asset.visibility !== "Visible" &&
+			(audio ||
+				!pending ||
+				!asset.fileVersion ||
+				!(await meshRenderAllowed(id, asset.fileVersion, url)))
+		)
+			error(404, "Not Found")
+		const bytes = await (audio ? readAudioFile(id) : readMeshFile(id))
+		if (!bytes) error(404, "Not Found")
+		const current = await assetFind(id)
+		if (
+			isPublishingAsset(id) ||
+			current?.type !== asset.type ||
+			current.fileVersion !== asset.fileVersion ||
+			current.visibility !== asset.visibility
+		)
+			error(404, "Not Found")
+		if (
+			audio
+				? !audioVersionMatches(bytes, current.fileVersion)
+				: current.fileVersion &&
+					!fileVersionMatches(bytes, current.fileVersion)
+		)
+			error(404, "Not Found")
+		if (
+			pending &&
+			(!current.fileVersion ||
+				!(await meshRenderAllowed(id, current.fileVersion, url)))
+		)
+			error(404, "Not Found")
+		const download = response(bytes)
+		download.headers.set("Cache-Control", "private, no-store")
+		console.log(audio ? "Serving audio" : "Serving mesh", id)
+		return download
+	}
+
+	if (!(await file.exists()) || !asset || asset.visibility === "Moderated")
+		return
 
 	// The asset is visible or pending
 	// (allow pending assets to be shown through the api)
@@ -223,13 +331,23 @@ export async function GET(event: RequestEvent): Promise<Response> {
 	const id = Number(assetId)
 	console.log("Requested asset", id)
 
+	const file = Bun.file(`../data/assets/${id}`)
+	const record =
+		assetRegex.test(String(id)) || (await file.exists())
+			? await assetFind(id)
+			: undefined
+	if (record && [3, 4, 5, 10].includes(record.type)) {
+		const versioned = await loadUserAsset(id, url, file, record)
+		if (versioned) return versioned
+		error(404, "Not Found")
+	}
 	const place = await loadPlaceAsset(id, event)
 	if (place) return place
 
 	const privileged = await loadPrivilegedAsset(id)
 	if (privileged) return privileged
 
-	const asset = await loadUserAsset(id)
+	const asset = await loadUserAsset(id, url, file, record)
 	if (asset) return asset
 
 	const cloud = await loadOpenCloudAsset(

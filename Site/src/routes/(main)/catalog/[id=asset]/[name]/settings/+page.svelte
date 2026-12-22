@@ -3,6 +3,8 @@
 	import Input from "#components/forms/Input.svelte"
 	import Textarea from "#components/forms/Textarea.svelte"
 	import Head from "#components/Head.svelte"
+	import { assetUploadOptions } from "#lib/assetUpload.ts"
+	import types from "#lib/assetTypes.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { autoApproveAssets } from "#lib/permissionLevels.ts"
 	import { reuploadForm, settingsForm } from "./settings.remote.js"
@@ -10,6 +12,7 @@
 	const { data } = $props()
 
 	let { user } = $derived(data)
+	const upload = $derived(assetUploadOptions(types[data.type]))
 </script>
 
 <Head name={data.siteName} title="{data.name} Settings" />
@@ -83,9 +86,10 @@
 				type="file"
 				name="asset"
 				label="New asset file"
-				help={data.imageAssetId
+				accept={upload?.accept}
+				help={upload?.help ?? (data.imageAssetId
 					? "Max image size: 20MB. Supports most popular image formats."
-					: "Max file size: 20MB."} />
+					: "Max file size: 20MB.")} />
 		</Form>
 	{:else}
 		<p class="grey-text">Packages cannot be reuploaded.</p>

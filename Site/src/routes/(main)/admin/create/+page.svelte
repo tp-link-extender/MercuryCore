@@ -10,6 +10,7 @@
 	import Tab from "#components/Tab.svelte"
 	import TabData from "#components/TabData.ts"
 	import types from "#lib/assetTypes.ts"
+	import { assetUploadOptions } from "#lib/assetUpload.ts"
 	import { plainIssues } from "#lib/validate.ts"
 	import { formData } from "./create.remote.js"
 
@@ -35,6 +36,7 @@
 	// for packages: uploads to include in the package
 	let assets = $state<AssetEntry[]>([])
 	let isPackage = $derived(formData.fields.type.value() === "Package")
+	const upload = $derived(assetUploadOptions(formData.fields.type.value()))
 
 	// staff creation uses the free source variants, so no charge is shown
 	let submitLabel = $derived(isPackage ? "Create package" : "Create")
@@ -90,8 +92,9 @@
 						<b>A package must contain at least 2 assets.</b>
 					</small>
 
-					{#each assets as asset, num}
-						{const child = formData.fields.children[num]}
+					{#each assets as asset, num (asset)}
+						{const child = $derived(formData.fields.children[num])}
+						{const childUpload = $derived(assetUploadOptions(asset.type))}
 						<div class="package-asset card bg-a p-4 mb-6">
 							<div class="flex justify-between pb-2">
 								<h3>Asset #{num + 1}</h3>
@@ -104,43 +107,43 @@
 									Remove
 								</button>
 							</div>
-							<!-- Only the name comes from the form fields: the values are bound locally, as removing a row shifts the indexes the form's values are keyed by -->
+							<!-- Bind the values to their row so removing another row does not change its contents. -->
 							<FormField
 								label="Asset name"
-								forId={"childName-" + num}
+								forId="childName-{num}"
 								issues={plainIssues(child.name.issues(), "Asset name")}
 								class="flex flex-wrap pb-4"
 								labelClass="w-full"
 								contentClass="w-full">
 								<input
 									name={child.name.as("text").name}
-									id={"childName-" + num}
+									id="childName-{num}"
 									maxlength="50"
 									bind:value={asset.name} />
 							</FormField>
 							<FormField
 								label="Asset description"
-								forId={"childDescription-" + num}
+								forId="childDescription-{num}"
 								issues={plainIssues(child.description.issues(), "Asset description")}
 								class="flex flex-wrap pb-4"
 								labelClass="w-full"
 								contentClass="w-full">
 								<textarea
 									name={child.description.as("text").name}
-									id={"childDescription-" + num}
+									id="childDescription-{num}"
 									maxlength="1000"
 									bind:value={asset.description}></textarea>
 							</FormField>
 							<FormField
 								label="Asset type"
-								forId={"childType-" + num}
+								forId="childType-{num}"
 								issues={plainIssues(child.type.issues(), "Asset type")}
 								class="flex flex-wrap pb-4"
 								labelClass="w-full"
 								contentClass="w-full">
 								<select
 									name={child.type.as("text").name}
-									id={"childType-" + num}
+									id="childType-{num}"
 									bind:value={asset.type}>
 									{#each packageChildTypes as option}
 										<option value={option}>{option}</option>
@@ -149,7 +152,9 @@
 							</FormField>
 							<FormField
 								label="Asset"
-								forId={"childAsset-" + num}
+								forId="childAsset-{num}"
+								help={childUpload?.help ?? ""}
+								helpId="childAssetHelp-{num}"
 								issues={plainIssues(child.asset.issues(), "Asset")}
 								class="flex flex-wrap"
 								labelClass="w-full"
@@ -157,8 +162,9 @@
 								<input
 									type="file"
 									name={child.asset.as("file").name}
-									id={"childAsset-" + num}
-									accept=".png,.jpg,.bmp,.rbxm,.xml" />
+									id="childAsset-{num}"
+									accept={childUpload?.accept ?? ".png,.jpg,.bmp,.rbxm,.xml"}
+									aria-describedby={childUpload ? `childAssetHelp-${num}` : undefined} />
 							</FormField>
 						</div>
 					{/each}
@@ -179,7 +185,8 @@
 					type="file"
 					name="asset"
 					label="Asset"
-					help="Max image size: 20MB. Supported file types: .png, .jpg, .bmp, .rbxm, .xml" />
+					accept={upload?.accept}
+					help={upload?.help ?? "Max image size: 20MB. Supported file types: .png, .jpg, .bmp, .rbxm, .xml"} />
 			{/if}
 		</Form>
 	</Tab>

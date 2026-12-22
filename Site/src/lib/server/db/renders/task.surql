@@ -1,1 +1,1 @@
-SELECT type, relativeId, status FROM $render;
+SELECT type, relativeId, status, fileVersion FROM $render;

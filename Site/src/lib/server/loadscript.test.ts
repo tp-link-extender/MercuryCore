@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { buildLoadscript, luaId, luaName, luaString } from "./loadscript"
 
 // The loadscript directory is gitignored, so the real host template is absent from a clean checkout such as CI. That test only runs where the template exists; the committed fixture below covers every context everywhere.
@@ -12,7 +14,7 @@ const luau = Bun.which("luau")
 
 async function runLua(source: string): Promise<string> {
 	if (!luau) throw new Error("luau is not installed")
-	const path = `/tmp/loadscript-test-${crypto.randomUUID()}.luau`
+	const path = join(tmpdir(), `loadscript-test-${crypto.randomUUID()}.luau`)
 	await Bun.write(path, source)
 	try {
 		const proc = Bun.spawn([luau, path], { stderr: "pipe", stdout: "pipe" })
@@ -21,7 +23,7 @@ async function runLua(source: string): Promise<string> {
 			new Response(proc.stderr).text(),
 		])
 		if ((await proc.exited) !== 0) throw new Error(err || out)
-		return out
+		return out.replaceAll("\r\n", "\n")
 	} finally {
 		await Bun.file(path).delete()
 	}

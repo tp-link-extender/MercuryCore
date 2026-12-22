@@ -4,6 +4,7 @@
 DEFINE TABLE OVERWRITE asset SCHEMAFULL TYPE NORMAL;
 	# privileged assets are 8 digits, user-uploaded assets are 9 (max is 2^31-1 = 2147483647 (usually), we need numeric ids for reasons... eugh)
 	DEFINE FIELD OVERWRITE id ON asset TYPE int;
+	DEFINE FIELD OVERWRITE fileVersion ON asset TYPE option<string>;
 	DEFINE FIELD OVERWRITE created ON asset TYPE datetime DEFAULT ALWAYS time::now();
 	DEFINE FIELD OVERWRITE description ON asset TYPE array<object> DEFAULT ALWAYS [];
 		DEFINE FIELD OVERWRITE description.*.text ON asset TYPE string;
@@ -227,6 +228,7 @@ DEFINE TABLE OVERWRITE render SCHEMAFULL TYPE NORMAL;
 	DEFINE FIELD OVERWRITE completed ON render TYPE option<datetime>; # hmm...
 	DEFINE FIELD OVERWRITE downloadHash ON render TYPE option<string>;
 	DEFINE FIELD OVERWRITE expires ON render TYPE option<datetime>;
+	DEFINE FIELD OVERWRITE fileVersion ON render TYPE option<string>;
 	DEFINE FIELD OVERWRITE relativeId ON render TYPE string | int;
 	DEFINE FIELD OVERWRITE status ON render TYPE string DEFAULT "Pending";
 	DEFINE FIELD OVERWRITE type ON render TYPE string;

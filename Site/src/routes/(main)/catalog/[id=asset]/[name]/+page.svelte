@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from "svelte"
+	import AudioPlayer from "#components/AudioPlayer.svelte"
 	import Comment from "#components/Comment.svelte"
 	import EllipsisMenu from "#components/EllipsisMenu.svelte"
 	import Head from "#components/Head.svelte"
@@ -10,6 +11,7 @@
 	import User from "#components/User.svelte"
 	import types from "#lib/assetTypes.ts"
 	import { m } from "#lib/paraglide/messages.js"
+	import { encode } from "#lib/urlName.ts"
 	import { failureOf, plainIssues } from "#lib/validate.ts"
 	import { likeForm } from "../../../like.remote"
 	import { buyForm, commentForm, rerenderForm } from "./comments.remote"
@@ -75,7 +77,7 @@
 							</a>
 						</div>
 					{/if}
-					{#if user.permissionLevel >= 5 && [8, 11, 12, 32, 27, 28, 29, 30, 31].includes(data.asset.type)}
+					{#if user.permissionLevel >= 5 && [4, 8, 10, 11, 12, 32, 27, 28, 29, 30, 31].includes(data.asset.type) && data.asset.visibility !== "Moderated" && (data.asset.type !== 10 || data.asset.visibility === "Visible")}
 						<EllipsisMenu class="pt-2" pad={false}>
 							<ul class="p-2 rounded-3">
 								<li class="rounded-2">
@@ -116,6 +118,10 @@
 					<em>No description available</em>
 				{/if}
 			</p>
+
+			{#if data.asset.type === 3 && data.asset.visibility !== "Moderated"}
+				<AudioPlayer id={data.asset.id} name={data.asset.name} />
+			{/if}
 
 			<hr />
 			<div class="flex flex-wrap pb-2">
@@ -164,7 +170,9 @@
 	<TabNav bind:tabData justify />
 
 	<Tab bind:tabData class={{ "pb-32": comments.length > 0 }}>
-		<PostReply formData={commentFormFor} />
+		{#if data.asset.visibility === "Visible"}
+			<PostReply formData={commentFormFor} />
+		{/if}
 		{#if comments.length > 0}
 			{#each comments as comment, num}
 				<Comment
@@ -187,13 +195,14 @@
 			<div
 				class="grid gap-4 grid-cols-2 xl:grid-cols-6 md:grid-cols-4 sm:grid-cols-3">
 				{#each data.asset.items as item}
+					{const itemUrl = $derived(`/catalog/${item.id}/${encode(item.name)}`)}
 					<a
-						href="/catalog/{item.id}/{item.name}"
+						href={itemUrl}
 						class="contents-item card bg-a p-4 no-underline text-center"
 						aria-label={item.name}>
 						<div class="pb-4">
 							<img
-								src="/catalog/{item.id}/{item.name}/icon?v={item.iconVersion}"
+								src="{itemUrl}/icon?v={item.iconVersion}"
 								loading="lazy"
 								alt={item.name}
 								class="w-85%" />

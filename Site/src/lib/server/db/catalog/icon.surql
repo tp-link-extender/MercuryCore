@@ -1,4 +1,5 @@
 SELECT
+	fileVersion,
 	name,
 	visibility,
 	type,

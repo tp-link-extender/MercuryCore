@@ -33,7 +33,7 @@
 		const nav: NavEntry[] = [
 			[m.nav_games(), "/games", "fa-mountain-sun"],
 			[m.nav_catalog(), "/catalog", "fa-book-open-cover"],
-			[m.nav_create(), "/develop", "fa-plus"]
+			[m.nav_library(), "/library", "fa-book"]
 		]
 		if (data.pages.includes("Forum"))
 			nav.push([m.nav_forum(), "/forum", "fa-messages"])
@@ -48,6 +48,7 @@
 			["fa-user-group", m.nav_friends(), "/friends"],
 			["fa-box-open-full", m.nav_inventory(), "/inventory"],
 			["fa-user-pen", m.nav_character(), "/character"],
+			["fa-plus", m.nav_create(), "/develop"],
 			["fa-gears", m.nav_settings(), "/settings"]
 		]
 		if (user && user.permissionLevel >= 3)

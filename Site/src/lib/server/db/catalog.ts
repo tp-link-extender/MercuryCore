@@ -6,7 +6,7 @@ import buyQuery from "./catalog/buy.surql"
 import checkQuery from "./catalog/check.surql"
 import createAssetQuery from "./catalog/createAsset.surql"
 import createPackageQuery from "./catalog/createPackage.surql"
-import createStaffQuery from "./catalog/createStaff.surql"
+import createSingleAssetQuery from "./catalog/createSingleAsset.surql"
 import findQuery from "./catalog/find.surql"
 import iaidQuery from "./catalog/iaid.surql"
 import iconQuery from "./catalog/icon.surql"
@@ -16,13 +16,16 @@ import packageItemsQuery from "./catalog/packageItems.surql"
 import pageQuery from "./catalog/page.surql"
 import pendingQuery from "./catalog/pending.surql"
 import purgeQuery from "./catalog/purge.surql"
+import restoreVersionedReuploadQuery from "./catalog/restoreVersionedReupload.surql"
 import reuploadQuery from "./catalog/reupload.surql"
+import reuploadVersionedAssetQuery from "./catalog/reuploadVersionedAsset.surql"
 import settingsQuery from "./catalog/settings.surql"
 import updateQuery from "./catalog/update.surql"
 import setVisibilityQuery from "./catalog/visibility.surql"
 
 /** An asset as the Catalog lists it. */
 export interface CatalogAsset {
+	fileVersion?: string
 	forSale: boolean
 	iconVersion: string
 	id: number
@@ -33,6 +36,7 @@ export interface CatalogAsset {
 export interface AssetPage {
 	comments: Comment[]
 	description: string | null
+	fileVersion?: string
 	forSale: boolean
 	id: number
 	name: string
@@ -64,7 +68,7 @@ interface CatalogFilters {
 	type: number
 }
 
-interface CatalogPage {
+export interface CatalogPage {
 	assets: CatalogAsset[]
 	offset: number
 	pages: number
@@ -120,6 +124,7 @@ export function assetForSale(id: number): Promise<AssetForSale | undefined> {
 }
 
 export interface AssetFind {
+	fileVersion?: string
 	name: string
 	type: number
 	visibility: string
@@ -131,6 +136,7 @@ export function assetFind(id: number): Promise<AssetFind | undefined> {
 }
 
 export interface AssetIcon {
+	fileVersion?: string
 	imageAssetId: number
 	name: string
 	type: number
@@ -143,6 +149,7 @@ export function assetIconOf(id: number): Promise<AssetIcon | undefined> {
 }
 
 export interface AssetCheck {
+	fileVersion?: string
 	imageAssetId: number | null
 	name: string
 	type: number
@@ -189,8 +196,48 @@ export async function recordReupload(args: {
 	await dbQuery(reuploadQuery, args)
 }
 
+interface VersionedReupload {
+	asset: RecordId<"asset">
+	expectedVisibility: string
+	note: string
+	user: RecordId<"user">
+	visibility: string
+}
+
+/** Commits a new version and its moderation state only if the asset is still the one that was checked. */
+export async function recordVersionedReupload(
+	args: VersionedReupload & {
+		assetType: 3 | 4 | 5 | 10
+		version: string
+		expectedVersion?: string
+	}
+): Promise<boolean> {
+	const results = await dbQuery(reuploadVersionedAssetQuery, {
+		...args,
+		expectedVersion: args.expectedVersion ?? null,
+	})
+	return txValue(results) === true
+}
+
+/** Restores the previous metadata when a staged replacement failed to publish. */
+export async function restoreVersionedReupload(args: {
+	asset: RecordId<"asset">
+	assetType: 3 | 4 | 5 | 10
+	expectedVersion: string
+	expectedVisibility: string
+	version?: string
+	visibility: string
+}): Promise<boolean> {
+	const results = await dbQuery(restoreVersionedReuploadQuery, {
+		...args,
+		version: args.version ?? null,
+	})
+	return txValue(results) === true
+}
+
 /** The database details of an item inside a package. */
 export interface PackageRow {
+	fileVersion?: string
 	id: number
 	name: string
 	type: number
@@ -225,8 +272,39 @@ export async function createAsset(args: {
 	return txValue(results) === true
 }
 
+interface SingleAsset {
+	description?: string
+	id: number
+	name: string
+	price: number
+	visibility: string
+}
+
+/** Creates a single asset without a linked texture. */
+async function createSingleAsset(
+	args: SingleAsset & {
+		assetType: number
+		version?: string
+	}
+): Promise<boolean> {
+	const results = await dbQuery<boolean[]>(createSingleAssetQuery, {
+		...args,
+		version: args.version ?? null,
+	})
+	return txValue(results) === true
+}
+
+/** Creates a versioned asset with no linked texture. */
+export const createVersionedAsset = (
+	args: SingleAsset & {
+		assetType: 3 | 4 | 5 | 10
+		version: string
+	}
+): Promise<boolean> => createSingleAsset(args)
+
 /** An asset waiting for approval, with the image it's textured with. */
 export interface PendingAsset {
+	fileVersion?: string
 	id: number
 	imageAsset?: { id: number; name: string }
 	name: string
@@ -259,11 +337,17 @@ export async function imageAssetIdOf(id: number): Promise<number | undefined> {
 /** Sets an asset's visibility, and its image asset's, logged by the moderator who did it. */
 export async function setAssetVisibility(args: {
 	asset: RecordId<"asset">
+	assetType: number
+	expectedVersion?: string
 	note: string
 	user: RecordId<"user">
 	visibility: string
-}): Promise<void> {
-	await dbQuery(setVisibilityQuery, args)
+}): Promise<boolean> {
+	const results = await dbQuery(setVisibilityQuery, {
+		...args,
+		expectedVersion: args.expectedVersion ?? null,
+	})
+	return txValue(results) === true
 }
 
 /** Deletes an asset and its image asset's records, which is logged by the moderator who did it. */
@@ -280,16 +364,9 @@ export async function purgeAsset(args: {
  * Creates an asset as a staff member, visible at once.
  * @returns Whether the asset was stored.
  */
-export async function createStaffAsset(args: {
-	assetType: number
-	description?: string
-	id: number
-	name: string
-	price: number
-}): Promise<boolean> {
-	const results = await dbQuery<boolean[]>(createStaffQuery, args)
-	return txValue(results) === true
-}
+export const createStaffAsset = (
+	args: Omit<SingleAsset, "visibility"> & { assetType: number }
+): Promise<boolean> => createSingleAsset({ ...args, visibility: "Visible" })
 
 /**
  * Creates a package and the records of everything inside it, visible at once.
@@ -300,6 +377,7 @@ export async function createPackageRecords(args: {
 		description: { text: string }[]
 		forSale: boolean
 		id: number
+		fileVersion?: string
 		name: string
 		price: number
 		type: number

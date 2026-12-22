@@ -7,16 +7,14 @@
 		num,
 		total,
 		href,
-		iconClass = "",
-		emoji = "",
+		iconClass,
 		name,
 		children
 	}: {
 		num: number
 		total: number
 		href: string
-		iconClass?: ClassValue
-		emoji?: string
+		iconClass: ClassValue
 		name: string
 		children?: Snippet
 	} = $props()
@@ -27,11 +25,7 @@
 	{href}
 	class="light-text no-underline">
 	<div class="card bg-a light-text p-4 py-6 text-center">
-		{#if emoji}
-			<span class="text-10">{emoji}</span>
-		{:else}
-			<fa class={["text-10", iconClass]}></fa>
-		{/if}
+		<fa class={["text-10", iconClass]} aria-hidden="true"></fa>
 		<div class="text-xl pt-4">
 			{name}
 		</div>

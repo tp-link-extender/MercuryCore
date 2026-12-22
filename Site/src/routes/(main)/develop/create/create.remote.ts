@@ -4,6 +4,7 @@ import { type } from "arktype"
 import { createUnlimitedSource, createUnlimitedSourceFree } from "economy/api"
 import { User } from "economy/types"
 import { typeToNumber } from "#lib/assetTypes.ts"
+import { m } from "#lib/paraglide/messages.js"
 import { autoApproveAssets } from "#lib/permissionLevels.ts"
 import { authorise } from "#lib/server/auth.ts"
 import { createAsset } from "#lib/server/db/catalog.ts"
@@ -18,11 +19,18 @@ import {
 } from "#lib/server/imageAsset.ts"
 import { ratelimitRemote } from "#lib/server/ratelimit.ts"
 import requestRender from "#lib/server/requestRender.ts"
+import {
+	createVersionedUpload,
+	isVersionedUploadType,
+	prepareVersionedUpload,
+	uploadSizeProblem,
+	versionedUploadFailed,
+} from "#lib/server/versionedAssetUpload.ts"
 import { graphicAsset } from "#lib/server/xmlAsset.ts"
 import { encode } from "#lib/urlName.ts"
 import type { ClientForm } from "#lib/validate.ts"
 import { form, getRequestEvent } from "$app/server"
-import assetTypes from "./assetTypes"
+import assetTypes, { canCreateAssetType } from "./assetTypes"
 
 const schema = type({
 	asset: formFile,
@@ -44,9 +52,11 @@ export const formData: ClientForm<typeof schema.infer> = form(
 		const { fetch: f, locals, getClientAddress } = getRequestEvent()
 		const { user } = await authorise(locals)
 
-		if (asset.size === 0) return issues.asset("You must upload an asset")
-		if (asset.size > 20e6)
-			return issues.asset("Asset must be less than 20MB in size")
+		if (!canCreateAssetType(assetType, user.permissionLevel))
+			return issues.type(m.develop_asset_type_forbidden())
+		const assetTypeId = typeToNumber[assetType]
+		const sizeProblem = uploadSizeProblem(assetTypeId, asset.size)
+		if (sizeProblem) return issues.asset(sizeProblem)
 
 		if (user.permissionLevel < 3) {
 			const limit = ratelimitRemote(
@@ -58,18 +68,63 @@ export const formData: ClientForm<typeof schema.infer> = form(
 			if (limit) return limit
 		}
 
-		if (!fs.existsSync("../data/assets")) fs.mkdirSync("../data/assets")
-		if (!fs.existsSync("../data/thumbnails"))
-			fs.mkdirSync("../data/thumbnails")
-
 		// Read the upload into memory before charging, so a failed read leaves the user uncharged
 		let buf: ArrayBuffer
 		try {
 			buf = await asset.arrayBuffer()
 		} catch (e) {
 			console.error(e)
-			return issues.asset("Asset failed to upload")
+			return issues.asset(m.catalog_upload_failed())
 		}
+
+		const u = new User(user.id)
+
+		// Staff creation is free, since the Economy has no permission model of its own
+		const createSource =
+			user.permissionLevel >= 3
+				? createUnlimitedSourceFree
+				: createUnlimitedSource
+		const filteredName = filter(name)
+		const visibility = autoApproveAssets(user.permissionLevel)
+			? "Visible"
+			: "Pending"
+
+		if (isVersionedUploadType(assetTypeId)) {
+			const prepared = await prepareVersionedUpload(
+				assetTypeId,
+				asset,
+				buf
+			)
+			if (!prepared.ok) return issues.asset(prepared.problem)
+
+			let createdId: number | undefined
+			try {
+				createdId = await createVersionedUpload(
+					f,
+					prepared.bytes,
+					async () => {
+						const created = await createSource(f, u)
+						if (created.ok) return created.value.ID
+					},
+					{
+						assetType: assetTypeId,
+						description: description && filter(description),
+						name: filteredName,
+						price,
+						visibility,
+					}
+				)
+			} catch (error) {
+				console.error(`${assetType} upload failed`, error)
+			}
+			if (createdId === undefined)
+				return issues.asset(versionedUploadFailed(assetTypeId))
+			redirect(302, `/catalog/${createdId}/${encode(filteredName)}`)
+		}
+
+		if (!fs.existsSync("../data/assets")) fs.mkdirSync("../data/assets")
+		if (!fs.existsSync("../data/thumbnails"))
+			fs.mkdirSync("../data/thumbnails")
 
 		let saveImages: ((id: number) => Promise<number> | Promise<void>)[] = []
 		let render: ((id: number) => Promise<void>) | undefined
@@ -90,36 +145,22 @@ export const formData: ClientForm<typeof schema.infer> = form(
 					break
 
 				case "Decal":
-					saveImages = await Promise.all([
-						imageAsset(asset),
-						thumbnail(buf),
-					])
-					break
-
 				case "Face":
-					if (user.permissionLevel < 3)
-						return issues.type(
-							"You do not have permission to upload this type of asset"
-						)
 					saveImages = await Promise.all([
 						imageAsset(asset),
 						thumbnail(buf),
 					])
 					break
-				default:
+				case "Audio":
+				case "Mesh":
+				case "Model":
+				case "Script":
+					return issues.type(m.develop_asset_type_forbidden())
 			}
 		} catch (e) {
 			console.error(e)
-			return issues.asset("Asset failed to upload")
+			return issues.asset(m.catalog_upload_failed())
 		}
-
-		const u = new User(user.id)
-
-		// Staff creation is free, since the Economy has no permission model of its own
-		const createSource =
-			user.permissionLevel >= 3
-				? createUnlimitedSourceFree
-				: createUnlimitedSource
 
 		// A failure after this point leaves the sources owned by the user, with no way to refund them yet. A refund route in the Economy is the proper fix.
 		const createdImageAsset = await createSource(f, u)
@@ -132,20 +173,16 @@ export const formData: ClientForm<typeof schema.infer> = form(
 		const imageAssetId = createdImageAsset.value.ID
 		const id = createdAsset.value.ID
 
-		const filteredName = filter(name)
-
 		let stored = false
 		try {
 			stored = await createAsset({
-				assetType: typeToNumber[assetType],
+				assetType: assetTypeId,
 				description: description && filter(description),
 				id,
 				imageAssetId,
 				name: filteredName,
 				price,
-				visibility: autoApproveAssets(user.permissionLevel)
-					? "Visible"
-					: "Pending",
+				visibility,
 			})
 		} catch (e) {
 			console.error(e)

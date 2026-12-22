@@ -28,12 +28,12 @@ test.skipIf(!(await template.exists()))(
 			ASSET_ID: 7,
 			BASE_URL: "example.org",
 			MAP_LOCATION:
-				"https://example.org/asset/?id=7&render=test&downloadTicket=test",
+				"https://example.org/asset?id=7&render=test&downloadTicket=test",
 			PING_URL: "http://127.0.0.1:64990/ping/test",
 		})
 		expect(script).toContain('"http://127.0.0.1:64990/ping/test"')
 		expect(script).toContain(
-			'game:Load("https://example.org/asset/?id=7&render=test&downloadTicket=test")'
+			'game:Load("https://example.org/asset?id=7&render=test&downloadTicket=test")'
 		)
 		expect(script).toMatch(/ScriptsDisabled\s*=\s*true[\s\S]*game:Load/)
 		expect(script).toMatch(
@@ -240,13 +240,70 @@ test.skipIf(!surreal)(
 			)
 		).toEqual([["current"]])
 		expect(results.at(-2)).toEqual([
-			{ relativeId: 7, status: "Error", type: "Place" },
+			{
+				fileVersion: null,
+				relativeId: 7,
+				status: "Error",
+				type: "Place",
+			},
 		])
 		expect(results.at(-1)).toEqual({
 			current: "Completed",
 			old: "Error",
 			version: "accepted",
 		})
+	}
+)
+
+test.skipIf(!surreal)(
+	"mesh render tickets are scoped to the asset, version, status and expiry",
+	() => {
+		const results = runQueries(`
+		${thumbnailSchema()}
+		CREATE asset:123456789 SET fileVersion = "current", type = 4, visibility = "Pending";
+		LET $renderType = "Mesh";
+		LET $relativeId = 123456789;
+		LET $fileVersion = "current";
+		LET $downloadHash = "mesh-ticket";
+		LET $automatic = false;
+		${sql("db/renders/create")}
+		LET $render = (SELECT VALUE id FROM ONLY render LIMIT 1);
+		LET $assetId = 123456789;
+		${sql("db/renders/meshDownload")}
+		LET $originalExpiry = $render.expires;
+		${sql("db/renders/rendering")}
+		${sql("db/renders/meshDownload")}
+		RETURN { expiryPreserved: $render.expires = $originalExpiry, status: $render.status };
+		LET $assetId = 123456788;
+		${sql("db/renders/meshDownload")}
+		LET $assetId = 123456789;
+		LET $fileVersion = "stale";
+		${sql("db/renders/meshDownload")}
+		LET $fileVersion = "current";
+		UPDATE $render SET expires = time::now() - 1s;
+		${sql("db/renders/meshDownload")}
+		UPDATE $render SET expires = time::now() + 1m;
+		${sql("db/renders/complete")}
+		${sql("db/renders/meshDownload")}
+		${sql("db/renders/task")}
+		`)
+		expect(
+			results.filter(
+				row => Array.isArray(row) && row[0] === "mesh-ticket"
+			)
+		).toEqual([["mesh-ticket"], ["mesh-ticket"]])
+		expect(results).toContainEqual({
+			expiryPreserved: true,
+			status: "Rendering",
+		})
+		expect(results.at(-1)).toMatchObject([
+			{
+				fileVersion: "current",
+				relativeId: 123456789,
+				status: "Completed",
+				type: "Mesh",
+			},
+		])
 	}
 )
 

@@ -3,6 +3,7 @@
 
 	import fade from "#lib/fade.ts"
 	import { m } from "#lib/paraglide/messages.js"
+	import { encode } from "#lib/urlName.ts"
 
 	const {
 		asset,
@@ -23,15 +24,17 @@
 		total: number
 		symbol: string
 	} = $props()
+
+	const assetUrl = $derived(`/catalog/${asset.id}/${encode(asset.name)}`)
 </script>
 
 <a
 	in:fade|global={{ num, total }}
-	href="/catalog/{asset.id}/{asset.name}"
+	href={assetUrl}
 	class={["card bg-a h-full no-underline", catalog ? "px-4 pt-4 pb-3" : "p-4"]}>
 	<div class="text-center pb-4">
 		<img
-			src="/catalog/{asset.id}/{asset.name}/icon?v={asset.iconVersion}"
+			src="{assetUrl}/icon?v={asset.iconVersion}"
 			loading="lazy"
 			alt={asset.name}
 			class={["w-85%", catalog && "inline-block aspect-square object-contain"]} />
