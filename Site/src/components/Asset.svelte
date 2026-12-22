@@ -9,6 +9,7 @@
 		asset,
 		catalog = false,
 		num,
+		showPrice = true,
 		total,
 		symbol
 	}: {
@@ -21,6 +22,7 @@
 		}
 		catalog?: boolean
 		num: number
+		showPrice?: boolean
 		total: number
 		symbol: string
 	} = $props()
@@ -42,7 +44,7 @@
 	<p class={{ "flex-1 pb-0": catalog }}>{asset.name}</p>
 	{#if catalog && asset.forSale === false}
 		<p class="grey-text pt-1 pb-0">{m.catalog_offsale()}</p>
-	{:else}
+	{:else if showPrice}
 		<p class={["text-emerald-600", catalog && "pt-1 pb-0"]}>{symbol}{asset.price}</p>
 	{/if}
 </a>

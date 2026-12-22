@@ -10,6 +10,7 @@ import createSingleAssetQuery from "./catalog/createSingleAsset.surql"
 import findQuery from "./catalog/find.surql"
 import iaidQuery from "./catalog/iaid.surql"
 import iconQuery from "./catalog/icon.surql"
+import libraryQuery from "./catalog/library.surql"
 import listQuery from "./catalog/list.surql"
 import nameQuery from "./catalog/name.surql"
 import packageItemsQuery from "./catalog/packageItems.surql"
@@ -86,6 +87,25 @@ export async function catalogPage(args: CatalogFilters): Promise<CatalogPage> {
 		offset,
 		pages: Math.max(1, Math.ceil(resultCount / limit)),
 		resultCount,
+	}
+}
+
+export const libraryPageSize = 20
+
+export async function libraryPage(
+	ids: RecordId<"asset">[],
+	type: number,
+	page: number
+): Promise<Pick<CatalogPage, "assets" | "pages">> {
+	if (ids.length === 0) return { assets: [], pages: 1 }
+	const limit = libraryPageSize
+	const offset = (page - 1) * limit
+	const [resultCount, rows] = await dbQuery<
+		[number, Omit<CatalogAsset, "iconVersion">[]]
+	>(libraryQuery, { ids, limit, offset, type })
+	return {
+		assets: await withAssetIconVersions(rows),
+		pages: Math.max(1, Math.ceil(resultCount / limit)),
 	}
 }
 

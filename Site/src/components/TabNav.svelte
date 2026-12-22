@@ -141,21 +141,21 @@
 				class={["item", vertical ? "rounded-2" : "p-1", { active: groupActive }]}
 				style="border-bottom-color: {colour.current}"
 				data-sveltekit-preload-data="false">
-				{#if sideIndicator}
-					<Dropdown class="w-full" pad={false} onOpen={openMenu}>
+				{#if sideIndicator || (hrefForTab && !tabData.tabs.includes(item.name))}
+					<Dropdown class="w-full" align={sideIndicator ? "end" : "start"} pad={false} onOpen={openMenu}>
 						{#snippet trigger({ expanded, toggle })}
 							<button type="button" aria-expanded={expanded} onclick={toggle}
-								class="tab w-full rounded-2 py-1">
+								class={["tab w-full rounded-2 py-1", !sideIndicator && "group-trigger px-3"]}>
 								{item.name}
 							</button>
 						{/snippet}
 						<ul class="p-2 rounded-2">
 							{#each item.tabs as tab}
 								<li>
-									<a class="tab block px-2 py-1 rounded-2 no-underline"
+									<a class={["tab block px-2 py-1 rounded-2 no-underline", { "font-bold accent-text": !sideIndicator && tabData.currentTab === tab }]}
 										href={tabHref(tab)} aria-current={ariaCurrent(tab)}
 										onclick={e => switchTab(tab, e)}>
-										<span class="block text-center">{@render tabLabel(tab)}</span>
+										<span class={["block", sideIndicator ? "text-center" : "text-start"]}>{@render tabLabel(tab)}</span>
 									</a>
 								</li>
 							{/each}
@@ -234,6 +234,15 @@
 </ul>
 
 <style>
+	.group-trigger {
+		font: inherit;
+		border-style: none;
+		background: transparent;
+		cursor: pointer;
+	}
+	.group-trigger[aria-expanded="true"] {
+		background: hsla(var(--hue), 100%, 60%, 0.5);
+	}
 	.side > .item {
 		border-bottom: none;
 		border-right: 2px solid transparent;
