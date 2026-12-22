@@ -19,7 +19,7 @@
 		"preview": "bun x -b vite preview",
 		"prod": "bun i -p && bun x -b vite build",
 		"serve": "bun x pm2 start",
-		"setup:ffmpeg": "powershell -NoProfile -ExecutionPolicy RemoteSigned -File setup-ffmpeg.ps1",
+		"setup:ffmpeg": "bun scripts/setup-ffmpeg.ts",
 		"svelte:check": "svelte-check --tsconfig ./tsconfig.json",
 		"svelte:check:watch": "svelte-check --tsconfig ./tsconfig.json --watch"
 	},
