@@ -6,7 +6,7 @@ import sharp from "sharp"
 import { assetThumbnailCurrent, saveAssetThumbnail } from "./assetThumbnail.ts"
 import { buildLoadscript } from "./loadscript.ts"
 
-test("publishes only valid current asset thumbnails into an existing directory", async () => {
+test("publishes current 420 × 420 Orbiter thumbnails and rejects invalid images", async () => {
 	const directory = await mkdtemp(join(tmpdir(), "mesh-thumbnail-"))
 	try {
 		const path = relative(
@@ -18,8 +18,8 @@ test("publishes only valid current asset thumbnails into an existing directory",
 			create: {
 				background: "#f00",
 				channels: 4,
-				height: 1024,
-				width: 1024,
+				height: 420,
+				width: 420,
 			},
 		})
 			.png()
@@ -38,6 +38,10 @@ test("publishes only valid current asset thumbnails into an existing directory",
 		).catch((err: unknown) => err)
 		expect(invalid).toBeInstanceOf(Error)
 		expect(invalid).toMatchObject({ message: "Invalid asset thumbnail" })
+		const wrongSize = await sharp(image).resize(150, 150).toBuffer()
+		await expect(
+			saveAssetThumbnail(path, wrongSize, isCurrent)
+		).rejects.toThrow("Invalid asset thumbnail")
 		expect(new Uint8Array(await Bun.file(path).arrayBuffer())).toEqual(
 			new Uint8Array(image)
 		)
