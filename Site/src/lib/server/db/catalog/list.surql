@@ -12,7 +12,7 @@ RETURN (SELECT VALUE count() FROM $targets
 		AND ($search = "" OR fn::search(name, $search))
 	GROUP ALL)[0] ?? 0;
 
-SELECT name, price, forSale, record::id(id) AS id,
+SELECT name, fileVersion, price, forSale, record::id(id) AS id,
 	IF $descending THEN -price ELSE price END AS sortPrice
 	FROM $targets
 	WHERE visibility = "Visible" AND type = $type

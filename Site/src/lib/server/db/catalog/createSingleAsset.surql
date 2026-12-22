@@ -1,5 +1,6 @@
 BEGIN TRANSACTION;
 LET $asset = CREATE ONLY asset CONTENT {
+	fileVersion: $version ?? NONE,
 	id: $id,
 	description: [{
 		text: $description ?? "",
@@ -7,9 +8,8 @@ LET $asset = CREATE ONLY asset CONTENT {
 	name: $name,
 	price: $price,
 	type: $assetType,
-	visibility: "Visible", # admin, immediately visible
+	visibility: $visibility,
 };
 
-# Lets the caller check that the asset was actually created
 RETURN $asset != NONE;
 COMMIT TRANSACTION;

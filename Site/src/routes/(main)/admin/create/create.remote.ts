@@ -4,6 +4,7 @@ import { type } from "arktype"
 import { createPackageSourceFree, createUnlimitedSourceFree } from "economy/api"
 import { User as EconUser, type UnlimitedSource } from "economy/types"
 import types, { typeToNumber } from "#lib/assetTypes.ts"
+import { m } from "#lib/paraglide/messages.js"
 import { authorise } from "#lib/server/auth.ts"
 import {
 	createPackageRecords,
@@ -13,6 +14,19 @@ import { renderTypeOf } from "#lib/server/db/renders.ts"
 import filter from "#lib/server/filter.ts"
 import { formFile } from "#lib/server/formFile.ts"
 import requestRender from "#lib/server/requestRender.ts"
+import {
+	publishNewStagedAssets,
+	type StagedAsset,
+	stageAsset,
+} from "#lib/server/stagedAssetFile.ts"
+import {
+	createVersionedUpload,
+	isVersionedUploadType,
+	prepareVersionedUpload,
+	renderVersionedAsset,
+	uploadSizeProblem,
+	versionedUploadFailed,
+} from "#lib/server/versionedAssetUpload.ts"
 import { isXML } from "#lib/server/xml.ts"
 import { encode } from "#lib/urlName.ts"
 import type { ClientForm } from "#lib/validate.ts"
@@ -66,6 +80,7 @@ interface PackageChild {
 	description: string
 	id: number
 	name: string
+	staged?: StagedAsset
 	type: number
 }
 
@@ -89,17 +104,49 @@ export const formData: ClientForm<typeof schema.inferIn> = form(
 				issues
 			)
 
-		if (!asset || asset.size === 0)
-			invalid(issues.asset("You must upload an asset"))
-		if (asset.size > 20e6)
-			invalid(issues.asset("Asset must be less than 20MB in size"))
+		if (!asset) invalid(issues.asset(m.catalog_upload_required()))
+		const sizeProblem = uploadSizeProblem(assetType, asset.size)
+		if (sizeProblem) invalid(issues.asset(sizeProblem))
 
-		// to prevent faces being uploaded as images
-		const buf = await asset.arrayBuffer()
+		let buf: ArrayBuffer
+		try {
+			buf = await asset.arrayBuffer()
+		} catch (error) {
+			console.error(error)
+			invalid(issues.asset(m.catalog_upload_failed()))
+		}
+
+		const u = new EconUser(user.id)
+		if (isVersionedUploadType(assetType)) {
+			const prepared = await prepareVersionedUpload(assetType, asset, buf)
+			if (!prepared.ok) invalid(issues.asset(prepared.problem))
+			let createdId: number | undefined
+			try {
+				createdId = await createVersionedUpload(
+					f,
+					prepared.bytes,
+					async () => {
+						const created = await createUnlimitedSourceFree(f, u)
+						if (created.ok) return created.value.ID
+					},
+					{
+						assetType,
+						description: description && filter(description),
+						name: filter(name),
+						price,
+						visibility: "Visible",
+					}
+				)
+			} catch (error) {
+				console.error("Staff asset upload failed", error)
+			}
+			if (createdId === undefined)
+				invalid(issues.asset(versionedUploadFailed(assetType)))
+			redirect(302, `/catalog/${createdId}`)
+		}
 		if (assetType === 18 && !isXML(buf))
 			invalid(issues.asset("Face assets must be in XML format"))
 
-		const u = new EconUser(user.id)
 		// The route is staff-only, so creation is free; the Economy has no permission model of its own. A failure after this point leaves the source owned by the user, with no way to refund it yet: a refund route in the Economy is the proper fix.
 		const created = await createUnlimitedSourceFree(f, u)
 		if (!created.ok) invalid(issues("Failed to create asset source"))
@@ -183,11 +230,22 @@ async function createPackage(
 		const file = child.asset
 		if (!file || file.size === 0)
 			return fail(`Asset #${num + 1} must have an upload`)
-		if (file.size > 20e6)
-			return fail(`Asset #${num + 1} must be less than 20MB in size`)
+		const sizeProblem = uploadSizeProblem(assetType, file.size)
+		if (sizeProblem) invalid(issues.children[num].asset(sizeProblem))
 
-		// read into memory before charging, and to prevent faces being uploaded as images
-		const buf = await file.arrayBuffer()
+		let buf: ArrayBuffer
+		try {
+			buf = await file.arrayBuffer()
+		} catch (error) {
+			console.error(error)
+			invalid(issues.children[num].asset(m.catalog_upload_failed()))
+		}
+		if (isVersionedUploadType(assetType)) {
+			const prepared = await prepareVersionedUpload(assetType, file, buf)
+			if (!prepared.ok)
+				invalid(issues.children[num].asset(prepared.problem))
+			buf = prepared.bytes
+		}
 		if (assetType === 18 && !isXML(buf))
 			return fail("Face assets must be in XML format")
 
@@ -213,6 +271,43 @@ async function createPackage(
 			)
 	}
 
+	try {
+		for (const [num, child] of validChildren.entries())
+			try {
+				child.staged = await stageAsset(child.bytes)
+			} catch (error) {
+				console.error("Failed to stage package asset", error)
+				invalid(
+					issues.children[num].asset(
+						isVersionedUploadType(child.type)
+							? versionedUploadFailed(child.type)
+							: m.catalog_upload_failed()
+					)
+				)
+			}
+		return await publishPackage(
+			validChildren,
+			{ description, filteredName, price },
+			user,
+			f,
+			fail
+		)
+	} finally {
+		for (const child of validChildren) await child.staged?.dispose()
+	}
+}
+
+async function publishPackage(
+	validChildren: PackageChild[],
+	{
+		description,
+		filteredName,
+		price,
+	}: { description?: string; filteredName: string; price: number },
+	user: { id: string },
+	f: typeof globalThis.fetch,
+	fail: (message: string) => never
+): Promise<never> {
 	if (!fs.existsSync("../data/assets")) fs.mkdirSync("../data/assets")
 	if (!fs.existsSync("../data/thumbnails")) fs.mkdirSync("../data/thumbnails")
 
@@ -235,38 +330,49 @@ async function createPackage(
 
 	const id = createdPackage.value.ID
 
+	const stagedChildren = validChildren.map(child => {
+		if (!child.staged) throw new Error("Package child was not staged")
+		return { id: child.id, staged: child.staged }
+	})
+
 	let stored = false
 	try {
-		stored = await createPackageRecords({
-			childRows: validChildren.map(c => ({
-				description: [{ text: c.description }],
-				forSale: false, // package items are offsale by default
-				id: c.id,
-				name: c.name,
-				price: 0,
-				type: c.type,
-				visibility: "Visible", // created by catalog managers, immediately visible
-			})),
-			description: description && filter(description),
-			id,
-			name: filteredName,
-			price,
-		})
-	} catch (e) {
-		console.error(e)
+		stored = await publishNewStagedAssets(stagedChildren, () =>
+			createPackageRecords({
+				childRows: validChildren.map(c => ({
+					description: [{ text: c.description }],
+					...(isVersionedUploadType(c.type)
+						? { fileVersion: c.staged?.version }
+						: {}),
+					forSale: false, // package items are offsale by default
+					id: c.id,
+					name: c.name,
+					price: 0,
+					type: c.type,
+					visibility: "Visible", // created by catalog managers, immediately visible
+				})),
+				description: description && filter(description),
+				id,
+				name: filteredName,
+				price,
+			})
+		)
+	} catch (error) {
+		console.error("Failed to publish package", error)
 	}
 	if (!stored) return fail("Failed to create the package")
 
-	try {
-		await Promise.all(
-			validChildren.map(c => Bun.write(`../data/assets/${c.id}`, c.bytes))
-		)
-	} catch (e) {
-		console.error(e)
-		return fail("Failed to save the package's assets")
-	}
+	for (const child of validChildren)
+		if (isVersionedUploadType(child.type) && child.staged)
+			await renderVersionedAsset(
+				f,
+				child.type,
+				child.id,
+				child.staged.version,
+				"Visible"
+			)
 
-	// only the package itself gets a render; it equips all its children (via api/render/package), same as the manual rerender button
+	// The package gets a combined render, equipping its children via api/render/package.
 	try {
 		await requestRender(f, "Package", id)
 	} catch (e) {

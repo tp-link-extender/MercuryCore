@@ -20,6 +20,7 @@ import { economyConnFailed } from "#lib/server/economy.ts"
 import { Record } from "#lib/server/surreal.ts"
 
 export interface PackageItem {
+	fileVersion?: string
 	id: number
 	name: string
 	owned: boolean

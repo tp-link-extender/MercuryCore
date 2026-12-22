@@ -5,14 +5,11 @@ import { autoApproveAssets } from "#lib/permissionLevels.ts"
 import {
 	type AssetCheck,
 	recordReupload,
+	recordVersionedReupload,
+	restoreVersionedReupload,
 	updateAsset,
 } from "#lib/server/db/catalog.ts"
-import {
-	isAudio,
-	isImage,
-	isMesh,
-	isRobloxModel,
-} from "#lib/server/fileType.ts"
+import { isImage, isMesh, isRobloxModel } from "#lib/server/fileType.ts"
 import filter from "#lib/server/filter.ts"
 import { formFile } from "#lib/server/formFile.ts"
 import {
@@ -25,7 +22,19 @@ import {
 import { editableAsset } from "#lib/server/ownership.ts"
 import { ratelimitRemote } from "#lib/server/ratelimit.ts"
 import requestRender from "#lib/server/requestRender.ts"
+import {
+	publishStagedAsset,
+	withStagedAsset,
+} from "#lib/server/stagedAssetFile.ts"
 import { Record } from "#lib/server/surreal.ts"
+import {
+	isVersionedUploadType,
+	prepareVersionedUpload,
+	renderVersionedAsset,
+	uploadSizeProblem,
+	versionedReuploadChanged,
+	versionedUploadFailed,
+} from "#lib/server/versionedAssetUpload.ts"
 import type { ClientForm } from "#lib/validate.ts"
 import { form, getRequestEvent } from "$app/server"
 
@@ -45,9 +54,9 @@ const reuploadSchema = type({
 	id: "string",
 })
 
-// Hats, gear, models, animations, heads and limbs
+// Hats, gear, animations, heads and limbs
 const modelTypes = Object.freeze(
-	new Set([8, 10, 17, 19, 24, 25, 26, 27, 28, 29, 30, 31, 42])
+	new Set([8, 17, 19, 24, 25, 26, 27, 28, 29, 30, 31, 42])
 )
 
 /** Checks that a reuploaded file is the right kind for the asset's type. Returns why it isn't, or nothing if it is. */
@@ -61,10 +70,6 @@ async function reuploadProblem(
 	if (asset.imageAssetId || asset.type === 1)
 		return (await isImage(file)) ? undefined : "File must be an image"
 	// natively rich formats: only accept files whose magic bytes match the asset type
-	if (asset.type === 3)
-		return isAudio(buf) ? undefined : "File must be an audio file"
-	if (asset.type === 4)
-		return isMesh(buf) ? undefined : "File must be a mesh file"
 	if (modelTypes.has(asset.type))
 		return isRobloxModel(buf) || isMesh(buf)
 			? undefined
@@ -105,14 +110,13 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 	async ({ asset: file, id }, issues) => {
 		const { fetch: f, getClientAddress } = getRequestEvent()
 
-		if (file.size === 0) return issues.asset("You must upload an asset")
-		if (file.size > 20e6)
-			return issues.asset("Asset must be less than 20MB in size")
-
+		if (file.size === 0) return issues.asset(m.catalog_upload_required())
 		const { asset, assetId, user } = await editableAsset(id, {
 			forbidden: "You do not have permission to edit this asset",
 			minLevel: 4,
 		})
+		const sizeProblem = uploadSizeProblem(asset.type, file.size)
+		if (sizeProblem) return issues.asset(sizeProblem)
 
 		// packages are collections of assets and don't have a file of their own to replace
 		if (asset.type === 32)
@@ -133,7 +137,75 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 			if (limit) return limit
 		}
 
-		const buf = await file.arrayBuffer()
+		let buf: ArrayBuffer
+		try {
+			buf = await file.arrayBuffer()
+		} catch (error) {
+			console.error(error)
+			return issues.asset(m.catalog_upload_failed())
+		}
+
+		const autoApprove = autoApproveAssets(user.permissionLevel)
+		const upload = {
+			asset: Record("asset", assetId),
+			note: `Reupload asset ${asset.name} (id ${assetId})`,
+			user: Record("user", user.id),
+		}
+		const assetType = asset.type
+		if (isVersionedUploadType(assetType)) {
+			const prepared = await prepareVersionedUpload(assetType, file, buf)
+			if (!prepared.ok) return issues.asset(prepared.problem)
+			const visibility = autoApprove ? "Visible" : "Pending"
+			try {
+				const replaced = await withStagedAsset(
+					prepared.bytes,
+					async staged => {
+						const stored = await publishStagedAsset(
+							assetId,
+							staged,
+							version =>
+								recordVersionedReupload({
+									...upload,
+									assetType,
+									expectedVersion: asset.fileVersion,
+									expectedVisibility: asset.visibility,
+									version,
+									visibility,
+								}),
+							failedVersion =>
+								restoreVersionedReupload({
+									asset: upload.asset,
+									assetType,
+									expectedVersion: failedVersion,
+									expectedVisibility: visibility,
+									version: asset.fileVersion,
+									visibility: asset.visibility,
+								})
+						)
+						if (stored)
+							await renderVersionedAsset(
+								f,
+								assetType,
+								assetId,
+								staged.version,
+								visibility
+							)
+						return stored
+					}
+				)
+				if (!replaced)
+					return issues.asset(versionedReuploadChanged(assetType))
+			} catch (error) {
+				console.error("Asset reupload failed", error)
+				return issues.asset(versionedUploadFailed(assetType))
+			}
+			return {
+				success: autoApprove
+					? m.catalog_reupload_approved()
+					: m.catalog_reupload_submitted(),
+			}
+		}
+
 		const problem = await reuploadProblem(
 			asset,
 			file,
@@ -146,12 +218,6 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 		if (!fs.existsSync("../data/thumbnails"))
 			fs.mkdirSync("../data/thumbnails")
 
-		const autoApprove = autoApproveAssets(user.permissionLevel)
-		const upload = {
-			asset: Record("asset", assetId),
-			note: `Reupload asset ${asset.name} (id ${assetId})`,
-			user: Record("user", user.id),
-		}
 		// Hide unreviewed content before replacing files at their live paths.
 		if (!autoApprove)
 			await recordReupload({ ...upload, visibility: "Pending" })
@@ -205,7 +271,7 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 			await Promise.all(jobs)
 		} catch (e) {
 			console.log(e)
-			return issues.asset("Asset failed to upload")
+			return issues.asset(m.catalog_upload_failed())
 		}
 
 		// A failed replacement must never approve the previous file.

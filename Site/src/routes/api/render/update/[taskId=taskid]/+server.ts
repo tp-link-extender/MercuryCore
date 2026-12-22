@@ -1,5 +1,11 @@
+import { rm } from "node:fs/promises"
 import { error } from "@sveltejs/kit"
+import {
+	assetThumbnailCurrent,
+	saveAssetThumbnail,
+} from "#lib/server/assetThumbnail.ts"
 import { bearerMatches } from "#lib/server/bearer.ts"
+import { assetFind } from "#lib/server/db/catalog.ts"
 import {
 	completeRender,
 	failRender,
@@ -7,11 +13,13 @@ import {
 	publishThumbnail,
 	renderTask,
 } from "#lib/server/db/renders.ts"
+import { assetThumbnailPath } from "#lib/server/images.ts"
 import {
 	InvalidThumbnailError,
 	savePlaceThumbnail,
 } from "#lib/server/placeThumbnail.ts"
 import { parseRenderUpdate } from "#lib/server/renderUpdate.ts"
+import { withAssetPublication } from "#lib/server/stagedAssetFile.ts"
 import { ORBITER_KEY } from "$app/env/private"
 import type { RequestEvent } from "./$types"
 
@@ -37,7 +45,12 @@ export async function POST({ params, request }: RequestEvent) {
 		try {
 			return parseRenderUpdate(content)
 		} catch {
-			if (task.type === "Place") await failRender(params.taskId)
+			if (
+				task.type === "Place" ||
+				task.type === "Mesh" ||
+				task.type === "Model"
+			)
+				await failRender(params.taskId)
 			error(400, "Malformed render update")
 		}
 	}
@@ -70,6 +83,73 @@ export async function POST({ params, request }: RequestEvent) {
 				throw new InvalidThumbnailError("Invalid place thumbnail")
 			await savePlaceThumbnail(placeId, clickBody, version =>
 				publishThumbnail(params.taskId, placeId, version)
+			)
+		} catch (err) {
+			await failRender(params.taskId)
+			if (err instanceof InvalidThumbnailError) error(400, err.message)
+			throw err
+		}
+		return new Response()
+	}
+
+	const model =
+		task.type === "Model" ? await assetFind(Number(relativeId)) : undefined
+	if (task.type === "Model" && !model) {
+		await failRender(params.taskId)
+		return new Response()
+	}
+	if (
+		task.type === "Mesh" ||
+		(task.type === "Model" && (task.fileVersion || model?.type === 10))
+	) {
+		const assetId = task.relativeId
+		const assetType = task.type === "Mesh" ? 4 : 10
+		const version = task.fileVersion ?? undefined
+		try {
+			if (
+				typeof assetId !== "number" ||
+				!Number.isSafeInteger(assetId) ||
+				assetId < 1 ||
+				(version !== undefined && !/^[a-f0-9]{64}$/.test(version)) ||
+				!clickBody ||
+				clickHead
+			)
+				throw new InvalidThumbnailError("Invalid asset thumbnail")
+			// A rendered asset is tied to the uploaded bytes by their hash, so a stale result cannot replace a newer thumbnail.
+			const path = assetThumbnailPath(assetId, version)
+			await withAssetPublication(
+				assetId,
+				async () => {
+					const current = await renderTask(params.taskId)
+					if (
+						!current ||
+						current.status === "Error" ||
+						current.status === "Completed"
+					)
+						return false
+					const published = await saveAssetThumbnail(
+						path,
+						clickBody,
+						async () =>
+							assetThumbnailCurrent(
+								await assetFind(assetId),
+								assetType,
+								version
+							)
+					)
+					if (!published) {
+						await failRender(params.taskId)
+						return false
+					}
+					if (!(await assetFind(assetId))) {
+						await rm(path, { force: true })
+						await failRender(params.taskId)
+						return false
+					}
+					await completeRender(params.taskId)
+					return true
+				},
+				true
 			)
 		} catch (err) {
 			await failRender(params.taskId)

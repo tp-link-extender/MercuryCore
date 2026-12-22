@@ -2,6 +2,8 @@ import { error } from "@sveltejs/kit"
 import { type } from "arktype"
 import { buyLimitedAsset, buyPackage, buyUnlimitedAsset } from "economy/api"
 import { LimitedSource, PackageSource, User } from "economy/types"
+import { m } from "#lib/paraglide/messages.js"
+import { fileVersionMatches, readMeshFile } from "#lib/server/assetDelivery.ts"
 import { authorise } from "#lib/server/auth.ts"
 import { assetType, assetVisibility } from "#lib/server/db/assets.ts"
 import { assetFind, assetForSale } from "#lib/server/db/catalog.ts"
@@ -17,7 +19,9 @@ import {
 import filter from "#lib/server/filter.ts"
 import { ratelimitRemote } from "#lib/server/ratelimit.ts"
 import requestRender from "#lib/server/requestRender.ts"
+import { isPublishingAsset } from "#lib/server/stagedAssetFile.ts"
 import { Record } from "#lib/server/surreal.ts"
+import { encode } from "#lib/urlName.ts"
 import type { ClientForm } from "#lib/validate.ts"
 import { form, getRequestEvent } from "$app/server"
 
@@ -137,13 +141,27 @@ export const rerenderForm = form(rerenderSchema, async ({ id: assetId }) => {
 	if (!asset) error(404, "Not Found")
 	if (asset.visibility === "Moderated")
 		error(400, "Can't rerender a moderated asset")
+	if (asset.type === 10 && asset.visibility !== "Visible")
+		error(400, m.model_rerender_pending())
 
+	if (asset.type === 4) {
+		const bytes = await readMeshFile(id)
+		if (
+			!asset.fileVersion ||
+			!bytes ||
+			!fileVersionMatches(bytes, asset.fileVersion) ||
+			isPublishingAsset(id)
+		)
+			error(409, m.mesh_review_stale())
+	}
 	const renderType = renderTypeOf(asset.type)
 	if (!renderType) error(400, "Can't rerender this type of asset")
 
 	try {
 		await requestRender(f, renderType, id)
-		return { icon: `/catalog/${id}/${asset.name}/icon?r=${Math.random()}` }
+		return {
+			icon: `/catalog/${id}/${encode(asset.name)}/icon?r=${Math.random()}`,
+		}
 	} catch (e) {
 		console.error(e)
 		error(500, "Failed to request render")

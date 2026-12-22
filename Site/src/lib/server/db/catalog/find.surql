@@ -1,1 +1,1 @@
-SELECT name, type, visibility FROM $asset;
+SELECT fileVersion, name, type, visibility FROM $asset;

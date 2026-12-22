@@ -3,7 +3,7 @@ const types = Object.freeze({
 	2: "T-Shirt",
 	3: "Audio",
 	4: "Mesh",
-	5: "Lua",
+	5: "Script",
 	8: "Hat",
 	10: "Model",
 	11: "Shirt",
@@ -43,6 +43,24 @@ export const catalogTabTypes: { [_: string]: number } = Object.freeze({
 	Pants: 12,
 	Shirts: 11,
 	"T-Shirts": 2,
+})
+
+/** Library tabs in sidebar order, with the default first. */
+export const libraryTabs = Object.freeze([
+	"Decals",
+	"Models",
+	"Meshes",
+	"Audio",
+	"Scripts",
+] as const)
+
+/** Library browse tabs, by label. */
+export const libraryTabTypes: { [_: string]: number } = Object.freeze({
+	Audio: 3,
+	Decals: 13,
+	Meshes: 4,
+	Models: 10,
+	Scripts: 5,
 })
 
 /** Character wardrobe tabs, by label: the catalog tabs the character can wear, plus body parts. */

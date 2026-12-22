@@ -16,22 +16,31 @@ export const preparePlaceThumbnail = async (file: File): Promise<Uint8Array> =>
 		.png()
 		.toBuffer()
 
-export async function validateThumbnail(image: Uint8Array): Promise<void> {
+export async function validateThumbnail(
+	image: Uint8Array,
+	width = 1280,
+	height = 720,
+	assetType = "place"
+): Promise<void> {
 	try {
 		const png = sharp(image, { failOn: "warning" })
 		const metadata = await png.metadata()
 		assertImagePixelLimit(metadata)
 		if (
 			metadata.format !== "png" ||
-			metadata.width !== 1280 ||
-			metadata.height !== 720 ||
+			metadata.width !== width ||
+			metadata.height !== height ||
 			(metadata.pages ?? 1) !== 1
 		)
-			throw new Error("Unexpected place thumbnail format or dimensions")
+			throw new Error(
+				`Unexpected ${assetType} thumbnail format or dimensions`
+			)
 		// Reading the header alone does not detect truncated pixel data.
 		await png.raw().toBuffer()
 	} catch (cause) {
-		throw new InvalidThumbnailError("Invalid place thumbnail", { cause })
+		throw new InvalidThumbnailError(`Invalid ${assetType} thumbnail`, {
+			cause,
+		})
 	}
 }
 

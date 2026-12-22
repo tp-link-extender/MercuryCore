@@ -61,10 +61,16 @@ export async function load({ fetch: f, locals, params }: RequestEvent) {
 		asset: {
 			...asset,
 			forSale:
+				asset.visibility === "Visible" &&
 				asset.forSale &&
 				asset.type !== 1 &&
 				(stock.value.available || stock.value.owned),
-			iconVersion: await fileVersion(assetThumbnailPath(id)),
+			iconVersion: await fileVersion(
+				assetThumbnailPath(
+					id,
+					[4, 10].includes(asset.type) ? asset.fileVersion : undefined
+				)
+			),
 			isOwner,
 			items,
 			price: BigInt(asset.price),

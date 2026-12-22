@@ -23,7 +23,7 @@ test("sorting requires explicit query placeholders", () => {
 const init = sql("../../init")
 const schema = init
 	.match(
-		/DEFINE TABLE OVERWRITE (?:notification|request|friends|follows) .+?(?=DEFINE TABLE)/gs
+		/DEFINE TABLE OVERWRITE (?:notification|request|friends|follows) .+?(?=DEFINE TABLE|BEGIN TRANSACTION)/gs
 	)
 	?.join("\n")
 const notify = /DEFINE FUNCTION OVERWRITE fn::notify\(.+?\n\};/s.exec(init)?.[0]

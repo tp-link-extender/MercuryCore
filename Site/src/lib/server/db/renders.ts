@@ -7,6 +7,7 @@ import createQuery from "./renders/create.surql"
 import downloadQuery from "./renders/download.surql"
 import expireQuery from "./renders/expire.surql"
 import failQuery from "./renders/fail.surql"
+import meshDownloadQuery from "./renders/meshDownload.surql"
 import publishQuery from "./renders/publish.surql"
 import queueQuery from "./renders/queue.surql"
 import renderingQuery from "./renders/rendering.surql"
@@ -29,7 +30,9 @@ export type Status = "Pending" | "Rendering" | "Completed" | "Error"
 
 // Asset types that render as a model, clothing item or close-up of a body part
 const assetRenderTypes: Readonly<{ [_: number]: RenderType }> = Object.freeze({
+	4: "Mesh",
 	8: "Model",
+	10: "Model",
 	11: "Clothing",
 	12: "Clothing",
 	27: "Torso",
@@ -50,6 +53,7 @@ export const renderTypeOf = (
 	type === 32 && packages ? "Package" : assetRenderTypes[type]
 
 export interface RenderTask {
+	fileVersion?: string
 	relativeId: number | string
 	status: Status
 	type: RenderType
@@ -81,20 +85,22 @@ export async function createRender(
 	relativeId: string | number,
 	renderType: RenderType,
 	downloadTicket?: string,
-	automatic = false
+	automatic = false,
+	fileVersion?: string
 ): Promise<string | undefined> {
 	if (
-		renderType === "Place" &&
+		(renderType === "Place" || (renderType === "Mesh" && fileVersion)) &&
 		(!downloadTicket || !Number.isSafeInteger(relativeId))
 	)
 		throw new Error(
-			"A place render requires a numeric place ID and download ticket"
+			"A versioned render requires a numeric target ID and download ticket"
 		)
 	const results = await dbQuery<(string | false)[]>(createQuery, {
 		automatic,
 		downloadHash: downloadTicket
 			? hashSessionToken(downloadTicket)
 			: undefined,
+		fileVersion: fileVersion ?? null,
 		relativeId,
 		renderType,
 	})
@@ -125,6 +131,17 @@ export const renderDownloadHash = (
 	placeId: number
 ): Promise<string | undefined> =>
 	dbQueryOne<string>(downloadQuery, { placeId, render: Record("render", id) })
+
+export const meshRenderDownloadHash = (
+	id: string,
+	assetId: number,
+	fileVersion: string
+): Promise<string | undefined> =>
+	dbQueryOne<string>(meshDownloadQuery, {
+		assetId,
+		fileVersion,
+		render: Record("render", id),
+	})
 
 export async function expirePlaceRenders(): Promise<void> {
 	await dbQuery(expireQuery)

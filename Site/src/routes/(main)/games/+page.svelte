@@ -10,20 +10,7 @@
 <Head name={data.siteName} title="Discover" />
 
 <div class="ctnr">
-	<div class="flex pb-12 gap-4 <sm:flex-wrap">
-		<div class="flex w-full sm:w-1/2">
-			<h1 class="pr-6">Games</h1>
-			<a
-				href={data.creationIssue ? undefined : "/games/create"}
-				class="btn btn-primary"
-				aria-disabled={data.creationIssue ? true : undefined}
-				role={data.creationIssue ? "link" : undefined}
-				title={data.creationIssue}>
-				<fa fa-plus class="pr-2"></fa>
-				Create
-			</a>
-		</div>
-	</div>
+	<h1 class="pb-12">Games</h1>
 	{#if data.places.length > 0}
 		<div class="flex flex-wrap gap-4 justify-center">
 			{#each data.places as place, num (place.id)}

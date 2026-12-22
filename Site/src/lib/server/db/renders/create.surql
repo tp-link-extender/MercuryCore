@@ -6,7 +6,12 @@ IF $previous {
 	UPDATE $previous SET status = "Error", downloadHash = NONE, expires = NONE
 	WHERE status IN ["Pending", "Rendering"];
 };
-IF $automatic AND $targetPlace.customThumbnail {
+LET $versionedAsset = IF $renderType IN ["Mesh", "Model"] AND $fileVersion != NULL { type::record("asset", $relativeId) };
+IF $versionedAsset AND ($versionedAsset.fileVersion != $fileVersion
+	OR ($renderType = "Mesh" AND ($versionedAsset.type != 4 OR $versionedAsset.visibility = "Moderated"))
+	OR ($renderType = "Model" AND ($versionedAsset.type != 10 OR $versionedAsset.visibility != "Visible"))) {
+	false
+} ELSE IF $automatic AND $targetPlace.customThumbnail {
 	IF $previous { UPDATE $targetPlace SET thumbnailTask = NONE };
 	false
 } ELSE {
@@ -14,7 +19,8 @@ IF $automatic AND $targetPlace.customThumbnail {
 		relativeId: $relativeId,
 		type: $renderType,
 		downloadHash: $downloadHash ?? NONE,
-		expires: IF $renderType = "Place" { time::now() + 5m },
+		fileVersion: IF $renderType IN ["Mesh", "Model"] { $fileVersion ?? NONE },
+		expires: IF $renderType = "Place" OR ($renderType = "Mesh" AND $downloadHash) { time::now() + 5m },
 	};
 
 	IF $renderType = "Place" {

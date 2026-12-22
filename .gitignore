@@ -9,6 +9,7 @@
 !/data/server/templates/2016/
 !/data/server/templates/*/baseplate.rbxl
 /keys
+/.tools/ffmpeg/
 /Economy/Economy
 /Economy/Economy.exe
 /Economy/prune

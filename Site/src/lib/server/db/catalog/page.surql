@@ -1,6 +1,7 @@
 SELECT
 	record::id(id) AS id,
 	name,
+	fileVersion,
 	price,
 	forSale,
 	type,
