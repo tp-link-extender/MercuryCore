@@ -268,6 +268,7 @@
 	"mesh_upload_failed": "The mesh upload failed. Please try again.",
 	"mesh_reupload_changed": "This asset changed while you were uploading. Please try again.",
 	"mesh_rerender_unsupported": "Only meshes, shirts, and pants can be rerendered.",
+	"mesh_rerender_unavailable": "The current mesh file is unavailable for rendering. Refresh the page and try again.",
 	"library_scripts": "Scripts",
 	"script_upload_help": "Plain UTF-8 Lua source (.lua), up to {maxMB} MB.",
 	"script_upload_too_large": "Scripts must be no larger than {maxMB} MB.",

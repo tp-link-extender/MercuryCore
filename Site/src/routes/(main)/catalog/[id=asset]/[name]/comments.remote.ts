@@ -3,7 +3,7 @@ import { type } from "arktype"
 import { buyLimitedAsset, buyPackage, buyUnlimitedAsset } from "economy/api"
 import { LimitedSource, PackageSource, User } from "economy/types"
 import { m } from "#lib/paraglide/messages.js"
-import { fileVersionMatches, readMeshFile } from "#lib/server/assetDelivery.ts"
+import { meshRerenderAllowed, readMeshFile } from "#lib/server/assetDelivery.ts"
 import { authorise } from "#lib/server/auth.ts"
 import { assetType, assetVisibility } from "#lib/server/db/assets.ts"
 import { assetFind, assetForSale } from "#lib/server/db/catalog.ts"
@@ -146,13 +146,8 @@ export const rerenderForm = form(rerenderSchema, async ({ id: assetId }) => {
 
 	if (asset.type === 4) {
 		const bytes = await readMeshFile(id)
-		if (
-			!asset.fileVersion ||
-			!bytes ||
-			!fileVersionMatches(bytes, asset.fileVersion) ||
-			isPublishingAsset(id)
-		)
-			error(409, m.mesh_review_stale())
+		if (isPublishingAsset(id) || !meshRerenderAllowed(asset, bytes))
+			error(409, m.mesh_rerender_unavailable())
 	}
 	const renderType = renderTypeOf(asset.type)
 	if (!renderType) error(400, "Can't rerender this type of asset")

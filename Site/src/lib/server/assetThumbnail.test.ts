@@ -52,24 +52,30 @@ for (const type of ["Mesh", "Model"]) {
 	test.skipIf(!(await template.exists()))(
 		`compiled ${type} render disables scripts and captures the item`,
 		async () => {
-			const location =
-				"https://example.org/asset?id=7&render=test&downloadTicket=test"
+			const location = "https://example.org/asset?id=7&render=test"
 			const script = buildLoadscript(await template.text(), {
 				ASSET_ID: "7",
 				BASE_URL: "example.org",
 				PING_URL: "http://127.0.0.1:64990/ping/test",
 				RENDER_TYPE: type,
-				...(type === "Mesh" ? { MESH_LOCATION: location } : {}),
+				...(type === "Mesh"
+					? { MESH_LOCATION: `${location}&downloadTicket=test` }
+					: { MODEL_LOCATION: location }),
 			})
 			expect(script).toMatch(/ScriptsDisabled\s*=\s*true/)
 			expect(script).toMatch(
 				/:Click\(\s*["']PNG["']\s*,\s*1024\s*,\s*1024\s*,\s*true\s*,\s*true\s*\)/
 			)
-			if (type === "Mesh") expect(script).toContain(location)
-			else
+			if (type === "Mesh")
+				expect(script).toContain(`${location}&downloadTicket=test`)
+			else {
+				expect(script.replaceAll(/\s/g, "")).toContain(
+					`GetObjects("${location}")`
+				)
 				expect(script).toMatch(
 					/ScriptsDisabled\s*=\s*true[\s\S]*GetObjects/
 				)
+			}
 		}
 	)
 }

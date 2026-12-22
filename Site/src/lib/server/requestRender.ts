@@ -112,6 +112,11 @@ async function startRender(
 						ASSET_ID: relativeName.toString(),
 						RENDER_TYPE: renderType,
 						...(mesh ? { MESH_LOCATION: downloadLocation } : {}),
+						...(renderType === "Model"
+							? {
+									MODEL_LOCATION: `${assetLocation}&render=${renderId}`,
+								}
+							: {}),
 					}),
 		})
 		const waiter =
