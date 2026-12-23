@@ -75,11 +75,15 @@ summary,
 .controls input,
 summary {
 	height: 36px;
-	line-height: 34px;
 	-webkit-appearance: none;
+}
+.controls input {
+	padding: 8px;
+	line-height: 18px;
 }
 summary {
 	display: block;
+	line-height: 34px;
 	cursor: pointer;
 	list-style: none;
 }
@@ -115,11 +119,11 @@ summary:after {
 	text-decoration: none;
 }
 .paid span {
-	display: inline-block;
+	float: left;
 	width: 14px;
 	height: 14px;
+	margin: 2px 4px 0 0;
 	line-height: 14px;
-	vertical-align: middle;
 	text-align: center;
 	background: #1e1d20;
 	border: 1px solid #55525a;
@@ -133,6 +137,7 @@ summary:after {
 	margin: 8px 0;
 	overflow: hidden;
 	font-size: 13px;
+	line-height: 20px;
 	text-align: right;
 }
 
