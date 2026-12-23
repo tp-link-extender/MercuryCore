@@ -2,6 +2,6 @@
 	"name": "client",
 	"type": "module",
 	"devDependencies": {
-		"@types/bun": "latest"
+		"@types/bun": "^1.5.0"
 	}
 }
