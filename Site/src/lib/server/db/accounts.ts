@@ -113,6 +113,8 @@ export async function createInitialAccount(user: {
 }
 
 export interface RecoveryUser {
+	/** The address on the account, which is where the link must be sent. */
+	email: string
 	id: RecordId<"user">
 	locale?: string | null
 }

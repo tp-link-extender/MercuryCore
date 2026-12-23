@@ -1,5 +1,5 @@
 BEGIN TRANSACTION;
-LET $u = (SELECT id, locale FROM user WHERE emailLower = string::lowercase(string::trim($email)))[0]; # email addresses match case-insensitively, like registration
+LET $u = (SELECT email, id, locale FROM user WHERE emailLower = string::lowercase(string::trim($email)))[0]; # email addresses match case-insensitively, like registration
 IF $u {
 	# Expired codes are cleared, but links already sent stay valid until they expire: replacing them would let anyone who knows the address cancel a recovery the account owner just started
 	DELETE recoveryCode WHERE user = $u.id AND expires < time::now();

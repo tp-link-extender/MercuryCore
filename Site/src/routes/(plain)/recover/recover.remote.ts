@@ -73,7 +73,10 @@ export const formData: ClientForm<typeof schema.infer> = form(
 			const emailLocale = isLocale(user.locale)
 				? user.locale
 				: requestLocale
-			sendRecoveryEmail(email, token, emailLocale).catch(logSendError)
+			// Sent to the address on the account rather than the one typed: lowercasing folds some characters together (the Kelvin sign becomes "k"), so a different mailbox can match the account
+			sendRecoveryEmail(user.email, token, emailLocale).catch(
+				logSendError
+			)
 		}
 
 		return {
