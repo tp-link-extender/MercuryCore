@@ -17,9 +17,9 @@ export function studioPage(
 		{
 			headers: {
 				"cache-control": "private, no-store",
-				"content-security-policy":
-					`default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'${ 
-					policy}`,
+				"content-security-policy": `default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'${
+					policy
+				}`,
 				"content-type": "text/html; charset=utf-8",
 				"x-frame-options": "DENY",
 			},

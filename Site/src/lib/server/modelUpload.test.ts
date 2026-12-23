@@ -89,15 +89,17 @@ test("2013 handles compressed binary script classes and missing Disabled propert
 				Buffer.from([2, disabled]),
 			])
 		)
-	const input = model(inst, parentTable(), end)
-	const disabled = legacyModel(Uint8Array.from(input))
-	expect(disabled.scripts).toBe(true)
-	expect(Buffer.from(disabled.data)).toEqual(
-		model(inst, property(1), parentTable(), end)
-	)
-	expect(Buffer.from(legacyModel(disabled.data, true).data)).toEqual(
-		model(inst, property(0), parentTable(), end)
-	)
+	const off = Uint8Array.from(model(inst, property(1), parentTable(), end))
+	for (const input of [
+		Uint8Array.from(model(inst, parentTable(), end)),
+		Uint8Array.from(model(inst, property(0), parentTable(), end)),
+		off,
+	]) {
+		const disabled = legacyModel(input)
+		expect(disabled.scripts).toBe(true)
+		expect(disabled.data).toEqual(off)
+		expect(legacyModel(input, true).data).toEqual(input)
+	}
 })
 
 describe("validateModelUpload XML", () => {

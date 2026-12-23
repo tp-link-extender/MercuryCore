@@ -1,12 +1,15 @@
-import { error, json } from "@sveltejs/kit"
+import { error } from "@sveltejs/kit"
 import { libraryTabTypes } from "#lib/assetTypes.ts"
 import { assetRegex } from "#lib/paramTests.ts"
+import { assetFileVersion } from "#lib/server/assetDelivery.ts"
 import config from "#lib/server/config.ts"
 import { assetForSale, assetIconOf } from "#lib/server/db/catalog.ts"
+import { assetOwner } from "#lib/server/economy.ts"
 import { readModelFile } from "#lib/server/modelDelivery.ts"
 import { validateModelUpload } from "#lib/server/modelUpload.ts"
 import { numericUserId } from "#lib/server/numericUserId.ts"
 import { packageItemIds } from "#lib/server/packageItems.ts"
+import { readPlaceFileFormat } from "#lib/server/placeFile.ts"
 import { purchaseAsset } from "#lib/server/purchaseAsset.ts"
 import { ratelimitKey } from "#lib/server/ratelimit.ts"
 import {
@@ -15,7 +18,6 @@ import {
 } from "#lib/server/scriptDelivery.ts"
 import { decodeScriptSource } from "#lib/server/scriptUpload.ts"
 import { isPublishingAsset } from "#lib/server/stagedAssetFile.ts"
-import { isXML } from "#lib/server/xml.ts"
 import { substituteRobloxAssetUrls } from "#lib/server/xmlTemplate.ts"
 import { studioVersion } from "../../publish/upload.ts"
 import { isFreeListing } from "../browse.ts"
@@ -64,7 +66,7 @@ async function instanceData(
 				asset.fileVersion ?? "legacy"
 			)
 			if (!bytes || !validateModelUpload(bytes.buffer)) error(422)
-			return isXML(bytes.buffer)
+			return (await readPlaceFileFormat(new Blob([bytes]))) === "xml"
 				? encode(
 						substituteRobloxAssetUrls(
 							new TextDecoder().decode(bytes),
@@ -101,38 +103,60 @@ async function instanceData(
 	}
 }
 
+async function checkInsertion(
+	f: typeof fetch,
+	userId: string,
+	id: number
+): Promise<void> {
+	if ((await toolboxIds(f, userId, false)).has(id)) return
+	const listing = await assetForSale(id)
+	if (listing?.visibility !== "Visible" || !types.includes(listing.type))
+		error(403)
+	if (isFreeListing(listing) && !(await packageItemIds(f)).includes(id))
+		return
+
+	// Follow only this source's package chain to check the creator's access.
+	const owner = await assetOwner(f, id, listing.type)
+	if (!owner.ok) error(503)
+	if (owner.value?.id !== userId) error(403)
+}
+
 export async function GET(event: RequestEvent): Promise<Response> {
 	const user = account(event)
 	if (ratelimitKey("toolboxInsert", user.id, 60, 90)) error(429)
 	const id = Number(event.params.id)
-	// Recheck the current Library listing. Insertion never acquires an inventory copy.
-	if (!(await toolboxIds(event.fetch, user.id, true)).has(id)) {
-		const listing = await assetForSale(id)
-		if (
-			listing?.visibility !== "Visible" ||
-			!types.includes(listing.type) ||
-			!isFreeListing(listing) ||
-			(await packageItemIds(event.fetch)).includes(id)
-		)
-			error(403)
-	}
+	await checkInsertion(event.fetch, user.id, id)
 	const asset = await assetIconOf(id)
 	const data = await instanceData(id, asset)
 	if (studioVersion(event.request) === "2016") return instanceResponse(data)
-	let file = { data, scripts: false }
-	if (asset?.type === 10) 
+	const headers = { "cache-control": "private, no-store" }
+	const decision = event.url.searchParams.get("scripts")
+	const version = event.url.searchParams.get("modelVersion")
+	if (decision !== null || version !== null) {
+		if (decision !== "enable" && decision !== "disable") error(400)
+		if (asset?.type !== 10 || version !== assetFileVersion(data)) error(409)
+	}
+
+	let snapshot = data
+	if (asset?.type === 10) {
+		let model: ReturnType<typeof legacyModel>
 		try {
-			file = legacyModel(data)
+			model = legacyModel(data, decision === "enable")
 		} catch {
 			error(422)
 		}
-	
-	const downloadTicket = issueDownload(user.id, file)
+		// The confirmation can stay open indefinitely. Only grant a download after the user answers for this exact model.
+		if (model.scripts && decision === null)
+			return Response.json(
+				{ modelVersion: assetFileVersion(data), scripts: true },
+				{ headers }
+			)
+		snapshot = model.data
+	}
+
+	const downloadTicket = issueDownload(user.id, snapshot)
 	if (!downloadTicket) error(503)
-	return json(
-		{ downloadTicket, scripts: file.scripts },
-		{ headers: { "cache-control": "private, no-store" } }
-	)
+	return Response.json({ downloadTicket, scripts: false }, { headers })
 }
 
 export async function POST(event: RequestEvent): Promise<Response> {

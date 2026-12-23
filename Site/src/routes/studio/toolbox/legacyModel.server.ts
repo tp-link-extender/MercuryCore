@@ -2,7 +2,10 @@ import { SaxesParser } from "saxes"
 import { modelUploadMaxBytes } from "#lib/modelUpload.ts"
 import { validateModelUpload } from "#lib/server/modelUpload.ts"
 
-interface Model { data: Uint8Array<ArrayBuffer>; scripts: boolean }
+interface Model {
+	data: Uint8Array<ArrayBuffer>
+	scripts: boolean
+}
 const runnable = (name: string): boolean =>
 	name === "Script" || name === "LocalScript"
 
@@ -11,7 +14,10 @@ function invalid(): never {
 }
 
 // Splice properties by parser offsets so embedded Lua, CDATA and unrelated properties stay intact.
-function xmlModel(data: Uint8Array<ArrayBuffer>, enable: boolean): Model {
+function xmlModel(
+	data: Uint8Array<ArrayBuffer>,
+	preserveScriptStates: boolean
+): Model {
 	const xml = new TextDecoder().decode(data)
 	const parser = new SaxesParser()
 	const items: { script: boolean; properties: boolean }[] = []
@@ -19,7 +25,7 @@ function xmlModel(data: Uint8Array<ArrayBuffer>, enable: boolean): Model {
 	let cursor = 0
 	let scripts = false
 	let skip = 0
-	const flag = `<bool name="Disabled">${!enable}</bool>`
+	const flag = '<bool name="Disabled">true</bool>'
 	const replace = (start: number, value: string): void => {
 		parts.push(xml.slice(cursor, start), value)
 		cursor = parser.position
@@ -30,14 +36,12 @@ function xmlModel(data: Uint8Array<ArrayBuffer>, enable: boolean): Model {
 		if (tag.name === "Item") {
 			const script = runnable(tag.attributes.class)
 			scripts ||= script
-			items.push({ properties: false, script })
-			if (script && tag.isSelfClosing) {
+			items.push({ properties: tag.isSelfClosing, script })
+			if (script && tag.isSelfClosing)
 				replace(
 					xml.lastIndexOf("/", parser.position - 1),
 					`><Properties>${flag}</Properties></Item>`
 				)
-				items.at(-1).properties = true
-			}
 		} else if (tag.name === "Properties" && item?.script) {
 			if (item.properties) invalid()
 			item.properties = true
@@ -59,9 +63,8 @@ function xmlModel(data: Uint8Array<ArrayBuffer>, enable: boolean): Model {
 		} else if (
 			item?.script &&
 			["Disabled", "Enabled"].includes(tag.attributes.name)
-		) 
+		)
 			skip = xml.lastIndexOf("<", parser.position - 1)
-		
 	})
 	parser.on("closetag", tag => {
 		if (skip) {
@@ -78,12 +81,12 @@ function xmlModel(data: Uint8Array<ArrayBuffer>, enable: boolean): Model {
 		}
 	})
 	parser.write(xml).close()
-	if (!scripts) return { data, scripts }
+	if (!scripts || preserveScriptStates) return { data, scripts }
 	parts.push(xml.slice(cursor))
 	return { data: new TextEncoder().encode(parts.join("")), scripts }
 }
 
-function disabledChunk(id: number, count: number, enable: boolean): Buffer {
+function disabledChunk(id: number, count: number): Buffer {
 	const chunk = Buffer.alloc(33 + count)
 	chunk.write("PROP")
 	chunk.writeUInt32LE(chunk.length - 16, 8)
@@ -91,13 +94,13 @@ function disabledChunk(id: number, count: number, enable: boolean): Buffer {
 	chunk.writeUInt32LE(8, 20)
 	chunk.write("Disabled", 24)
 	chunk[32] = 2 // Boolean vector
-	if (!enable) chunk.fill(1, 33)
+	chunk.fill(1, 33)
 	return chunk
 }
 
 export function legacyModel(
 	data: Uint8Array<ArrayBuffer>,
-	enable = false
+	preserveScriptStates = false
 ): Model {
 	const counts = new Map<number, number>()
 	const scripts = new Set<number>()
@@ -109,9 +112,7 @@ export function legacyModel(
 			if (kind === "PRNT" && scripts.size > 0) {
 				parts.push(data.subarray(cursor, start))
 				for (const id of scripts)
-					parts.push(
-						disabledChunk(id, counts.get(id) ?? invalid(), enable)
-					)
+					parts.push(disabledChunk(id, counts.get(id) ?? invalid()))
 				cursor = start
 			}
 			if (kind !== "INST" && kind !== "PROP") return
@@ -141,11 +142,12 @@ export function legacyModel(
 	)
 	if (!valid) invalid()
 	if (data[7] !== 0x21) {
-		const result = xmlModel(data, enable)
+		const result = xmlModel(data, preserveScriptStates)
 		if (result.data.byteLength > modelUploadMaxBytes) invalid()
 		return result
 	}
 	if (scripts.size === 0) return { data, scripts: false }
+	if (preserveScriptStates) return { data, scripts: true }
 	parts.push(data.subarray(cursor))
 	const result = Buffer.concat(parts)
 	if (result.byteLength > modelUploadMaxBytes) invalid()

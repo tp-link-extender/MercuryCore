@@ -232,12 +232,12 @@ summary:after {
 	background: #7733ff;
 }
 dialog {
+	max-width: min(320px, 80%);
 	color: inherit;
+	overflow-wrap: anywhere;
 	background: #1e1d20;
 	border: 1px solid #353338;
 	border-radius: 10px;
-	max-width: min(320px, 80%);
-	overflow-wrap: anywhere;
 }
 dialog::backdrop {
 	background: #0009;
@@ -247,12 +247,12 @@ dialog form {
 	text-align: right;
 }
 dialog button {
-	background: #353338;
-	border: none;
-	border-radius: 4px;
 	padding: 7px 14px;
 	color: white;
 	cursor: pointer;
+	background: #353338;
+	border: none;
+	border-radius: 4px;
 }
 dialog button[value="yes"] {
 	background: #6929ed;

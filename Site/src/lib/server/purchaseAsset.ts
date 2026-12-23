@@ -47,12 +47,17 @@ export async function purchaseAsset(
 	if (!ok) return "failed"
 
 	if (owner && user.id !== owner.id)
-		await notify(
-			Record("user", user.id),
-			Record("user", owner.id),
-			"ItemPurchase",
-			`${user.username} just purchased your item ${asset.name}`,
-			String(id)
-		)
+		try {
+			await notify(
+				Record("user", user.id),
+				Record("user", owner.id),
+				"ItemPurchase",
+				`${user.username} just purchased your item ${asset.name}`,
+				String(id)
+			)
+		} catch (err) {
+			// The ledger has already completed the purchase.
+			console.error("Failed to notify seller of asset purchase", id, err)
+		}
 	return "purchased"
 }
