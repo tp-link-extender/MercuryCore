@@ -3,6 +3,7 @@ import { libraryTabTypes } from "#lib/assetTypes.ts"
 import { assetRegex } from "#lib/paramTests.ts"
 import config from "#lib/server/config.ts"
 import { assetForSale, assetIconOf } from "#lib/server/db/catalog.ts"
+import { assetOwner } from "#lib/server/economy.ts"
 import { readModelFile } from "#lib/server/modelDelivery.ts"
 import { validateModelUpload } from "#lib/server/modelUpload.ts"
 import { numericUserId } from "#lib/server/numericUserId.ts"
@@ -101,21 +102,29 @@ async function instanceData(
 	}
 }
 
+async function checkInsertion(
+	f: typeof fetch,
+	userId: string,
+	id: number
+): Promise<void> {
+	if ((await toolboxIds(f, userId, false)).has(id)) return
+	const listing = await assetForSale(id)
+	if (listing?.visibility !== "Visible" || !types.includes(listing.type))
+		error(403)
+	if (isFreeListing(listing) && !(await packageItemIds(f)).includes(id))
+		return
+
+	// Follow only this source's package chain to check the creator's access.
+	const owner = await assetOwner(f, id, listing.type)
+	if (!owner.ok) error(503)
+	if (owner.value?.id !== userId) error(403)
+}
+
 export async function GET(event: RequestEvent): Promise<Response> {
 	const user = account(event)
 	if (ratelimitKey("toolboxInsert", user.id, 60, 90)) error(429)
 	const id = Number(event.params.id)
-	// Recheck the current Library listing. Insertion never acquires an inventory copy.
-	if (!(await toolboxIds(event.fetch, user.id, true)).has(id)) {
-		const listing = await assetForSale(id)
-		if (
-			listing?.visibility !== "Visible" ||
-			!types.includes(listing.type) ||
-			!isFreeListing(listing) ||
-			(await packageItemIds(event.fetch)).includes(id)
-		)
-			error(403)
-	}
+	await checkInsertion(event.fetch, user.id, id)
 	const asset = await assetIconOf(id)
 	const data = await instanceData(id, asset)
 	if (studioVersion(event.request) === "2016") return instanceResponse(data)
