@@ -64,7 +64,8 @@ export default defineConfig({
 			csp: {
 				directives: {
 					"base-uri": ["self"],
-					"connect-src": ["self", orbiterOrigin],
+					// Three.js fetches embedded glTF textures from blob URLs
+					"connect-src": ["self", "blob:", orbiterOrigin],
 					"default-src": ["self"],
 					"font-src": ["self", "data:"],
 					"form-action": ["self"],

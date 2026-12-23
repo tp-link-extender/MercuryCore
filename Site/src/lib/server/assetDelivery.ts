@@ -54,3 +54,15 @@ export const fileVersionMatches = (
 	bytes: Uint8Array,
 	version: string
 ): boolean => createHash("sha256").update(bytes).digest("hex") === version
+
+/** Only visible legacy meshes can be downloaded without a versioned render ticket. */
+export const meshRerenderAllowed = (
+	{
+		visibility,
+		fileVersion,
+	}: { visibility: string; fileVersion?: string | null },
+	bytes: Uint8Array | undefined
+): boolean =>
+	!!bytes &&
+	(visibility === "Visible" || (visibility === "Pending" && !!fileVersion)) &&
+	assetVersionMatches(bytes, fileVersion)

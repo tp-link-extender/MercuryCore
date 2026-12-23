@@ -9,7 +9,8 @@ export async function saveAssetThumbnail(
 	image: Uint8Array,
 	isCurrent: () => Promise<boolean>
 ): Promise<boolean> {
-	await validateThumbnail(image, 1024, 1024, "asset")
+	// The Orbiter resizes the 1024 × 1024 capture to its body resolution before forwarding it.
+	await validateThumbnail(image, 420, 420, "asset")
 	if (!(await isCurrent())) return false
 	const destination = resolve(path)
 	const directory = dirname(destination)

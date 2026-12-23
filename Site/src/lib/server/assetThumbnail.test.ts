@@ -6,7 +6,7 @@ import sharp from "sharp"
 import { assetThumbnailCurrent, saveAssetThumbnail } from "./assetThumbnail.ts"
 import { buildLoadscript } from "./loadscript.ts"
 
-test("publishes only valid current asset thumbnails into an existing directory", async () => {
+test("publishes current 420 × 420 Orbiter thumbnails and rejects invalid images", async () => {
 	const directory = await mkdtemp(join(tmpdir(), "mesh-thumbnail-"))
 	try {
 		const path = relative(
@@ -18,8 +18,8 @@ test("publishes only valid current asset thumbnails into an existing directory",
 			create: {
 				background: "#f00",
 				channels: 4,
-				height: 1024,
-				width: 1024,
+				height: 420,
+				width: 420,
 			},
 		})
 			.png()
@@ -38,6 +38,10 @@ test("publishes only valid current asset thumbnails into an existing directory",
 		).catch((err: unknown) => err)
 		expect(invalid).toBeInstanceOf(Error)
 		expect(invalid).toMatchObject({ message: "Invalid asset thumbnail" })
+		const wrongSize = await sharp(image).resize(150, 150).toBuffer()
+		await expect(
+			saveAssetThumbnail(path, wrongSize, isCurrent)
+		).rejects.toThrow("Invalid asset thumbnail")
 		expect(new Uint8Array(await Bun.file(path).arrayBuffer())).toEqual(
 			new Uint8Array(image)
 		)
@@ -52,24 +56,30 @@ for (const type of ["Mesh", "Model"]) {
 	test.skipIf(!(await template.exists()))(
 		`compiled ${type} render disables scripts and captures the item`,
 		async () => {
-			const location =
-				"https://example.org/asset?id=7&render=test&downloadTicket=test"
+			const location = "https://example.org/asset?id=7&render=test"
 			const script = buildLoadscript(await template.text(), {
 				ASSET_ID: "7",
 				BASE_URL: "example.org",
 				PING_URL: "http://127.0.0.1:64990/ping/test",
 				RENDER_TYPE: type,
-				...(type === "Mesh" ? { MESH_LOCATION: location } : {}),
+				...(type === "Mesh"
+					? { MESH_LOCATION: `${location}&downloadTicket=test` }
+					: { MODEL_LOCATION: location }),
 			})
 			expect(script).toMatch(/ScriptsDisabled\s*=\s*true/)
 			expect(script).toMatch(
 				/:Click\(\s*["']PNG["']\s*,\s*1024\s*,\s*1024\s*,\s*true\s*,\s*true\s*\)/
 			)
-			if (type === "Mesh") expect(script).toContain(location)
-			else
+			if (type === "Mesh")
+				expect(script).toContain(`${location}&downloadTicket=test`)
+			else {
+				expect(script.replaceAll(/\s/g, "")).toContain(
+					`GetObjects("${location}")`
+				)
 				expect(script).toMatch(
 					/ScriptsDisabled\s*=\s*true[\s\S]*GetObjects/
 				)
+			}
 		}
 	)
 }

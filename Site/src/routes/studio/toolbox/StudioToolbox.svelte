@@ -73,7 +73,7 @@
 	{#if issue}
 		<p role="alert">{issue} <a href={toolboxLink(filters)}>{m.studio_retry()}</a></p>
 	{:else if results?.assets.length}
-		<div class="assets" class:market={filters.library}>
+		<div class="assets">
 			{#each results.assets as asset, num (asset.id)}
 				{@const free = isFreeListing(asset)}
 				<div class="slot" data-toolbox-id={asset.owned || (filters.library && free) ? asset.id : undefined}>
