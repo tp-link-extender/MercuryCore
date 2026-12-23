@@ -9,6 +9,11 @@ export const cookieOptions = Object.freeze({
 	path: "/",
 	secure: !dev,
 })
+/** The locale cookie is read and changed by Paraglide in the browser, which can't see or replace an HttpOnly cookie. */
+export const localeCookieOptions = Object.freeze({
+	...cookieOptions,
+	httpOnly: false,
+})
 
 /**
  * Authorises a user and returns their session and user data, or redirects them to the login page.

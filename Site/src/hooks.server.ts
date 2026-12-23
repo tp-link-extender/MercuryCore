@@ -13,7 +13,11 @@ import {
 	cookieName as localeCookieName,
 } from "#lib/paraglide/runtime.js"
 import { paraglideMiddleware } from "#lib/paraglide/server.js"
-import { cookieName, cookieOptions } from "#lib/server/auth.ts"
+import {
+	cookieName,
+	cookieOptions,
+	localeCookieOptions,
+} from "#lib/server/auth.ts"
 import config from "#lib/server/config.ts"
 import {
 	isModerated,
@@ -156,7 +160,7 @@ async function handleRequest(e: Parameters<Handle>[0]) {
 		isLocale(user.locale) &&
 		event.cookies.get(localeCookieName) !== user.locale
 	)
-		event.cookies.set(localeCookieName, user.locale, cookieOptions)
+		event.cookies.set(localeCookieName, user.locale, localeCookieOptions)
 
 	const { pathname } = event.url
 	// Media requests can repeat during browsing and playback, so skip recording presence and sending the stipend.

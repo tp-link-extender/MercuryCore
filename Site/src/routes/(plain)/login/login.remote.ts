@@ -4,7 +4,11 @@ import {
 	isLocale,
 	cookieName as localeCookieName,
 } from "#lib/paraglide/runtime.js"
-import { cookieName, cookieOptions } from "#lib/server/auth.ts"
+import {
+	cookieName,
+	cookieOptions,
+	localeCookieOptions,
+} from "#lib/server/auth.ts"
 import { createSession } from "#lib/server/db/sessions.ts"
 import { authenticate, loginSchema as schema } from "#lib/server/login.ts"
 import { tooManyRequests } from "#lib/server/ratelimit.ts"
@@ -26,7 +30,7 @@ export const formData: ClientForm<typeof schema.infer> = form(
 
 		cookies.set(cookieName, await createSession(user.id), cookieOptions)
 		if (isLocale(user.locale))
-			cookies.set(localeCookieName, user.locale, cookieOptions)
+			cookies.set(localeCookieName, user.locale, localeCookieOptions)
 
 		redirect(302, "/home")
 	}
