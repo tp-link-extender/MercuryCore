@@ -20,14 +20,16 @@ export async function createdAssetIds(
 
 export async function createdIdsFromInventory(
 	f: typeof globalThis.fetch,
-	items: Items
+	items: Items,
+	{ includePackages = true } = {}
 ): ReturnValue<Set<number>> {
 	const ids = new Set<number>()
 	const packages: PackageSource[] = []
 	for (const item of items.One)
 		if (item instanceof LimitedSource || item instanceof UnlimitedSource)
 			ids.add(item.ID)
-		else if (item instanceof PackageSource) packages.push(item)
+		else if (includePackages && item instanceof PackageSource)
+			packages.push(item)
 	const contents = await Promise.all(
 		packages.map(pkg => packageContents(f, pkg))
 	)

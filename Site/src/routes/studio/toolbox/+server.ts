@@ -23,19 +23,18 @@ async function browse(
 ): Promise<ToolboxPage> {
 	const items = await inventory(f, new User(userId))
 	if (!items.ok) throw new Error("Inventory unavailable")
-	const owned = ownedIdsFromInventory(items.value)
-	let limitedIds: number[] | null = null
-	if (!filters.library) {
-		const created = await createdIdsFromInventory(f, items.value)
-		if (!created.ok) throw new Error("Asset sources unavailable")
-		limitedIds = [...owned.union(created.value)]
-	}
+	// Creators can hold the source without a separate copy. Library excludes package contents.
+	const created = await createdIdsFromInventory(f, items.value, {
+		includePackages: !filters.library,
+	})
+	if (!created.ok) throw new Error("Asset sources unavailable")
+	const owned = ownedIdsFromInventory(items.value).union(created.value)
 	const type = libraryTabTypes[filters.category]
 	// The Catalog query enforces Visible and applies the ID scope before counting and paging.
 	const args = {
 		descending: false,
 		from: 0,
-		limitedIds,
+		limitedIds: filters.library ? null : [...owned],
 		offsale: !filters.library,
 		packageItems: filters.library ? await packageItemIds(f) : [],
 		page: filters.page,
