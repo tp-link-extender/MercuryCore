@@ -33,7 +33,7 @@
 			type="number"
 			name="maxPlayers"
 			label="Player limit"
-			placeholder="1-99 players" />
+			placeholder="1-100 players" />
 		<Select
 			{formData}
 			options={clientVersions}
