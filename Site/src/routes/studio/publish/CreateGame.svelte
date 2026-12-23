@@ -26,6 +26,8 @@
 		<FormField forId="salePrice" label={m.develop_asset_price()}>
 			<input id="salePrice" type="number" name="salePrice" min="0" max="999" value="0" required />
 		</FormField>
+		<input type="hidden" name="forSale" value="false" />
+		<label><input type="checkbox" name="forSale" value="true" checked /> {m.develop_asset_for_sale()}</label>
 	{:else}
 		<FormField forId="maxPlayers" label={m.studio_limit()}>
 			<input id="maxPlayers" type="number" name="maxPlayers" min="1" max="100" value="10" required />

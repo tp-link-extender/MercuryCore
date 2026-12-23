@@ -92,18 +92,57 @@ export function submitForm(
 	return attempt.pending
 }
 
+interface ModelDetails {
+	description: string
+	forSale: boolean
+	name: string
+	price: number
+}
+
 export function modelDetails(
 	fields: URLSearchParams
-): { name: string; description: string; price: number } | undefined {
+): ModelDetails | undefined {
 	const name = fields.get("name")?.trim() ?? ""
 	const description = fields.get("description")?.trim() ?? ""
 	const price = fields.get("salePrice") ?? ""
+	const saleFlags = fields.getAll("forSale")
+	// The hidden false value is followed by true when the checkbox is checked. Older forms omit both.
+	const forSale = saleFlags.at(-1) ?? "true"
 	if (
 		name.length < 3 ||
 		name.length > 50 ||
 		description.length > 1000 ||
-		!/^(0|[1-9]\d{0,2})$/.test(price)
+		!/^(0|[1-9]\d{0,2})$/.test(price) ||
+		(forSale !== "true" && forSale !== "false") ||
+		(saleFlags.length > 1 &&
+			(saleFlags.length !== 2 ||
+				saleFlags[0] !== "false" ||
+				forSale !== "true"))
 	)
 		return
-	return { description, name, price: Number(price) }
+	return {
+		description,
+		forSale: forSale === "true",
+		name,
+		price: Number(price),
+	}
+}
+
+export function modelPublicationHash(
+	version: "2013" | "2016",
+	details: ModelDetails,
+	bytes: ArrayBuffer
+): string {
+	const metadata: (string | number | boolean)[] = [
+		version,
+		details.name,
+		details.description,
+		details.price,
+	]
+	// Keep the original hash for on-sale assets so previous publications can be replayed.
+	if (!details.forSale) metadata.push(false)
+	return createHash("sha256")
+		.update(JSON.stringify(metadata))
+		.update(new Uint8Array(bytes))
+		.digest("hex")
 }

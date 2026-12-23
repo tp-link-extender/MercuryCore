@@ -1,9 +1,11 @@
 import { expect, test } from "bun:test"
 import { rejects } from "node:assert/strict"
+import { createHash } from "node:crypto"
 import { validSelection } from "../toolbox/legacyModel.server.ts"
 import {
 	issueForm,
 	modelDetails,
+	modelPublicationHash,
 	revision,
 	submitForm,
 } from "./models.server.ts"
@@ -156,6 +158,7 @@ test("model settings match Site limits and keep sale price separate from creatio
 	)
 	expect(modelDetails(valid)).toEqual({
 		description: "",
+		forSale: true,
 		name: "Tree & House",
 		price: 0,
 	})
@@ -167,9 +170,42 @@ test("model settings match Site limits and keep sale price separate from creatio
 		["salePrice", "-1"],
 		["salePrice", "1.5"],
 		["salePrice", ""],
+		["forSale", ""],
+		["forSale", "no"],
 	]) {
 		const fields = new URLSearchParams(valid)
 		fields.set(key, value)
 		expect(modelDetails(fields)).toBeUndefined()
 	}
+})
+
+test("model publication accepts both sale choices and preserves existing on-sale retry hashes", () => {
+	const settings = "name=Tree+%26+House&salePrice=45&price=0"
+	const bytes = new TextEncoder().encode("model").buffer
+	const oldHash = createHash("sha256")
+		.update(JSON.stringify(["2016", "Tree & House", "", 45]))
+		.update(new Uint8Array(bytes))
+		.digest("hex")
+	for (const flags of ["", "&forSale=true", "&forSale=false&forSale=true"]) {
+		const details = modelDetails(new URLSearchParams(`${settings}${flags}`))
+		if (!details) throw new Error("Expected valid on-sale model settings")
+		expect(details.forSale).toBe(true)
+		expect(modelPublicationHash("2016", details, bytes)).toBe(oldHash)
+	}
+	const offSale = modelDetails(
+		new URLSearchParams(`${settings}&forSale=false`)
+	)
+	if (!offSale) throw new Error("Expected valid off-sale model settings")
+	expect(offSale.forSale).toBe(false)
+	expect(offSale.price).toBe(45)
+	expect(modelPublicationHash("2016", offSale, bytes)).not.toBe(oldHash)
+	for (const flags of [
+		"&forSale=false&forSale=false",
+		"&forSale=true&forSale=false",
+		"&forSale=invalid&forSale=true",
+		"&forSale=false&forSale=true&forSale=true",
+	])
+		expect(
+			modelDetails(new URLSearchParams(`${settings}${flags}`))
+		).toBeUndefined()
 })
