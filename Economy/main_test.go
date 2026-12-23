@@ -165,6 +165,7 @@ func TestAllRoutesRegistered(t *testing.T) {
 		"createLimitedSource",
 		"createUnlimitedSource",
 		"createUnlimitedSourceFree",
+		"createModelSource",
 		"createPlace",
 		"createPlaceAt",
 		"createPlaceAtUnlimited",
@@ -721,6 +722,34 @@ func TestCreateUnlimitedSourceFreeOverHTTP(t *testing.T) {
 	if got := e.Balance(staff); got != 0 {
 		t.Fatalf("expected a free source to cost nothing, got balance %d", got)
 	}
+}
+
+func TestRetryModelPublication(t *testing.T) {
+	srv, e := testServer(t)
+	defer srv.Close()
+	tid := NewTransferID(uint64(time.Now().UnixNano()), "efcbb24b-49c2-4762-bf89-fee68453f45c")
+	request := func(u User, status int) []byte {
+		body := &bytes.Buffer{}
+		serialiseItem(u, body)
+		body.Write(tid.Serialise())
+		res := post(t, srv, "createModelSource", body)
+		defer res.Body.Close()
+		if res.StatusCode != status {
+			t.Fatalf("expected %d, got %d", status, res.StatusCode)
+		}
+		result, err := io.ReadAll(res.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return result
+	}
+	user := User{Id: "creator"}
+	first := request(user, http.StatusOK)
+	retry := request(user, http.StatusOK)
+	if len(first) != 5 || !bytes.Equal(first, retry) || !e.OwnsOne(user, UnlimitedSource{Id: binary.BigEndian.Uint32(first[1:])}) {
+		t.Fatal("retry must return the same owned source")
+	}
+	request(User{Id: "other"}, http.StatusBadRequest)
 }
 
 func TestEconomyKeyRequired(t *testing.T) {

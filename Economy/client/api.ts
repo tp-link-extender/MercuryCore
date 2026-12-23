@@ -1,4 +1,4 @@
-import { OwnersMany, OwnersOne, TransferWithID } from "./economy"
+import { OwnersMany, OwnersOne, TransferID, TransferWithID } from "./economy"
 import {
 	Buf,
 	BufReader,
@@ -38,6 +38,7 @@ type Route =
 	| "createLimitedSource"
 	| "createUnlimitedSource"
 	| "createUnlimitedSourceFree"
+	| "createModelSource"
 	| "createPlace"
 	| "createPlaceAt"
 	| "createPlaceAtUnlimited"
@@ -303,6 +304,26 @@ export const createUnlimitedSourceFree = (
 		f,
 		"createUnlimitedSourceFree",
 		SerialiseItem(u),
+		UnlimitedSource
+	)
+
+// Reuse the same transfer for every attempt to publish a Studio selection.
+export const createModelSource = (
+	f: Fetch,
+	u: User,
+	started: number,
+	publicationId: string
+): ReturnValue<UnlimitedSource> =>
+	create(
+		f,
+		"createModelSource",
+		Buf.concat([
+			SerialiseItem(u),
+			new TransferID(
+				BigInt(started) * 1_000_000n,
+				publicationId
+			).Serialise(),
+		]),
 		UnlimitedSource
 	)
 

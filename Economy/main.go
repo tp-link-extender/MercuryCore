@@ -80,6 +80,7 @@ var routes = []struct {
 	{"createUnlimitedSource", (*EconomyServer).createUnlimitedSourceRoute},
 	// The caller must have authorised a staff member (permission level 3+): the Economy has no permission model and only the shared key protects this route.
 	{"createUnlimitedSourceFree", (*EconomyServer).createUnlimitedSourceFreeRoute},
+	{"createModelSource", (*EconomyServer).createModelSourceRoute},
 	{"createPlace", (*EconomyServer).createPlaceRoute},
 	{"createPlaceAt", (*EconomyServer).createPlaceAtRoute},
 	// The Site verifies administrator permissions.
@@ -509,6 +510,28 @@ func (e *EconomyServer) createUnlimitedSourceRoute(w http.ResponseWriter, r *htt
 // Site checks permission to upload the asset type before requesting a free source.
 func (e *EconomyServer) createUnlimitedSourceFreeRoute(w http.ResponseWriter, r *http.Request) {
 	e.createUnlimitedSourceImpl(w, r, e.CreateUnlimitedSourceFree)
+}
+
+func (e *EconomyServer) createModelSourceRoute(w http.ResponseWriter, r *http.Request) {
+	u, ok := getItem[User](w, r)
+	if !ok {
+		return
+	}
+	started, ok := getUint64(w, r, "model transfer time")
+	if !ok {
+		return
+	}
+	publication, err := io.ReadAll(io.LimitReader(r.Body, 37))
+	if err != nil || len(publication) != 36 || started == 0 {
+		fail(w, http.StatusBadRequest, "invalid model transfer")
+		return
+	}
+	src, err := e.CreateModelSource(u, started, string(publication))
+	if err != nil {
+		fail(w, http.StatusBadRequest, "create model source error: %v", err)
+		return
+	}
+	SerialiseNumeric(src, w)
 }
 
 func (e *EconomyServer) historyOwnerRoute(w http.ResponseWriter, r *http.Request) {
