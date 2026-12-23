@@ -1,5 +1,6 @@
 // TODO: Possibly move this to the database instead of server state
 
+import { isIPv6 } from "node:net"
 import { fail } from "@sveltejs/kit"
 import type { Issues } from "#lib/validate.ts"
 import { FixedWindow } from "./fixedWindow"
@@ -8,10 +9,30 @@ const windows = new FixedWindow()
 
 const msg = "Too many requests"
 
+/**
+ * Gives the network an address belongs to, for counting requests by.
+ * An IPv6 client is normally given a whole /64, so counting single addresses would let one client avoid every limit by changing address. IPv4 addresses, including IPv6-mapped ones, are counted whole.
+ */
+export function addressNetwork(address: string): string {
+	// A scoped address, such as fe80::1%eth0, isn't valid in a URL
+	if (!isIPv6(address) || address.includes("%")) return address
+
+	// URL normalises every way of writing the same address
+	const normal = new URL(`http://[${address}]`).hostname.slice(1, -1)
+	if (normal.startsWith("::ffff:")) return normal
+
+	const [head, tail] = normal.split("::")
+	const groups = head ? head.split(":") : []
+	const after = tail ? tail.split(":") : []
+	if (tail !== undefined)
+		while (groups.length + after.length < 8) groups.push("0")
+	return `${[...groups, ...after].slice(0, 4).join(":")}::/64`
+}
+
 // Fails closed: when the address can't be determined (for example ADDRESS_HEADER is set but the request didn't come through the proxy), such requests share one bucket instead of going unlimited
 export const clientAddress = (getClientAddress: () => string) => {
 	try {
-		return getClientAddress()
+		return addressNetwork(getClientAddress())
 	} catch {
 		return "unknown"
 	}

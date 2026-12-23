@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import {
+	addressNetwork,
 	ratelimit,
 	ratelimited,
 	ratelimitKey,
@@ -22,7 +23,31 @@ const category = () => `ratelimit-test-${nextCategory++}`
 
 const issues = (message: string) => ({ message })
 
+describe("addressNetwork", () => {
+	test("groups IPv6 addresses by their /64", () => {
+		const network = "2001:db8:0:1::/64"
+		expect(addressNetwork("2001:db8:0:1::1")).toBe(network)
+		expect(addressNetwork("2001:0DB8:0:1:ffff:1:2:3")).toBe(network)
+		expect(addressNetwork("2001:db8:0:2::1")).not.toBe(network)
+		expect(addressNetwork("::1")).toBe("0:0:0:0::/64")
+	})
+
+	test("keeps IPv4 and scoped addresses whole", () => {
+		expect(addressNetwork("203.0.113.1")).toBe("203.0.113.1")
+		expect(addressNetwork("::ffff:203.0.113.1")).not.toBe(
+			addressNetwork("::ffff:203.0.113.2")
+		)
+		expect(addressNetwork("fe80::1%eth0")).toBe("fe80::1%eth0")
+	})
+})
+
 describe("ratelimited", () => {
+	test("counts one IPv6 network together", () => {
+		const c = category()
+		expect(ratelimited(c, () => "2001:db8::1", 60, 1)).toBe(false)
+		expect(ratelimited(c, () => "2001:db8::2", 60, 1)).toBe(true)
+	})
+
 	test("allows the maximum and then blocks", () => {
 		const c = category()
 		expect(ratelimited(c, address, 60, 2)).toBe(false)
