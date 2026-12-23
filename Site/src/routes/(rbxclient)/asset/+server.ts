@@ -349,6 +349,8 @@ export async function GET(event: RequestEvent): Promise<Response> {
 
 	const asset = await loadUserAsset(id, url, file, record)
 	if (asset) return asset
+	// A Roblox asset with the same ID is unrelated, so it never stands in for a moderated or missing one.
+	if (record) error(404, "Not Found")
 
 	const cloud = await loadOpenCloudAsset(
 		f,
