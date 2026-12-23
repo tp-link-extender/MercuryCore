@@ -69,6 +69,8 @@ const userLog = (user: SessionUser | null) =>
 			" ".repeat(Math.max(0, 21 - user.username.length))
 		: yellow("Logged-out user      ")
 
+const slashesRegex = /\/+$/
+
 async function finish({ event, resolve }: Parameters<Handle>[0]) {
 	const { pathname, search } = event.url
 	const { user } = event.locals
@@ -86,6 +88,20 @@ async function finish({ event, resolve }: Parameters<Handle>[0]) {
 				redact(readablePath(pathname)) + redactSearch(search)
 			)
 		)
+	}
+
+	const isStudio = event.request.headers
+		.get("user-agent")
+		?.includes("RobloxStudio/2013")
+	event.locals.isStudio = isStudio || false
+
+	if (
+		isStudio &&
+		!pathname.startsWith("/studio") &&
+		!pathname.startsWith("/api")
+	) {
+		// trim trailing slash
+		redirect(302, `/studio${pathname.replace(slashesRegex, "")}`)
 	}
 
 	const res = await resolve(event)
