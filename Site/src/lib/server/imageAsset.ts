@@ -1,6 +1,8 @@
 import sharp from "sharp"
 import { readSafeImageBuffer } from "./imagePixels"
 
+// Bun.Image only decodes when its output is read. Each function encodes before returning, so a broken image is refused before its asset is paid for and recorded.
+
 /**
  * Creates an image asset based off a file object
  * @param file A File object for the image to save
@@ -14,10 +16,11 @@ import { readSafeImageBuffer } from "./imagePixels"
 // Async by contract: callers await the returned save function
 export async function imageAsset(file: File) {
 	try {
-		const img = new Bun.Image(await readSafeImageBuffer(file))
+		const bytes = await new Bun.Image(await readSafeImageBuffer(file))
 			.resize(256, 256, { fit: "inside" })
 			.png()
-		return (id: number) => img.write(`../data/assets/${id}`)
+			.bytes()
+		return (id: number) => Bun.write(`../data/assets/${id}`, bytes)
 	} catch (err) {
 		console.error(err)
 		throw new Error("Image asset failed to upload", { cause: err })
@@ -37,10 +40,11 @@ export async function imageAsset(file: File) {
 // Async by contract: callers await the returned save function
 export async function clothingAsset(file: File) {
 	try {
-		const img = new Bun.Image(await readSafeImageBuffer(file))
+		const bytes = await new Bun.Image(await readSafeImageBuffer(file))
 			.resize(585, 559, { fit: "fill" })
 			.png()
-		return (id: number) => img.write(`../data/assets/${id}`)
+			.bytes()
+		return (id: number) => Bun.write(`../data/assets/${id}`, bytes)
 	} catch (err) {
 		console.error(err)
 		throw new Error("Clothing asset failed to upload", { cause: err })
@@ -60,10 +64,11 @@ export async function clothingAsset(file: File) {
 // Async by contract: callers await the returned save function
 export async function thumbnail(b: ArrayBuffer) {
 	try {
-		const img = new Bun.Image(await readSafeImageBuffer(b))
+		const bytes = await new Bun.Image(await readSafeImageBuffer(b))
 			.resize(420, 420, { fit: "fill" })
 			.webp()
-		return (id: number) => img.write(`../data/thumbnails/${id}`)
+			.bytes()
+		return (id: number) => Bun.write(`../data/thumbnails/${id}`, bytes)
 	} catch (err) {
 		console.error(err)
 		throw new Error("Thumbnail failed to upload", { cause: err })
