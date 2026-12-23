@@ -90,6 +90,16 @@ for (const { assetType, assetName } of [
 			visibility: "Visible",
 		},
 		{
+			expected: oldVersion,
+			expectedName: "Former name",
+			expectedVisibility: "Visible",
+			name: "concurrent rename prevents stale replacement",
+			stored: oldVersion,
+			type: assetType,
+			updated: false,
+			visibility: "Visible",
+		},
+		{
 			expected: newVersion,
 			expectedVisibility: "Visible",
 			name: "stale version cannot be replaced",
@@ -129,6 +139,7 @@ for (const { assetType, assetName } of [
 			LET $assetType = ${assetType};
 			LET $version = "${newVersion}";
 			LET $expectedVersion = ${JSON.stringify(scenario.expected)};
+			LET $expectedName = "${scenario.expectedName ?? "Asset"}";
 			LET $expectedVisibility = "${scenario.expectedVisibility}";
 			LET $visibility = "Pending";
 			LET $note = "Upload";

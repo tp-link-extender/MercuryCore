@@ -228,6 +228,7 @@ interface VersionedReupload {
 export async function recordVersionedReupload(
 	args: VersionedReupload & {
 		assetType: 3 | 4 | 5 | 10
+		expectedName: string
 		version: string
 		expectedVersion?: string
 	}

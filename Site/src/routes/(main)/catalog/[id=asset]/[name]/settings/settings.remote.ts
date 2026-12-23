@@ -5,8 +5,6 @@ import { autoApproveAssets } from "#lib/permissionLevels.ts"
 import {
 	type AssetCheck,
 	recordReupload,
-	recordVersionedReupload,
-	restoreVersionedReupload,
 	updateAsset,
 } from "#lib/server/db/catalog.ts"
 import { isImage, isMesh, isRobloxModel } from "#lib/server/fileType.ts"
@@ -22,15 +20,11 @@ import {
 import { editableAsset } from "#lib/server/ownership.ts"
 import { ratelimitRemote } from "#lib/server/ratelimit.ts"
 import requestRender from "#lib/server/requestRender.ts"
-import {
-	publishStagedAsset,
-	withStagedAsset,
-} from "#lib/server/stagedAssetFile.ts"
 import { Record } from "#lib/server/surreal.ts"
 import {
 	isVersionedUploadType,
 	prepareVersionedUpload,
-	renderVersionedAsset,
+	replaceVersionedUpload,
 	uploadSizeProblem,
 	versionedReuploadChanged,
 	versionedUploadFailed,
@@ -157,41 +151,14 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 			if (!prepared.ok) return issues.asset(prepared.problem)
 			const visibility = autoApprove ? "Visible" : "Pending"
 			try {
-				const replaced = await withStagedAsset(
+				const replaced = await replaceVersionedUpload(
+					f,
+					assetId,
+					asset,
+					assetType,
 					prepared.bytes,
-					async staged => {
-						const stored = await publishStagedAsset(
-							assetId,
-							staged,
-							version =>
-								recordVersionedReupload({
-									...upload,
-									assetType,
-									expectedVersion: asset.fileVersion,
-									expectedVisibility: asset.visibility,
-									version,
-									visibility,
-								}),
-							failedVersion =>
-								restoreVersionedReupload({
-									asset: upload.asset,
-									assetType,
-									expectedVersion: failedVersion,
-									expectedVisibility: visibility,
-									version: asset.fileVersion,
-									visibility: asset.visibility,
-								})
-						)
-						if (stored)
-							await renderVersionedAsset(
-								f,
-								assetType,
-								assetId,
-								staged.version,
-								visibility
-							)
-						return stored
-					}
+					upload,
+					visibility
 				)
 				if (!replaced)
 					return issues.asset(versionedReuploadChanged(assetType))
