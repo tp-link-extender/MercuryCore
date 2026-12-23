@@ -1,22 +1,16 @@
 import { error } from "@sveltejs/kit"
 import { type } from "arktype"
-import { buyLimitedAsset, buyPackage, buyUnlimitedAsset } from "economy/api"
-import { LimitedSource, PackageSource, User } from "economy/types"
 import { m } from "#lib/paraglide/messages.js"
 import { fileVersionMatches, readMeshFile } from "#lib/server/assetDelivery.ts"
 import { authorise } from "#lib/server/auth.ts"
 import { assetType, assetVisibility } from "#lib/server/db/assets.ts"
-import { assetFind, assetForSale } from "#lib/server/db/catalog.ts"
+import { assetFind } from "#lib/server/db/catalog.ts"
 import { createComment } from "#lib/server/db/comments.ts"
 import { notify } from "#lib/server/db/notifications.ts"
-import { find } from "#lib/server/db/records.ts"
 import { renderTypeOf } from "#lib/server/db/renders.ts"
-import {
-	assetListing,
-	assetOwner,
-	economyConnFailed,
-} from "#lib/server/economy.ts"
+import { assetOwner } from "#lib/server/economy.ts"
 import filter from "#lib/server/filter.ts"
+import { purchaseAsset } from "#lib/server/purchaseAsset.ts"
 import { ratelimitRemote } from "#lib/server/ratelimit.ts"
 import requestRender from "#lib/server/requestRender.ts"
 import { isPublishingAsset } from "#lib/server/stagedAssetFile.ts"
@@ -83,48 +77,12 @@ export const buyForm: ClientForm<typeof buySchema.infer> = form(
 		const { fetch: f, locals } = getRequestEvent()
 		const { user } = await authorise(locals)
 
-		const id = Number(assetId)
-		const assetExists = await find("asset", id)
-		if (!assetExists) error(404)
-
-		const asset = await assetForSale(id)
-		if (!asset) error(404, "Not Found")
-		if (asset.visibility !== "Visible")
-			error(400, "This item hasn't been approved yet")
-		// Images are the textures of other items, and older ones were created as for sale
-		if (!asset.forSale || asset.type === 1)
-			error(400, "This item is not for sale")
-
-		// The buyer confirms the price they were shown, so a price change after they opened the dialog can't charge them more
-		if (shownPrice !== String(asset.price))
+		const result = await purchaseAsset(f, user, Number(assetId), shownPrice)
+		if (result === "changed")
 			return issues(
 				"This item's price has changed. Reload the page to see the new price."
 			)
-
-		// resolve the owner before charging, so a notification lookup can't fail after a successful purchase
-		const listing = await assetListing(f, id, asset.type)
-		if (!listing.ok) error(500, economyConnFailed)
-		const { owner, source } = listing.value
-
-		const u = new User(user.id)
-		// packages are sold through the Economy service as a bundle: the buyer pays once and receives the package plus everything inside it, so there's nothing to write here
-		const price = BigInt(asset.price)
-		const ok =
-			source instanceof PackageSource
-				? await buyPackage(f, u, source, price)
-				: source instanceof LimitedSource
-					? await buyLimitedAsset(f, u, source, price, 1n)
-					: await buyUnlimitedAsset(f, u, source, price)
-		if (!ok) return issues("Purchase failed")
-
-		if (owner && user.id !== owner.id)
-			await notify(
-				Record("user", user.id),
-				Record("user", owner.id),
-				"ItemPurchase",
-				`${user.username} just purchased your item ${asset.name}`,
-				String(id)
-			)
+		if (result === "failed") return issues("Purchase failed")
 	}
 )
 

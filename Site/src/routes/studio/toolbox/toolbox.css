@@ -186,9 +186,76 @@ summary:after {
 	border-radius: 12px;
 }
 .card img {
+	-webkit-user-drag: none;
 	display: block;
 	width: 85%;
 	margin: 0 auto 12px;
+}
+.assets {
+	-webkit-user-select: none;
+}
+.slot[data-toolbox-id] .card {
+	cursor: pointer;
+}
+.slot[data-toolbox-id] .card:hover {
+	border-color: #7733ff;
+}
+/* Keep the purchase target still while moving the pointer down from a card. */
+.market .slot {
+	width: 50%;
+}
+@media (min-width: 492px) {
+	.market .slot {
+		width: 33.33%;
+	}
+}
+@media (min-width: 648px) {
+	.market .slot {
+		width: 25%;
+	}
+}
+@media (min-width: 804px) {
+	.market .slot {
+		width: 20%;
+	}
+}
+@media (min-width: 960px) {
+	.market .slot {
+		width: 16.66%;
+	}
+}
+.acquire {
+	display: block;
+	visibility: hidden;
+	width: 148px;
+	max-width: 100%;
+	height: 29px;
+	padding: 0;
+	margin: 6px auto 0;
+	font:
+		600 13px / 29px Inter,
+		"Segoe UI",
+		sans-serif;
+	color: white;
+	-webkit-appearance: none;
+	cursor: pointer;
+	background: #6929ed;
+	border: none;
+	border-radius: 4px;
+}
+.acquire:before {
+	margin-right: 9px;
+	font:
+		bold 18px / 1 "Segoe UI",
+		sans-serif;
+	vertical-align: -1px;
+	content: "+";
+}
+.acquire:hover {
+	background: #7733ff;
+}
+.slot:hover .acquire {
+	visibility: visible;
 }
 .card p {
 	overflow: hidden;
