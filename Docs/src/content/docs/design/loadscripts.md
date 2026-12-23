@@ -80,7 +80,7 @@ Without `-manifest`, the compile behaves as before. The manifest is a JSON objec
 
 ```json
 {
-	"join": ["CHAR_APPEARANCE", "CREATOR_ID", "MEMBERSHIP_TYPE", "PING_URL", "PLACE_ID", "SERVER_ADDRESS", "SERVER_PORT", "USERNAME", "USER_ID"],
+	"join": ["CHAR_APPEARANCE", "CREATOR_ID", "MEMBERSHIP_TYPE", "PERMISSION_LEVEL", "PING_URL", "PLACE_ID", "SERVER_ADDRESS", "SERVER_PORT", "USERNAME", "USER_ID"],
 	"studio": [],
 	"visit": ["PLACE_ID"]
 }
@@ -118,7 +118,7 @@ If step 2 is skipped, the Site keeps serving the old compiled scripts. A call si
 | Substitution rules | `bun test` in **Site/** (**loadscript.test.ts**). CI runs this, and runs the escaped output through `luau` when it is installed. | Escaping and placement bugs. |
 | Scanner rules | `go test` in **2013/compile/** (**placeholders_test.go**). | Scanner regressions. |
 | Manifest matches the 2013 output | Not checked. Only by rerunning the compile step. | Templates changing without the manifest being updated. |
-| **data/** matches the 2013 output | Not checked. | A stale compiled copy. |
+| **data/** has every placeholder in the manifest | `bun test` in **Site/** skips the tests which read a stale copy, and logs which placeholders are missing. | A compiled copy from before a placeholder was added. Other changes are not noticed. |
 | Scanner matches `buildLoadscript` on real templates | Not checked. The 2 scanners share rules, though no test runs them on the same input. | A scanner that agrees with itself and disagrees with the Site. |
 
 ## Known gaps
