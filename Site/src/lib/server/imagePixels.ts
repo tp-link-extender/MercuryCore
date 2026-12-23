@@ -1,5 +1,8 @@
 import sharp from "sharp"
 
+// The pixel limit cannot bound the work an SVG asks for, as a few KB of filters can occupy a decoder thread for minutes. Only raster images are supported anyway.
+sharp.block({ operation: ["VipsForeignLoadSvg"] })
+
 const maxDecodedPixels = 16_777_216
 
 interface ImageDimensions {
