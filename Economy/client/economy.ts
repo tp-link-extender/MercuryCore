@@ -1,6 +1,7 @@
 import {
 	Buf,
 	BufReader,
+	ItemIndex,
 	Items,
 	type Quantity,
 	sameItem,
@@ -251,12 +252,13 @@ export class OwnersOne {
 	static Deserialise(r: BufReader): OwnersOne {
 		const l = r.readUint32()
 		const oo = new OwnersOne()
+		const index = new ItemIndex<Owner>()
 		for (let idx = 0; idx < l; idx++) {
 			const i = DeserialiseItem(r)
 			if (!i) throw new Error("item is not Owner: null")
 			if (!IsOwner(i))
 				throw new Error(`item is not Owner: ${JSON.stringify(i)}`)
-			oo.Add(i)
+			oo.set.add(index.canonical(i))
 		}
 		return oo
 	}
@@ -311,13 +313,14 @@ export class OwnersMany {
 	static Deserialise(reader: BufReader): OwnersMany {
 		const l = reader.readUint32()
 		const om = new OwnersMany()
+		const index = new ItemIndex<Owner>()
 		for (let idx = 0; idx < l; idx++) {
 			const i = DeserialiseItem(reader)
 			if (!i) throw new Error("item is not Owner: null")
 			if (!IsOwner(i))
 				throw new Error(`item is not Owner: ${JSON.stringify(i)}`)
 			const qty = reader.readUint64()
-			setOwnerQty(om.map, i, qty)
+			om.map.set(index.canonical(i), qty)
 		}
 		return om
 	}

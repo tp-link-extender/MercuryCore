@@ -183,6 +183,19 @@ export type Quantity = bigint
 export const sameItem = (a: Item, b: Item): boolean =>
 	a.Type === b.Type && (a as NumericItem).ID === (b as NumericItem).ID
 
+/** Gives equal items one shared object while a collection is read, so each repeat is found without searching the whole collection. */
+export class ItemIndex<T extends Item> {
+	private items = new Map<string, T>()
+
+	canonical(i: T): T {
+		const key = `${i.Type}:${(i as Item as NumericItem | StringItem).ID}`
+		const existing = this.items.get(key)
+		if (existing) return existing
+		this.items.set(key, i)
+		return i
+	}
+}
+
 const qtyOf = <K extends Item>(
 	map: Map<K, Quantity>,
 	i: K
@@ -251,11 +264,12 @@ export class ItemsOne {
 	static Deserialise(reader: BufReader): ItemsOne {
 		const l = reader.readUint32()
 		const io = new ItemsOne()
+		const index = new ItemIndex<CanOwnOne>()
 		for (let idx = 0; idx < l; idx++) {
 			const i = DeserialiseItem(reader)
 			if (i === null) throw new Error("item is not CanOwnOne: null")
 			if (!IsCanOwnOne(i)) throw new Error(`item is not CanOwnOne: ${JSON.stringify(i)}`)
-			io.Add(i)
+			io.set.add(index.canonical(i))
 		}
 		return io
 	}
@@ -310,12 +324,13 @@ export class ItemsMany {
 	static Deserialise(reader: BufReader): ItemsMany {
 		const l = reader.readUint32()
 		const im = new ItemsMany()
+		const index = new ItemIndex<CanOwnMany>()
 		for (let idx = 0; idx < l; idx++) {
 			const i = DeserialiseItem(reader)
 			if (i === null) throw new Error("item is not CanOwnMany: null")
 			if (!IsCanOwnMany(i)) throw new Error(`item is not CanOwnMany: ${JSON.stringify(i)}`)
 			const qty = reader.readUint64()
-			setQty(im.map, i, qty)
+			im.map.set(index.canonical(i), qty)
 		}
 		return im
 	}

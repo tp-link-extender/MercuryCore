@@ -6,6 +6,8 @@ import {
 	ItemsMany,
 	ItemsOne,
 	SerialiseItem,
+	SerialiseUint32,
+	SerialiseUint64,
 } from "./items"
 import {
 	Currency,
@@ -29,6 +31,23 @@ describe("Items", () => {
 		const decoded = roundTrip(new Items())
 
 		expect(decoded.IsEmpty()).toBe(true)
+	})
+
+	test("reads repeated items once, keeping the last quantity", () => {
+		const one = SerialiseItem(new Place(456))
+		const many = Buf.concat([
+			SerialiseItem(new Currency(1)),
+			SerialiseUint64(10n),
+			SerialiseItem(new Currency(1)),
+			SerialiseUint64(20n),
+		])
+		const two = SerialiseUint32(2)
+		const decoded = Items.Deserialise(
+			new BufReader(Buf.concat([two, one, one, two, many]))
+		)
+
+		expect(decoded.One.set.size).toBe(1)
+		expect([...decoded.Many.map.values()]).toEqual([20n])
 	})
 
 	test("round-trips one-per-owner items", () => {
