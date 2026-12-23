@@ -10,11 +10,6 @@ export const meshUploadAccept = ".mesh"
 const maxMegabytes = (): string => formatNumber(meshUploadMaxBytes / 1_000_000)
 
 export const meshUploadHelp = (): string =>
-	m.mesh_upload_help({
-		maxMB: maxMegabytes(),
-		v1Triangles: formatNumber(meshUploadV1TriangleLimit),
-		v2Triangles: formatNumber(meshUploadV2TriangleLimit),
-		v2Vertices: formatNumber(meshUploadV2VertexLimit),
-	})
+	m.mesh_upload_help({ maxMB: maxMegabytes() })
 export const meshUploadTooLarge = (): string =>
 	m.mesh_upload_too_large({ maxMB: maxMegabytes() })
