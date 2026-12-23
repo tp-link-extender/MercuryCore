@@ -2,6 +2,7 @@ import type { Comment } from "#lib/comment.ts"
 import { dbQuery, dbQueryOne, txValue } from "#lib/server/db/query.ts"
 import { withAssetIconVersions } from "#lib/server/images.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
+import assetRowsQuery from "./catalog/assetRows.surql"
 import buyQuery from "./catalog/buy.surql"
 import checkQuery from "./catalog/check.surql"
 import createAssetQuery from "./catalog/createAsset.surql"
@@ -13,7 +14,6 @@ import iconQuery from "./catalog/icon.surql"
 import libraryQuery from "./catalog/library.surql"
 import listQuery from "./catalog/list.surql"
 import nameQuery from "./catalog/name.surql"
-import packageItemsQuery from "./catalog/packageItems.surql"
 import pageQuery from "./catalog/page.surql"
 import pendingQuery from "./catalog/pending.surql"
 import purgeQuery from "./catalog/purge.surql"
@@ -255,23 +255,15 @@ export async function restoreVersionedReupload(args: {
 	return txValue(results) === true
 }
 
-/** The database details of an item inside a package. */
-export interface PackageRow {
-	fileVersion?: string
+export interface AssetRow extends AssetFind {
 	id: number
-	name: string
-	type: number
-	visibility: string
 }
 
-/**
- * Finds the database details of a package's contents, given their ids from the Economy service.
- * Ownership isn't read here, as the Economy service knows it.
- */
-export async function packageRowsOf(
-	ids: RecordId<"asset">[]
-): Promise<PackageRow[]> {
-	const [rows] = await dbQuery<PackageRow[][]>(packageItemsQuery, { ids })
+export async function assetRowsOf(ids: number[]): Promise<AssetRow[]> {
+	if (ids.length === 0) return []
+	const [rows] = await dbQuery<AssetRow[][]>(assetRowsQuery, {
+		ids: ids.map(id => Record("asset", id)),
+	})
 	return rows
 }
 
