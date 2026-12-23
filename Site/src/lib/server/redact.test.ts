@@ -1,5 +1,16 @@
 import { describe, expect, test } from "bun:test"
-import { redactSearch } from "./redact"
+import { readablePath, redactSearch } from "./redact"
+
+describe("readablePath", () => {
+	test("decodes ordinary paths", () => {
+		expect(readablePath("/user/caf%C3%A9")).toBe("/user/café")
+	})
+
+	test("leaves malformed paths and control characters encoded", () => {
+		for (const path of ["/%FF", "/a%0Ab", "/%1B[2J", "/%C2%9B2J"])
+			expect(readablePath(path)).toBe(path)
+	})
+})
 
 describe("redactSearch", () => {
 	test("redacts each credential parameter", () => {

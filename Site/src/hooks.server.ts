@@ -21,7 +21,7 @@ import {
 	validateSession,
 } from "#lib/server/db/sessions.ts"
 import { isMediaRoute } from "#lib/server/mediaRoute.ts"
-import { redactSearch } from "#lib/server/redact.ts"
+import { readablePath, redactSearch } from "#lib/server/redact.ts"
 import { styleText } from "#lib/server/styleText.ts"
 
 const { magenta, red, yellow, green, blue, gray } = pc
@@ -51,15 +51,6 @@ function pathnameColour(pathname: string) {
 // Account recovery tokens are in the path, so they mustn't end up in logs
 const redact = (pathname: string) =>
 	pathname.startsWith("/recover/") ? "/recover/[redacted]" : pathname
-
-// Malformed percent-encoding (such as /%FF) makes decodeURI throw, so log the raw path instead
-function readablePath(pathname: string) {
-	try {
-		return decodeURI(pathname)
-	} catch {
-		return pathname
-	}
-}
 
 const time = () => (config.Logging.Time ? gray(formatDateTime(new Date())) : "")
 
