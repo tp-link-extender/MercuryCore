@@ -2,7 +2,10 @@ import { SaxesParser } from "saxes"
 import { modelUploadMaxBytes } from "#lib/modelUpload.ts"
 import { validateModelUpload } from "#lib/server/modelUpload.ts"
 
-interface Model { data: Uint8Array<ArrayBuffer>; scripts: boolean }
+interface Model {
+	data: Uint8Array<ArrayBuffer>
+	scripts: boolean
+}
 const runnable = (name: string): boolean =>
 	name === "Script" || name === "LocalScript"
 
@@ -59,9 +62,8 @@ function xmlModel(data: Uint8Array<ArrayBuffer>, enable: boolean): Model {
 		} else if (
 			item?.script &&
 			["Disabled", "Enabled"].includes(tag.attributes.name)
-		) 
+		)
 			skip = xml.lastIndexOf("<", parser.position - 1)
-		
 	})
 	parser.on("closetag", tag => {
 		if (skip) {

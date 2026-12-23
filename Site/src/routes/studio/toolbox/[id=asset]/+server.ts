@@ -120,13 +120,13 @@ export async function GET(event: RequestEvent): Promise<Response> {
 	const data = await instanceData(id, asset)
 	if (studioVersion(event.request) === "2016") return instanceResponse(data)
 	let file = { data, scripts: false }
-	if (asset?.type === 10) 
+	if (asset?.type === 10)
 		try {
 			file = legacyModel(data)
 		} catch {
 			error(422)
 		}
-	
+
 	const downloadTicket = issueDownload(user.id, file)
 	if (!downloadTicket) error(503)
 	return json(
