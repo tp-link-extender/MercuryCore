@@ -210,11 +210,8 @@ async function handleRequest(e: Parameters<Handle>[0]) {
 	if (media || (!event.isRemoteRequest && pathname === "/mobileapi/login"))
 		return finish(e)
 
-	try {
-		await stipend(e.event.fetch, new EconUser(user.id))
-	} catch {
+	if (!(await stipend(event.fetch, new EconUser(user.id))))
 		console.error("Stipend failed to process")
-	}
 
 	return finish(e)
 }
