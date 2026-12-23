@@ -10,7 +10,7 @@
 	import { libraryLabels } from "#lib/libraryLabels.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { resultRange } from "#lib/resultRange.ts"
-	import { type Filters, type ToolboxPage, toolboxLink } from "./browse.ts"
+	import { type Filters, isFreeListing, type ToolboxPage, toolboxLink } from "./browse.ts"
 
 	const { currency, filters, issue, name, results, url }: {
 		currency: string
@@ -63,17 +63,19 @@
 	{:else if results?.assets.length}
 		<div class="assets" class:market={filters.library}>
 			{#each results.assets as asset, num (asset.id)}
-				<div class="slot" data-toolbox-id={asset.owned ? asset.id : undefined}>
+				{@const free = isFreeListing(asset)}
+				<div class="slot" data-toolbox-id={asset.owned || (filters.library && free) ? asset.id : undefined}>
 					<Asset {asset} {num} catalog total={results.assets.length} symbol={currency}
 						preview={asset.preview}
-						priceLabel={asset.owned ? m.toolbox_owned() : asset.forSale && asset.price === 0 ? m.toolbox_free() : undefined} />
-					{#if !asset.owned && asset.forSale}
-						<button type="button" class="acquire" data-toolbox-id={asset.id} data-price={asset.price}
-							data-confirm={asset.price === 0 ? m.toolbox_confirm_get({ name: asset.name })
-								: m.toolbox_confirm_purchase({ name: asset.name, price: currency + asset.price })}>
-							{asset.price === 0 ? m.toolbox_get() : m.toolbox_purchase()}
-						</button>
-					{/if}
+						priceLabel={asset.owned ? m.toolbox_owned() : free ? m.toolbox_free() : undefined}>
+						{#if !asset.owned && asset.forSale}
+							<button type="button" class="acquire" title="" data-toolbox-id={asset.id} data-price={asset.price}
+								data-confirm={free ? m.toolbox_confirm_get({ name: asset.name })
+									: m.toolbox_confirm_purchase({ name: asset.name, price: currency + asset.price })}>
+								{free ? m.toolbox_get() : m.toolbox_purchase()}
+							</button>
+						{/if}
+					</Asset>
 				</div>
 			{/each}
 		</div>

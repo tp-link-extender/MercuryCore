@@ -1,5 +1,11 @@
 import { expect, test } from "bun:test"
-import { readFilters, toolboxLink } from "./browse.ts"
+import { isFreeListing, readFilters, toolboxLink } from "./browse.ts"
+
+test("only free, on-sale listings allow insertion without ownership", () => {
+	expect(isFreeListing({ forSale: true, price: 0 })).toBe(true)
+	expect(isFreeListing({ forSale: true, price: 999 })).toBe(false)
+	expect(isFreeListing({ forSale: false, price: 0 })).toBe(false)
+})
 
 const dock = "https://mercs.dev/studio/toolbox"
 

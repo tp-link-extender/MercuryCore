@@ -2,7 +2,7 @@ import { error } from "@sveltejs/kit"
 import { libraryTabTypes } from "#lib/assetTypes.ts"
 import { assetRegex } from "#lib/paramTests.ts"
 import config from "#lib/server/config.ts"
-import { assetIconOf } from "#lib/server/db/catalog.ts"
+import { assetForSale, assetIconOf } from "#lib/server/db/catalog.ts"
 import { readModelFile } from "#lib/server/modelDelivery.ts"
 import { validateModelUpload } from "#lib/server/modelUpload.ts"
 import { numericUserId } from "#lib/server/numericUserId.ts"
@@ -18,6 +18,7 @@ import { isPublishingAsset } from "#lib/server/stagedAssetFile.ts"
 import { isXML } from "#lib/server/xml.ts"
 import { substituteRobloxAssetUrls } from "#lib/server/xmlTemplate.ts"
 import { studioVersion } from "../../publish/upload.ts"
+import { isFreeListing } from "../browse.ts"
 import { toolboxInstance } from "../instances.ts"
 import { toolboxIds } from "../ownership.server.ts"
 import type { RequestEvent } from "./$types"
@@ -99,7 +100,17 @@ export async function GET(event: RequestEvent): Promise<Response> {
 	const user = account(event)
 	if (ratelimitKey("toolboxInsert", user.id, 60, 90)) error(429)
 	const id = Number(event.params.id)
-	if (!(await toolboxIds(event.fetch, user.id, true)).has(id)) error(403)
+	// Recheck the current Library listing. Insertion never acquires an inventory copy.
+	if (!(await toolboxIds(event.fetch, user.id, true)).has(id)) {
+		const listing = await assetForSale(id)
+		if (
+			listing?.visibility !== "Visible" ||
+			!types.includes(listing.type) ||
+			!isFreeListing(listing) ||
+			(await packageItemIds(event.fetch)).includes(id)
+		)
+			error(403)
+	}
 	const data = await instanceData(id)
 	return new Response(data, {
 		headers: {
