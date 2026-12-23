@@ -1,27 +1,34 @@
 BEGIN TRANSACTION;
-# Claiming the ticket is a single statement, so it can only be used once, even by concurrent requests
-LET $claimed = UPDATE $playing SET valid = false, claimed = time::now(), ping = time::now()
-	WHERE valid AND created > time::now() - 5m
-	RETURN VALUE id;
+UPDATE $playing.out SET lastSlotTaken = time::now() WHERE $playing.valid RETURN NONE;
 
-IF array::len($claimed) > 0 {
-	# A user plays in one place at a time. Without this, every earlier session could still be pinged for a day, so one user could count as many players
-	UPDATE (SELECT VALUE id FROM $playing.in->playing WHERE claimed IS NOT NONE AND id != $playing)
-		SET claimed = NONE RETURN NONE;
+# A full server leaves the ticket unclaimed
+IF $playing.valid AND fn::placeFull($playing.out, $playing.in) {
+	"full"
+} ELSE {
+	# Claiming the ticket is a single statement, so it can only be used once, even by concurrent requests
+	LET $claimed = UPDATE $playing SET valid = false, claimed = time::now(), ping = time::now()
+		WHERE valid AND created > time::now() - 5m
+		RETURN VALUE id;
 
-	SELECT
-		(
-			SELECT
-				record::id(id) AS id
-			FROM $parent->place
-		)[0] AS place,
-		(
-			SELECT
-				record::id(id) AS id,
-				permissionLevel,
-				username
-			FROM $parent<-user
-		)[0] AS user
-	FROM ONLY $playing
+	IF array::len($claimed) > 0 {
+		# A user plays in one place at a time. Without this, every earlier session could still be pinged for a day, so one user could count as many players
+		UPDATE (SELECT VALUE id FROM $playing.in->playing WHERE claimed IS NOT NONE AND id != $playing)
+			SET claimed = NONE RETURN NONE;
+
+		SELECT
+			(
+				SELECT
+					record::id(id) AS id
+				FROM $parent->place
+			)[0] AS place,
+			(
+				SELECT
+					record::id(id) AS id,
+					permissionLevel,
+					username
+				FROM $parent<-user
+			)[0] AS user
+		FROM ONLY $playing
+	}
 };
 COMMIT TRANSACTION;

@@ -152,6 +152,8 @@ DEFINE TABLE OVERWRITE place SCHEMAFULL TYPE NORMAL;
 	DEFINE FIELD OVERWRITE description.*.updated ON place TYPE datetime DEFAULT ALWAYS time::now()
 		MIGRATE EXISTING ROWS AS placeDescriptionUpdated USING <datetime> $value FALLBACK d'1970-01-01T00:00:00Z';
 	DEFINE FIELD OVERWRITE iconVersion ON place TYPE option<string>;
+	# Written by everything that gives a player a slot, so that when 2 players take the last one at once, their transactions conflict
+	DEFINE FIELD OVERWRITE lastSlotTaken ON place TYPE option<datetime>;
 	DEFINE FIELD OVERWRITE maxPlayers ON place TYPE int DEFAULT 0
 		MIGRATE EXISTING ROWS AS placeMaxPlayers USING $value ?? 0 FALLBACK 0;
 	DEFINE FIELD OVERWRITE name ON place TYPE string DEFAULT ""
@@ -423,6 +425,14 @@ WHEN $event = "CREATE" THEN
 
 DEFINE FUNCTION OVERWRITE fn::filterGames($thing: object) {
 	RETURN !$thing.privateServer AND !$thing.deleted
+};
+
+# Whether a place has no slot for a user. Moderators can always join, and a user's own sessions don't count against them. Places from before limits were stored have a limit of 0, which means there is none.
+DEFINE FUNCTION OVERWRITE fn::placeFull($place: record<place>, $user: record<user>) {
+	RETURN $user.permissionLevel < 4 AND $place.maxPlayers > 0 AND $place.maxPlayers <= array::len(
+		SELECT VALUE id FROM $place<-playing
+		WHERE in != $user AND claimed IS NOT NONE AND created > time::now() - 1d AND ping > time::now() - 35s
+	)
 };
 
 # remember to get ya parameters in the right order here

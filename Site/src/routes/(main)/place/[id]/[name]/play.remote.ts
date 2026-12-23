@@ -3,7 +3,7 @@ import { error } from "@sveltejs/kit"
 import { type } from "arktype"
 import { Place as EconPlace } from "economy/types"
 import { authorise } from "#lib/server/auth.ts"
-import { startPlaying } from "#lib/server/db/places.ts"
+import { placeFull, startPlaying } from "#lib/server/db/places.ts"
 import {
 	economyConnFailed,
 	ownsItem,
@@ -38,11 +38,15 @@ const pendingStarts = new Map<number, Promise<ReturnErr>>()
 
 export const join = command(playSchema, async ({ id, privateTicket }) => {
 	const { placeR, user } = await findPlace(id, privateTicket)
+	const userR = Record("user", user.id)
+
+	// Only for telling the user early: the slot is taken when the client claims the ticket
+	if (await placeFull(placeR, userR)) return { full: true }
 
 	// Invalidate all game sessions and create valid playing
-	const ticket = await startPlaying(placeR, Record("user", user.id))
+	const ticket = await startPlaying(placeR, userR)
 
-	return { ticket }
+	return { full: false, ticket }
 })
 
 export const start = command(playSchema, async ({ id, privateTicket }) => {

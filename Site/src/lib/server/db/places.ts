@@ -6,6 +6,7 @@ import accessQuery from "./places/access.surql"
 import createQuery from "./places/create.surql"
 import discardQuery from "./places/discard.surql"
 import flagsQuery from "./places/flags.surql"
+import fullQuery from "./places/full.surql"
 import gamesQuery from "./places/games.surql"
 import idSummaryQuery from "./places/idSummary.surql"
 import networkQuery from "./places/network.surql"
@@ -161,6 +162,15 @@ export function placePageOf(
 		place: Record("place", id),
 		user: viewer,
 	})
+}
+
+/** Whether a place has no slot for a user, who may be a moderator or already playing there. */
+export async function placeFull(
+	place: RecordId<"place">,
+	user: RecordId<"user">
+): Promise<boolean> {
+	const [full] = await dbQuery<[boolean]>(fullQuery, { place, user })
+	return full
 }
 
 /**

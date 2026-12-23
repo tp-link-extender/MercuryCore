@@ -1,3 +1,4 @@
+import { error } from "@sveltejs/kit"
 import config from "#lib/server/config.ts"
 import {
 	claimPlayingSession,
@@ -24,6 +25,7 @@ export async function claimSession(
 ): Promise<(PlayingSession & ServerAddress) | null> {
 	const session = await claimPlayingSession(clientTicket)
 	if (!session) return null
+	if (session === "full") error(403, "This server is full")
 
 	return { ...session, ...serverInfo(session.place) }
 }

@@ -8,6 +8,7 @@ export type LauncherState =
 	| "ready"
 	| "success"
 	| "fail"
+	| "full"
 
 interface LauncherPlace {
 	id: string
@@ -102,10 +103,14 @@ export class PlaceLauncher {
 		const place = this.#deps.place()
 		let ticket: string
 		try {
-			const { ticket: joinTicket } = await join({
+			const { full, ticket: joinTicket } = await join({
 				id: place.id,
 				privateTicket: place.privateTicket,
 			})
+			if (full) {
+				this.current = "full"
+				return
+			}
 			if (!joinTicket) {
 				this.current = "fail"
 				return

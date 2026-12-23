@@ -11,6 +11,7 @@
 	"catalog_reupload_approved": "Asset reuploaded and approved successfully!",
 	"catalog_reupload_submitted": "Asset reuploaded and is pending approval!",
 	"asset_review_stale": "This asset is no longer awaiting review in the version shown. Refresh the queue and try again.",
+	"place_full": "\"{name}\" is full. Please try again once someone leaves.",
 	"place_thumbnail_pending": "Settings saved. Your thumbnail is awaiting approval.",
 	"place_thumbnail_review_approve": "Approve",
 	"place_thumbnail_review_deny": "Deny",

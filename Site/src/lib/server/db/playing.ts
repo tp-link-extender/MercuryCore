@@ -5,6 +5,15 @@ import joinConsumeQuery from "./playing/joinConsume.surql"
 import joinInfoQuery from "./playing/joinInfo.surql"
 import pingQuery from "./playing/ping.surql"
 
+let lastSlotChange: Promise<unknown> = Promise.resolve()
+
+/** Runs changes to who has a slot one at a time, since those for the same place conflict and are only retried once. */
+function inTurn<T>(change: () => Promise<T>): Promise<T> {
+	const result = lastSlotChange.then(change, change)
+	lastSlotChange = result
+	return result
+}
+
 export interface PlayingSession {
 	place: {
 		id: number
@@ -18,14 +27,16 @@ export interface PlayingSession {
 
 /**
  * Claims a client ticket, which works once and only shortly after it's created.
- * @returns The session the ticket was made for, or null if it's invalid, used or expired.
+ * @returns The session the ticket was made for, "full" if the server has no slot for the user, or null if it's invalid, used or expired.
  */
 export async function claimPlayingSession(
 	ticket: string
-): Promise<PlayingSession | null> {
-	const results = await dbQuery<(PlayingSession | null)[]>(claimQuery, {
-		playing: Record("playing", ticket),
-	})
+): Promise<PlayingSession | "full" | null> {
+	const results = await inTurn(() =>
+		dbQuery<(PlayingSession | "full" | null)[]>(claimQuery, {
+			playing: Record("playing", ticket),
+		})
+	)
 	return txValue(results) ?? null
 }
 
@@ -48,12 +59,14 @@ export function joinSessionOf(
 	})
 }
 
-/** Marks a join ticket as used by a gameserver. Returns whether this call consumed it. */
+/** Marks a join ticket as used by a gameserver. Returns whether this call consumed it, which it doesn't if the server is full. */
 export async function consumeJoinSession(ticket: string): Promise<boolean> {
-	const results = await dbQuery<unknown[][]>(joinConsumeQuery, {
-		playing: Record("playing", ticket),
-	})
-	return (results[0]?.length ?? 0) > 0
+	const results = await inTurn(() =>
+		dbQuery<unknown[][]>(joinConsumeQuery, {
+			playing: Record("playing", ticket),
+		})
+	)
+	return (txValue(results)?.length ?? 0) > 0
 }
 
 /** Records that the client with this ticket is still playing. */

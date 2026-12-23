@@ -11,6 +11,7 @@
 	import fade from "#lib/fade.ts"
 	import { launcherFiles } from "#lib/launcher.ts"
 	import { type Likeable, likePercentage, vote } from "#lib/like2.ts"
+	import { m } from "#lib/paraglide/messages.js"
 	import { type LauncherState, PlaceLauncher } from "./launcher.svelte"
 	import { likePlaceForm } from "./like.remote"
 	import ServerList from "./ServerList.svelte"
@@ -63,6 +64,7 @@
 		Object.freeze({
 			fail: name =>
 				`Failed to start the server for "${name}". Please try again later.`,
+			full: name => m.place_full({ name }),
 			"not installed": () =>
 				`Install the ${data.siteName} client and start playing now!`,
 			ready: name =>

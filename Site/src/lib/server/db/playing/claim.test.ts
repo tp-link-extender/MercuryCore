@@ -15,6 +15,8 @@ const schema = init.slice(
 	table,
 	init.indexOf("DEFINE TABLE OVERWRITE recentlyWorn ", table)
 )
+const full = init.indexOf("DEFINE FUNCTION OVERWRITE fn::placeFull")
+const placeFull = init.slice(full, init.indexOf("\n};", full) + 3)
 
 const start = (user: string, place: string): string => `
 	LET $user = ${user};
@@ -28,6 +30,7 @@ test.skipIf(!surreal)(
 	() => {
 		const results = runQueries(`
 			${schema}
+			${placeFull}
 			CREATE user:a SET username = "a", permissionLevel = 1;
 			CREATE user:b SET username = "b", permissionLevel = 1;
 			CREATE place:1;
@@ -60,10 +63,79 @@ test.skipIf(!surreal)(
 			place: { id: 2 },
 			user: { id: "a", permissionLevel: 1, username: "a" },
 		})
-		expect(results.at(-2)).toEqual([
+		expect(results.at(-6)).toEqual([
 			{ place: 2, user: "a" },
 			{ place: 1, user: "b" },
 		])
-		expect(results.at(-1)).toHaveLength(1)
+		expect(results.at(-2)).toHaveLength(1)
+	}
+)
+
+test.skipIf(!surreal)(
+	"a full server only takes moderators and players who are already in it",
+	() => {
+		const attempt = (user: string, label: string): string => `
+			${start(user, "place:1")}
+			RETURN "${label} checked";
+			${sql("../places/full")}
+			${sql("claim")}
+		`
+		const results = runQueries(`
+			${schema}
+			${placeFull}
+			CREATE user:a SET username = "a", permissionLevel = 1;
+			CREATE user:b SET username = "b", permissionLevel = 3;
+			CREATE user:c SET username = "c", permissionLevel = 1;
+			CREATE user:mod SET username = "mod", permissionLevel = 4;
+			CREATE place:1 SET maxPlayers = 1;
+			${attempt("user:a", "first")}
+			LET $first = $playing;
+			${attempt("user:b", "second")}
+			RETURN $playing.valid AND $playing.claimed IS NONE;
+			${attempt("user:a", "rejoin")}
+			${attempt("user:mod", "moderator")}
+			UPDATE playing SET ping = time::now() - 1m WHERE in = user:a OR in = user:mod;
+			${attempt("user:c", "after leaving")}
+			LET $late = (SELECT VALUE id FROM playing WHERE in = user:c)[0];
+			LET $playing = $late;
+			${sql("joinConsume")}
+			LET $playing = (SELECT VALUE id FROM playing WHERE in = user:a AND claimed IS NOT NONE)[0];
+			${sql("joinConsume")}
+			RETURN { lostSlotJoined: $playing.joined IS NOT NONE, slotHeldJoined: $late.joined IS NOT NONE };
+			UPDATE place:1 SET maxPlayers = 0;
+			${attempt("user:b", "unlimited")}
+		`)
+		const after = (label: string): unknown[] => {
+			const from = results.indexOf(`${label} checked`) + 1
+			const next = results.findIndex(
+				(row, i) =>
+					i > from &&
+					typeof row === "string" &&
+					row.endsWith("checked")
+			)
+			return results.slice(from, next === -1 ? undefined : next)
+		}
+		for (const [label, id] of [
+			["first", "a"],
+			["rejoin", "a"],
+			["moderator", "mod"],
+			["after leaving", "c"],
+			["unlimited", "b"],
+		] as const) {
+			expect(after(label)[0]).toBe(false)
+			expect(JSON.stringify(after(label))).toContain(
+				`"user":{"id":"${id}"`
+			)
+		}
+		expect(after("second")[0]).toBe(true)
+		expect(after("second")).toContain("full")
+		// The ticket still works once there is room
+		expect(after("second")).toContain(true)
+
+		// The first player's slot was taken while they were still loading
+		expect(results).toContainEqual({
+			lostSlotJoined: false,
+			slotHeldJoined: true,
+		})
 	}
 )
