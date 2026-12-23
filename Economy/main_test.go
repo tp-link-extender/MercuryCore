@@ -170,6 +170,9 @@ func TestAllRoutesRegistered(t *testing.T) {
 		"createPlaceAt",
 		"createPlaceAtUnlimited",
 		"createGroup",
+		"createGroupAt",
+		"createUnlimitedSourceAt",
+		"purchase",
 		"buyUnlimitedAsset",
 		"buyLimitedAsset",
 		"createPackageSource",
@@ -229,6 +232,104 @@ func TestCreatePlaceAt(t *testing.T) {
 	}
 }
 
+func TestCreateGroupAndSourceAt(t *testing.T) {
+	srv, e := testServer(t)
+	defer srv.Close()
+
+	creator, other := User{Id: "creator"}, User{Id: "other"}
+	for _, u := range []User{creator, other} {
+		if _, err := e.MintCurrency(u, 1000); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	check := func(route string, u User, item Item, want int) {
+		t.Helper()
+
+		body := &bytes.Buffer{}
+		SerialiseItem(u, body)
+		SerialiseItem(item, body)
+
+		res := post(t, srv, route, body)
+		res.Body.Close()
+
+		if res.StatusCode != want {
+			t.Fatalf("%s %v: got status %d, want %d", route, item, res.StatusCode, want)
+		}
+	}
+
+	group, src := RandGroup(), UnlimitedSource{Id: 123456789}
+
+	check("createGroupAt", creator, Group{}, http.StatusBadRequest)
+	check("createUnlimitedSourceAt", creator, UnlimitedSource{Id: 1}, http.StatusBadRequest)
+
+	// the second request is a retry of a lost response, and the other user's is a collision
+	for route, item := range map[string]Item{"createGroupAt": group, "createUnlimitedSourceAt": src} {
+		check(route, creator, item, http.StatusNoContent)
+		check(route, creator, item, http.StatusNoContent)
+		check(route, other, item, http.StatusBadRequest)
+	}
+
+	if got, want := e.Balance(creator), 1000-e.GroupPrice-e.UnlimitedSourcePrice; got != want {
+		t.Fatalf("expected each creation to be charged once, leaving %d, got %d", want, got)
+	}
+
+	if got := e.Balance(other); got != 1000 {
+		t.Fatalf("expected collisions to cost nothing, got a balance of %d", got)
+	}
+}
+
+func TestPurchaseOverHTTP(t *testing.T) {
+	srv, e := testServer(t)
+	defer srv.Close()
+
+	buyer, creator := User{Id: "buyer"}, User{Id: "creator"}
+	for _, u := range []User{buyer, creator} {
+		if _, err := e.MintCurrency(u, 1000); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	src, _, err := e.CreateLimitedSource(creator, 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	const key = "0b0f1d5e-3c57-4b0e-9d0c-6f6f0a4f7a11"
+
+	for _, c := range []struct {
+		key string
+		price uint64
+		want int
+	}{
+		{"", 30, http.StatusBadRequest},
+		{strings.ToUpper(key), 30, http.StatusBadRequest},
+		{key + "0", 30, http.StatusBadRequest},
+		{key + "\n", 30, http.StatusBadRequest},
+		{key, 30, http.StatusNoContent},
+		{key, 30, http.StatusNoContent},
+		{key, 31, http.StatusConflict},
+	} {
+		body := &bytes.Buffer{}
+		SerialiseItem(buyer, body)
+		SerialiseItem(src, body)
+		binary.Write(body, binary.BigEndian, c.price)
+		binary.Write(body, binary.BigEndian, uint64(1))
+		body.WriteString(c.key)
+
+		res := post(t, srv, "purchase", body)
+		res.Body.Close()
+
+		if res.StatusCode != c.want {
+			t.Fatalf("key %q at %d: got status %d, want %d", c.key, c.price, res.StatusCode, c.want)
+		}
+	}
+
+	if e.OwnsMany(buyer, src.Create()) != 1 || e.Balance(buyer) != 970 {
+		t.Fatalf("expected one copy for 30, got %d and a balance of %d", e.OwnsMany(buyer, src.Create()), e.Balance(buyer))
+	}
+}
+
 func TestPlaceCreationLimit(t *testing.T) {
 	srv, e := testServer(t)
 	defer srv.Close()
@@ -253,9 +354,9 @@ func TestPlaceCreationLimit(t *testing.T) {
 		return res.StatusCode
 	}
 	type result struct {
-		id     uint32
+		id uint32
 		status int
-		err    error
+		err error
 	}
 	results := make(chan result, 2)
 	for _, id := range []uint32{223456789, 223456790} {

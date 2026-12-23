@@ -7,7 +7,11 @@ import (
 	"time"
 )
 
-func (e *Economy) BuyLimitedAsset(u User, src LimitedSource, priceEach, qty Quantity) (a LimitedAsset, tid TransferID, err error) {
+func (e *Economy) BuyLimitedAsset(u User, src LimitedSource, priceEach, qty Quantity) (LimitedAsset, TransferID, error) {
+	return e.buyLimitedAsset(u, src, priceEach, qty, nil)
+}
+
+func (e *Economy) buyLimitedAsset(u User, src LimitedSource, priceEach, qty Quantity, p *purchase) (a LimitedAsset, tid TransferID, err error) {
 	a = src.Create()
 
 	// A wrapped total would charge far less than the real price
@@ -33,21 +37,21 @@ func (e *Economy) BuyLimitedAsset(u User, src LimitedSource, priceEach, qty Quan
 		},
 	}
 
-	if tid, err = e.ledger.transferNew(tf); err != nil {
+	if tid, err = e.ledger.transferPurchase(p, func(*State) (Transfer, error) {
+		return tf, nil
+	}); err != nil {
 		return a, tid, fmt.Errorf("buy limited asset transfer %v: %w", tid, err)
 	}
 
 	return a, tid, nil
 }
 
-func (e *Economy) BuyUnlimitedAsset(u User, src UnlimitedSource, price Quantity) (a UnlimitedAsset, tid TransferID, err error) {
-	a = src.Create()
+func (e *Economy) BuyUnlimitedAsset(u User, src UnlimitedSource, price Quantity) (UnlimitedAsset, TransferID, error) {
+	return e.buyUnlimitedAsset(u, src, price, nil)
+}
 
-	// Owning the source is how creators are represented, so checking the source here would stop them from ever buying their own asset.
-	// The thing that can only be owned once is the asset, and the ledger rejects a second copy under the transfer lock anyway.
-	if e.OwnsOne(u, a) {
-		return a, tid, fmt.Errorf("user %v already owns unlimited asset %v", u, a)
-	}
+func (e *Economy) buyUnlimitedAsset(u User, src UnlimitedSource, price Quantity, p *purchase) (a UnlimitedAsset, tid TransferID, err error) {
+	a = src.Create()
 
 	tf := Transfer{
 		{
@@ -66,32 +70,42 @@ func (e *Economy) BuyUnlimitedAsset(u User, src UnlimitedSource, price Quantity)
 		},
 	}
 
-	if tid, err = e.ledger.transferNew(tf); err != nil {
+	if tid, err = e.ledger.transferPurchase(p, func(s *State) (Transfer, error) {
+		// Owning the source is how creators are represented, so checking the source here would stop them from ever buying their own asset. The thing that can only be owned once is the asset.
+		if s.ownsOne(u, a) {
+			return Transfer{}, fmt.Errorf("user %v already owns unlimited asset %v", u, a)
+		}
+
+		return tf, nil
+	}); err != nil {
 		return a, tid, fmt.Errorf("buy unlimited asset transfer %v: %w", tid, err)
 	}
 
 	return a, tid, nil
 }
 
+// createAt charges for an item whose ID the Site chose, so its records can be prepared before the charge.
+func (e *Economy) createAt(u User, item CanOwnOne, price Quantity) (TransferID, error) {
+	return e.ledger.transferNew(Transfer{
+		{Owner: u, Items: Items{Many: currencyItems(e.defaultCurrency, price)}},
+		{Items: Items{One: ItemsOne{item: {}}}},
+	})
+}
+
+// CreateGroupAt charges for a group whose record the Site has already prepared.
+func (e *Economy) CreateGroupAt(u User, g Group) (TransferID, error) {
+	return e.createAt(u, g, e.GroupPrice)
+}
+
+// CreateUnlimitedSourceAt charges for a source whose asset the Site has already prepared.
+func (e *Economy) CreateUnlimitedSourceAt(u User, src UnlimitedSource) (TransferID, error) {
+	return e.createAt(u, src, e.UnlimitedSourcePrice)
+}
+
 func (e *Economy) CreateGroup(u User) (g Group, tid TransferID, err error) {
 	g = RandGroup()
-	tf := Transfer{
-		{
-			Owner: u,
-			Items: Items{
-				Many: currencyItems(e.defaultCurrency, e.GroupPrice),
-			},
-		},
-		{
-			Items: Items{
-				One: ItemsOne{
-					g: {},
-				},
-			},
-		},
-	}
 
-	if tid, err = e.ledger.transferNew(tf); err != nil {
+	if tid, err = e.CreateGroupAt(u, g); err != nil {
 		return g, tid, fmt.Errorf("create group transfer %v: %w", tid, err)
 	}
 

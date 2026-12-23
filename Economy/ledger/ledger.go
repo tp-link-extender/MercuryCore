@@ -720,8 +720,8 @@ func (l *Ledger) nextTransferID() TransferID {
 	return tid
 }
 
-// applyLocked validates, persists and applies a transfer. The caller must hold l.mu.
-func (l *Ledger) applyLocked(tid TransferID, t Transfer) error {
+// applyLocked validates, persists and applies a transfer, along with the key of the purchase it completes, if any. The caller must hold l.mu.
+func (l *Ledger) applyLocked(tid TransferID, t Transfer, p *purchase) error {
 	if err := l.state.duplicateMint(t); err != nil {
 		return fmt.Errorf("validate transfer: %w", err)
 	}
@@ -759,6 +759,10 @@ func (l *Ledger) applyLocked(tid TransferID, t Transfer) error {
 			return err
 		}
 
+		if p != nil {
+			return p.record(tx, tid)
+		}
+
 		return nil
 	})
 	if err != nil {
@@ -780,18 +784,7 @@ func (l *Ledger) applyLocked(tid TransferID, t Transfer) error {
 // transferPrepared builds the transfer inside the lock, so anything read from state to build it can't change before it is applied.
 // prepare must only use the State it is given, not call back into Ledger methods that take the lock.
 func (l *Ledger) transferPrepared(prepare func(*State) (Transfer, error)) (TransferID, error) {
-	l.mu.Lock()
-
-	defer l.mu.Unlock()
-
-	t, err := prepare(&l.state)
-	if err != nil {
-		return TransferID{}, err
-	}
-
-	tid := l.nextTransferID()
-
-	return tid, l.applyLocked(tid, t)
+	return l.transferPurchase(nil, prepare)
 }
 
 // transferWithCheck locks the ledger, runs check against the current state, then validates, persists and applies the transfer.
@@ -816,7 +809,7 @@ func (l *Ledger) Transfer(tid TransferID, t Transfer) error {
 
 	defer l.mu.Unlock()
 
-	return l.applyLocked(tid, t)
+	return l.applyLocked(tid, t, nil)
 }
 
 func (s *State) applyKVPair() func(k, v []byte) error {

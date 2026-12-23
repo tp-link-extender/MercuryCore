@@ -8,11 +8,15 @@ import (
 // BuyPackage sells a package: the buyer pays once and receives the package plus everything inside it, in a single transfer.
 //
 // A component the buyer already owns is skipped rather than failing the whole bundle, so overlapping packages can both be bought.
-func (e *Economy) BuyPackage(u User, src PackageSource, price Quantity) (p Package, tid TransferID, err error) {
+func (e *Economy) BuyPackage(u User, src PackageSource, price Quantity) (Package, TransferID, error) {
+	return e.buyPackage(u, src, price, nil)
+}
+
+func (e *Economy) buyPackage(u User, src PackageSource, price Quantity, retry *purchase) (p Package, tid TransferID, err error) {
 	p = src.Create()
 
 	// Contents and the buyer's inventory are read inside the same lock that applies the transfer, so a package can't change between pricing it and selling it.
-	tid, err = e.ledger.transferPrepared(func(s *State) (Transfer, error) {
+	tid, err = e.ledger.transferPurchase(retry, func(s *State) (Transfer, error) {
 		contents := s.packageContents(src)
 		if !packageContentsHaveAsset(contents) {
 			return Transfer{}, ErrEmptyPackage

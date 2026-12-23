@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"reflect"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -86,6 +87,10 @@ var routes = []struct {
 	// The Site verifies administrator permissions.
 	{"createPlaceAtUnlimited", (*EconomyServer).createPlaceAtUnlimitedRoute},
 	{"createGroup", (*EconomyServer).createGroupRoute},
+	{"createGroupAt", (*EconomyServer).createGroupAtRoute},
+	{"createUnlimitedSourceAt", (*EconomyServer).createUnlimitedSourceAtRoute},
+	// The Site buys through purchase, which is safe to retry. The buy routes are kept for older clients.
+	{"purchase", (*EconomyServer).purchaseRoute},
 	{"buyUnlimitedAsset", (*EconomyServer).buyUnlimitedAssetRoute},
 	{"buyLimitedAsset", (*EconomyServer).buyLimitedAssetRoute},
 	{"createPackageSource", (*EconomyServer).createPackageSourceRoute},
@@ -274,6 +279,50 @@ func (e *EconomyServer) balanceRoute(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintf(w, "%d", e.Balance(o))
 }
 
+// purchaseKeyPattern is a lowercase UUID. Only one spelling is accepted, so the same key can't be sent in a form that looks new.
+var purchaseKeyPattern = regexp.MustCompile(`^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$`)
+
+// purchaseRoute buys from any source under a key chosen by the caller. Sending the same purchase again acknowledges the original.
+func (e *EconomyServer) purchaseRoute(w http.ResponseWriter, r *http.Request) {
+	u, ok := getItem[User](w, r)
+	if !ok {
+		return
+	}
+
+	src, ok := getItem[Source](w, r)
+	if !ok {
+		return
+	}
+
+	priceEach, ok := getUint64(w, r, "priceEach")
+	if !ok {
+		return
+	}
+
+	qty, ok := getUint64(w, r, "quantity")
+	if !ok {
+		return
+	}
+
+	key, err := io.ReadAll(r.Body)
+	if err != nil || !purchaseKeyPattern.Match(key) {
+		fail(w, http.StatusBadRequest, "invalid purchase key")
+		return
+	}
+
+	if _, err := e.Purchase(u, src, Quantity(priceEach), Quantity(qty), string(key)); err != nil {
+		if errors.Is(err, ErrPurchaseKeyReused) {
+			fail(w, http.StatusConflict, "%v", err)
+			return
+		}
+
+		fail(w, http.StatusBadRequest, "purchase error: %v", err)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (e *EconomyServer) buyLimitedAssetRoute(w http.ResponseWriter, r *http.Request) {
 	u, ok := getItem[User](w, r)
 	if !ok {
@@ -385,6 +434,69 @@ func (e *EconomyServer) createGroupRoute(w http.ResponseWriter, r *http.Request)
 	SerialiseString(g, w)
 }
 
+// acknowledgeCreated answers a creation whose ID the Site chose. A retry after a lost response must acknowledge what this user already paid for.
+func (e *EconomyServer) acknowledgeCreated(w http.ResponseWriter, u User, item CanOwnOne, err error) {
+	if err != nil && !e.OwnsOne(u, item) {
+		if errors.Is(err, ErrPlaceLimit) {
+			fail(w, http.StatusConflict, "%v", err)
+			return
+		}
+
+		fail(w, http.StatusBadRequest, "create %v error: %v", item, err)
+
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// nineDigits reports whether an ID is in the range the Economy issues.
+func nineDigits(id uint32) bool {
+	return id >= 100_000_000 && id < 1_000_000_000
+}
+
+var groupIDPattern = regexp.MustCompile(`^[0-9a-z]{20}$`)
+
+func (e *EconomyServer) createGroupAtRoute(w http.ResponseWriter, r *http.Request) {
+	u, ok := getItem[User](w, r)
+	if !ok {
+		return
+	}
+
+	g, ok := getItem[Group](w, r)
+	if !ok {
+		return
+	}
+
+	if !groupIDPattern.MatchString(g.ID()) {
+		fail(w, http.StatusBadRequest, "expected a group id of 20 lowercase letters and digits")
+		return
+	}
+
+	_, err := e.CreateGroupAt(u, g)
+	e.acknowledgeCreated(w, u, g, err)
+}
+
+func (e *EconomyServer) createUnlimitedSourceAtRoute(w http.ResponseWriter, r *http.Request) {
+	u, ok := getItem[User](w, r)
+	if !ok {
+		return
+	}
+
+	src, ok := getItem[UnlimitedSource](w, r)
+	if !ok {
+		return
+	}
+
+	if !nineDigits(src.ID()) {
+		fail(w, http.StatusBadRequest, "expected a 9-digit source id")
+		return
+	}
+
+	_, err := e.CreateUnlimitedSourceAt(u, src)
+	e.acknowledgeCreated(w, u, src, err)
+}
+
 func (e *EconomyServer) createLimitedSourceRoute(w http.ResponseWriter, r *http.Request) {
 	u, ok := getItem[User](w, r)
 	if !ok {
@@ -444,21 +556,13 @@ func (e *EconomyServer) createPlaceAtImpl(w http.ResponseWriter, r *http.Request
 	if !ok {
 		return
 	}
-	if p.ID() < 100_000_000 || p.ID() >= 1_000_000_000 {
+	if !nineDigits(p.ID()) {
 		fail(w, http.StatusBadRequest, "expected a 9-digit place id")
 		return
 	}
 
-	// A retry after a lost response must acknowledge an existing purchase by this user.
-	if _, err := create(u, p); err != nil && !e.OwnsOne(u, p) {
-		if errors.Is(err, ErrPlaceLimit) {
-			fail(w, http.StatusConflict, "%v", err)
-			return
-		}
-		fail(w, http.StatusBadRequest, "create place error: %v", err)
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
+	_, err := create(u, p)
+	e.acknowledgeCreated(w, u, p, err)
 }
 
 func (e *EconomyServer) createPlaceAtRoute(w http.ResponseWriter, r *http.Request) {
