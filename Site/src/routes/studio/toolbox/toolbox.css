@@ -200,30 +200,7 @@ summary:after {
 .slot[data-toolbox-id] .card:hover {
 	border-color: #7733ff;
 }
-/* Keep the purchase target still while moving the pointer down from a card. */
-.market .slot {
-	width: 50%;
-}
-@media (min-width: 492px) {
-	.market .slot {
-		width: 33.33%;
-	}
-}
-@media (min-width: 648px) {
-	.market .slot {
-		width: 25%;
-	}
-}
-@media (min-width: 804px) {
-	.market .slot {
-		width: 20%;
-	}
-}
-@media (min-width: 960px) {
-	.market .slot {
-		width: 16.66%;
-	}
-}
+/* Reserve space for the purchase target before hover. */
 .acquire {
 	display: block;
 	visibility: hidden;
