@@ -1,12 +1,16 @@
-import { createHash } from "node:crypto"
 import { constants } from "node:fs"
 import { copyFile, mkdir, rename, rm, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
+import {
+	assetFileVersion,
+	fileVersionMatches,
+	readBoundedFile,
+} from "./assetDelivery.ts"
 
 export interface StagedAsset {
 	dispose(): Promise<void>
 	publish(id: number): Promise<void>
-	publishNew(id: number): Promise<void>
+	publishNew(id: number, resume?: boolean): Promise<boolean>
 	removePublished(id: number): Promise<void>
 	version: string
 }
@@ -19,7 +23,7 @@ export async function stageAsset(
 	const directory = resolve(root, "assets")
 	const temp = resolve(directory, `.asset-${crypto.randomUUID()}.tmp`)
 	const bytes = new Uint8Array(buffer)
-	const version = createHash("sha256").update(bytes).digest("hex")
+	const version = assetFileVersion(bytes)
 	const dispose = (): Promise<void> =>
 		rm(temp, { force: true }).catch(error =>
 			console.error("Failed to remove temporary asset upload", error)
@@ -34,12 +38,26 @@ export async function stageAsset(
 	return {
 		dispose,
 		publish: id => rename(temp, resolve(directory, String(id))),
-		publishNew: id =>
-			copyFile(
-				temp,
-				resolve(directory, String(id)),
-				constants.COPYFILE_EXCL
-			),
+		async publishNew(id, resume) {
+			const path = resolve(directory, String(id))
+			try {
+				await copyFile(temp, path, constants.COPYFILE_EXCL)
+				return true
+			} catch (error) {
+				// An ambiguous database failure leaves the original copy in place. Never overwrite or discard it.
+				if (
+					resume &&
+					error instanceof Error &&
+					"code" in error &&
+					error.code === "EEXIST"
+				) {
+					const existing = await readBoundedFile(path, bytes.length)
+					if (existing && fileVersionMatches(existing, version))
+						return false
+				}
+				throw error
+			}
+		},
 		removePublished: id =>
 			rm(resolve(directory, String(id)), { force: true }).catch(error =>
 				console.error("Failed to remove unpublished asset file", error)
@@ -127,7 +145,7 @@ export const publishStagedAsset = (
 
 /** New Economy IDs have no previous files, so publish their files before exposing database records. */
 export const publishNewStagedAssets = (
-	assets: { id: number; staged: StagedAsset }[],
+	assets: { id: number; staged: StagedAsset; resume?: boolean }[],
 	create: () => Promise<boolean>
 ): Promise<boolean> =>
 	withAssetPublications(
@@ -139,10 +157,9 @@ export const publishNewStagedAssets = (
 					await staged.removePublished(id)
 			}
 			try {
-				for (const asset of assets) {
-					await asset.staged.publishNew(asset.id)
-					published.push(asset)
-				}
+				for (const asset of assets)
+					if (await asset.staged.publishNew(asset.id, asset.resume))
+						published.push(asset)
 			} catch (error) {
 				await discard()
 				throw error

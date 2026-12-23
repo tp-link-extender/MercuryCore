@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test"
-import { legacyModel } from "../../routes/studio/toolbox/legacyModel.server.ts"
+import {
+	legacyModel,
+	validSelection,
+} from "../../routes/studio/toolbox/legacyModel.server.ts"
 import { validateModelUpload } from "./modelUpload"
 
 const xml = (text: string): ArrayBuffer => new TextEncoder().encode(text).buffer
@@ -76,6 +79,72 @@ const literals = (data: Buffer): Buffer =>
 
 const part = instanceClass("Part")
 const partModel = model(chunk("INST", part), parentTable(), end)
+
+test("2016 selection uploads accept embedded scripts but reject linked code and local files", () => {
+	const selection = (property: string, value: string): ArrayBuffer => {
+		const prop = Buffer.concat([
+			u32(0),
+			name(property),
+			Buffer.from([1]),
+			name(value),
+		])
+		return bytes(
+			model(
+				chunk("INST", instanceClass("Script")),
+				chunk("PROP", prop, literals(prop)),
+				parentTable(),
+				end
+			)
+		)
+	}
+	expect(validSelection(bytes(partModel))).toBe(true)
+	expect(validSelection(selection("Source", "print('example')"))).toBe(true)
+	expect(validSelection(selection("LinkedSource", ""))).toBe(true)
+	expect(
+		validSelection(selection("LinkedSource", "rbxassetid://123456789"))
+	).toBe(false)
+	for (const prop of [
+		"Texture",
+		"ShirtTemplate",
+		"PantsTemplate",
+		"Graphic",
+		"SkyboxBk",
+		"HoverImage",
+	]) {
+		for (const path of [
+			"file:///local.png",
+			String.raw`C:\local.png`,
+			String.raw`\\pc\image.png`,
+		])
+			expect(validSelection(selection(prop, path))).toBe(false)
+		expect(validSelection(selection(prop, "rbxassetid://123456789"))).toBe(
+			true
+		)
+	}
+	expect(validSelection(selection("Name", "file:///example"))).toBe(true)
+	expect(validSelection(selection("MeshId", "rbxassetid://123456789"))).toBe(
+		true
+	)
+	expect(validSelection(bytes(partModel.subarray(0, -1)))).toBe(false)
+})
+
+test("2013 LinkedSource properties must also load in Toolbox", () => {
+	for (const content of [
+		"",
+		"<null/>",
+		"<url/>",
+		"<url></url>",
+		"<url>file:///script</url>",
+	]) {
+		const file = new TextEncoder().encode(
+			`<roblox version="4"><Item class="Script"><Properties><Content name="LinkedSource">${content}</Content></Properties></Item></roblox>`
+		)
+		const accepted = validSelection(file.buffer, "2013")
+		expect(accepted).toBe(content === "" || content === "<null/>")
+		if (accepted) expect(() => legacyModel(file)).not.toThrow()
+		else expect(() => legacyModel(file)).toThrow()
+	}
+})
 
 test("2013 handles compressed binary script classes and missing Disabled properties", () => {
 	const script = instanceClass("LocalScript")

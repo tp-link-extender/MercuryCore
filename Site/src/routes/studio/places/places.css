@@ -20,6 +20,25 @@ main {
 	padding: 0 4%;
 	margin: auto;
 }
+a {
+	color: #c2adff;
+}
+li a {
+	display: block;
+	overflow: hidden;
+	color: #f4f2f7;
+	text-decoration: none;
+	border-radius: 12px;
+}
+li img {
+	position: absolute;
+	top: 0;
+	left: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+	border-radius: 12px;
+}
 /* NavbarShell's Site utilities expressed as table cells for Qt 4 WebKit. */
 nav {
 	padding: 0 16px;
@@ -144,15 +163,9 @@ li {
 	padding: 0 10px 22px;
 	font-size: 16px;
 }
-a {
-	color: #c2adff;
-}
-li a {
-	display: block;
-	overflow: hidden;
-	color: #f4f2f7;
-	text-decoration: none;
-	border-radius: 12px;
+.models li img {
+	left: 21.875%;
+	width: 56.25%;
 }
 li a:hover img,
 li a:focus img {
@@ -162,15 +175,6 @@ li a:focus img {
 	position: relative;
 	height: 0;
 	padding-bottom: 56.25%;
-	border-radius: 12px;
-}
-li img {
-	position: absolute;
-	top: 0;
-	left: 0;
-	display: block;
-	width: 100%;
-	height: 100%;
 	border-radius: 12px;
 }
 li p {
@@ -193,7 +197,7 @@ li p {
 	bottom: 0;
 	left: 0;
 	content: "";
-	background-image:
+	background:
 		-webkit-radial-gradient(#ac8af3 1.3px, transparent 1.6px),
 		-webkit-radial-gradient(#ac8af3 1.3px, transparent 1.6px),
 		-webkit-radial-gradient(#ac8af3 1.3px, transparent 1.6px),
@@ -218,10 +222,6 @@ li p {
 }
 .new.disabled:after {
 	opacity: 0.35;
-}
-.new.disabled .plus:before,
-.new.disabled .plus:after {
-	background: #88858d;
 }
 .plus {
 	position: absolute;
@@ -251,6 +251,10 @@ li p {
 	width: 4px;
 	height: 46px;
 }
+.new.disabled .plus:before,
+.new.disabled .plus:after {
+	background: #88858d;
+}
 @media (min-width: 1450px) {
 	li {
 		width: 20%;
@@ -270,6 +274,22 @@ li p {
 	li {
 		width: 100%;
 	}
+}
+.models li {
+	position: relative;
+}
+.models small {
+	position: absolute;
+	bottom: 14px;
+	left: 26px;
+	color: #c8b5ff;
+}
+.model-pages {
+	padding-bottom: 32px;
+	text-align: center;
+}
+.model-pages a {
+	margin: 0 12px;
 }
 .create-game {
 	max-width: 560px;

@@ -290,7 +290,7 @@ func (e *Economy) Stipend(user User) (tid TransferID, err error) {
 }
 
 // createUnlimitedSourceWithPrice mints an unlimited source and charges price for it. A zero price is free, since currencyItems returns no currency entry at zero.
-func (e *Economy) createUnlimitedSourceWithPrice(u User, price Quantity) (src UnlimitedSource, tid TransferID, err error) {
+func (e *Economy) createUnlimitedSourceWithPrice(u User, price Quantity, tid TransferID) (src UnlimitedSource, id TransferID, err error) {
 	// Numeric ids are 9 digits, so a collision with an existing source is possible; retry rather than sharing the id, which would let both owners issue the same asset
 	for range maxIdAttempts {
 		src = RandUnlimitedSource()
@@ -309,8 +309,6 @@ func (e *Economy) createUnlimitedSourceWithPrice(u User, price Quantity) (src Un
 				},
 			},
 		}
-		tid = MakeTransferID()
-
 		err = e.ledger.Transfer(tid, tf)
 		if err == nil {
 			return src, tid, nil
@@ -325,10 +323,32 @@ func (e *Economy) createUnlimitedSourceWithPrice(u User, price Quantity) (src Un
 }
 
 func (e *Economy) CreateUnlimitedSource(u User) (src UnlimitedSource, tid TransferID, err error) {
-	return e.createUnlimitedSourceWithPrice(u, e.UnlimitedSourcePrice)
+	return e.createUnlimitedSourceWithPrice(u, e.UnlimitedSourcePrice, MakeTransferID())
 }
 
-// CreateUnlimitedSourceFree mints an unlimited source without charging the user. The caller must have authorised a staff member (permission level 3+), since the Economy has no permission model.
+// CreateUnlimitedSourceFree creates an authorised upload without charging the user.
 func (e *Economy) CreateUnlimitedSourceFree(u User) (src UnlimitedSource, tid TransferID, err error) {
-	return e.createUnlimitedSourceWithPrice(u, 0)
+	return e.createUnlimitedSourceWithPrice(u, 0, MakeTransferID())
+}
+
+// CreateModelSource recovers the original free source if the Site missed the transfer acknowledgement.
+func (e *Economy) CreateModelSource(u User, started uint64, publication string) (UnlimitedSource, error) {
+	tid := NewTransferID(started, "model-"+publication)
+	src, _, err := e.createUnlimitedSourceWithPrice(u, 0, tid)
+	if !errors.Is(err, ErrDuplicateTransferID) {
+		return src, err
+	}
+
+	tf, err := e.ledger.GetTransfer(tid)
+	if err != nil {
+		return UnlimitedSource{}, err
+	}
+	if tf[0].Owner == u && len(tf[1].Items.One) == 1 {
+		for item := range tf[1].Items.One {
+			if original, ok := item.(UnlimitedSource); ok && e.OwnsOne(u, original) {
+				return original, nil
+			}
+		}
+	}
+	return UnlimitedSource{}, ErrDuplicateTransferID
 }

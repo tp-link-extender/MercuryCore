@@ -13,6 +13,7 @@ import iaidQuery from "./catalog/iaid.surql"
 import iconQuery from "./catalog/icon.surql"
 import libraryQuery from "./catalog/library.surql"
 import listQuery from "./catalog/list.surql"
+import modelPublicationQuery from "./catalog/modelPublication.surql"
 import nameQuery from "./catalog/name.surql"
 import pageQuery from "./catalog/page.surql"
 import pendingQuery from "./catalog/pending.surql"
@@ -20,6 +21,7 @@ import purgeQuery from "./catalog/purge.surql"
 import restoreVersionedReuploadQuery from "./catalog/restoreVersionedReupload.surql"
 import reuploadQuery from "./catalog/reupload.surql"
 import reuploadVersionedAssetQuery from "./catalog/reuploadVersionedAsset.surql"
+import selectionPageQuery from "./catalog/selectionPage.surql"
 import settingsQuery from "./catalog/settings.surql"
 import updateQuery from "./catalog/update.surql"
 import setVisibilityQuery from "./catalog/visibility.surql"
@@ -228,6 +230,7 @@ interface VersionedReupload {
 export async function recordVersionedReupload(
 	args: VersionedReupload & {
 		assetType: 3 | 4 | 5 | 10
+		expectedName: string
 		version: string
 		expectedVersion?: string
 	}
@@ -259,6 +262,25 @@ export interface AssetRow extends AssetFind {
 	id: number
 }
 
+interface SelectionPage {
+	models: AssetRow[]
+	page: number
+	pages: number
+}
+
+export async function selectionPage(
+	ids: number[],
+	requested: number
+): Promise<SelectionPage> {
+	if (ids.length === 0) return { models: [], page: 1, pages: 1 }
+	const [page] = await dbQuery<[SelectionPage]>(selectionPageQuery, {
+		ids: ids.map(id => Record("asset", id)),
+		limit: 18,
+		requested,
+	})
+	return page
+}
+
 export async function assetRowsOf(ids: number[]): Promise<AssetRow[]> {
 	if (ids.length === 0) return []
 	const [rows] = await dbQuery<AssetRow[][]>(assetRowsQuery, {
@@ -284,11 +306,28 @@ export async function createAsset(args: {
 	return txValue(results) === true
 }
 
+export interface AssetPublication {
+	publicationHash: string
+	publicationKey: string
+}
+
+interface ModelPublication {
+	id: number
+	publicationHash: string
+	visibility: string
+}
+
+export const modelPublication = (
+	publicationKey: string
+): Promise<ModelPublication | undefined> =>
+	dbQueryOne<ModelPublication>(modelPublicationQuery, { publicationKey })
+
 interface SingleAsset {
 	description?: string
 	id: number
 	name: string
 	price: number
+	publication?: AssetPublication
 	visibility: string
 }
 
@@ -299,8 +338,11 @@ async function createSingleAsset(
 		version?: string
 	}
 ): Promise<boolean> {
+	const { publication, ...asset } = args
 	const results = await dbQuery<boolean[]>(createSingleAssetQuery, {
-		...args,
+		...asset,
+		publicationHash: publication?.publicationHash ?? null,
+		publicationKey: publication?.publicationKey ?? null,
 		version: args.version ?? null,
 	})
 	return txValue(results) === true

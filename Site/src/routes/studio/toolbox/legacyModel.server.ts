@@ -13,10 +13,55 @@ function invalid(): never {
 	throw new Error("Unsupported model script properties")
 }
 
+// Binary models serialise Content properties as strings, just like names and Lua source.
+const contentProperties = new Set([
+	"AnimationId",
+	"CursorIcon",
+	"Graphic",
+	"HoverImage",
+	"Image",
+	"MeshId",
+	"MeshID",
+	"MoonTextureId",
+	"PantsTemplate",
+	"PressedImage",
+	"ShirtTemplate",
+	"SkyboxBk",
+	"SkyboxDn",
+	"SkyboxFt",
+	"SkyboxLf",
+	"SkyboxRt",
+	"SkyboxUp",
+	"SoundId",
+	"SunTextureId",
+	"Texture",
+	"TextureId",
+	"TextureID",
+	"Video",
+])
+const localFile = /^\s*(?:file:|[a-z]:[\\/]|\\\\)/i
+
+function checkContent(chunk: Buffer, offset: number, count: number): void {
+	if (chunk[offset] !== 1) invalid()
+	let pos = offset + 1
+	for (let i = 0; i < count; i++) {
+		const size = chunk.readUInt32LE(pos)
+		pos += 4
+		if (
+			pos + size > chunk.length ||
+			localFile.test(chunk.toString("utf8", pos, pos + size))
+		)
+			invalid()
+		pos += size
+	}
+	if (pos !== chunk.length) invalid()
+}
+
 // Splice properties by parser offsets so embedded Lua, CDATA and unrelated properties stay intact.
 function xmlModel(
 	data: Uint8Array<ArrayBuffer>,
-	preserveScriptStates: boolean
+	preserveScriptStates: boolean,
+	selection: boolean
 ): Model {
 	const xml = new TextDecoder().decode(data)
 	const parser = new SaxesParser()
@@ -25,12 +70,28 @@ function xmlModel(
 	let cursor = 0
 	let scripts = false
 	let skip = 0
+	let contentDepth = 0
+	let content = ""
+	const append = (text: string): void => {
+		if (contentDepth) content += text
+	}
+	parser.on("text", append)
+	parser.on("cdata", append)
 	const flag = '<bool name="Disabled">true</bool>'
 	const replace = (start: number, value: string): void => {
 		parts.push(xml.slice(cursor, start), value)
 		cursor = parser.position
 	}
 	parser.on("opentag", tag => {
+		if (
+			selection &&
+			(tag.name === "Content" ||
+				contentProperties.has(tag.attributes.name))
+		) {
+			if (contentDepth) invalid()
+			contentDepth = 1
+			content = ""
+		} else if (contentDepth) contentDepth++
 		const item = items.at(-1)
 		if (skip) invalid()
 		if (tag.name === "Item") {
@@ -67,6 +128,10 @@ function xmlModel(
 			skip = xml.lastIndexOf("<", parser.position - 1)
 	})
 	parser.on("closetag", tag => {
+		if (contentDepth) {
+			contentDepth--
+			if (!contentDepth && localFile.test(content)) invalid()
+		}
 		if (skip) {
 			replace(skip, "")
 			skip = 0
@@ -98,9 +163,10 @@ function disabledChunk(id: number, count: number): Buffer {
 	return chunk
 }
 
-export function legacyModel(
+function processModel(
 	data: Uint8Array<ArrayBuffer>,
-	preserveScriptStates = false
+	preserveScriptStates: boolean,
+	selection: boolean
 ): Model {
 	const counts = new Map<number, number>()
 	const scripts = new Set<number>()
@@ -131,7 +197,9 @@ export function legacyModel(
 					values.some(Boolean)
 				)
 					invalid()
-			} else if (
+			} else if (selection && contentProperties.has(name))
+				checkContent(chunk, offset, counts.get(id) ?? invalid())
+			else if (
 				scripts.has(id) &&
 				(name === "Disabled" || name === "Enabled")
 			) {
@@ -142,7 +210,7 @@ export function legacyModel(
 	)
 	if (!valid) invalid()
 	if (data[7] !== 0x21) {
-		const result = xmlModel(data, preserveScriptStates)
+		const result = xmlModel(data, preserveScriptStates, selection)
 		if (result.data.byteLength > modelUploadMaxBytes) invalid()
 		return result
 	}
@@ -152,4 +220,24 @@ export function legacyModel(
 	const result = Buffer.concat(parts)
 	if (result.byteLength > modelUploadMaxBytes) invalid()
 	return { data: Uint8Array.from(result), scripts: true }
+}
+
+export const legacyModel = (
+	data: Uint8Array<ArrayBuffer>,
+	preserveScriptStates = false
+): Model => processModel(data, preserveScriptStates, false)
+
+export function validSelection(
+	bytes: ArrayBuffer,
+	version: "2013" | "2016" = "2016"
+): boolean {
+	const data = new Uint8Array(bytes)
+	if (version === "2016" && data[7] !== 0x21) return false
+	try {
+		// Check that the 2013 Toolbox can also insert the model with scripts disabled.
+		processModel(data, version === "2016", true)
+		return true
+	} catch {
+		return false
+	}
 }

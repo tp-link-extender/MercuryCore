@@ -11,11 +11,12 @@ import {
 /** Finds assets whose sources belong to the user, including sources inside their packages. */
 export async function createdAssetIds(
 	f: typeof globalThis.fetch,
-	userId: string
+	userId: string,
+	options?: { includePackages: boolean }
 ): ReturnValue<Set<number>> {
 	const items = await inventory(f, new User(userId))
 	if (!items.ok) return items
-	return createdIdsFromInventory(f, items.value)
+	return createdIdsFromInventory(f, items.value, options)
 }
 
 export async function createdIdsFromInventory(

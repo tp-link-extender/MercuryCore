@@ -66,6 +66,40 @@ test("stages complete bytes and their hash before publishing an asset", async ()
 	)
 })
 
+test("a retry can reuse only an identical published file and cannot delete it", async () => {
+	await withStagedAsset(
+		bytes.buffer,
+		async staged => {
+			const path = join(root, "assets", "1")
+			const assets = [{ id: 1, resume: true, staged }]
+			await rejects(
+				publishNewStagedAssets(assets, () =>
+					Promise.reject(new Error("lost acknowledgement"))
+				),
+				/lost acknowledgement/
+			)
+			expect(
+				await publishNewStagedAssets(assets, () =>
+					Promise.resolve(false)
+				)
+			).toBe(false)
+			expect(await readFile(path)).toEqual(Buffer.from(bytes))
+			expect(
+				await publishNewStagedAssets(assets, () =>
+					Promise.resolve(true)
+				)
+			).toBe(true)
+			await writeFile(path, "different")
+			await rejects(
+				publishNewStagedAssets(assets, () => Promise.resolve(true)),
+				{ code: "EEXIST" }
+			)
+			expect(await readFile(path, "utf8")).toBe("different")
+		},
+		root
+	)
+})
+
 test("removes an unpublished staged file when source or metadata creation fails", async () => {
 	await rejects(
 		withStagedAsset(

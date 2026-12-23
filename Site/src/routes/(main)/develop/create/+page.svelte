@@ -7,13 +7,14 @@
 	import { assetUploadOptions } from "#lib/assetUpload.ts"
 	import { formatNumber } from "#lib/i18n.ts"
 	import { m } from "#lib/paraglide/messages.js"
+	import { isClothing } from "./assetTypes"
 	import { formData } from "./create.remote.js"
 
 	const { data } = $props()
 
 	const selectedType = $derived(formData.fields.type.value() ?? data.assetType ?? data.assetTypes[0])
 	const upload = $derived(assetUploadOptions(selectedType))
-	const currency = $derived(`${data.currencySymbol}${formatNumber(upload ? data.sourcePrice : data.price)}`)
+	const fee = $derived(isClothing(selectedType) ? data.clothingPrice : 0n)
 </script>
 
 <Head name={data.siteName} title={m.develop_create_title()} />
@@ -30,7 +31,7 @@
 	formData={formData}
 	nopad
 	enctype="multipart/form-data"
-	submit={m.develop_create_submit({ price: currency })}
+	submit={fee ? m.develop_create_paid({ price: `${data.currencySymbol}${formatNumber(fee)}` }) : m.develop_create_submit()}
 	class="ctnr pt-8 max-w-200 light-text">
 	<Select
 		formData={formData}

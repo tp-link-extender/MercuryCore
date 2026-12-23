@@ -7,6 +7,8 @@ LET $asset = CREATE ONLY asset CONTENT {
 	}],
 	name: $name,
 	price: $price,
+	publicationKey: $publicationKey ?? NONE,
+	publicationHash: $publicationHash ?? NONE,
 	type: $assetType,
 	visibility: $visibility,
 };

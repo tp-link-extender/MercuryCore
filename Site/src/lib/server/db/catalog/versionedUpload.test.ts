@@ -18,6 +18,36 @@ const audit = /DEFINE FUNCTION OVERWRITE fn::auditLog\(.+?\n\};/s.exec(
 const oldVersion = "a".repeat(64)
 const newVersion = "b".repeat(64)
 
+test.skipIf(!surreal)(
+	"model publication survives a lost acknowledgement and is scoped to its creator",
+	() => {
+		const results = runQueries(`
+		${assetSchema}
+		LET $assetType = 10;
+		LET $version = "${newVersion}";
+		LET $id = 123456789;
+		LET $description = "";
+		LET $name = "Tree";
+		LET $price = 1;
+		LET $visibility = "Pending";
+		LET $publicationKey = "alice:one";
+		LET $publicationHash = "${oldVersion}";
+		${sql("createSingleAsset")}
+		${sql("modelPublication")}
+		LET $publicationKey = "bob:one";
+		${sql("modelPublication")}
+	`)
+		expect(results.at(-3)).toEqual([
+			{
+				id: 123456789,
+				publicationHash: oldVersion,
+				visibility: "Pending",
+			},
+		])
+		expect(results.at(-1)).toEqual([])
+	}
+)
+
 for (const { assetType, assetName } of [
 	{ assetName: "Audio", assetType: 3 },
 	{ assetName: "Mesh", assetType: 4 },
@@ -90,6 +120,16 @@ for (const { assetType, assetName } of [
 			visibility: "Visible",
 		},
 		{
+			expected: oldVersion,
+			expectedName: "Former name",
+			expectedVisibility: "Visible",
+			name: "concurrent rename prevents stale replacement",
+			stored: oldVersion,
+			type: assetType,
+			updated: false,
+			visibility: "Visible",
+		},
+		{
 			expected: newVersion,
 			expectedVisibility: "Visible",
 			name: "stale version cannot be replaced",
@@ -129,6 +169,7 @@ for (const { assetType, assetName } of [
 			LET $assetType = ${assetType};
 			LET $version = "${newVersion}";
 			LET $expectedVersion = ${JSON.stringify(scenario.expected)};
+			LET $expectedName = "${scenario.expectedName ?? "Asset"}";
 			LET $expectedVisibility = "${scenario.expectedVisibility}";
 			LET $visibility = "Pending";
 			LET $note = "Upload";

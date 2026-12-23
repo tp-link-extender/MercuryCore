@@ -11,7 +11,13 @@ import {
 	scriptUploadMaxBytes,
 	scriptUploadTooLarge,
 } from "#lib/scriptUpload.ts"
-import { createVersionedAsset } from "./db/catalog.ts"
+import {
+	type AssetCheck,
+	type AssetPublication,
+	createVersionedAsset,
+	recordVersionedReupload,
+	restoreVersionedReupload,
+} from "./db/catalog.ts"
 import { validateMeshUpload } from "./meshUpload.ts"
 import { validateModelUpload } from "./modelUpload.ts"
 import {
@@ -20,7 +26,11 @@ import {
 } from "./prepareAudioUpload.ts"
 import requestRender, { queueMeshThumbnail } from "./requestRender.ts"
 import { scriptUploadProblem } from "./scriptUpload.ts"
-import { publishNewStagedAssets, withStagedAsset } from "./stagedAssetFile.ts"
+import {
+	publishNewStagedAssets,
+	publishStagedAsset,
+	withStagedAsset,
+} from "./stagedAssetFile.ts"
 
 const uploadTypes = Object.freeze({
 	3: {
@@ -132,14 +142,21 @@ export const createVersionedUpload = (
 		description?: string
 		name: string
 		price: number
+		publication?: AssetPublication
 		visibility: string
 	}
 ): Promise<number | undefined> =>
 	withStagedAsset(bytes, async staged => {
 		const id = await createId()
 		if (id === undefined) return
-		const stored = await publishNewStagedAssets([{ id, staged }], () =>
-			createVersionedAsset({ ...details, id, version: staged.version })
+		const stored = await publishNewStagedAssets(
+			[{ id, resume: details.publication !== undefined, staged }],
+			() =>
+				createVersionedAsset({
+					...details,
+					id,
+					version: staged.version,
+				})
 		)
 		if (!stored) return
 		await renderVersionedAsset(
@@ -151,3 +168,52 @@ export const createVersionedUpload = (
 		)
 		return id
 	})
+
+/** Replace only the file and moderation state that the caller authorised. */
+export function replaceVersionedUpload(
+	f: typeof fetch,
+	assetId: number,
+	asset: AssetCheck,
+	assetType: VersionedUploadType,
+	bytes: ArrayBuffer,
+	upload: Pick<
+		Parameters<typeof recordVersionedReupload>[0],
+		"user" | "asset" | "note"
+	>,
+	visibility: string
+): Promise<boolean> {
+	return withStagedAsset(bytes, async staged => {
+		const stored = await publishStagedAsset(
+			assetId,
+			staged,
+			version =>
+				recordVersionedReupload({
+					...upload,
+					assetType,
+					expectedName: asset.name,
+					expectedVersion: asset.fileVersion,
+					expectedVisibility: asset.visibility,
+					version,
+					visibility,
+				}),
+			failedVersion =>
+				restoreVersionedReupload({
+					asset: upload.asset,
+					assetType,
+					expectedVersion: failedVersion,
+					expectedVisibility: visibility,
+					version: asset.fileVersion,
+					visibility: asset.visibility,
+				})
+		)
+		if (stored)
+			await renderVersionedAsset(
+				f,
+				assetType,
+				assetId,
+				staged.version,
+				visibility
+			)
+		return stored
+	})
+}

@@ -1,0 +1,109 @@
+import { createHash } from "node:crypto"
+import type { AssetRow } from "#lib/server/db/catalog.ts"
+
+export const revision = (userId: string, asset: AssetRow): string =>
+	createHash("sha256")
+		.update(
+			JSON.stringify([
+				userId,
+				asset.id,
+				asset.fileVersion,
+				asset.visibility,
+				asset.name,
+			])
+		)
+		.digest("hex")
+
+interface Attempt {
+	hash: string
+	pending?: Promise<Publication>
+	sourceId?: number
+	started: number
+}
+
+interface Publication {
+	id: number
+	visibility: string
+}
+
+interface Creation {
+	attempt?: Attempt
+	expires: number
+	price: string
+	user: string
+}
+
+const forms = new Map<string, Creation>()
+
+export function issueForm(
+	user: string,
+	price: string,
+	now = Date.now()
+): string | undefined {
+	const outstanding: string[] = []
+	for (const [key, form] of forms)
+		if (!form.attempt?.pending && form.expires <= now) forms.delete(key)
+		else if (form.user === user) outstanding.push(key)
+	// Only retire abandoned dialogs. An interrupted upload may already own an Economy source.
+	if (outstanding.length >= 8) {
+		const abandoned = outstanding.find(key => !forms.get(key)?.attempt)
+		if (!abandoned) return
+		forms.delete(abandoned)
+	}
+	if (forms.size >= 4096) return
+	const id = crypto.randomUUID()
+	forms.set(id, { expires: now + 30 * 60_000, price, user })
+	return id
+}
+
+// Bind the first submission before yielding. Concurrent copies wait for the same result.
+export function submitForm(
+	id: string,
+	user: string,
+	price: string,
+	hash: string,
+	checkLimit: () => void,
+	publish: (attempt: Attempt) => Promise<Publication>,
+	now = Date.now()
+): Promise<Publication> | undefined {
+	const form = forms.get(id)
+	if (
+		!form ||
+		form.user !== user ||
+		form.price !== price ||
+		form.expires <= now
+	)
+		return
+	if (!form.attempt) {
+		checkLimit()
+		form.attempt = { hash, started: now }
+	}
+	const { attempt } = form
+	if (attempt.hash !== hash) return
+	attempt.pending ??= Promise.resolve()
+		.then(() => publish(attempt))
+		.then(result => {
+			forms.delete(id)
+			return result
+		})
+		.finally(() => {
+			attempt.pending = undefined
+		})
+	return attempt.pending
+}
+
+export function modelDetails(
+	fields: URLSearchParams
+): { name: string; description: string; price: number } | undefined {
+	const name = fields.get("name")?.trim() ?? ""
+	const description = fields.get("description")?.trim() ?? ""
+	const price = fields.get("salePrice") ?? ""
+	if (
+		name.length < 3 ||
+		name.length > 50 ||
+		description.length > 1000 ||
+		!/^(0|[1-9]\d{0,2})$/.test(price)
+	)
+		return
+	return { description, name, price: Number(price) }
+}

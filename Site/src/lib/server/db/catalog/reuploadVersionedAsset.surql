@@ -1,6 +1,6 @@
 BEGIN TRANSACTION;
 LET $matched = UPDATE $asset SET fileVersion = $version, visibility = $visibility
-	WHERE type = $assetType AND visibility = $expectedVisibility
+	WHERE type = $assetType AND name = $expectedName AND visibility = $expectedVisibility
 		AND fileVersion = (IF $expectedVersion = NULL { NONE } ELSE { $expectedVersion })
 	RETURN BEFORE;
 IF array::len($matched) {
