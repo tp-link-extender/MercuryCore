@@ -6,6 +6,7 @@
 	import { formatDateTime } from "#lib/i18n.ts"
 	import type { LikeForm } from "#lib/like2.ts"
 	import { m } from "#lib/paraglide/messages.js"
+	import { plainIssues } from "#lib/validate.ts"
 	import CommentLike from "./CommentLike.svelte"
 
 	let {
@@ -87,19 +88,23 @@
 	{:else}
 		<div class="card reply bg-darker p-4 pt-2 max-w-3/4">
 			<form
-				{...replyFormFor}
-				onsubmit={() => {
+				{...replyFormFor.enhance(async ({ element, submit }): Promise<void> => {
+					if (!(await submit()) || !element.isConnected) return
+					element.reset()
 					replyingTo = ""
-				}}>
+				})}>
 				<label for="content" class="light-text pb-2">
 					{m.comment_post_reply()}
 				</label>
-				<fieldset class="flex flex-col gap-3">
+				<fieldset class="flex flex-col gap-3" disabled={replyFormFor.pending > 0}>
 					<textarea
 						{...replyFormFor.fields.content.as("text")}
 						placeholder={m.comment_placeholder()}
 						rows="4">
 					</textarea>
+					{#each plainIssues(replyFormFor.fields.allIssues()) as issue}
+						<p role="alert" class="text-red-500">{issue.message}</p>
+					{/each}
 					<div class="flex gap-3">
 						<button class="btn btn-secondary">
 							<fa fa-message class="pr-2"></fa>
