@@ -116,6 +116,10 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 		if (asset.type === 32)
 			return issues.asset("Packages cannot be reuploaded")
 
+		// A texture is not in the review queue, so it can only be replaced through its item, which is
+		if (asset.type === 1 && user.permissionLevel < 3)
+			return issues.asset(m.catalog_reupload_texture())
+
 		// a moderated asset can't be taken out of moderation by its owner reuploading it
 		const allowModerated = user.permissionLevel >= 4
 		if (asset.visibility === "Moderated" && !allowModerated)

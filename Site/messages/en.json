@@ -4,6 +4,7 @@
 	"catalog_reupload_pending": "This asset is currently pending approval – your upload will stay pending until an admin approves it.",
 	"catalog_reupload_review": "Your upload will need to be approved by an admin before going live.",
 	"catalog_reupload_moderated": "This asset has been moderated and cannot be reuploaded.",
+	"catalog_reupload_texture": "This image is the texture of another item. Reupload that item instead.",
 	"catalog_upload_required": "You must upload an asset",
 	"catalog_upload_too_large": "Asset must be less than {maxMB} MB in size",
 	"catalog_upload_failed": "Asset failed to upload",
