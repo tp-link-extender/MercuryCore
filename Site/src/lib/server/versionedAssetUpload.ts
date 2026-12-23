@@ -140,6 +140,7 @@ export const createVersionedUpload = (
 	details: {
 		assetType: VersionedUploadType
 		description?: string
+		forSale?: boolean
 		name: string
 		price: number
 		publication?: AssetPublication

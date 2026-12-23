@@ -5,6 +5,7 @@ LET $asset = CREATE ONLY asset CONTENT {
 	description: [{
 		text: $description ?? "",
 	}],
+	forSale: $forSale ?? true,
 	name: $name,
 	price: $price,
 	publicationKey: $publicationKey ?? NONE,
