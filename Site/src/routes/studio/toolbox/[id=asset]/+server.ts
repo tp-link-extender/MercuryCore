@@ -1,6 +1,7 @@
-import { error, json } from "@sveltejs/kit"
+import { error } from "@sveltejs/kit"
 import { libraryTabTypes } from "#lib/assetTypes.ts"
 import { assetRegex } from "#lib/paramTests.ts"
+import { assetFileVersion } from "#lib/server/assetDelivery.ts"
 import config from "#lib/server/config.ts"
 import { assetForSale, assetIconOf } from "#lib/server/db/catalog.ts"
 import { assetOwner } from "#lib/server/economy.ts"
@@ -128,20 +129,34 @@ export async function GET(event: RequestEvent): Promise<Response> {
 	const asset = await assetIconOf(id)
 	const data = await instanceData(id, asset)
 	if (studioVersion(event.request) === "2016") return instanceResponse(data)
-	let file = { data, scripts: false }
-	if (asset?.type === 10)
+	const headers = { "cache-control": "private, no-store" }
+	const decision = event.url.searchParams.get("scripts")
+	const version = event.url.searchParams.get("modelVersion")
+	if (decision !== null || version !== null) {
+		if (decision !== "enable" && decision !== "disable") error(400)
+		if (asset?.type !== 10 || version !== assetFileVersion(data)) error(409)
+	}
+
+	let snapshot = data
+	if (asset?.type === 10) {
+		let model: ReturnType<typeof legacyModel>
 		try {
-			file = legacyModel(data)
+			model = legacyModel(data, decision === "enable")
 		} catch {
 			error(422)
 		}
+		// The confirmation can stay open indefinitely. Only grant a download after the user answers for this exact model.
+		if (model.scripts && decision === null)
+			return Response.json(
+				{ modelVersion: assetFileVersion(data), scripts: true },
+				{ headers }
+			)
+		snapshot = model.data
+	}
 
-	const downloadTicket = issueDownload(user.id, file)
+	const downloadTicket = issueDownload(user.id, snapshot)
 	if (!downloadTicket) error(503)
-	return json(
-		{ downloadTicket, scripts: file.scripts },
-		{ headers: { "cache-control": "private, no-store" } }
-	)
+	return Response.json({ downloadTicket, scripts: false }, { headers })
 }
 
 export async function POST(event: RequestEvent): Promise<Response> {

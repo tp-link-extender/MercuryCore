@@ -50,10 +50,13 @@ export const readMeshFile = (
 ): Promise<Uint8Array<ArrayBuffer> | undefined> =>
 	readAssetFile(id, meshUploadMaxBytes)
 
+export const assetFileVersion = (bytes: Uint8Array): string =>
+	createHash("sha256").update(bytes).digest("hex")
+
 export const fileVersionMatches = (
 	bytes: Uint8Array,
 	version: string
-): boolean => createHash("sha256").update(bytes).digest("hex") === version
+): boolean => assetFileVersion(bytes) === version
 
 /** Only visible legacy meshes can be downloaded without a versioned render ticket. */
 export const meshRerenderAllowed = (
@@ -63,6 +66,7 @@ export const meshRerenderAllowed = (
 	}: { visibility: string; fileVersion?: string | null },
 	bytes: Uint8Array | undefined
 ): boolean =>
-	!!bytes &&
-	(visibility === "Visible" || (visibility === "Pending" && !!fileVersion)) &&
+	bytes !== undefined &&
+	(visibility === "Visible" ||
+		(visibility === "Pending" && Boolean(fileVersion))) &&
 	assetVersionMatches(bytes, fileVersion)

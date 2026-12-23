@@ -1,70 +1,155 @@
+// @ts-check
 // The 2013 dock exposes synchronous Qt methods through Mariner's CEF bridge.
-;(() => {
+function attachToolbox() {
 	const main = document.querySelector("main")
-	const dialog = main.querySelector("dialog")
-	let busy = false
+	if (!main) return
+	const modal = main.querySelector("dialog")
+	if (!modal) return
+	const { account = "" } = main.dataset
+	const { scripts: scriptsMessage = "", error: errorMessage = "" } =
+		modal.dataset
+	if (!account || !scriptsMessage || !errorMessage) return
+	const dialog = modal
+	const headers = { "x-mercury-studio-version": "2013" }
+	/** @typedef {{ target: HTMLElement, x: number, y: number }} Press */
+	/** @type {Press | null} */
 	let press = null
+	let busy = false
 	let dragged = false
 
-	function promptUser(message, failure = false) {
-		dialog.querySelector("p").textContent = message
-		dialog.querySelector("[value=no]").hidden = failure
-		dialog.querySelector("[value=yes]").hidden = failure
-		dialog.querySelector("[value=close]").hidden = !failure
+	/**
+	 * @param {string} message
+	 * @param {(yes: boolean) => Promise<void>} [answer]
+	 */
+	function promptUser(message, answer) {
+		const text = dialog.querySelector("p")
+		if (text) text.textContent = message
+		for (const button of dialog.querySelectorAll("button"))
+			button.hidden = button.value === "close" ? Boolean(answer) : !answer
 		dialog.returnValue = ""
+		if (answer)
+			dialog.addEventListener(
+				"close",
+				async () => {
+					const choice = dialog.returnValue
+					if (choice === "yes" || choice === "no")
+						await run(() => answer(choice === "yes"))
+				},
+				{ once: true }
+			)
 		dialog.showModal()
-		return new Promise(resolve => {
-			dialog.onclose = () => resolve(dialog.returnValue)
-		})
 	}
 
-	async function act(target, drag) {
-		if (busy || !target) return
-		const { toolboxId, price, confirm } = target.dataset
-		if (!/^\d{9}$/.test(toolboxId)) return
+	/** @param {() => Promise<void>} action */
+	async function run(action) {
+		if (busy || dialog.open) return
 		busy = true
 		try {
-			const path = `/studio/toolbox/${toolboxId}?account=${main.dataset.account}`
-			const headers = { "x-mercury-studio-version": "2013" }
-			if (price !== undefined) {
-				if ((await promptUser(confirm)) !== "yes") return
-				headers["content-type"] = "application/x-www-form-urlencoded"
-				const result = await fetch(path, {
-					body: `price=${price}`,
-					headers,
-					method: "POST",
-				})
-				if (result.status !== 204) throw new Error()
-				location.reload()
-				return
-			}
-
-			const response = await fetch(path, { headers })
-			if (!response.ok) throw new Error()
-			const { downloadTicket, scripts } = await response.json()
-			if (!/^[\w-]{43}$/.test(downloadTicket)) throw new Error()
-			const url = new URL("/studio/toolbox/file", location.origin)
-			url.searchParams.set("downloadTicket", downloadTicket)
-			if (scripts) {
-				// Answering a modal ends the mouse gesture. Use normal insertion after consent.
-				const answer = await promptUser(dialog.dataset.scripts)
-				if (!answer) return
-				if (answer === "yes") url.searchParams.set("scripts", "enable")
-			}
-			if (drag && !scripts) {
-				if (press === drag) window.external.StartDrag(url.href)
-			} else if (!window.external.Insert(url.href)) throw new Error()
+			await action()
 		} catch {
-			await promptUser(dialog.dataset.error, true)
+			promptUser(errorMessage)
 		} finally {
 			busy = false
 			press = null
 		}
 	}
 
+	/**
+	 * @param {unknown} bridge
+	 * @returns {bridge is { Insert(url: string): boolean, StartDrag(url: string): void }}
+	 */
+	const isStudio = bridge =>
+		bridge !== null &&
+		typeof bridge === "object" &&
+		"Insert" in bridge &&
+		typeof bridge.Insert === "function" &&
+		"StartDrag" in bridge &&
+		typeof bridge.StartDrag === "function"
+
+	/**
+	 * @param {URL} path
+	 * @param {Press} [drag]
+	 */
+	async function insert(path, drag) {
+		const response = await fetch(path, { headers })
+		if (!response.ok) throw new Error("Toolbox download failed")
+		/** @type {unknown} */
+		const result = await response.json()
+		if (!result || typeof result !== "object")
+			throw new Error("Invalid Toolbox response")
+		if ("scripts" in result && result.scripts) {
+			const version = "modelVersion" in result && result.modelVersion
+			if (
+				typeof version !== "string" ||
+				!/^[a-f0-9]{64}$/.test(version) ||
+				path.searchParams.has("scripts")
+			)
+				throw new Error("Invalid model confirmation")
+			// Answering the dialog ends the drag. Request a fresh ticket for the same model.
+			promptUser(scriptsMessage, yes => {
+				path.searchParams.set("modelVersion", version)
+				path.searchParams.set("scripts", yes ? "enable" : "disable")
+				return insert(path)
+			})
+			return
+		}
+
+		const ticket = "downloadTicket" in result && result.downloadTicket
+		if (typeof ticket !== "string" || !/^[\w-]{43}$/.test(ticket))
+			throw new Error("Invalid Toolbox download ticket")
+		const url = new URL("/studio/toolbox/file", location.origin)
+		url.searchParams.set("downloadTicket", ticket)
+		/** @type {unknown} */
+		const studio = Reflect.get(window, "external")
+		if (!isStudio(studio)) throw new Error("Missing Studio bridge")
+		if (drag) {
+			if (press === drag) studio.StartDrag(url.href)
+		} else if (!studio.Insert(url.href))
+			throw new Error("Studio insertion failed")
+	}
+
+	/**
+	 * @param {HTMLElement | null} target
+	 * @param {Press} [drag]
+	 */
+	async function act(target, drag) {
+		if (busy || dialog.open || !target) return
+		const { toolboxId, price, confirm } = target.dataset
+		if (!toolboxId || !/^\d{9}$/.test(toolboxId)) return
+		const path = new URL(`/studio/toolbox/${toolboxId}`, location.origin)
+		path.searchParams.set("account", account)
+		if (price === undefined) {
+			await run(() => insert(path, drag))
+			return
+		}
+
+		if (!confirm) return
+		promptUser(confirm, async yes => {
+			if (!yes) return
+			const result = await fetch(path, {
+				body: `price=${price}`,
+				headers: {
+					...headers,
+					"content-type": "application/x-www-form-urlencoded",
+				},
+				method: "POST",
+			})
+			if (result.status !== 204)
+				throw new Error("Toolbox purchase failed")
+			location.reload()
+		})
+	}
+
+	/** @param {MouseEvent} event */
+	const targetOf = event => {
+		if (!(event.target instanceof Element)) return null
+		const target = event.target.closest("[data-toolbox-id]")
+		return target instanceof HTMLElement ? target : null
+	}
+
 	main.addEventListener("mousedown", event => {
 		dragged = false
-		const target = event.target.closest("[data-toolbox-id]")
+		const target = targetOf(event)
 		if (busy || event.button !== 0 || !target || target.matches("button"))
 			return
 		press = { target, x: event.clientX, y: event.clientY }
@@ -72,7 +157,7 @@
 	document.addEventListener("mouseup", () => {
 		press = null
 	})
-	document.addEventListener("mousemove", event => {
+	document.addEventListener("mousemove", async event => {
 		if (!(event.buttons & 1)) press = null
 		if (
 			!press ||
@@ -81,9 +166,11 @@
 		)
 			return
 		dragged = true
-		act(press.target, press)
+		await act(press.target, press)
 	})
-	main.addEventListener("click", event => {
-		if (!dragged) act(event.target.closest("[data-toolbox-id]"))
+	main.addEventListener("click", async event => {
+		if (!dragged) await act(targetOf(event))
 	})
-})()
+}
+
+attachToolbox()

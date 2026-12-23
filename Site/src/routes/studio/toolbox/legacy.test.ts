@@ -10,9 +10,9 @@ const xml = (body: string): Uint8Array<ArrayBuffer> =>
 const flag = (value: boolean): string => `<bool name="Disabled">${value}</bool>`
 
 test("2013 download grants expire and cannot be replayed", () => {
-	const file = { data: xml(""), scripts: false }
+	const file = xml("")
 	const key = issueDownload("user", file, 0) ?? ""
-	expect(takeDownload(key, 1)?.data).toEqual(file.data)
+	expect(takeDownload(key, 1)).toEqual(file)
 	expect(takeDownload(key, 2)).toBeUndefined()
 	expect(
 		takeDownload(issueDownload("user", file, 0) ?? "", 45000)
@@ -22,25 +22,23 @@ test("2013 download grants expire and cannot be replayed", () => {
 	issueDownload("user", file)
 	issueDownload("user", file)
 	expect(takeDownload(first)).toBeUndefined()
-	expect(takeDownload(other)?.data).toEqual(file.data)
+	expect(takeDownload(other)).toEqual(file)
 })
 
 test("nested scripts default to disabled and only change with consent", () => {
 	const source =
 		'<ProtectedString name="Source"><![CDATA[print("🌲<Item/>")]]></ProtectedString>'
 	const file = xml(
-		`<Item class="Script"><Properties>${source}${flag(false)}</Properties><Item class="LocalScript"/></Item><Item class="Script"><Properties/></Item><Item class="Script"></Item>`
+		`<Item class="Script"><Properties>${source}${flag(false)}</Properties><Item class="LocalScript"/></Item><Item class="Script"><Properties/></Item><Item class="Script"></Item><Item class="Script"><Properties>${flag(true)}</Properties></Item>`
 	)
 	const off = legacyModel(file)
 	expect(off.scripts).toBe(true)
-	for (const enabled of [false, true]) {
-		const { data } = enabled ? legacyModel(off.data, true) : off
-		expect(validateModelUpload(data.buffer)).toBe(true)
-		const text = new TextDecoder().decode(data)
-		expect(text).toContain(source)
-		expect(text.split(flag(!enabled))).toHaveLength(5)
-		expect(text).not.toContain(flag(enabled))
-	}
+	expect(validateModelUpload(off.data.buffer)).toBe(true)
+	const text = new TextDecoder().decode(off.data)
+	expect(text).toContain(source)
+	expect(text.split(flag(true))).toHaveLength(6)
+	expect(text).not.toContain(flag(false))
+	expect(legacyModel(file, true).data).toEqual(file)
 })
 
 test("static models pass through and linked source is rejected", () => {
