@@ -3,7 +3,7 @@ import assetsQuery from "./assets.surql"
 
 type Asset = {
 	id: number
-    name: string
+	name: string
 }
 
 export async function load() {

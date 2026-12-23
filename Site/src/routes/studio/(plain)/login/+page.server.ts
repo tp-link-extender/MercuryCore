@@ -1,1 +1,1 @@
-export { load, actions } from "../../../(plain)/login/+page.server"
+export { actions, load } from "../../../(plain)/login/+page.server"

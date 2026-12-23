@@ -1,7 +1,8 @@
 <script lang="ts">
-	import Form from "$components/forms/Form.svelte"
-	import Input from "$components/forms/Input.svelte"
+	
 	import { superForm } from "sveltekit-superforms/client"
+import Form from "$components/forms/Form.svelte"
+	import Input from "$components/forms/Input.svelte"
 
 	const { data } = $props()
 

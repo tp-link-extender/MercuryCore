@@ -5,14 +5,14 @@
 		// biome-ignore lint:
 		var time = 22000
 		// biome-ignore lint:
-		$(document).ready(function () {
+		$(document).ready(() => {
 			function anim() {
 				$("#w1").animate(
 					// alternate between margin-left -1600 and 0px
 					{ marginLeft: direction1 },
 					time,
 					// biome-ignore lint:
-					function () {
+					() => {
 						direction1 = -1600 - direction1
 						anim()
 					}
@@ -22,7 +22,7 @@
 					{ marginLeft: -800 },
 					time * 0.47,
 					// biome-ignore lint:
-					function () {
+					() => {
 						$("#w2").animate(
 							// alternate between margin-left -1600 and 0px
 							{ marginLeft: direction1 },
