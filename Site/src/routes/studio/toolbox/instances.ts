@@ -8,21 +8,21 @@ export function toolboxInstance(
 ): string {
 	const title = `<string name="Name">${escapeXml(name)}</string>`
 	const content = (key: string): string =>
-		'<Content name="' +
-		key +
-		'"><url>' +
-		escapeXml(value) +
-		"</url></Content>"
+		`<Content name="${ 
+		key 
+		}"><url>${ 
+		escapeXml(value) 
+		}</url></Content>`
 	const item = (type: string, properties: string, child = ""): string =>
-		'<Item class="' +
-		type +
-		'" referent="' +
-		(child ? "RBX1" : "RBX0") +
-		'"><Properties>' +
-		properties +
-		"</Properties>" +
-		child +
-		"</Item>"
+		`<Item class="${ 
+		type 
+		}" referent="${ 
+		child ? "RBX1" : "RBX0" 
+		}"><Properties>${ 
+		properties 
+		}</Properties>${ 
+		child 
+		}</Item>`
 	let root: string
 	switch (kind) {
 		case "Sound":
@@ -47,16 +47,16 @@ export function toolboxInstance(
 		case "Script":
 			root = item(
 				kind,
-				title +
-					'<bool name="Disabled">true</bool><ProtectedString name="Source">' +
-					escapeXml(value) +
-					"</ProtectedString>"
+				`${title 
+					}<bool name="Disabled">true</bool><ProtectedString name="Source">${ 
+					escapeXml(value) 
+					}</ProtectedString>`
 			)
 			break
 	}
 	return (
-		'<roblox version="4"><External>null</External><External>nil</External>' +
-		root +
-		"</roblox>"
+		`<roblox version="4"><External>null</External><External>nil</External>${ 
+		root 
+		}</roblox>`
 	)
 }
