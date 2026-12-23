@@ -1,4 +1,6 @@
 import { expect, test } from "bun:test"
+import manifest from "./loadscripts.manifest.json"
+import { localTemplate } from "./localTemplate.ts"
 import { buildStudioHost, studioHostValues, studioTest } from "./studioTest.ts"
 
 const values = studioHostValues("example.com")
@@ -16,10 +18,11 @@ test("Studio clients and hosts share a local test session without place credenti
 })
 
 for (const template of ["host", "host2016"] as const) {
-	const exists = await Bun.file(
-		`../data/server/loadscripts/${template}.lua`
-	).exists()
-	test.skipIf(!exists)(
+	const current = await localTemplate(
+		`../data/server/loadscripts/${template}.lua`,
+		manifest[template]
+	)
+	test.skipIf(!current)(
 		`${template} supports Studio Start Server`,
 		async () => {
 			const script = await buildStudioHost(template, "example.com")

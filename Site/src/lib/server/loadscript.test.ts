@@ -2,10 +2,14 @@ import { describe, expect, test } from "bun:test"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { buildLoadscript, luaId, luaName, luaString } from "./loadscript"
+import manifest from "./loadscripts.manifest.json"
+import { localTemplate } from "./localTemplate.ts"
 
-// The loadscript directory is gitignored, so the real host template is absent from a clean checkout such as CI. That test only runs where the template exists; the committed fixture below covers every context everywhere.
-const hostTemplatePath = "../data/server/loadscripts/host.lua"
-const hostTemplateExists = await Bun.file(hostTemplatePath).exists()
+// The loadscript directory is gitignored, so the real host template is absent from a clean checkout such as CI. That test only runs where a current template exists; the committed fixture below covers every context everywhere.
+const hostTemplate = await localTemplate(
+	"../data/server/loadscripts/host.lua",
+	manifest.host
+)
 const fixturePath = "src/lib/server/loadscript.fixture.lua"
 const fixture = await Bun.file(fixturePath).text()
 
@@ -252,28 +256,23 @@ describe("buildLoadscript", () => {
 		}
 	)
 
-	test.skipIf(!hostTemplateExists)(
-		"fills the real host loadscript safely",
-		async () => {
-			const template = await Bun.file(hostTemplatePath).text()
-			const script = buildLoadscript(template, {
-				BASE_URL: "www.example.com",
-				MAP_LOCATION: "rbxasset://maps/CoolMap.rbxl",
-				PLACE_ID: luaId(123),
-				SERVER_PORT: 53640,
-				SERVER_PRESENCE_URL:
-					"https://www.example.com/game/serverpresence",
-				SERVER_TICKET: "test-ticket",
-			})
+	test.skipIf(!hostTemplate)("fills the real host loadscript safely", () => {
+		const script = buildLoadscript(hostTemplate ?? "", {
+			BASE_URL: "www.example.com",
+			MAP_LOCATION: "rbxasset://maps/CoolMap.rbxl",
+			PLACE_ID: luaId(123),
+			SERVER_PORT: 53640,
+			SERVER_PRESENCE_URL: "https://www.example.com/game/serverpresence",
+			SERVER_TICKET: "test-ticket",
+		})
 
-			expect(script).not.toContain("_MAP_LOCATION")
-			expect(script).not.toContain("_SERVER_TICKET")
-			expect(script).toContain('"rbxasset://maps/CoolMap.rbxl"')
-			expect(script).toContain('"test-ticket"')
-			expect(script).toContain("/api/game/validatejoin")
-			expect(script).toMatch(
-				/ypcall\(function\(\)\s*return game:HttpGetAsync\(/
-			)
-		}
-	)
+		expect(script).not.toContain("_MAP_LOCATION")
+		expect(script).not.toContain("_SERVER_TICKET")
+		expect(script).toContain('"rbxasset://maps/CoolMap.rbxl"')
+		expect(script).toContain('"test-ticket"')
+		expect(script).toContain("/api/game/validatejoin")
+		expect(script).toMatch(
+			/ypcall\(function\(\)\s*return game:HttpGetAsync\(/
+		)
+	})
 })

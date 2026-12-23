@@ -11,6 +11,7 @@ import {
 	placeThumbnailPath,
 } from "./images.ts"
 import { buildLoadscript } from "./loadscript.ts"
+import { localTemplate } from "./localTemplate.ts"
 import {
 	InvalidThumbnailError,
 	preparePlaceThumbnail,
@@ -20,11 +21,16 @@ import {
 import { renderFileMatcher } from "./renderFileMatch.ts"
 
 // Render scripts are compiled separately from the 2013 repository.
-const template = Bun.file("../data/server/render/renderPlace.lua")
-test.skipIf(!(await template.exists()))(
+const template = await localTemplate("../data/server/render/renderPlace.lua", [
+	"ASSET_ID",
+	"BASE_URL",
+	"MAP_LOCATION",
+	"PING_URL",
+])
+test.skipIf(!template)(
 	"compiled place render uses the widescreen Orbiter callback with scripts disabled",
-	async () => {
-		const script = buildLoadscript(await template.text(), {
+	() => {
+		const script = buildLoadscript(template ?? "", {
 			ASSET_ID: 7,
 			BASE_URL: "example.org",
 			MAP_LOCATION:
