@@ -104,6 +104,8 @@ async function finish({ event, resolve }: Parameters<Handle>[0]) {
 		event.url.pathname === "/studio/places" ||
 		event.url.pathname === "/studio/toolbox" ||
 		event.url.pathname === "/studio/publish" ||
+		event.url.pathname === "/studio/selection" ||
+		event.url.pathname.startsWith("/studio/selection/") ||
 		event.url.pathname === "/studio/publish/create"
 	)
 		return res
@@ -194,6 +196,10 @@ async function handleRequest(e: Parameters<Handle>[0]) {
 			"/studio/places/[id]/publish",
 			"/studio/places/[id]/thumbnail",
 			"/studio/publish",
+			"/studio/selection",
+			"/studio/selection/create",
+			"/studio/selection/page/[page]",
+			"/studio/selection/publish",
 			"/studio/publish/create",
 			"/studio/logout",
 			"/studio/session",
