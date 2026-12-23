@@ -3,7 +3,7 @@
 	import { pinForm } from "#lib/commentActions.remote.ts"
 import { m } from "#lib/paraglide/messages.js"
 
-	let {
+	const {
 		id,
 		pinned = false
 	}: {
@@ -15,7 +15,8 @@ import { m } from "#lib/paraglide/messages.js"
 </script>
 
 <li class="rounded-2">
-	<form {...pinFormFor} onsubmit={() => (pinned = !pinned)} class="inline">
+	<!-- pinned must not change on submit: the hidden input would update before the form is read, and send the opposite value -->
+	<form {...pinFormFor} class="inline">
 		<input
 			{...pinFormFor.fields.set.as("hidden", pinned ? "false" : "true")} />
 		<button
