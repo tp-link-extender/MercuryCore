@@ -1,5 +1,5 @@
 import sharp from "sharp"
-import { assetRowsOf, type CatalogAsset } from "#lib/server/db/catalog.ts"
+import { assetRowsOf } from "#lib/server/db/catalog.ts"
 import { assetThumbnailPath, fileVersion } from "#lib/server/images.ts"
 
 // Qt 4 cannot display WebP. Keep thumbnails inside the authorised page and below Studio's 4 MB reply limit.
@@ -23,7 +23,15 @@ function staticIcon(name: "audio" | "script" | "dots"): Promise<string> {
 	return icon
 }
 
-async function thumbnail(asset: CatalogAsset): Promise<string | undefined> {
+interface PreviewAsset {
+	fileVersion?: string
+	iconVersion: string
+	id: number
+	visibility?: string
+}
+
+async function thumbnail(asset: PreviewAsset): Promise<string | undefined> {
+	if (asset.visibility && asset.visibility !== "Visible") return
 	const path = assetThumbnailPath(asset.id, asset.fileVersion)
 	const image = await png(path).catch(() => undefined)
 	// Decals and legacy thumbnails can be replaced at the same path.
@@ -35,10 +43,10 @@ async function thumbnail(asset: CatalogAsset): Promise<string | undefined> {
 	return image
 }
 
-export async function withPreviews(
-	assets: CatalogAsset[],
+export async function withPreviews<T extends PreviewAsset>(
+	assets: T[],
 	type: number
-): Promise<(CatalogAsset & { preview: string })[]> {
+): Promise<(T & { preview: string })[]> {
 	if (assets.length === 0) return []
 	if (type === 3 || type === 5) {
 		const preview = await staticIcon(type === 3 ? "audio" : "script")
