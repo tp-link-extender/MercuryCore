@@ -1,10 +1,10 @@
 <script lang="ts">
 	// A catalog item component, used in the catalog and inventory pages.
 
+	import type { Snippet } from "svelte"
 	import fade from "#lib/fade.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { encode } from "#lib/urlName.ts"
-	import type { Snippet } from "svelte"
 
 	const {
 		asset,
