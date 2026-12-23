@@ -294,7 +294,7 @@ export const createUnlimitedSource = (
 ): ReturnValue<UnlimitedSource> =>
 	create(f, "createUnlimitedSource", SerialiseItem(u), UnlimitedSource)
 
-// Creates an unlimited source without charging. The caller must have authorised a staff member, since the Economy has no permission model.
+// Asset uploads are free. The caller must authorise the asset type before creating a source.
 export const createUnlimitedSourceFree = (
 	f: Fetch,
 	u: User

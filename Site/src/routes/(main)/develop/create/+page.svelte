@@ -13,7 +13,6 @@
 
 	const selectedType = $derived(formData.fields.type.value() ?? data.assetType ?? data.assetTypes[0])
 	const upload = $derived(assetUploadOptions(selectedType))
-	const currency = $derived(`${data.currencySymbol}${formatNumber(upload ? data.sourcePrice : data.price)}`)
 </script>
 
 <Head name={data.siteName} title={m.develop_create_title()} />
@@ -30,7 +29,7 @@
 	formData={formData}
 	nopad
 	enctype="multipart/form-data"
-	submit={m.develop_create_submit({ price: currency })}
+	submit={m.develop_create_submit()}
 	class="ctnr pt-8 max-w-200 light-text">
 	<Select
 		formData={formData}

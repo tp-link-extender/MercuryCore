@@ -506,7 +506,7 @@ func (e *EconomyServer) createUnlimitedSourceRoute(w http.ResponseWriter, r *htt
 	e.createUnlimitedSourceImpl(w, r, e.CreateUnlimitedSource)
 }
 
-// createUnlimitedSourceFreeRoute hands out an unlimited source without charging. The caller must have authorised a staff member (permission level 3+), since the Economy has no permission model.
+// Site checks permission to upload the asset type before requesting a free source.
 func (e *EconomyServer) createUnlimitedSourceFreeRoute(w http.ResponseWriter, r *http.Request) {
 	e.createUnlimitedSourceImpl(w, r, e.CreateUnlimitedSourceFree)
 }
@@ -733,7 +733,8 @@ func main() {
 	logLine("Database opened successfully")
 	fmt.Println()
 
-	e := NewEconomy(l, 10, 10, 100, 10, 10, 10, time.Hour*12)
+	const assetUploadPrice = 0
+	e := NewEconomy(l, 10, 10, 100, assetUploadPrice, 10, 10, time.Hour*12)
 
 	if history, err := e.TransferHistory(10); err == nil {
 		logLine("Recent transfer history:")

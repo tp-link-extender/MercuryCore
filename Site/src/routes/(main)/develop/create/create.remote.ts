@@ -1,7 +1,7 @@
 import fs from "node:fs"
 import { redirect } from "@sveltejs/kit"
 import { type } from "arktype"
-import { createUnlimitedSource, createUnlimitedSourceFree } from "economy/api"
+import { createUnlimitedSourceFree } from "economy/api"
 import { User } from "economy/types"
 import { typeToNumber } from "#lib/assetTypes.ts"
 import { m } from "#lib/paraglide/messages.js"
@@ -68,7 +68,7 @@ export const formData: ClientForm<typeof schema.infer> = form(
 			if (limit) return limit
 		}
 
-		// Read the upload into memory before charging, so a failed read leaves the user uncharged
+		// Read the upload into memory before creating any Economy sources
 		let buf: ArrayBuffer
 		try {
 			buf = await asset.arrayBuffer()
@@ -79,11 +79,6 @@ export const formData: ClientForm<typeof schema.infer> = form(
 
 		const u = new User(user.id)
 
-		// Staff creation is free, since the Economy has no permission model of its own
-		const createSource =
-			user.permissionLevel >= 3
-				? createUnlimitedSourceFree
-				: createUnlimitedSource
 		const filteredName = filter(name)
 		const visibility = autoApproveAssets(user.permissionLevel)
 			? "Visible"
@@ -103,7 +98,7 @@ export const formData: ClientForm<typeof schema.infer> = form(
 					f,
 					prepared.bytes,
 					async () => {
-						const created = await createSource(f, u)
+						const created = await createUnlimitedSourceFree(f, u)
 						if (created.ok) return created.value.ID
 					},
 					{
@@ -162,12 +157,11 @@ export const formData: ClientForm<typeof schema.infer> = form(
 			return issues.asset(m.catalog_upload_failed())
 		}
 
-		// A failure after this point leaves the sources owned by the user, with no way to refund them yet. A refund route in the Economy is the proper fix.
-		const createdImageAsset = await createSource(f, u)
+		const createdImageAsset = await createUnlimitedSourceFree(f, u)
 		if (!createdImageAsset.ok)
 			return issues("Failed to create image asset source")
 
-		const createdAsset = await createSource(f, u)
+		const createdAsset = await createUnlimitedSourceFree(f, u)
 		if (!createdAsset.ok) return issues("Failed to create asset source")
 
 		const imageAssetId = createdImageAsset.value.ID

@@ -328,7 +328,7 @@ func (e *Economy) CreateUnlimitedSource(u User) (src UnlimitedSource, tid Transf
 	return e.createUnlimitedSourceWithPrice(u, e.UnlimitedSourcePrice)
 }
 
-// CreateUnlimitedSourceFree mints an unlimited source without charging the user. The caller must have authorised a staff member (permission level 3+), since the Economy has no permission model.
+// CreateUnlimitedSourceFree creates an authorised upload without charging the user.
 func (e *Economy) CreateUnlimitedSourceFree(u User) (src UnlimitedSource, tid TransferID, err error) {
 	return e.createUnlimitedSourceWithPrice(u, 0)
 }
