@@ -17,6 +17,8 @@ type (
 		itemOwnersOne map[CanOwnOne]*OwnersOne
 		itemOwnersMany map[CanOwnMany]*OwnersMany
 		userLastStipend map[User]TransferID
+		// lastTimestamp is the newest timestamp in the ledger, which the next transfer ID has to come after.
+		lastTimestamp uint64
 	}
 
 	Ledger struct {
@@ -704,6 +706,20 @@ func (s *State) updateStipend(tid TransferID, t Transfer) {
 	}
 }
 
+// recordTimestamp notes the timestamp of an applied transfer. An imported or recovered ID can be older than the newest one.
+func (s *State) recordTimestamp(tid TransferID) {
+	s.lastTimestamp = max(s.lastTimestamp, tid.timestamp)
+}
+
+// nextTransferID returns an ID which sorts after every transfer in the ledger. The caller must hold l.mu until the transfer is applied.
+// Transfers are replayed in ID order when the ledger is opened, so an ID made outside the lock, or after the clock steps back, could put a payment before the income it spends and leave the ledger unable to load.
+func (l *Ledger) nextTransferID() TransferID {
+	tid := MakeTransferID()
+	tid.timestamp = max(tid.timestamp, l.state.lastTimestamp+1)
+
+	return tid
+}
+
 // applyLocked validates, persists and applies a transfer. The caller must hold l.mu.
 func (l *Ledger) applyLocked(tid TransferID, t Transfer) error {
 	if err := l.state.duplicateMint(t); err != nil {
@@ -753,6 +769,8 @@ func (l *Ledger) applyLocked(tid TransferID, t Transfer) error {
 		l.state.updateStipend(tid, t)
 	}
 
+	l.state.recordTimestamp(tid)
+
 	// Apply the transfer to the in-memory state
 	l.state.ForceApply(t)
 
@@ -761,37 +779,44 @@ func (l *Ledger) applyLocked(tid TransferID, t Transfer) error {
 
 // transferPrepared builds the transfer inside the lock, so anything read from state to build it can't change before it is applied.
 // prepare must only use the State it is given, not call back into Ledger methods that take the lock.
-func (l *Ledger) transferPrepared(tid TransferID, prepare func(*State) (Transfer, error)) error {
+func (l *Ledger) transferPrepared(prepare func(*State) (Transfer, error)) (TransferID, error) {
 	l.mu.Lock()
 
 	defer l.mu.Unlock()
 
 	t, err := prepare(&l.state)
 	if err != nil {
-		return err
+		return TransferID{}, err
 	}
 
-	return l.applyLocked(tid, t)
+	tid := l.nextTransferID()
+
+	return tid, l.applyLocked(tid, t)
 }
 
 // transferWithCheck locks the ledger, runs check against the current state, then validates, persists and applies the transfer.
 // Keeping the check inside the lock is what stops two concurrent requests from both acting on the same pre-transfer state.
-func (l *Ledger) transferWithCheck(tid TransferID, t Transfer, check func(*State) error) error {
+func (l *Ledger) transferWithCheck(t Transfer, check func(*State) error) (TransferID, error) {
+	return l.transferPrepared(func(s *State) (Transfer, error) {
+		return t, check(s)
+	})
+}
+
+// transferNew applies a transfer under a new ID.
+func (l *Ledger) transferNew(t Transfer) (TransferID, error) {
+	return l.transferPrepared(func(*State) (Transfer, error) {
+		return t, nil
+	})
+}
+
+// Transfer applies a transfer under an ID chosen by the caller, for transfers which are retried with the same ID.
+// The transfer is replayed in the position its ID gives it, so it must not depend on any transfer with a later ID.
+func (l *Ledger) Transfer(tid TransferID, t Transfer) error {
 	l.mu.Lock()
 
 	defer l.mu.Unlock()
 
-	if check != nil {
-		if err := check(&l.state); err != nil {
-			return err
-		}
-	}
-
 	return l.applyLocked(tid, t)
-}
-
-func (l *Ledger) Transfer(tid TransferID, t Transfer) error {
-	return l.transferWithCheck(tid, t, nil)
 }
 
 func (s *State) applyKVPair() func(k, v []byte) error {
@@ -819,6 +844,8 @@ func (s *State) applyKVPair() func(k, v []byte) error {
 		if t.Stipend() {
 			s.updateStipend(tid, t)
 		}
+
+		s.recordTimestamp(tid)
 
 		return nil
 	}
@@ -939,7 +966,8 @@ func (s *State) clone() State {
 	return out
 }
 
-func (l *Ledger) transferBatchWithOptions(tids []TransferID, transfers []Transfer, allowStipends bool) error {
+// transferBatchLocked validates every transfer against a copy of state, then persists and applies them together. The caller must hold l.mu.
+func (l *Ledger) transferBatchLocked(tids []TransferID, transfers []Transfer, allowStipends bool) error {
 	if len(tids) != len(transfers) {
 		return fmt.Errorf("batch has %d transfer IDs for %d transfers", len(tids), len(transfers))
 	}
@@ -957,10 +985,6 @@ func (l *Ledger) transferBatchWithOptions(tids []TransferID, transfers []Transfe
 
 		seen[tid] = struct{}{}
 	}
-
-	l.mu.Lock()
-
-	defer l.mu.Unlock()
 
 	// Cheap read-only preconditions first, so an unaffordable or invalid batch doesn't pay for a full clone of the ledger
 	if !allowStipends {
@@ -1030,6 +1054,7 @@ func (l *Ledger) transferBatchWithOptions(tids []TransferID, transfers []Transfe
 			l.state.updateStipend(tids[i], t)
 		}
 
+		l.state.recordTimestamp(tids[i])
 		l.state.ForceApply(t)
 	}
 
@@ -1039,13 +1064,29 @@ func (l *Ledger) transferBatchWithOptions(tids []TransferID, transfers []Transfe
 // Import applies a trusted batch of prepared transfers, including stipend-shaped mints, for state migration.
 // Like transferBatch, either the whole batch lands or none of it does.
 func (l *Ledger) Import(tids []TransferID, transfers []Transfer) error {
-	return l.transferBatchWithOptions(tids, transfers, true)
+	l.mu.Lock()
+
+	defer l.mu.Unlock()
+
+	return l.transferBatchLocked(tids, transfers, true)
 }
 
-// transferBatch validates every transfer against a copy of state, then persists and applies them together.
+// transferBatch applies transfers together under new IDs, in order.
 // Either the whole batch lands or none of it does, which is what multi-transfer operations like source creation need.
-func (l *Ledger) transferBatch(tids []TransferID, transfers []Transfer) error {
-	return l.transferBatchWithOptions(tids, transfers, false)
+func (l *Ledger) transferBatch(transfers ...Transfer) ([]TransferID, error) {
+	l.mu.Lock()
+
+	defer l.mu.Unlock()
+
+	tids := make([]TransferID, len(transfers))
+
+	for i := range tids {
+		tids[i] = l.nextTransferID()
+		// The clock can step back between two IDs, so they count up from the first
+		tids[i].timestamp = tids[0].timestamp + uint64(i)
+	}
+
+	return tids, l.transferBatchLocked(tids, transfers, false)
 }
 
 // packageContentsHaveAsset reports whether a package hands over anything besides package items.

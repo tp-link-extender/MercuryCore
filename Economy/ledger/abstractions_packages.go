@@ -10,10 +10,9 @@ import (
 // A component the buyer already owns is skipped rather than failing the whole bundle, so overlapping packages can both be bought.
 func (e *Economy) BuyPackage(u User, src PackageSource, price Quantity) (p Package, tid TransferID, err error) {
 	p = src.Create()
-	tid = MakeTransferID()
 
 	// Contents and the buyer's inventory are read inside the same lock that applies the transfer, so a package can't change between pricing it and selling it.
-	err = e.ledger.transferPrepared(tid, func(s *State) (Transfer, error) {
+	tid, err = e.ledger.transferPrepared(func(s *State) (Transfer, error) {
 		contents := s.packageContents(src)
 		if !packageContentsHaveAsset(contents) {
 			return Transfer{}, ErrEmptyPackage
@@ -102,9 +101,7 @@ func (e *Economy) AddPackageComponents(u User, src PackageSource, comps []Packag
 		}
 	}
 
-	tid := MakeTransferID()
-
-	if err := e.ledger.Transfer(tid, Transfer{
+	tid, err := e.ledger.transferNew(Transfer{
 		{
 			Owner: u,
 			Items: Items{
@@ -115,7 +112,8 @@ func (e *Economy) AddPackageComponents(u User, src PackageSource, comps []Packag
 			Owner: src,
 			Items: Items{},
 		},
-	}); err != nil {
+	})
+	if err != nil {
 		return nil, fmt.Errorf("add package components transfer %v: %w", tid, err)
 	}
 
@@ -168,10 +166,12 @@ func (e *Economy) createPackageSourceWithPrice(u User, comps []PackageComponent,
 				Items: Items{},
 			},
 		}
-		tid = MakeTransferID()
-		componentsTid := MakeTransferID()
 
-		err = e.ledger.transferBatch([]TransferID{tid, componentsTid}, []Transfer{handover, components})
+		var tids []TransferID
+
+		tids, err = e.ledger.transferBatch(handover, components)
+		tid = tids[0]
+
 		if err == nil {
 			return src, tid, nil
 		}

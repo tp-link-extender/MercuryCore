@@ -32,9 +32,8 @@ func (e *Economy) BuyLimitedAsset(u User, src LimitedSource, priceEach, qty Quan
 			},
 		},
 	}
-	tid = MakeTransferID()
 
-	if err := e.ledger.Transfer(tid, tf); err != nil {
+	if tid, err = e.ledger.transferNew(tf); err != nil {
 		return a, tid, fmt.Errorf("buy limited asset transfer %v: %w", tid, err)
 	}
 
@@ -66,9 +65,8 @@ func (e *Economy) BuyUnlimitedAsset(u User, src UnlimitedSource, price Quantity)
 			},
 		},
 	}
-	tid = MakeTransferID()
 
-	if err := e.ledger.Transfer(tid, tf); err != nil {
+	if tid, err = e.ledger.transferNew(tf); err != nil {
 		return a, tid, fmt.Errorf("buy unlimited asset transfer %v: %w", tid, err)
 	}
 
@@ -92,9 +90,8 @@ func (e *Economy) CreateGroup(u User) (g Group, tid TransferID, err error) {
 			},
 		},
 	}
-	tid = MakeTransferID()
 
-	if err := e.ledger.Transfer(tid, tf); err != nil {
+	if tid, err = e.ledger.transferNew(tf); err != nil {
 		return g, tid, fmt.Errorf("create group transfer %v: %w", tid, err)
 	}
 
@@ -139,10 +136,12 @@ func (e *Economy) CreateLimitedSource(u User, qty Quantity) (src LimitedSource, 
 				Items: Items{},
 			},
 		}
-		tid = MakeTransferID()
-		stockTid := MakeTransferID()
 
-		err = e.ledger.transferBatch([]TransferID{tid, stockTid}, []Transfer{handover, stock})
+		var tids []TransferID
+
+		tids, err = e.ledger.transferBatch(handover, stock)
+		tid = tids[0]
+
 		if err == nil {
 			return src, tid, nil
 		}
@@ -172,12 +171,11 @@ func (e *Economy) PlaceInventory(u User) ItemsOne {
 }
 
 func (e *Economy) createPlaceAt(u User, p Place, unlimited bool) (TransferID, error) {
-	tid := MakeTransferID()
 	tf := Transfer{
 		{Owner: u, Items: Items{Many: currencyItems(e.defaultCurrency, e.PlacePrice)}},
 		{Items: Items{One: ItemsOne{p: {}}}},
 	}
-	return tid, e.ledger.transferWithCheck(tid, tf, func(s *State) error {
+	return e.ledger.transferWithCheck(tf, func(s *State) error {
 		if !unlimited && len(s.placesOf(u)) >= PlaceLimit {
 			return ErrPlaceLimit
 		}
@@ -223,10 +221,9 @@ func (e *Economy) MintCurrency(u User, qty Quantity) (tid TransferID, err error)
 			},
 		},
 	}
-	tid = MakeTransferID()
 
 	// The overflow check runs inside the ledger lock, so two concurrent mints can't both pass it and wrap the balance.
-	if err := e.ledger.transferWithCheck(tid, tf, func(s *State) error {
+	if tid, err = e.ledger.transferWithCheck(tf, func(s *State) error {
 		// Currency is created from nothing here, so a mint that wraps around would silently destroy the recipient's balance.
 		if qty > ^Quantity(0)-s.manyOf(u, e.defaultCurrency) {
 			return ErrBalanceOverflow
@@ -261,10 +258,8 @@ func (e *Economy) Stipend(user User) (tid TransferID, err error) {
 		return tid, fmt.Errorf("invalid stipend transfer: %v", tf)
 	}
 
-	tid = MakeTransferID()
-
 	// The eligibility check runs inside the ledger lock, so two simultaneous requests can't both pass it and mint two stipends.
-	if err := e.ledger.transferWithCheck(tid, tf, func(s *State) error {
+	if tid, err = e.ledger.transferWithCheck(tf, func(s *State) error {
 		if lastStipend, ok := s.userLastStipend[user]; ok && time.Since(time.Unix(0, int64(lastStipend.timestamp))) < e.StipendTime {
 			return ErrStipendNotReady
 		}
@@ -289,8 +284,8 @@ func (e *Economy) Stipend(user User) (tid TransferID, err error) {
 	return tid, nil
 }
 
-// createUnlimitedSourceWithPrice mints an unlimited source and charges price for it. A zero price is free, since currencyItems returns no currency entry at zero.
-func (e *Economy) createUnlimitedSourceWithPrice(u User, price Quantity, tid TransferID) (src UnlimitedSource, id TransferID, err error) {
+// createUnlimitedSourceWithPrice mints an unlimited source with apply and charges price for it. A zero price is free, since currencyItems returns no currency entry at zero.
+func (e *Economy) createUnlimitedSourceWithPrice(u User, price Quantity, apply func(Transfer) (TransferID, error)) (src UnlimitedSource, tid TransferID, err error) {
 	// Numeric ids are 9 digits, so a collision with an existing source is possible; retry rather than sharing the id, which would let both owners issue the same asset
 	for range maxIdAttempts {
 		src = RandUnlimitedSource()
@@ -309,7 +304,7 @@ func (e *Economy) createUnlimitedSourceWithPrice(u User, price Quantity, tid Tra
 				},
 			},
 		}
-		err = e.ledger.Transfer(tid, tf)
+		tid, err = apply(tf)
 		if err == nil {
 			return src, tid, nil
 		}
@@ -323,18 +318,20 @@ func (e *Economy) createUnlimitedSourceWithPrice(u User, price Quantity, tid Tra
 }
 
 func (e *Economy) CreateUnlimitedSource(u User) (src UnlimitedSource, tid TransferID, err error) {
-	return e.createUnlimitedSourceWithPrice(u, e.UnlimitedSourcePrice, MakeTransferID())
+	return e.createUnlimitedSourceWithPrice(u, e.UnlimitedSourcePrice, e.ledger.transferNew)
 }
 
 // CreateUnlimitedSourceFree creates an authorised upload without charging the user.
 func (e *Economy) CreateUnlimitedSourceFree(u User) (src UnlimitedSource, tid TransferID, err error) {
-	return e.createUnlimitedSourceWithPrice(u, 0, MakeTransferID())
+	return e.createUnlimitedSourceWithPrice(u, 0, e.ledger.transferNew)
 }
 
 // CreateModelSource recovers the original free source if the Site missed the transfer acknowledgement.
 func (e *Economy) CreateModelSource(u User, started uint64, publication string) (UnlimitedSource, error) {
 	tid := NewTransferID(started, "model-"+publication)
-	src, _, err := e.createUnlimitedSourceWithPrice(u, 0, tid)
+	src, _, err := e.createUnlimitedSourceWithPrice(u, 0, func(tf Transfer) (TransferID, error) {
+		return tid, e.ledger.Transfer(tid, tf)
+	})
 	if !errors.Is(err, ErrDuplicateTransferID) {
 		return src, err
 	}
