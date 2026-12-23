@@ -160,6 +160,7 @@
 	"develop_asset_description": "Asset description",
 	"develop_asset_description_placeholder": "Up to {maxLength} characters",
 	"develop_asset_price": "Asset price",
+	"develop_asset_for_sale": "For sale",
 	"develop_asset_file": "Asset",
 	"develop_image_upload_help": "Max image size: {maxMB} MB. Supports most popular image formats.",
 	"audio_upload_help": ".mp3, .wav, .ogg, or .flac, up to {maxMB} MB and {maxMinutes} minutes.",

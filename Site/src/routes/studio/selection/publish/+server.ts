@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto"
 import { error } from "@sveltejs/kit"
 import { createModelSource } from "economy/api"
 import { User } from "economy/types"
@@ -19,7 +18,12 @@ import {
 import { canCreateAssetType } from "../../../(main)/develop/create/assetTypes.ts"
 import { studioVersion } from "../../publish/upload.ts"
 import { validSelection } from "../../toolbox/legacyModel.server.ts"
-import { modelDetails, revision, submitForm } from "../models.server.ts"
+import {
+	modelDetails,
+	modelPublicationHash,
+	revision,
+	submitForm,
+} from "../models.server.ts"
 import type { RequestEvent } from "./$types"
 
 export async function POST({
@@ -129,17 +133,7 @@ export async function POST({
 	)
 		error(409)
 	const publicationKey = `${user.id}:${publicationId}`
-	const publicationHash = createHash("sha256")
-		.update(
-			JSON.stringify([
-				version,
-				details.name,
-				details.description,
-				details.price,
-			])
-		)
-		.update(new Uint8Array(bytes))
-		.digest("hex")
+	const publicationHash = modelPublicationHash(version, details, bytes)
 	const previous = async (): ReturnType<typeof modelPublication> => {
 		const model = await modelPublication(publicationKey)
 		if (
@@ -179,6 +173,7 @@ export async function POST({
 					assetType: 10,
 					description:
 						details.description && filter(details.description),
+					forSale: details.forSale,
 					name: filter(details.name),
 					price: details.price,
 					publication: { publicationHash, publicationKey },

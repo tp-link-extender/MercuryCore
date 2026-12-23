@@ -296,6 +296,7 @@ export async function assetRowsOf(ids: number[]): Promise<AssetRow[]> {
 export async function createAsset(args: {
 	assetType: number
 	description?: string
+	forSale?: boolean
 	id: number
 	imageAssetId?: number
 	name: string
@@ -324,6 +325,7 @@ export const modelPublication = (
 
 interface SingleAsset {
 	description?: string
+	forSale?: boolean
 	id: number
 	name: string
 	price: number

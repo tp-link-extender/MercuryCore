@@ -12,6 +12,8 @@
 
 	const { data } = $props()
 
+	// A non-enhanced submission omits an unchecked checkbox.
+	const forSaleDefault = !formData.fields.allIssues()?.length
 	const selectedType = $derived(formData.fields.type.value() ?? data.assetType ?? data.assetTypes[0])
 	const upload = $derived(assetUploadOptions(selectedType))
 	const fee = $derived(isClothing(selectedType) ? data.clothingPrice : 0n)
@@ -54,6 +56,12 @@
 		name="price"
 		label={m.develop_asset_price()}
 		type="number" />
+	<Input
+		formData={formData}
+		type="checkbox"
+		name="forSale"
+		label={m.develop_asset_for_sale()}
+		defaultValue={forSaleDefault} />
 	<Input
 		formData={formData}
 		type="file"
