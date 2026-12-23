@@ -9,7 +9,26 @@ import {
 	UnlimitedSource,
 	User,
 } from "economy/types"
-import { createdAssetIds } from "./createdAssets.ts"
+import { createdAssetIds, createdIdsFromInventory } from "./createdAssets.ts"
+
+test("Library recognises source ownership without expanding excluded packages", async () => {
+	const items = new Items(
+		new ItemsOne([
+			new UnlimitedSource(41),
+			new LimitedSource(42),
+			new PackageSource(43),
+		])
+	)
+	const stub = Object.assign(
+		(): never => {
+			throw new Error("Unexpected package lookup")
+		},
+		{ preconnect: fetch.preconnect }
+	)
+	expect(
+		await createdIdsFromInventory(stub, items, { includePackages: false })
+	).toEqual({ ok: true, value: new Set([41, 42]) })
+})
 
 test("finds the user's asset sources, including components of owned package sources", async () => {
 	const pkg = new PackageSource(6)
