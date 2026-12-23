@@ -15,10 +15,10 @@
 	const friendForm = $derived(
 		(data.friends
 			? unfriendForm
-			: data.outgoingRequest
-				? cancelForm
-				: data.incomingRequest
-					? acceptForm
+			: data.incomingRequest
+				? acceptForm
+				: data.outgoingRequest
+					? cancelForm
 					: requestForm
 		).for(data.username)
 	)
@@ -33,11 +33,12 @@
 		in:fade
 		class="flex gap-2">
 		<button
-			class="btn {data.friends || data.outgoingRequest
-				? 'btn-red-tertiary'
-				: data.incomingRequest
-					? 'btn-secondary'
-					: 'btn-secondary'}">
+			class={[
+				"btn",
+				data.friends || (data.outgoingRequest && !data.incomingRequest)
+					? "btn-red-tertiary"
+					: "btn-secondary"
+			]}>
 			{#if data.friends}
 				Unfriend
 			{:else if data.incomingRequest}
