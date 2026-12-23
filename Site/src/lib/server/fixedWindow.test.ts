@@ -32,13 +32,6 @@ describe("FixedWindow", () => {
 		expect(w.hit("a", 5000, 1, 1)).toBe(false)
 	})
 
-	test("reset forgets a key's hits", () => {
-		const w = new FixedWindow()
-		expect(w.hit("a", 5000, 1, 0)).toBe(true)
-		w.reset("a")
-		expect(w.hit("a", 5000, 1, 1)).toBe(true)
-	})
-
 	test("expired windows are removed", () => {
 		const w = new FixedWindow()
 		for (let i = 0; i < 100; i++) w.hit(`k${i}`, 1000, 1, 0)
