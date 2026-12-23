@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Head from "#components/Head.svelte"
+	import { formatDateTime } from "#lib/i18n.ts"
 	import { reactivateForm } from "./reactivate.remote"
 
 	const { data } = $props()
@@ -11,7 +12,7 @@
 	}
 	let actionType = $derived(moderationAction[data.type])
 
-	const s = (n: number) => (n > 1 ? "s" : "")
+	const s = (n: number) => (n === 1 ? "" : "s")
 	function formatDateDiff(date: number) {
 		const millisDiff = Math.round(date - Date.now())
 		if (millisDiff < 0) return "0 minutes" // lmao
@@ -46,7 +47,7 @@
 			</p>
 
 			<p>
-				Reviewed <b>{new Date(data.time)}</b>
+				Reviewed <b>{formatDateTime(data.time)}</b>
 			</p>
 
 			<p>
