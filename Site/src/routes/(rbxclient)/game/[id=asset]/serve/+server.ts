@@ -14,6 +14,10 @@ export async function GET({ params, request }: RequestEvent) {
 		error(403, "Unauthorised")
 
 	const id = Number(params.id)
+	// Only the Orbiter's temporary Studio map name is accepted as a local asset.
+	const studioMap = request.headers.get("X-Mercury-Studio-Map")
+	if (studioMap !== null && !/^studio-map-[0-9]{1,20}\.rbxl$/.test(studioMap))
+		error(400, "Invalid Studio map name")
 
 	// each server start gets a fresh ticket, so a captured one stops working once the server restarts
 	const serverTicket = await issueRuntimeTicket(id)
@@ -24,7 +28,9 @@ export async function GET({ params, request }: RequestEvent) {
 
 	const script = await buildNamedLoadscript("host", {
 		BASE_URL: config.Domain,
-		MAP_LOCATION: `https://${config.Domain}/game/${id}?serverTicket=${encodeURIComponent(serverTicket)}`,
+		MAP_LOCATION: studioMap
+			? `rbxasset://${studioMap}`
+			: `https://${config.Domain}/game/${id}?serverTicket=${encodeURIComponent(serverTicket)}`,
 		PLACE_ID: luaId(id),
 		SERVER_PORT: idToPort(id),
 		SERVER_PRESENCE_URL: serverPresenceUrl,
