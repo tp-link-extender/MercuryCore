@@ -4,10 +4,12 @@ import { libraryTabTypes } from "#lib/assetTypes.ts"
 import { m } from "#lib/paraglide/messages.js"
 import config from "#lib/server/config.ts"
 import { catalogPage } from "#lib/server/db/catalog.ts"
+import { numericUserId } from "#lib/server/numericUserId.ts"
 import { packageItemIds } from "#lib/server/packageItems.ts"
 import { ratelimited } from "#lib/server/ratelimit.ts"
 import { studioPage } from "../studioPage.ts"
 import { type Filters, readFilters, type ToolboxPage } from "./browse.ts"
+import bridge from "./legacy.js?raw"
 import { toolboxIds } from "./ownership.server.ts"
 import { withPreviews } from "./previews.server.ts"
 import StudioToolbox from "./StudioToolbox.svelte"
@@ -71,6 +73,10 @@ export async function GET(event: RequestEvent): Promise<Response> {
 		}
 	const document = await render(StudioToolbox, {
 		props: {
+			account:
+				filters.legacy && locals.user
+					? numericUserId(locals.user.id)
+					: undefined,
 			currency: config.CurrencySymbol,
 			filters,
 			issue,
@@ -79,5 +85,11 @@ export async function GET(event: RequestEvent): Promise<Response> {
 			url: url.href,
 		},
 	})
-	return studioPage(locals, document, css, status)
+	return studioPage(
+		locals,
+		document,
+		css,
+		status,
+		filters.legacy && results ? bridge : ""
+	)
 }

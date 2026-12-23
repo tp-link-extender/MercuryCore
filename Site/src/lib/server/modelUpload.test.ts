@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+import { legacyModel } from "../../routes/studio/toolbox/legacyModel.server.ts"
 import { validateModelUpload } from "./modelUpload"
 
 const xml = (text: string): ArrayBuffer => new TextEncoder().encode(text).buffer
@@ -75,6 +76,29 @@ const literals = (data: Buffer): Buffer =>
 
 const part = instanceClass("Part")
 const partModel = model(chunk("INST", part), parentTable(), end)
+
+test("2013 handles compressed binary script classes and missing Disabled properties", () => {
+	const script = instanceClass("LocalScript")
+	const inst = chunk("INST", script, literals(script))
+	const property = (disabled: number): Buffer =>
+		chunk(
+			"PROP",
+			Buffer.concat([
+				u32(0),
+				name("Disabled"),
+				Buffer.from([2, disabled]),
+			])
+		)
+	const input = model(inst, parentTable(), end)
+	const disabled = legacyModel(Uint8Array.from(input))
+	expect(disabled.scripts).toBe(true)
+	expect(Buffer.from(disabled.data)).toEqual(
+		model(inst, property(1), parentTable(), end)
+	)
+	expect(Buffer.from(legacyModel(disabled.data, true).data)).toEqual(
+		model(inst, property(0), parentTable(), end)
+	)
+})
 
 describe("validateModelUpload XML", () => {
 	test("accepts nested instances, scripts, escaped text and multiple selected roots", () => {

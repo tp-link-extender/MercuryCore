@@ -16,6 +16,7 @@ test("opening the dock defaults to the signed-in user's models", () => {
 		)
 	).toEqual({
 		category: "Models",
+		legacy: false,
 		library: false,
 		page: 1,
 		paid: false,
@@ -25,13 +26,14 @@ test("opening the dock defaults to the signed-in user's models", () => {
 
 test("links keep the search inside the dock and preserve filters across pages", () => {
 	const filters = readFilters(
-		new URL(`${dock}?tab=library&category=Meshes&paid=1&p=3`)
+		new URL(`${dock}?studio=2013&tab=library&category=Meshes&paid=1&p=3`)
 	)
 	filters.search = "C++ & trees #1 / 木?tab=mine"
 	const next = new URL(toolboxLink(filters), dock)
 	expect(next.origin + next.pathname).toBe(dock)
 	expect(readFilters(next)).toEqual(filters)
 	expect(filters.library && filters.paid).toBe(true)
+	expect(filters.legacy).toBe(true)
 	expect(filters.page).toBe(3)
 	expect(filters.category).toBe("Meshes")
 })
