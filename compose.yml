@@ -50,6 +50,8 @@ services:
             - 127.0.0.1:4443:4443
         restart: unless-stopped
         environment:
+            # The port published above. The Site listens on 3000 without it
+            PORT: "4443"
             # Caddy puts the client's address last in X-Forwarded-For, which is what ratelimits are keyed on
             ADDRESS_HEADER: X-Forwarded-For
             XFF_DEPTH: "1"
