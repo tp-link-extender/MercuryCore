@@ -10,7 +10,7 @@
 	import User from "#components/User.svelte"
 	import fade from "#lib/fade.ts"
 	import { launcherFiles } from "#lib/launcher.ts"
-	import { likeFns, likePercentage } from "#lib/like2.ts"
+	import { type Likeable, likePercentage, vote } from "#lib/like2.ts"
 	import { type LauncherState, PlaceLauncher } from "./launcher.svelte"
 	import { likePlaceForm } from "./like.remote"
 	import ServerList from "./ServerList.svelte"
@@ -21,19 +21,21 @@
 	let { user } = $derived(data)
 
 	let place = $state(untrack(() => data.place))
+	// Overridden while a vote is being saved, and set again when the place is refreshed
+	let votes = $derived<Likeable & { dislikeCount: number; likeCount: number }>(data.place)
 	let online = $derived(place.serverPing > Date.now() / 1000 - 35)
 
-	const likeTotal = $derived(place.likeCount + place.dislikeCount)
+	const likeTotal = $derived(votes.likeCount + votes.dislikeCount)
 	const likePct = $derived(
 		likeTotal > 0
-			? likePercentage(place.likeCount, place.dislikeCount)
+			? likePercentage(votes.likeCount, votes.dislikeCount)
 			: 0
 	)
 	const likeLabel = $derived(
-		`${place.likeCount} like${place.likeCount === 1 ? "" : "s"}`
+		`${votes.likeCount} like${votes.likeCount === 1 ? "" : "s"}`
 	)
 	const dislikeLabel = $derived(
-		`${place.dislikeCount} dislike${place.dislikeCount === 1 ? "" : "s"}`
+		`${votes.dislikeCount} dislike${votes.dislikeCount === 1 ? "" : "s"}`
 	)
 
 	const statistics = $derived([
@@ -151,12 +153,14 @@
 				</button>
 
 				<form
-					{...likePlaceForm.enhance(instance => {
-						const { action } = instance.fields.value()
-						if (typeof action === "string" && action in likeFns)
-							likeFns[action](place)
-						instance.submit()
-					})}
+					{...likePlaceForm.enhance(({ fields, submit }) =>
+						vote(
+							votes,
+							fields.value().action,
+							(voted = data.place) => (votes = voted),
+							submit
+						)
+					)}
 					class="w-full pt-4 px-0 pb-2">
 					<input {...likePlaceForm.fields.id.as("hidden", place.id)} />
 					<input
@@ -168,13 +172,13 @@
 						<button
 							{...likePlaceForm.fields.action.as(
 								"submit",
-								place.likes ? "unlike" : "like"
+								votes.likes ? "unlike" : "like"
 							)}
-							aria-label={place.likes ? "Unlike" : "Like"}
+							aria-label={votes.likes ? "Unlike" : "Like"}
 							class="btn p-0 px-1 text-emerald-500">
 							<fa
 								fa-thumbs-up
-								class="transition text-lg {place.likes
+								class="transition text-lg {votes.likes
 									? 'text-emerald-600 hover:text-emerald-300'
 									: 'text-neutral-600 hover:text-neutral-400'}">
 							</fa>
@@ -182,15 +186,15 @@
 						<button
 							{...likePlaceForm.fields.action.as(
 								"submit",
-								place.dislikes ? "undislike" : "dislike"
+								votes.dislikes ? "undislike" : "dislike"
 							)}
-							aria-label={place.dislikes
+							aria-label={votes.dislikes
 								? "Undislike"
 								: "Dislike"}
 							class="btn p-0 px-1 text-red-500">
 							<fa
 								fa-thumbs-down
-								class="transition text-lg {place.dislikes
+								class="transition text-lg {votes.dislikes
 									? 'text-red-500 hover:text-red-300'
 									: 'text-neutral-600 hover:text-neutral-400'}">
 							</fa>
@@ -202,7 +206,7 @@
 							role="progressbar"
 							aria-label="Likes"
 							style="width: {likePct}%"
-							aria-valuenow={place.likeCount}
+							aria-valuenow={votes.likeCount}
 							aria-valuemin={0}
 							aria-valuemax={likeTotal}>
 						</div>
@@ -211,7 +215,7 @@
 							role="progressbar"
 							aria-label="Dislikes"
 							style="width: {100 - likePct}%"
-							aria-valuenow={place.dislikeCount}
+							aria-valuenow={votes.dislikeCount}
 							aria-valuemin={0}
 							aria-valuemax={likeTotal}>
 						</div>

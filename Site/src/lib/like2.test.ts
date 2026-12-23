@@ -1,5 +1,5 @@
-import { describe, expect, test } from "bun:test"
-import { likeFns, likePercentage, type Scored } from "./like2.ts"
+import { describe, expect, spyOn, test } from "bun:test"
+import { likeFns, likePercentage, type Scored, vote } from "./like2.ts"
 
 const scored = (overrides?: Partial<Scored>): Scored => ({
 	dislikeCount: 0,
@@ -43,6 +43,39 @@ describe("likeFns", () => {
 		const t = scored()
 		likeFns.unlike(t)
 		expect(t.score).toBe(0)
+	})
+})
+
+describe("vote", () => {
+	const run = async (submit: () => Promise<boolean>): Promise<number[]> => {
+		const saved = scored({ score: 5 })
+		const shown: number[] = []
+		await vote(
+			saved,
+			"like",
+			(t = saved) => {
+				shown.push(t.score)
+			},
+			submit
+		)
+		expect(saved).toEqual(scored({ score: 5 }))
+		return shown
+	}
+
+	test("is shown before it is saved, and kept", async () => {
+		expect(await run(() => Promise.resolve(true))).toEqual([6])
+	})
+
+	test("is undone when it is refused or fails", async () => {
+		const log = spyOn(console, "error").mockImplementation(() => {})
+		try {
+			expect(await run(() => Promise.resolve(false))).toEqual([6, 5])
+			expect(
+				await run(() => Promise.reject(new Error("offline")))
+			).toEqual([6, 5])
+		} finally {
+			log.mockRestore()
+		}
 	})
 })
 
