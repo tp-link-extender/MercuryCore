@@ -4,9 +4,11 @@
 	import fade from "#lib/fade.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { encode } from "#lib/urlName.ts"
+	import type { Snippet } from "svelte"
 
 	const {
 		asset,
+		children,
 		preview,
 		priceLabel,
 		catalog = false,
@@ -23,7 +25,8 @@
 			price: number | bigint
 		}
 		catalog?: boolean
-		/** A self-contained, read-only card for the Studio dock. */
+		children?: Snippet
+		/** A self-contained card for the Studio dock. */
 		preview?: string
 		priceLabel?: string
 		num: number
@@ -55,6 +58,9 @@
 		<p class="grey-text pt-1 pb-0">{m.catalog_offsale()}</p>
 	{:else if showPrice}
 		<p class={["text-emerald-600", catalog && "pt-1 pb-0"]}>{symbol}{asset.price}</p>
+	{/if}
+	{#if preview}
+		{@render children?.()}
 	{/if}
 </svelte:element>
 
