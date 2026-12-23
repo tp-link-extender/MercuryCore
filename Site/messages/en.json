@@ -272,7 +272,7 @@
 	"register_regkey": "Registration key",
 	"register_regkey_expired": "Registration key is invalid or has expired",
 	"register_regkey_invalid": "Registration key is invalid",
-	"register_regkey_used_up": "This registration key has ran out of uses",
+	"register_regkey_used_up": "This registration key has run out of uses",
 	"register_secure_password_desc": "Make sure your password is at least 16 characters long and may need a mix of letters, numbers, and symbols to defend against hackers.",
 	"register_secure_password_title": "Secure password",
 	"register_title": "Register",
