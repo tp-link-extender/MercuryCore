@@ -7,6 +7,7 @@ import { readModelFile } from "#lib/server/modelDelivery.ts"
 import { validateModelUpload } from "#lib/server/modelUpload.ts"
 import { numericUserId } from "#lib/server/numericUserId.ts"
 import { packageItemIds } from "#lib/server/packageItems.ts"
+import { readPlaceFileFormat } from "#lib/server/placeFile.ts"
 import { purchaseAsset } from "#lib/server/purchaseAsset.ts"
 import { ratelimitKey } from "#lib/server/ratelimit.ts"
 import {
@@ -15,7 +16,6 @@ import {
 } from "#lib/server/scriptDelivery.ts"
 import { decodeScriptSource } from "#lib/server/scriptUpload.ts"
 import { isPublishingAsset } from "#lib/server/stagedAssetFile.ts"
-import { isXML } from "#lib/server/xml.ts"
 import { substituteRobloxAssetUrls } from "#lib/server/xmlTemplate.ts"
 import { studioVersion } from "../../publish/upload.ts"
 import { isFreeListing } from "../browse.ts"
@@ -64,7 +64,7 @@ async function instanceData(
 				asset.fileVersion ?? "legacy"
 			)
 			if (!bytes || !validateModelUpload(bytes.buffer)) error(422)
-			return isXML(bytes.buffer)
+			return (await readPlaceFileFormat(new Blob([bytes]))) === "xml"
 				? encode(
 						substituteRobloxAssetUrls(
 							new TextDecoder().decode(bytes),
