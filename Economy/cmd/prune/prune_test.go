@@ -62,6 +62,28 @@ func TestDeleteFiles(t *testing.T) {
 	}
 }
 
+// The Site stores the thumbnails of versioned uploads as <id>-<version>. Other assets' and places' thumbnails must be left alone.
+func TestDeleteFilesRemovesVersionedThumbnails(t *testing.T) {
+	dir := t.TempDir()
+
+	for _, name := range []string{"1-aaa", "1-bbb", "12-aaa", "place-1-aaa"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	report := deleteFiles([]uint32{1}, filepath.Join(dir, "assets"), dir, false)
+	if len(report.Deleted) != 2 || len(report.Errors) != 0 {
+		t.Fatalf("expected 2 deleted files and no errors, got %+v", report)
+	}
+
+	for _, name := range []string{"12-aaa", "place-1-aaa"} {
+		if _, err := os.Stat(filepath.Join(dir, name)); err != nil {
+			t.Errorf("%s should be kept: %v", name, err)
+		}
+	}
+}
+
 func newTestLedger(t *testing.T) *testLedger {
 	t.Helper()
 

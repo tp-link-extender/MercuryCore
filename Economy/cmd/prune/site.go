@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -59,6 +60,11 @@ func applySite(c *sdb.Client, tables map[string]bool, removedIDs []uint32, remov
 }
 
 func deleteFiles(ids []uint32, assetsDir, thumbnailsDir string, dryRun bool) (report fileReport) {
+	versioned, err := versionedThumbnails(thumbnailsDir)
+	if err != nil {
+		report.Errors = append(report.Errors, err.Error())
+	}
+
 	seen := make(map[uint32]struct{}, len(ids))
 
 	for _, id := range ids {
@@ -68,10 +74,10 @@ func deleteFiles(ids []uint32, assetsDir, thumbnailsDir string, dryRun bool) (re
 
 		seen[id] = struct{}{}
 
-		for _, path := range []string{
+		for _, path := range append([]string{
 			filepath.Join(assetsDir, fmt.Sprintf("%d", id)),
 			filepath.Join(thumbnailsDir, fmt.Sprintf("%d", id)),
-		} {
+		}, versioned[id]...) {
 			info, err := os.Stat(path)
 			if os.IsNotExist(err) {
 				report.Missing = append(report.Missing, path)
@@ -103,6 +109,36 @@ func deleteFiles(ids []uint32, assetsDir, thumbnailsDir string, dryRun bool) (re
 	}
 
 	return
+}
+
+// versionedThumbnails finds the thumbnails the Site stores as <id>-<version>, grouped by asset ID. Place thumbnails start with "place-", so they never match.
+func versionedThumbnails(dir string) (map[uint32][]string, error) {
+	entries, err := os.ReadDir(dir)
+	if os.IsNotExist(err) {
+		return nil, nil
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	out := make(map[uint32][]string)
+
+	for _, entry := range entries {
+		prefix, _, versioned := strings.Cut(entry.Name(), "-")
+		if !versioned {
+			continue
+		}
+
+		id, err := strconv.ParseUint(prefix, 10, 32)
+		if err != nil {
+			continue
+		}
+
+		out[uint32(id)] = append(out[uint32(id)], filepath.Join(dir, entry.Name()))
+	}
+
+	return out, nil
 }
 
 func loadAssets(c *sdb.Client) ([]dbAsset, error) {
