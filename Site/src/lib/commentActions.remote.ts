@@ -1,6 +1,7 @@
 import { error, invalid } from "@sveltejs/kit"
 import { type } from "arktype"
 import { authorise } from "#lib/server/auth.ts"
+import { assertCommentPlace } from "#lib/server/commentPlace.ts"
 import commentType from "#lib/server/commentType.ts"
 import {
 	createComment,
@@ -35,6 +36,7 @@ export const replyForm = form(
 
 		const target = await replyTargetOf(id)
 		if (!target) error(404, "Comment not found")
+		await assertCommentPlace(target.type)
 
 		const { creatorId, type: commentTypes } = target
 		const filtered = filter(content)
