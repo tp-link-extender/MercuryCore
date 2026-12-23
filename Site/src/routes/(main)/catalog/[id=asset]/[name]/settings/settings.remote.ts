@@ -1,4 +1,5 @@
 import fs from "node:fs"
+import { error } from "@sveltejs/kit"
 import { type } from "arktype"
 import { m } from "#lib/paraglide/messages.js"
 import { autoApproveAssets } from "#lib/permissionLevels.ts"
@@ -8,6 +9,7 @@ import {
 	reuploadSaved,
 	updateAsset,
 } from "#lib/server/db/catalog.ts"
+import { assetListing, economyConnFailed } from "#lib/server/economy.ts"
 import { isImage, isMesh, isRobloxModel } from "#lib/server/fileType.ts"
 import filter from "#lib/server/filter.ts"
 import { formFile } from "#lib/server/formFile.ts"
@@ -76,11 +78,19 @@ async function reuploadProblem(
 
 export const settingsForm: ClientForm<typeof schema.infer> = form(
 	schema,
-	async ({ id, description, forSale, name, price }) => {
-		const { assetId, user } = await editableAsset(id, {
+	async ({ id, description, forSale, name, price }, issues) => {
+		const { asset, assetId, user } = await editableAsset(id, {
 			forbidden: "You do not have permission to edit this asset",
 			minLevel: 4,
 		})
+
+		if (forSale) {
+			const { fetch: f } = getRequestEvent()
+			const listing = await assetListing(f, assetId, asset.type)
+			if (!listing.ok) error(500, economyConnFailed)
+			if (listing.value.inPackage)
+				return issues.forSale(m.catalog_package_item_for_sale())
+		}
 
 		const review = !autoApproveAssets(user.permissionLevel)
 		const changed = await updateAsset({

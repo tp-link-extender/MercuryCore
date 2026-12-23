@@ -38,7 +38,7 @@ export async function load({ fetch: f, locals, params }: RequestEvent) {
 		console.error("asset owner lookup failed")
 		error(500, economyConnFailed)
 	}
-	const { owner, source } = ownerResult.value
+	const { inPackage, owner, source } = ownerResult.value
 	const isOwner = owner?.id === user.id
 	// Pending and moderated assets are only shown to their owner and to Catalog Managers and above, so their name and description stay private until approved
 	if (asset.visibility !== "Visible" && !isOwner && user.permissionLevel < 3)
@@ -64,6 +64,7 @@ export async function load({ fetch: f, locals, params }: RequestEvent) {
 				asset.visibility === "Visible" &&
 				asset.forSale &&
 				asset.type !== 1 &&
+				!inPackage &&
 				(stock.value.available || stock.value.owned),
 			iconVersion: await fileVersion(
 				assetThumbnailPath(

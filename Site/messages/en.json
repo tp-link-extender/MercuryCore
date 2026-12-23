@@ -117,6 +117,8 @@
 	"studio_retry": "Try again",
 	"studio_moderated": "This account cannot use Studio. Open the website to review your account status.",
 	"economy_balance_unavailable": "Balance temporarily unavailable",
+	"catalog_package_item_for_sale": "This item is part of a package, so it can only be sold with the package. Turn off its sale to save your changes.",
+	"catalog_package_item_purchase": "This item is only sold as part of a package",
 	"economy_history_unavailable": "Could not load recent transactions.",
 	"nav_admin": "Admin",
 	"catalog_hats": "Hats",

@@ -66,6 +66,8 @@ export async function itemOwner(
 type AssetSource = LimitedSource | PackageSource | UnlimitedSource
 
 interface AssetListing {
+	/** Whether the asset is held by a package. Its sales would pay the package's source, which nobody can spend from, so it can only be sold with the package. */
+	inPackage: boolean
 	owner: OwnedUser | null
 	source: AssetSource
 }
@@ -87,9 +89,17 @@ export async function assetListing(
 		if (!owners.ok) return owners
 		if (owners.value.set.size > 0) source = limited
 	}
-	const owner = await resolveOwners(f, [...owners.value.set], new Set())
+	const holders = [...owners.value.set]
+	const owner = await resolveOwners(f, holders, new Set())
 	if (!owner.ok) return owner
-	return { ok: true, value: { owner: owner.value, source } }
+	return {
+		ok: true,
+		value: {
+			inPackage: holders.some(o => o instanceof PackageSource),
+			owner: owner.value,
+			source,
+		},
+	}
 }
 
 export async function assetOwner(

@@ -1,6 +1,7 @@
 import { error } from "@sveltejs/kit"
 import { buyLimitedAsset, buyPackage, buyUnlimitedAsset } from "economy/api"
 import { LimitedSource, PackageSource, User } from "economy/types"
+import { m } from "#lib/paraglide/messages.js"
 import { assetForSale } from "#lib/server/db/catalog.ts"
 import { notify } from "#lib/server/db/notifications.ts"
 import { find } from "#lib/server/db/records.ts"
@@ -33,7 +34,9 @@ export async function purchaseAsset(
 	// resolve the owner before charging, so a notification lookup can't fail after a successful purchase
 	const listing = await assetListing(f, id, asset.type)
 	if (!listing.ok) error(500, economyConnFailed)
-	const { owner, source } = listing.value
+	const { inPackage, owner, source } = listing.value
+	// It may have been put on sale before this was refused in its settings
+	if (inPackage) error(400, m.catalog_package_item_purchase())
 
 	const u = new User(user.id)
 	// packages are sold through the Economy service as a bundle: the buyer pays once and receives the package plus everything inside it, so there's nothing to write here
