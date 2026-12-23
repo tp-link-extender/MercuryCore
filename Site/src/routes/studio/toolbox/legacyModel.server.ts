@@ -1,6 +1,5 @@
-import { SaxesParser } from "saxes"
 import { modelUploadMaxBytes } from "#lib/modelUpload.ts"
-import { validateModelUpload } from "#lib/server/modelUpload.ts"
+import { parseModelXml, validateModelUpload } from "#lib/server/modelUpload.ts"
 
 interface Model {
 	data: Uint8Array<ArrayBuffer>
@@ -57,98 +56,131 @@ function checkContent(chunk: Buffer, offset: number, count: number): void {
 	if (pos !== chunk.length) invalid()
 }
 
-// Splice properties by parser offsets so embedded Lua, CDATA and unrelated properties stay intact.
+// Matches each comment, CDATA section, processing instruction and tag of a well-formed document. Attribute values may contain ">".
+const markup =
+	/<(?:!--[\s\S]*?-->|!\[CDATA\[[\s\S]*?\]\]>|\?[\s\S]*?\?>|(?:"[^"]*"|'[^']*'|[^"'>])*>)/g
+
+const isElement = (
+	child: Bun.XML.Node["children"][number]
+): child is Bun.XML.Node => typeof child !== "string" && "name" in child
+
+const textContent = ({ children }: Bun.XML.Node): string =>
+	children
+		.map(child => {
+			if (typeof child === "string") return child
+			return isElement(child) ? textContent(child) : ""
+		})
+		.join("")
+
+// Only an empty reference can be loaded without fetching additional code.
+const emptyReference = ({ children }: Bun.XML.Node): boolean =>
+	children.length === 0 ||
+	(children.filter(isElement).length <= 1 &&
+		children.every(child =>
+			typeof child === "string"
+				? !child.trim()
+				: isElement(child) &&
+					child.name === "null" &&
+					child.children.length === 0
+		))
+
+function checkXmlContent(element: Bun.XML.Node, selection: boolean): void {
+	const { name, attributes, children } = element
+	if (attributes.name === "LinkedSource" && !emptyReference(element))
+		invalid()
+	if (
+		selection &&
+		(name === "Content" || contentProperties.has(attributes.name)) &&
+		localFile.test(textContent(element))
+	)
+		invalid()
+	for (const child of children)
+		if (isElement(child)) checkXmlContent(child, selection)
+}
+
+function* elements(element: Bun.XML.Node): Generator<Bun.XML.Node, void> {
+	yield element
+	for (const child of element.children)
+		if (isElement(child)) yield* elements(child)
+}
+
+const disabledFlag = '<bool name="Disabled">true</bool>'
+
+// Splice properties by their source offsets so embedded Lua, CDATA and unrelated properties stay intact.
+function disableXmlScripts(xml: string, root: Bun.XML.Node): string {
+	const items: { script: boolean; properties: boolean }[] = []
+	const parts: string[] = []
+	// Opening tags appear in the source in the same order as elements in the tree, which has their attributes decoded.
+	const tree = elements(root)
+	let cursor = 0
+	let skip: number | undefined
+	const replace = (start: number, end: number, value: string): void => {
+		parts.push(xml.slice(cursor, start), value)
+		cursor = end
+	}
+	for (const { 0: tag, index: start } of xml.matchAll(markup)) {
+		if (tag[1] === "!" || tag[1] === "?") continue
+		const end = start + tag.length
+		const selfClosing = tag.endsWith("/>")
+		const item = items.at(-1)
+		if (tag[1] !== "/") {
+			const { name, attributes } = tree.next().value ?? invalid()
+			if (skip !== undefined) invalid()
+			if (name === "Item") {
+				const script = runnable(attributes.class)
+				items.push({ properties: selfClosing, script })
+				if (script && selfClosing)
+					replace(
+						end - 2,
+						end,
+						`><Properties>${disabledFlag}</Properties></Item>`
+					)
+			} else if (name === "Properties" && item?.script) {
+				if (item.properties) invalid()
+				item.properties = true
+				if (selfClosing)
+					replace(end - 2, end, `>${disabledFlag}</Properties>`)
+				else replace(end, end, disabledFlag)
+			} else if (
+				item?.script &&
+				["Disabled", "Enabled"].includes(attributes.name)
+			)
+				skip = start
+			if (!selfClosing) continue
+		}
+		if (skip !== undefined) {
+			replace(skip, end, "")
+			skip = undefined
+		} else if (/^(?:<\/Item\s*>|<Item[\s/])/.test(tag)) {
+			const closed = items.pop()
+			if (closed?.script && !closed.properties)
+				replace(
+					start,
+					end,
+					`<Properties>${disabledFlag}</Properties></Item>`
+				)
+		}
+	}
+	parts.push(xml.slice(cursor))
+	return parts.join("")
+}
+
 function xmlModel(
 	data: Uint8Array<ArrayBuffer>,
 	preserveScriptStates: boolean,
 	selection: boolean
 ): Model {
 	const xml = new TextDecoder().decode(data)
-	const parser = new SaxesParser()
-	const items: { script: boolean; properties: boolean }[] = []
-	const parts: string[] = []
-	let cursor = 0
-	let scripts = false
-	let skip = 0
-	let contentDepth = 0
-	let content = ""
-	const append = (text: string): void => {
-		if (contentDepth) content += text
-	}
-	parser.on("text", append)
-	parser.on("cdata", append)
-	const flag = '<bool name="Disabled">true</bool>'
-	const replace = (start: number, value: string): void => {
-		parts.push(xml.slice(cursor, start), value)
-		cursor = parser.position
-	}
-	parser.on("opentag", tag => {
-		if (
-			selection &&
-			(tag.name === "Content" ||
-				contentProperties.has(tag.attributes.name))
-		) {
-			if (contentDepth) invalid()
-			contentDepth = 1
-			content = ""
-		} else if (contentDepth) contentDepth++
-		const item = items.at(-1)
-		if (skip) invalid()
-		if (tag.name === "Item") {
-			const script = runnable(tag.attributes.class)
-			scripts ||= script
-			items.push({ properties: tag.isSelfClosing, script })
-			if (script && tag.isSelfClosing)
-				replace(
-					xml.lastIndexOf("/", parser.position - 1),
-					`><Properties>${flag}</Properties></Item>`
-				)
-		} else if (tag.name === "Properties" && item?.script) {
-			if (item.properties) invalid()
-			item.properties = true
-			if (tag.isSelfClosing)
-				replace(
-					xml.lastIndexOf("/", parser.position - 1),
-					`>${flag}</Properties>`
-				)
-			else replace(parser.position, flag)
-		} else if (tag.attributes.name === "LinkedSource") {
-			// Only an empty reference can be loaded without fetching additional code.
-			const start = xml.lastIndexOf("<", parser.position - 1)
-			if (
-				!tag.isSelfClosing &&
-				!/^\s*(?:<null\s*\/>\s*)?<\//.test(xml.slice(parser.position))
-			)
-				invalid()
-			if (start < cursor) invalid()
-		} else if (
-			item?.script &&
-			["Disabled", "Enabled"].includes(tag.attributes.name)
-		)
-			skip = xml.lastIndexOf("<", parser.position - 1)
-	})
-	parser.on("closetag", tag => {
-		if (contentDepth) {
-			contentDepth--
-			if (!contentDepth && localFile.test(content)) invalid()
-		}
-		if (skip) {
-			replace(skip, "")
-			skip = 0
-		}
-		if (tag.name === "Item") {
-			const item = items.pop()
-			if (item?.script && !item.properties)
-				replace(
-					xml.lastIndexOf("<", parser.position - 1),
-					`<Properties>${flag}</Properties></Item>`
-				)
-		}
-	})
-	parser.write(xml).close()
-	if (!scripts || preserveScriptStates) return { data, scripts }
-	parts.push(xml.slice(cursor))
-	return { data: new TextEncoder().encode(parts.join("")), scripts }
+	const root = parseModelXml(xml)
+	checkXmlContent(root, selection)
+	const scripts = elements(root).some(
+		({ name, attributes }) => name === "Item" && runnable(attributes.class)
+	)
+	if (!scripts) return { data, scripts }
+	// Also run for models whose scripts stay enabled, so one that cannot be disabled is rejected either way.
+	const disabled = disableXmlScripts(xml, root)
+	if (preserveScriptStates) return { data, scripts }
+	return { data: new TextEncoder().encode(disabled), scripts }
 }
 
 function disabledChunk(id: number, count: number): Buffer {

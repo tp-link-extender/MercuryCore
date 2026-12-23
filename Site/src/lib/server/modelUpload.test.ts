@@ -146,6 +146,37 @@ test("2013 LinkedSource properties must also load in Toolbox", () => {
 	}
 })
 
+test("2013 XML scripts are disabled without changing the rest of the source", () => {
+	const encode = (text: string): Uint8Array<ArrayBuffer> =>
+		new TextEncoder().encode(text)
+	const flag = '<bool name="Disabled">true</bool>'
+	const source =
+		"<ProtectedString name=\"Source\"><![CDATA[print('</Item><Properties>')\r\n]]></ProtectedString>"
+	const wrap = (items: string): string =>
+		`<?xml version="1.0"?>\n<roblox version="4"><!-- <Item class="Script"> -->${items}</roblox>`
+	for (const [input, output] of [
+		[
+			'<Item class="Script"/>',
+			`<Item class="Script"><Properties>${flag}</Properties></Item>`,
+		],
+		[
+			'<Item class="&#83;cript" name=">"></Item>',
+			`<Item class="&#83;cript" name=">"><Properties>${flag}</Properties></Item>`,
+		],
+		[
+			`<Item class="Script"><Properties>${source}<bool name="Disabled">false</bool></Properties></Item>`,
+			`<Item class="Script"><Properties>${flag}${source}</Properties></Item>`,
+		],
+	]) {
+		const data = encode(wrap(input))
+		expect(legacyModel(data)).toEqual({
+			data: encode(wrap(output)),
+			scripts: true,
+		})
+		expect(legacyModel(data, true).data).toEqual(data)
+	}
+})
+
 test("2013 handles compressed binary script classes and missing Disabled properties", () => {
 	const script = instanceClass("LocalScript")
 	const inst = chunk("INST", script, literals(script))
@@ -196,6 +227,8 @@ describe("validateModelUpload XML", () => {
 		"<roblox version='4'/>",
 		"<roblox version='4'><Item/></roblox>",
 		"<roblox version='3'><Item class='Part'/></roblox>",
+		"<roblox version='4' xmlns='urn:example'><Item class='Part'/></roblox>",
+		"<roblox version='4' xmlns:x='urn:example'><x:Item class='Part'/></roblox>",
 		"<roblox version='4'><Item class='Workspace'/></roblox>",
 		"<roblox version='4'><Item class='BadgeService'/></roblox>",
 		"<roblox version='4'><Item class='Part' referent='RBX0'/><Item class='Part' referent='RBX0'/></roblox>",

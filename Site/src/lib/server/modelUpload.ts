@@ -1,4 +1,3 @@
-import { SaxesParser } from "saxes"
 import { modelUploadMaxBytes } from "#lib/modelUpload.ts"
 import { isPlaceFileHeader } from "./placeFile.ts"
 
@@ -36,62 +35,77 @@ const validClass = (name: string): boolean =>
 	!name.endsWith("Service") &&
 	!serviceClasses.has(name)
 
+interface XmlAttributes {
+	[_: string]: string | undefined
+}
+
 function invalid(): never {
 	throw new Error("Invalid model structure")
 }
 
+const structuralElements = new Set([
+	"roblox",
+	"Item",
+	"Properties",
+	"SharedStrings",
+])
+
+/** Parse the root element of an XML model. The header check rejects anything between the XML declaration and the root, so a document type cannot declare entities here. */
+export const parseModelXml = (xml: string): Bun.XML.Node =>
+	Bun.XML.parse(xml, { compact: false })
+
 function validXml(bytes: Uint8Array): boolean {
-	const parser = new SaxesParser({ xmlns: true })
-	const stack: string[] = []
 	const referentIds = new Set<string>()
 	let instances = 0
-	const checkText = (text: string): void => {
-		if (
-			["roblox", "Item", "Properties", "SharedStrings"].includes(
-				stack.at(-1) ?? ""
-			) &&
-			text.trim()
-		)
-			invalid()
+
+	function checkItem({ class: className, referent }: XmlAttributes): void {
+		if (!validClass(className ?? "")) invalid()
+		if (++instances > maxInstances) invalid()
+		if (!referent) return
+		if (referentIds.has(referent)) invalid()
+		referentIds.add(referent)
 	}
-	parser.on("doctype", invalid)
-	parser.on("text", checkText)
-	parser.on("cdata", checkText)
-	parser.on("opentag", tag => {
-		const { name, attributes, uri } = tag
-		const parent = stack.at(-1)
-		if (stack.length >= maxXmlDepth || uri) invalid()
+	function checkPlacement(
+		{ name, attributes }: Bun.XML.Node,
+		parent?: string
+	): void {
 		if (!parent) {
-			if (name !== "roblox" || attributes.version?.value !== "4")
-				invalid()
-		} else if (name === "Item") {
+			if (name !== "roblox" || attributes.version !== "4") invalid()
+		} else if (name === "roblox") invalid()
+		else if (name === "Item") {
 			if (parent !== "roblox" && parent !== "Item") invalid()
-			if (!validClass(attributes.class?.value ?? "")) invalid()
-			if (++instances > maxInstances) invalid()
-			const referent = attributes.referent?.value
-			if (referent) {
-				if (referentIds.has(referent)) invalid()
-				referentIds.add(referent)
-			}
+			checkItem(attributes)
 		} else if (parent === "roblox") {
 			if (!["External", "Meta", "SharedStrings"].includes(name)) invalid()
 		} else if (parent === "Item") {
 			if (name !== "Properties") invalid()
 		} else if (parent === "Properties") {
-			if (!attributes.name?.value) invalid()
+			if (!attributes.name) invalid()
 		} else if (parent === "SharedStrings") {
 			if (name !== "SharedString") invalid()
 		} else if (["External", "Meta", "SharedString"].includes(parent))
 			invalid()
-		if (name === "roblox" && parent) invalid()
-		stack.push(name)
-	})
-	parser.on("closetag", () => {
-		stack.pop()
-	})
-	parser
-		.write(new TextDecoder("utf-8", { fatal: true }).decode(bytes))
-		.close()
+	}
+	function check(
+		element: Bun.XML.Node,
+		depth: number,
+		parent?: string
+	): void {
+		const { name, attributes, children } = element
+		// Roblox models do not put elements in a namespace.
+		if (depth >= maxXmlDepth || name.includes(":") || attributes.xmlns)
+			invalid()
+		checkPlacement(element, parent)
+		for (const child of children)
+			if (typeof child === "string") {
+				if (structuralElements.has(name) && child.trim()) invalid()
+			} else if ("name" in child) check(child, depth + 1, name)
+	}
+
+	check(
+		parseModelXml(new TextDecoder("utf-8", { fatal: true }).decode(bytes)),
+		0
+	)
 	return instances > 0
 }
 
