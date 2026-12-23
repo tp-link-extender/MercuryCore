@@ -1,6 +1,6 @@
 import { error } from "@sveltejs/kit"
-import { buyLimitedAsset, buyPackage, buyUnlimitedAsset } from "economy/api"
-import { LimitedSource, PackageSource, User } from "economy/types"
+import { type Outcome, purchase } from "economy/api"
+import { User } from "economy/types"
 import { m } from "#lib/paraglide/messages.js"
 import { assetForSale } from "#lib/server/db/catalog.ts"
 import { notify } from "#lib/server/db/notifications.ts"
@@ -8,14 +8,18 @@ import { find } from "#lib/server/db/records.ts"
 import { assetListing, economyConnFailed } from "#lib/server/economy.ts"
 import { Record } from "#lib/server/surreal.ts"
 
-/** Catalog and Studio both confirm the displayed price before using the Economy ledger. */
+/**
+ * Catalog and Studio both confirm the displayed price before using the Economy ledger.
+ * @param purchaseId Identifies this attempt to buy. If the outcome is unknown, then trying again with the same ID can't charge twice.
+ */
 export async function purchaseAsset(
 	f: typeof fetch,
 	user: SessionUser,
 	id: number,
 	shownPrice: string,
+	purchaseId: string,
 	allowedTypes?: readonly number[]
-): Promise<"changed" | "failed" | "purchased"> {
+): Promise<Outcome | "changed"> {
 	const assetExists = await find("asset", id)
 	if (!assetExists) error(404)
 
@@ -38,16 +42,17 @@ export async function purchaseAsset(
 	// It may have been put on sale before this was refused in its settings
 	if (inPackage) error(400, m.catalog_package_item_purchase())
 
-	const u = new User(user.id)
 	// packages are sold through the Economy service as a bundle: the buyer pays once and receives the package plus everything inside it, so there's nothing to write here
-	const price = BigInt(asset.price)
-	const ok =
-		source instanceof PackageSource
-			? await buyPackage(f, u, source, price)
-			: source instanceof LimitedSource
-				? await buyLimitedAsset(f, u, source, price, 1n)
-				: await buyUnlimitedAsset(f, u, source, price)
-	if (!ok) return "failed"
+	const outcome = await purchase(
+		f,
+		new User(user.id),
+		source,
+		BigInt(asset.price),
+		purchaseId
+	)
+	if (outcome === "unknown")
+		console.error("Purchase not confirmed", { id, purchaseId })
+	if (outcome !== "done") return outcome
 
 	if (owner && user.id !== owner.id)
 		try {
@@ -62,5 +67,5 @@ export async function purchaseAsset(
 			// The ledger has already completed the purchase.
 			console.error("Failed to notify seller of asset purchase", id, err)
 		}
-	return "purchased"
+	return outcome
 }

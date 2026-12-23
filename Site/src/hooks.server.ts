@@ -207,7 +207,7 @@ async function handleRequest(e: Parameters<Handle>[0]) {
 		return finish(e)
 
 	if (!(await stipend(event.fetch, new EconUser(user.id))))
-		console.error("Stipend failed to process")
+		console.error("Stipend not confirmed by the Economy service")
 
 	return finish(e)
 }

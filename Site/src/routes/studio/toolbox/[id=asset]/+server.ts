@@ -180,9 +180,17 @@ export async function POST(event: RequestEvent): Promise<Response> {
 	try {
 		if ((await packageItemIds(f)).includes(id)) error(404)
 		if (!(await toolboxIds(f, user.id, false)).has(id)) {
-			const result = await purchaseAsset(f, user, id, match[1], types)
+			const result = await purchaseAsset(
+				f,
+				user,
+				id,
+				match[1],
+				crypto.randomUUID(),
+				types
+			)
 			if (result === "changed") error(409)
-			if (result === "failed") error(422)
+			if (result === "rejected") error(422)
+			if (result === "unknown") error(503)
 		}
 		return new Response(null, {
 			headers: { "cache-control": "private, no-store" },

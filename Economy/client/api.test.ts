@@ -2,16 +2,18 @@ import { describe, expect, test } from "bun:test"
 import {
 	balance,
 	balanceWithStipend,
-	buyUnlimitedAsset,
 	countOwnersMany,
 	createPackageSource,
+	createGroupAt,
 	createPlaceAt,
-	createUnlimitedSource,
+	createUnlimitedSourceAt,
+	createUnlimitedSourceFree,
 	history,
 	ownsOne,
 	packageItems,
 	placeInventory,
 	prices,
+	purchase,
 	stipend,
 } from "./api"
 import { Send, Transfer, TransferID, TransferWithID } from "./economy"
@@ -19,6 +21,8 @@ import { Buf, BufReader, Items, ItemsOne, SerialiseItem } from "./items"
 import {
 	Currency,
 	DeserialiseItem,
+	Group,
+	LimitedSource,
 	PackageSource,
 	Place,
 	UnlimitedAsset,
@@ -310,13 +314,13 @@ describe("stipend", () => {
 	})
 })
 
-describe("createUnlimitedSource", () => {
+describe("createUnlimitedSourceFree", () => {
 	test("reads the created source", async () => {
 		const { fetchFn } = stub(
 			() => new Response(SerialiseItem(new UnlimitedSource(7)).buf)
 		)
 
-		expect(await createUnlimitedSource(fetchFn, new User("user"))).toEqual(
+		expect(await createUnlimitedSourceFree(fetchFn, new User("user"))).toEqual(
 			{
 				ok: true,
 				value: new UnlimitedSource(7),
@@ -330,7 +334,7 @@ describe("createUnlimitedSource", () => {
 		)
 
 		await expect(
-			createUnlimitedSource(fetchFn, new User("user"))
+			createUnlimitedSourceFree(fetchFn, new User("user"))
 		).rejects.toThrow("item is not UnlimitedSource")
 	})
 })
@@ -397,23 +401,82 @@ describe("history", () => {
 	})
 })
 
-describe("buyUnlimitedAsset", () => {
-	test("reports success for 204 and failure otherwise", async () => {
-		expect(
-			await buyUnlimitedAsset(
-				stub(() => new Response(null, { status: 204 })).fetchFn,
-				new User("user"),
-				new UnlimitedSource(1),
-				10n
-			)
-		).toBe(true)
-		expect(
-			await buyUnlimitedAsset(
-				stub(() => new Response(null, { status: 400 })).fetchFn,
-				new User("user"),
-				new UnlimitedSource(1),
-				10n
-			)
-		).toBe(false)
+describe("purchase", () => {
+	const user = new User("buyer")
+	const source = new LimitedSource(7)
+	const id = "0b0f1d5e-3c57-4b0e-9d0c-6f6f0a4f7a11"
+	const reply = (status: number) => () => new Response(null, { status })
+	const lost = () => {
+		throw new Error("connection closed")
+	}
+
+	for (const [name, replies, outcome] of [
+		["success", [reply(204)], "done"],
+		["a refusal", [reply(400)], "rejected"],
+		["a lost reply that is acknowledged again", [lost, reply(204)], "done"],
+		["a server error that is acknowledged again", [reply(502), reply(204)], "done"],
+		["two lost replies", [lost, lost], "unknown"],
+		["a refusal after a lost reply", [lost, reply(400)], "unknown"],
+	] as const)
+		test(`reports ${name} as ${outcome}`, async () => {
+			const { calls, fetchFn } = stub(() => replies[calls.length - 1]!())
+
+			expect(await purchase(fetchFn, user, source, 10n, id)).toBe(outcome)
+			expect(calls).toHaveLength(replies.length)
+			for (const { body, route } of calls) {
+				expect(route).toBe("purchase")
+				expect(body).toEqual(calls[0]!.body)
+			}
+			expect(new TextDecoder().decode(calls[0]!.body.slice(-36))).toBe(id)
+		})
+})
+
+describe("creation with a chosen ID", () => {
+	const user = new User("creator")
+	const lost = () => {
+		throw new Error("connection closed")
+	}
+
+	test("reports a definite refusal without asking who owns the item", async () => {
+		const { calls, fetchFn } = stub(() => new Response(null, { status: 400 }))
+		expect(await createGroupAt(fetchFn, user, new Group("a"))).toBe("rejected")
+		expect(calls.map(call => call.route)).toEqual(["createGroupAt"])
 	})
+
+	for (const [owned, outcome] of [
+		[1, "done"],
+		[0, "unknown"],
+	] as const)
+		test(`reports lost replies as ${outcome} when ownership is ${owned}`, async () => {
+			const { fetchFn } = stub(({ route }) =>
+				route === "ownsOne" ? new Response(Uint8Array.from([owned])) : lost()
+			)
+			expect(
+				await createUnlimitedSourceAt(fetchFn, user, new UnlimitedSource(1))
+			).toBe(outcome)
+		})
+})
+
+describe("timeouts", () => {
+	test("abandons a hung service, and doesn't report a creation as failed", async () => {
+		using server = Bun.serve({
+			fetch: () => new Promise<Response>(() => {}),
+			port: 0,
+		})
+		const hung = ((_: string, init: RequestInit) =>
+			fetch(server.url, init)) as unknown as typeof fetch
+		const started = performance.now()
+
+		const [read, created] = await Promise.all([
+			balance(hung, new User("user")).then(result => {
+				expect(performance.now() - started).toBeLessThan(3000)
+				return result
+			}),
+			createUnlimitedSourceFree(hung, new User("user")),
+		])
+
+		expect(read).toEqual({ ok: false })
+		expect(created).toEqual({ ok: false, unknown: true })
+		expect(performance.now() - started).toBeLessThan(7000)
+	}, 10_000)
 })

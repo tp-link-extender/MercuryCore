@@ -31,6 +31,8 @@
 	const commentFormFor = $derived(commentForm.for(formId))
 	const buyFormFor = $derived(buyForm.for(formId))
 	const rerenderFormFor = $derived(rerenderForm.for(formId))
+	// Kept while the page shows the same asset, even if its data is reloaded, so trying again after an unconfirmed purchase can't charge twice
+	const purchaseId = $derived(formId && untrack(() => data.purchaseId))
 	const buying = $derived(buyFormFor.pending > 0)
 	const purchaseError = $derived(
 		plainIssues(buyFormFor.fields.allIssues())[0]?.message ?? failureOf(buyFormFor.result)
@@ -240,6 +242,7 @@
 					"hidden",
 					data.asset.price.toString()
 				)} />
+			<input {...buyFormFor.fields.purchaseId.as("hidden", purchaseId)} />
 			<button type="submit" class="btn btn-success" disabled={buying}>
 				{buying ? m.common_working() : itsFree ? "Get" : "Buy now"}
 			</button>

@@ -43,6 +43,9 @@ type Route =
 	| "createPlaceAt"
 	| "createPlaceAtUnlimited"
 	| "createGroup"
+	| "createGroupAt"
+	| "createUnlimitedSourceAt"
+	| "purchase"
 	| "buyUnlimitedAsset"
 	| "buyLimitedAsset"
 	| "createPackageSource"
@@ -63,12 +66,24 @@ export type ReturnValue<T> = Promise<{ ok: true; value: T } | { ok: false }>
 
 type Fetch = typeof fetch
 
-const request = (f: Fetch, route: Route, body: Buf): Promise<Response> => {
+// Reads are answered from memory, and a page can wait for a few in turn, starting with the stipend sent on every signed-in request
+const readTimeout = 2000
+// Longer, as these wait for the ledger to be written to disk
+const mutationTimeout = 5000
+
+const request = (
+	f: Fetch,
+	route: Route,
+	body: Buf,
+	timeout = readTimeout
+): Promise<Response> => {
 	const k = key()
 	return f(`${url}/${route}`, {
 		method: "POST",
 		body: body.buf,
 		headers: k ? { Authorization: `Bearer ${k}` } : undefined,
+		// covers reading the response body as well
+		signal: AbortSignal.timeout(timeout),
 	})
 }
 
@@ -245,6 +260,7 @@ export const prices = (f: Fetch): ReturnValue<Prices> =>
 		}
 	})
 
+/** Whether the stipend was given, or was not due yet. False can mean it was given without a reply in time, which is harmless as the Economy limits how often it is given. */
 export async function stipend(f: Fetch, o: Owner): Promise<boolean> {
 	let res: Response
 	try {
@@ -265,11 +281,18 @@ const create = async <T extends Item>(
 	route: Route,
 	body: Buf,
 	ctor: new (...args: never[]) => T
-): ReturnValue<T> => {
-	const res = await post(f, route, body)
-	if (!res) return { ok: false }
+): Promise<{ ok: true; value: T } | { ok: false; unknown: boolean }> => {
+	let i: Item | null
+	try {
+		const res = await request(f, route, body, mutationTimeout)
+		if (res.status !== 200)
+			return { ok: false, unknown: res.status >= 500 }
+		i = await resToItem(res)
+	} catch {
+		// The transfer may have committed before the connection closed.
+		return { ok: false, unknown: true }
+	}
 
-	const i = await resToItem(res)
 	if (!(i instanceof ctor))
 		throw new Error(`item is not ${ctor.name}: ${JSON.stringify(i)}`)
 
@@ -288,12 +311,6 @@ export const createLimitedSource = (
 		Buf.concat([SerialiseItem(u), SerialiseUint64(qty)]),
 		LimitedSource
 	)
-
-export const createUnlimitedSource = (
-	f: Fetch,
-	u: User
-): ReturnValue<UnlimitedSource> =>
-	create(f, "createUnlimitedSource", SerialiseItem(u), UnlimitedSource)
 
 // The Site checks which uploads qualify for free creation.
 export const createUnlimitedSourceFree = (
@@ -330,36 +347,108 @@ export const createModelSource = (
 export const createPlace = (f: Fetch, u: User): ReturnValue<Place> =>
 	create(f, "createPlace", SerialiseItem(u), Place)
 
-/** Retry a lost acknowledgement with the same ID. Only a definite refusal permits the Site to discard the place. */
+/** What became of a request that charges a user. "unknown" means it may still have gone through, so it must not be reported as failed or undone. */
+export type Outcome = "done" | "rejected" | "unknown"
+
+/** Sends a request that is safe to repeat, and repeats it once if the reply is lost. Only a refusal of the first attempt is definite, as a later one can't rule out an earlier attempt still being processed. */
+async function settle(
+	f: Fetch,
+	route: Route,
+	body: Buf
+): Promise<{ outcome: Outcome; status?: number }> {
+	let status: number | undefined
+	for (let attempt = 0; attempt < 2; attempt++)
+		try {
+			const response = await request(f, route, body, mutationTimeout)
+			status = response.status
+			if (status === 204) return { outcome: "done" }
+			if (status >= 400 && status < 500)
+				return { outcome: attempt === 0 ? "rejected" : "unknown", status }
+		} catch {
+			// The transfer may have committed before the connection closed.
+			status = undefined
+		}
+	return { outcome: "unknown", status }
+}
+
+/** Charges for an item whose ID the Site chose, so that its records can be prepared first. Only a definite refusal permits the Site to discard them. */
+async function createAt(
+	f: Fetch,
+	route: Route,
+	u: User,
+	item: Group | Place | UnlimitedSource
+): Promise<{ outcome: Outcome; status?: number }> {
+	const result = await settle(
+		f,
+		route,
+		Buf.concat([SerialiseItem(u), SerialiseItem(item)])
+	)
+	if (result.outcome !== "unknown") return result
+	const owned = await ownsOne(f, u, item)
+	if (!owned.ok) return { outcome: "unknown" }
+	return owned.value ? { outcome: "done" } : result
+}
+
 export async function createPlaceAt(
 	f: Fetch,
 	u: User,
 	p: Place,
 	unlimited = false
 ): Promise<"created" | "rejected" | "unknown" | "limit"> {
-	const body = Buf.concat([SerialiseItem(u), SerialiseItem(p)])
-	const route = unlimited ? "createPlaceAtUnlimited" : "createPlaceAt"
-	let limitReached = false
-	for (let attempt = 0; attempt < 2; attempt++) {
-		try {
-			const response = await request(f, route, body)
-			if (response.status === 204) return "created"
-			if (response.status === 409) {
-				if (attempt === 0) return "limit"
-				limitReached = true
-				break
-			}
-			if (attempt === 0 && response.status >= 400 && response.status < 500)
-				return "rejected"
-		} catch {
-			// The transfer may have committed before the connection closed.
-		}
-	}
-	const owned = await ownsOne(f, u, p)
-	if (!owned.ok) return "unknown"
-	if (owned.value) return "created"
-	return limitReached ? "limit" : "unknown"
+	const { outcome, status } = await createAt(
+		f,
+		unlimited ? "createPlaceAtUnlimited" : "createPlaceAt",
+		u,
+		p
+	)
+	if (outcome === "done") return "created"
+	return status === 409 ? "limit" : outcome
 }
+
+export const createGroupAt = async (
+	f: Fetch,
+	u: User,
+	g: Group
+): Promise<Outcome> => (await createAt(f, "createGroupAt", u, g)).outcome
+
+export const createUnlimitedSourceAt = async (
+	f: Fetch,
+	u: User,
+	src: UnlimitedSource
+): Promise<Outcome> =>
+	(await createAt(f, "createUnlimitedSourceAt", u, src)).outcome
+
+/**
+ * Buys what a source sells. A package's buyer is charged once and receives the package plus every component inside it, except those they already own.
+ * @param purchaseId A lowercase UUID identifying this attempt. Buying again with the same ID, price and source never charges twice, so an unknown outcome can be retried with it.
+ */
+export const purchase = async (
+	f: Fetch,
+	u: User,
+	src: LimitedSource | PackageSource | UnlimitedSource,
+	priceEach: Quantity,
+	purchaseId: string,
+	qty: Quantity = 1n
+): Promise<Outcome> =>
+	(
+		await settle(
+			f,
+			"purchase",
+			Buf.concat([
+				SerialiseItem(u),
+				SerialiseItem(src),
+				SerialiseUint64(priceEach),
+				SerialiseUint64(qty),
+				Buf.from(new TextEncoder().encode(purchaseId).buffer),
+			])
+		)
+	).outcome
+
+export const createUnlimitedSource = (
+	f: Fetch,
+	u: User
+): ReturnValue<UnlimitedSource> =>
+	create(f, "createUnlimitedSource", SerialiseItem(u), UnlimitedSource)
 
 export const createGroup = (f: Fetch, u: User): ReturnValue<Group> =>
 	create(f, "createGroup", SerialiseItem(u), Group)
@@ -407,27 +496,6 @@ export const createPackageSourceFree = (
 		PackageSource
 	)
 
-/**
- * Buys the package: the buyer is charged once and receives the package plus every component inside it. Components the buyer already owns are skipped rather than failing the purchase.
- */
-export const buyPackage = (
-	f: Fetch,
-	u: User,
-	src: PackageSource,
-	price: Quantity
-): Promise<boolean> =>
-	request(
-		f,
-		"buyPackage",
-		Buf.concat([
-			SerialiseItem(u),
-			SerialiseItem(src),
-			SerialiseUint64(price),
-		])
-	)
-		.then(res => res.status === 204)
-		.catch(() => false)
-
 /** Returns everything a package hands to a buyer: the package itself plus every asset inside it, nested packages flattened. This replaces a packageItem relation in the database. */
 export const packageContents = (
 	f: Fetch,
@@ -453,44 +521,6 @@ export const limitedSources = (f: Fetch): ReturnValue<ItemsOne> =>
 		Buf.from(new ArrayBuffer(0)),
 		async res => Items.Deserialise(await resReader(res)).One
 	)
-
-export const buyUnlimitedAsset = (
-	f: Fetch,
-	u: User,
-	src: UnlimitedSource,
-	price: Quantity
-): Promise<boolean> =>
-	request(
-		f,
-		"buyUnlimitedAsset",
-		Buf.concat([
-			SerialiseItem(u),
-			SerialiseItem(src),
-			SerialiseUint64(price),
-		])
-	)
-		.then(res => res.status === 204)
-		.catch(() => false)
-
-export const buyLimitedAsset = (
-	f: Fetch,
-	u: User,
-	src: LimitedSource,
-	priceEach: Quantity,
-	qty: Quantity
-): Promise<boolean> =>
-	request(
-		f,
-		"buyLimitedAsset",
-		Buf.concat([
-			SerialiseItem(u),
-			SerialiseItem(src),
-			SerialiseUint64(priceEach),
-			SerialiseUint64(qty),
-		])
-	)
-		.then(res => res.status === 204)
-		.catch(() => false)
 
 async function getHistory(
 	f: Fetch,

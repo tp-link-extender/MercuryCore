@@ -80,6 +80,7 @@ export async function load({ fetch: f, locals, params }: RequestEvent) {
 		noText: noTexts[Math.floor(Math.random() * noTexts.length)],
 		owned: stock.value.owned,
 		owner,
+		purchaseId: crypto.randomUUID(),
 		slug,
 		sold: stock.value.sold,
 	}

@@ -69,20 +69,33 @@ export const commentForm: ClientForm<typeof commentSchema.infer> = form(
 const buySchema = type({
 	id: "string",
 	price: "string",
+	// Pages opened before this was added don't send it
+	"purchaseId?": "string.uuid",
 })
 
 export const buyForm: ClientForm<typeof buySchema.infer> = form(
 	buySchema,
-	async ({ id: assetId, price: shownPrice }, issues) => {
+	async (
+		{ id: assetId, price: shownPrice, purchaseId = crypto.randomUUID() },
+		issues
+	) => {
 		const { fetch: f, locals } = getRequestEvent()
 		const { user } = await authorise(locals)
 
-		const result = await purchaseAsset(f, user, Number(assetId), shownPrice)
+		const result = await purchaseAsset(
+			f,
+			user,
+			Number(assetId),
+			shownPrice,
+			purchaseId.toLowerCase()
+		)
 		if (result === "changed")
 			return issues(
 				"This item's price has changed. Reload the page to see the new price."
 			)
-		if (result === "failed") return issues("Purchase failed")
+		if (result === "rejected") return issues("Purchase failed")
+		if (result === "unknown")
+			return issues(m.economy_purchase_unconfirmed())
 	}
 )
 
