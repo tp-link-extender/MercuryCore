@@ -7,6 +7,8 @@
 
 	const {
 		asset,
+		preview,
+		priceLabel,
 		catalog = false,
 		num,
 		showPrice = true,
@@ -21,6 +23,9 @@
 			price: number | bigint
 		}
 		catalog?: boolean
+		/** A self-contained, read-only card for the Studio dock. */
+		preview?: string
+		priceLabel?: string
 		num: number
 		showPrice?: boolean
 		total: number
@@ -30,24 +35,28 @@
 	const assetUrl = $derived(`/catalog/${asset.id}/${encode(asset.name)}`)
 </script>
 
-<a
+<svelte:element
+	this={preview ? "article" : "a"}
 	in:fade|global={{ num, total }}
-	href={assetUrl}
+	href={preview ? undefined : assetUrl}
+	title={preview ? asset.name : undefined}
 	class={["card bg-a h-full no-underline", catalog ? "px-4 pt-4 pb-3" : "p-4"]}>
 	<div class="text-center pb-4">
 		<img
-			src="{assetUrl}/icon?v={asset.iconVersion}"
+			src={preview ?? `${assetUrl}/icon?v=${asset.iconVersion}`}
 			loading="lazy"
 			alt={asset.name}
 			class={["w-85%", catalog && "inline-block aspect-square object-contain"]} />
 	</div>
 	<p class={{ "flex-1 pb-0": catalog }}>{asset.name}</p>
-	{#if catalog && asset.forSale === false}
+	{#if priceLabel}
+		<p class="grey-text pt-1 pb-0">{priceLabel}</p>
+	{:else if catalog && asset.forSale === false}
 		<p class="grey-text pt-1 pb-0">{m.catalog_offsale()}</p>
 	{:else if showPrice}
 		<p class={["text-emerald-600", catalog && "pt-1 pb-0"]}>{symbol}{asset.price}</p>
 	{/if}
-</a>
+</svelte:element>
 
 <style>
 	.card {
