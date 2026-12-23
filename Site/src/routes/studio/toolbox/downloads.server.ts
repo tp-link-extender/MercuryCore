@@ -3,7 +3,7 @@ import {
 	hashSessionToken,
 } from "#lib/server/sessionToken.ts"
 
-type Download = { data: Uint8Array<ArrayBuffer>; scripts: boolean }
+interface Download { data: Uint8Array<ArrayBuffer>; scripts: boolean }
 const pending = new Map<
 	string,
 	Download & { expires: number; userId: string }
@@ -23,7 +23,7 @@ export function issueDownload(
 ): string | undefined {
 	// Cancelled drags never reach the loader. Retain at most two outstanding grants per account.
 	let previous: string | undefined
-	for (const [key, entry] of pending) {
+	for (const [key, entry] of pending) 
 		if (entry.expires <= now) remove(key, entry)
 		else if (entry.userId === userId) {
 			if (previous) {
@@ -32,7 +32,7 @@ export function issueDownload(
 			}
 			previous = key
 		}
-	}
+	
 	if (pending.size >= 128 || bytes + file.data.byteLength > 64 * 1024 * 1024)
 		return
 	const ticket = createSessionToken()

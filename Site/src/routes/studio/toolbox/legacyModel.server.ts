@@ -2,7 +2,7 @@ import { SaxesParser } from "saxes"
 import { modelUploadMaxBytes } from "#lib/modelUpload.ts"
 import { validateModelUpload } from "#lib/server/modelUpload.ts"
 
-type Model = { data: Uint8Array<ArrayBuffer>; scripts: boolean }
+interface Model { data: Uint8Array<ArrayBuffer>; scripts: boolean }
 const runnable = (name: string): boolean =>
 	name === "Script" || name === "LocalScript"
 
@@ -36,7 +36,7 @@ function xmlModel(data: Uint8Array<ArrayBuffer>, enable: boolean): Model {
 					xml.lastIndexOf("/", parser.position - 1),
 					`><Properties>${flag}</Properties></Item>`
 				)
-				items[items.length - 1].properties = true
+				items.at(-1).properties = true
 			}
 		} else if (tag.name === "Properties" && item?.script) {
 			if (item.properties) invalid()
@@ -59,9 +59,9 @@ function xmlModel(data: Uint8Array<ArrayBuffer>, enable: boolean): Model {
 		} else if (
 			item?.script &&
 			["Disabled", "Enabled"].includes(tag.attributes.name)
-		) {
+		) 
 			skip = xml.lastIndexOf("<", parser.position - 1)
-		}
+		
 	})
 	parser.on("closetag", tag => {
 		if (skip) {
@@ -106,7 +106,7 @@ export function legacyModel(
 	const valid = validateModelUpload(
 		data.buffer,
 		(kind, chunk, start, end) => {
-			if (kind === "PRNT" && scripts.size) {
+			if (kind === "PRNT" && scripts.size > 0) {
 				parts.push(data.subarray(cursor, start))
 				for (const id of scripts)
 					parts.push(
@@ -145,7 +145,7 @@ export function legacyModel(
 		if (result.data.byteLength > modelUploadMaxBytes) invalid()
 		return result
 	}
-	if (!scripts.size) return { data, scripts: false }
+	if (scripts.size === 0) return { data, scripts: false }
 	parts.push(data.subarray(cursor))
 	const result = Buffer.concat(parts)
 	if (result.byteLength > modelUploadMaxBytes) invalid()
