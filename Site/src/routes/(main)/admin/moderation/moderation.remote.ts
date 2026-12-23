@@ -86,7 +86,7 @@ export const formData: ClientForm<typeof schema.inferIn> = form(
 
 			await unban({
 				...qParams,
-				note: `Unban ${username}`,
+				note: `Unban ${username}: ${reason}`,
 			})
 
 			console.log(`${username} unbanned by ${user.username}`)
@@ -115,7 +115,8 @@ export const formData: ClientForm<typeof schema.inferIn> = form(
 			moderationAction: action,
 			note: `${note}: ${reason}`,
 			reason,
-			timeEnds: banDate || new Date(),
+			// The date field is sent with every action when JavaScript is off, though only a ban has an end
+			timeEnds: action === "Ban" && banDate ? banDate : new Date(),
 		})
 
 		await sendModerationDiscordWebhook({
