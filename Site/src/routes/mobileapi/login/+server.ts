@@ -37,7 +37,12 @@ export async function POST(event: RequestEvent): Promise<Response> {
 		permissionLevel: user.permissionLevel,
 		username: user.username,
 	})
-	const token = await createSession(user.id, event.locals.session)
+	const token = await createSession(
+		user.id,
+		user.hashedPassword,
+		event.locals.session
+	)
+	if (!token) return mobileReply({ Status: "InvalidCredentials" }, 401)
 	event.cookies.set(cookieName, token, cookieOptions)
 	return mobileReply({ Status: "OK", UserInfo })
 }

@@ -175,14 +175,22 @@ export async function passwordHashOf(id: string): Promise<string> {
 	return user.hashedPassword
 }
 
+/**
+ * Changes a user's password and logs them out everywhere.
+ * @param currentHash The password hash the user was checked against.
+ * @returns Whether it was changed, which is false if the password has changed since the check.
+ */
 export async function changePassword(
 	id: string,
+	currentHash: string,
 	hashedPassword: string
-): Promise<void> {
-	await dbQuery(changePasswordQuery, {
+): Promise<boolean> {
+	const results = await dbQuery<boolean[]>(changePasswordQuery, {
+		currentHash,
 		hashedPassword,
 		user: Record("user", id),
 	})
+	return txValue(results) === true
 }
 
 export async function updateProfile(

@@ -28,7 +28,10 @@ export const formData: ClientForm<typeof schema.infer> = form(
 		if (user === "limited") return issues(tooManyRequests)
 		if (user === "invalid") return issues(m.login_invalid())
 
-		cookies.set(cookieName, await createSession(user.id), cookieOptions)
+		const token = await createSession(user.id, user.hashedPassword)
+		if (!token) return issues(m.login_invalid())
+
+		cookies.set(cookieName, token, cookieOptions)
 		if (isLocale(user.locale))
 			cookies.set(localeCookieName, user.locale, localeCookieOptions)
 

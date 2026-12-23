@@ -34,8 +34,13 @@ export const formData: ClientForm<typeof schema.infer> = form(
 		const user = await consumeRecoveryToken(hashRecoveryToken(token))
 		if (!user) return issues(m.recover_reset_invalid_token())
 
-		await resetPassword(user, await hashPassword(_npassword))
-		cookies.set(cookieName, await createSession(user), cookieOptions)
+		const hashedPassword = await hashPassword(_npassword)
+		await resetPassword(user, hashedPassword)
+
+		const session = await createSession(user, hashedPassword)
+		// The password was changed again straight after
+		if (!session) redirect(302, "/login")
+		cookies.set(cookieName, session, cookieOptions)
 
 		redirect(302, "/home")
 	}

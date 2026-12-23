@@ -11,6 +11,8 @@ export const loginSchema = type({
 })
 
 interface LoginUser {
+	/** The hash the password was checked against, for createSession. */
+	hashedPassword: string
 	id: RecordId<"user">
 	locale?: string | null
 	permissionLevel: number
@@ -35,6 +37,5 @@ export async function authenticate(
 	if (!user || !valid) return "invalid"
 
 	resetLimit("loginUser", key)
-	const { id, locale, permissionLevel } = user
-	return { id, locale, permissionLevel, username: user.username }
+	return user
 }

@@ -17,23 +17,24 @@ type SessionValidationResult =
 
 /**
  * Starts a session and replaces the previous token, if supplied, in the same transaction.
- * @returns The session token, which is stored in the user's cookie.
+ * @param hashedPassword The password hash the user was checked against, or was just given. No session is started if it's no longer the user's current one.
+ * @returns The session token, which is stored in the user's cookie, or undefined if the password has changed since.
  */
 export async function createSession(
 	user: RecordId<"user">,
+	hashedPassword: string,
 	previousToken: string | null = null
-): Promise<string> {
+): Promise<string | undefined> {
 	const token = createSessionToken()
-	const results = await dbQuery<string[]>(createQuery, {
+	const results = await dbQuery<boolean[]>(createQuery, {
 		hash: hashSessionToken(token),
+		hashedPassword,
 		previous: previousToken
 			? Record("session", hashSessionToken(previousToken))
 			: null,
 		user,
 	})
-	const session = txValue(results)
-	if (!session) throw new Error("Failed to create session")
-	return token
+	return txValue(results) ? token : undefined
 }
 
 /**

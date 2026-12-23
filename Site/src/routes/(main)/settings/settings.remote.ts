@@ -87,14 +87,19 @@ export const passwordForm: ClientForm<typeof passwordSchema.infer> = form(
 		)
 		if (limit) invalid(limit)
 
-		const userR = Record("user", user.id)
 		const hashedPassword = await passwordHashOf(user.id)
 		if (!(await verifyPassword(_cpassword, hashedPassword)))
 			invalid(issues._cpassword("Incorrect password"))
 
-		await changePassword(user.id, await hashPassword(_npassword))
+		const newHash = await hashPassword(_npassword)
+		if (!(await changePassword(user.id, hashedPassword, newHash)))
+			invalid(issues._cpassword("Incorrect password"))
+
 		// All sessions, including this one, were just ended
-		cookies.set(cookieName, await createSession(userR), cookieOptions)
+		const session = await createSession(Record("user", user.id), newHash)
+		// The password was changed again straight after
+		if (!session) redirect(302, "/login")
+		cookies.set(cookieName, session, cookieOptions)
 
 		return { success: "Password updated successfully!" }
 	}

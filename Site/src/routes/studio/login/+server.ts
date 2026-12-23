@@ -53,6 +53,8 @@ export async function POST(event: RequestEvent): Promise<Response> {
 	const { id } = user.id
 	if (typeof id !== "string") throw new TypeError("Invalid user ID")
 	if (await isModerated(id)) return page(event, m.studio_moderated(), 403)
-	event.cookies.set(cookieName, await createSession(user.id), cookieOptions)
+	const token = await createSession(user.id, user.hashedPassword)
+	if (!token) return page(event, m.login_invalid(), 401)
+	event.cookies.set(cookieName, token, cookieOptions)
 	redirect(303, "/studio/places")
 }

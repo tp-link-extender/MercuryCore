@@ -50,14 +50,17 @@ const prefix = config.Registration.Keys.Prefix
 async function finishSignUp(
 	f: typeof globalThis.fetch,
 	user: RecordId<"user">,
-	username: string
+	username: string,
+	hashedPassword: string
 ): Promise<void> {
 	try {
 		await requestRender(f, "Avatar", toRawId(user.id), username)
 	} catch {}
 
 	const { cookies } = getRequestEvent()
-	cookies.set(cookieName, await createSession(user), cookieOptions)
+	const session = await createSession(user, hashedPassword)
+	if (!session) redirect(302, "/login")
+	cookies.set(cookieName, session, cookieOptions)
 
 	redirect(302, "/home")
 }
@@ -116,13 +119,14 @@ export const register: ClientForm<typeof schema.infer> = form(
 			if (emailCheck) invalid(issues.email(m.register_email_taken()))
 		}
 
+		// I still love scrypt, though argon2 is better supported
+		const hashedPassword = await hashPassword(_password)
 		let user: RecordId<"user"> | undefined
 		try {
 			user = await createUser({
 				bodyColours: config.DefaultBodyColors,
 				email,
-				// I still love scrypt, though argon2 is better supported
-				hashedPassword: await hashPassword(_password),
+				hashedPassword,
 				key,
 				locale: getLocale(),
 				username,
@@ -144,7 +148,7 @@ export const register: ClientForm<typeof schema.infer> = form(
 			throw new Error("Failed to create user")
 		}
 
-		await finishSignUp(f, user, username)
+		await finishSignUp(f, user, username, hashedPassword)
 	}
 )
 // This is the initial account creation, which is only allowed if there are no existing users.
@@ -186,6 +190,6 @@ export const initialAccount: ClientForm<typeof schemaInitial.infer> = form(
 		}
 		if (!user) throw new Error("Failed to create initial account")
 
-		await finishSignUp(f, user, username)
+		await finishSignUp(f, user, username, hashedPassword)
 	}
 )
