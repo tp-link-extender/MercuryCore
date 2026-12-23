@@ -44,9 +44,13 @@ const stylingSchema = type({
 
 export const profileForm: ClientForm<typeof profileSchema.inferIn> = form(
 	profileSchema,
-	async ({ description, theme }) => {
+	async ({ description, theme }, issues) => {
 		const { locals } = getRequestEvent()
 		const { user } = await authorise(locals)
+
+		// Every changed description is kept in the user's history, so changes can't be unlimited
+		const limit = ratelimitRemoteKey(issues, "profile", user.id, 600, 30)
+		if (limit) invalid(limit)
 
 		await updateProfile(user.id, {
 			description: description && filter(description),
