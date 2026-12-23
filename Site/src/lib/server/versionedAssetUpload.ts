@@ -13,6 +13,7 @@ import {
 } from "#lib/scriptUpload.ts"
 import {
 	type AssetCheck,
+	type AssetPublication,
 	createVersionedAsset,
 	recordVersionedReupload,
 	restoreVersionedReupload,
@@ -141,14 +142,21 @@ export const createVersionedUpload = (
 		description?: string
 		name: string
 		price: number
+		publication?: AssetPublication
 		visibility: string
 	}
 ): Promise<number | undefined> =>
 	withStagedAsset(bytes, async staged => {
 		const id = await createId()
 		if (id === undefined) return
-		const stored = await publishNewStagedAssets([{ id, staged }], () =>
-			createVersionedAsset({ ...details, id, version: staged.version })
+		const stored = await publishNewStagedAssets(
+			[{ id, resume: details.publication !== undefined, staged }],
+			() =>
+				createVersionedAsset({
+					...details,
+					id,
+					version: staged.version,
+				})
 		)
 		if (!stored) return
 		await renderVersionedAsset(

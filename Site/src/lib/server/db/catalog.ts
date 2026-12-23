@@ -13,6 +13,7 @@ import iaidQuery from "./catalog/iaid.surql"
 import iconQuery from "./catalog/icon.surql"
 import libraryQuery from "./catalog/library.surql"
 import listQuery from "./catalog/list.surql"
+import modelPublicationQuery from "./catalog/modelPublication.surql"
 import nameQuery from "./catalog/name.surql"
 import pageQuery from "./catalog/page.surql"
 import pendingQuery from "./catalog/pending.surql"
@@ -305,11 +306,28 @@ export async function createAsset(args: {
 	return txValue(results) === true
 }
 
+export interface AssetPublication {
+	publicationHash: string
+	publicationKey: string
+}
+
+interface ModelPublication {
+	id: number
+	publicationHash: string
+	visibility: string
+}
+
+export const modelPublication = (
+	publicationKey: string
+): Promise<ModelPublication | undefined> =>
+	dbQueryOne<ModelPublication>(modelPublicationQuery, { publicationKey })
+
 interface SingleAsset {
 	description?: string
 	id: number
 	name: string
 	price: number
+	publication?: AssetPublication
 	visibility: string
 }
 
@@ -320,8 +338,11 @@ async function createSingleAsset(
 		version?: string
 	}
 ): Promise<boolean> {
+	const { publication, ...asset } = args
 	const results = await dbQuery<boolean[]>(createSingleAssetQuery, {
-		...args,
+		...asset,
+		publicationHash: publication?.publicationHash ?? null,
+		publicationKey: publication?.publicationKey ?? null,
 		version: args.version ?? null,
 	})
 	return txValue(results) === true

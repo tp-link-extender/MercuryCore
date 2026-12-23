@@ -5,6 +5,8 @@ DEFINE TABLE OVERWRITE asset SCHEMAFULL TYPE NORMAL;
 	# privileged assets are 8 digits, user-uploaded assets are 9 (max is 2^31-1 = 2147483647 (usually), we need numeric ids for reasons... eugh)
 	DEFINE FIELD OVERWRITE id ON asset TYPE int;
 	DEFINE FIELD OVERWRITE fileVersion ON asset TYPE option<string>;
+	DEFINE FIELD OVERWRITE publicationKey ON asset TYPE option<string>;
+	DEFINE FIELD OVERWRITE publicationHash ON asset TYPE option<string>;
 	DEFINE FIELD OVERWRITE created ON asset TYPE datetime DEFAULT ALWAYS time::now();
 	DEFINE FIELD OVERWRITE description ON asset TYPE array<object> DEFAULT ALWAYS [];
 		DEFINE FIELD OVERWRITE description.*.text ON asset TYPE string;
@@ -16,6 +18,7 @@ DEFINE TABLE OVERWRITE asset SCHEMAFULL TYPE NORMAL;
 	DEFINE FIELD OVERWRITE updated ON asset TYPE datetime DEFAULT ALWAYS time::now();
 	DEFINE FIELD OVERWRITE visibility ON asset TYPE string DEFAULT "Pending";
 	DEFINE INDEX IF NOT EXISTS catalogBrowse ON asset FIELDS type, visibility, price;
+	DEFINE INDEX IF NOT EXISTS assetPublicationI ON asset FIELDS publicationKey UNIQUE;
 
 DEFINE TABLE OVERWRITE auditLog SCHEMAFULL TYPE NORMAL;
 	DEFINE FIELD OVERWRITE id ON auditLog TYPE string;
