@@ -5,7 +5,10 @@ import { runQueries, surreal } from "../testDatabase.ts"
 import { notificationListQuery } from "./listQuery.ts"
 
 const sql = (name: string): string =>
-	readFileSync(join(import.meta.dir, `${name}.surql`), "utf8")
+	readFileSync(join(import.meta.dir, `${name}.surql`), "utf8").replaceAll(
+		/^\s*#[^\n]*/gm,
+		""
+	)
 const list = sql("list")
 
 test("sorting requires explicit query placeholders", () => {
@@ -190,6 +193,23 @@ for (const action of ["acceptExisting", "decline"])
 			])
 		}
 	)
+
+test.skipIf(!surreal)(
+	"accepting one of two crossed requests answers both",
+	() => {
+		const results = runQueries(`
+		${socialSetup}
+		${sql("../social/request")}
+		${reversePair}
+		${sql("../social/request")}
+		${sql("../social/acceptExisting")}
+		SELECT * FROM request;
+		SELECT VALUE read FROM notification WHERE type="FriendRequest";
+		count(SELECT 1 FROM friends);
+	`)
+		expect(results.slice(-3)).toEqual([[], [true, true], 1])
+	}
+)
 
 test.skipIf(!surreal)(
 	"legacy requests can be declined without guessing their notification",
