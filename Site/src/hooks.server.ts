@@ -102,6 +102,7 @@ async function finish({ event, resolve }: Parameters<Handle>[0]) {
 		!res.headers.get("content-type")?.includes("text/html") ||
 		event.url.pathname === "/studio/login" ||
 		event.url.pathname === "/studio/places" ||
+		event.url.pathname === "/studio/toolbox" ||
 		event.url.pathname === "/studio/publish" ||
 		event.url.pathname === "/studio/publish/create"
 	)
@@ -185,6 +186,7 @@ async function handleRequest(e: Parameters<Handle>[0]) {
 			"/game/GetCurrentUser.ashx",
 			"/studio/login",
 			"/studio/places",
+			"/studio/toolbox",
 			"/studio/places/[id]/edit",
 			"/studio/places/[id]/publish",
 			"/studio/places/[id]/thumbnail",

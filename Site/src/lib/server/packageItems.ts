@@ -15,17 +15,11 @@ import {
 	UnlimitedAsset,
 	User,
 } from "economy/types"
-import { packageRowsOf } from "#lib/server/db/catalog.ts"
+import { type AssetRow, assetRowsOf } from "#lib/server/db/catalog.ts"
 import { economyConnFailed } from "#lib/server/economy.ts"
-import { Record } from "#lib/server/surreal.ts"
 
-export interface PackageItem {
-	fileVersion?: string
-	id: number
-	name: string
+export interface PackageItem extends AssetRow {
 	owned: boolean
-	type: number
-	visibility: string
 }
 
 /** An item type the Economy service can report ownership of. */
@@ -91,7 +85,7 @@ export async function packageItems(
 	if (ids.length === 0) return []
 
 	// the ledger knows which assets exist, the database knows their name, type and visibility
-	const rows = await packageRowsOf(ids.map(itemId => Record("asset", itemId)))
+	const rows = await assetRowsOf(ids)
 
 	return rows.map(row =>
 		Object.assign(row, { owned: owned?.has(row.id) ?? false })

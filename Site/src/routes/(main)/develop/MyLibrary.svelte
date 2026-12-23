@@ -4,6 +4,7 @@
 	import { linkedTabData } from "#components/TabData.ts"
 	import TabNav from "#components/TabNav.svelte"
 	import { catalogTabTypes, libraryTabs, libraryTabTypes } from "#lib/assetTypes.ts"
+	import { libraryLabels } from "#lib/libraryLabels.ts"
 	import { pageNumber } from "#lib/pageNumber.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { page } from "$app/state"
@@ -15,13 +16,9 @@
 	} = $props()
 
 	const labels = $derived({
-		Audio: m.library_audio(),
-		Decals: m.library_decals(),
+		...libraryLabels(),
 		Hats: m.catalog_hats(),
-		Meshes: m.library_meshes(),
-		Models: m.library_models(),
 		Pants: m.catalog_pants(),
-		Scripts: m.library_scripts(),
 		Shirts: m.catalog_shirts(),
 		"T-Shirts": m.catalog_tshirts(),
 	})

@@ -6,6 +6,7 @@ import {
 	ownsOne,
 } from "economy/api"
 import type { TransferWithID } from "economy/economy"
+import type { Items } from "economy/items"
 import {
 	type CanOwnOne,
 	Group,
@@ -152,13 +153,17 @@ export async function ownedAssetIds(
 ): Promise<ReturnValue<Set<number>>> {
 	const items = await inventory(f, new User(userId))
 	if (!items.ok) return items
+	return { ok: true, value: ownedIdsFromInventory(items.value) }
+}
+
+export function ownedIdsFromInventory(items: Items): Set<number> {
 	const ids = new Set<number>()
-	for (const item of items.value.One)
+	for (const item of items.One)
 		if (item instanceof UnlimitedAsset || item instanceof Package)
 			ids.add(item.ID)
-	for (const [item, quantity] of items.value.Many)
+	for (const [item, quantity] of items.Many)
 		if (item instanceof LimitedAsset && quantity > 0n) ids.add(item.ID)
-	return { ok: true, value: ids }
+	return ids
 }
 
 /** Whether a user owns an item, without resolving the owner's profile data. */

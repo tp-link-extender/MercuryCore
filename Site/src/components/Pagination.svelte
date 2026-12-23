@@ -4,14 +4,15 @@
 import { m } from "#lib/paraglide/messages.js"
 	import { page } from "$app/state"
 
-	const { totalPages }: { totalPages: number } = $props()
+	const { totalPages, baseUrl }: { totalPages: number; baseUrl?: string } = $props()
+	const currentUrl = $derived(baseUrl ? new URL(baseUrl) : page.url)
 
 	function getNewUrl(p: number) {
-		const url = new URL(page.url.href) // clone?
+		const url = new URL(currentUrl.href)
 		url.searchParams.set("p", p.toString())
 		return url.pathname + url.search
 	}
-	const currentPage = $derived(pageNumber(page.url.searchParams.get("p")))
+	const currentPage = $derived(pageNumber(currentUrl.searchParams.get("p")))
 	const prevPage = $derived(currentPage - 1)
 	const nextPage = $derived(currentPage + 1)
 
