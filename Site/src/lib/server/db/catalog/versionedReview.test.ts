@@ -76,8 +76,9 @@ const reviewTypes = [
 	{ label: "script", type: 5, version },
 	{ label: "model", type: 10, version },
 ]
-const decisions: Decision[] = reviewTypes.flatMap(({ label, ...asset }) =>
-	[
+const decisions: Decision[] = []
+for (const { label, ...asset } of reviewTypes)
+	for (const change of [
 		{ name: "approving the submission shown" },
 		{
 			decision: "Moderated" as const,
@@ -125,13 +126,13 @@ const decisions: Decision[] = reviewTypes.flatMap(({ label, ...asset }) =>
 			name: "restoring a moderated asset outside the queue",
 			visibility: "Moderated",
 		},
-	].map(change => ({
-		...pendingCase,
-		...asset,
-		...change,
-		name: `${label}: ${change.name}`,
-	}))
-)
+	])
+		decisions.push({
+			...pendingCase,
+			...asset,
+			...change,
+			name: `${label}: ${change.name}`,
+		})
 // Meshes and scripts from before versioned uploads have nothing to preview, so they can only be denied
 for (const { label, type } of reviewTypes)
 	for (const decision of ["Visible", "Moderated"] as const)

@@ -16,9 +16,9 @@ async function run(
 			steps.push("charge")
 			return charge()
 		},
-		() => {
+		// oxlint-disable-next-line typescript/require-await -- chargePrepared expects a promise
+		async () => {
 			steps.push("discard")
-			return Promise.resolve()
 		}
 	).catch((error: unknown) => error)
 	return { result, steps }

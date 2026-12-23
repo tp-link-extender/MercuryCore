@@ -151,8 +151,8 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 		let buf: ArrayBuffer
 		try {
 			buf = await file.arrayBuffer()
-		} catch (error) {
-			console.error(error)
+		} catch (err) {
+			console.error(err)
 			return issues.asset(m.catalog_upload_failed())
 		}
 
@@ -179,8 +179,8 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 				)
 				if (!replaced)
 					return issues.asset(versionedReuploadChanged(assetType))
-			} catch (error) {
-				console.error("Asset reupload failed", error)
+			} catch (err) {
+				console.error("Asset reupload failed", err)
 				return issues.asset(versionedUploadFailed(assetType))
 			}
 			return {

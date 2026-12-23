@@ -28,11 +28,13 @@ body {
 }
 #dark {
 	background: #160b2e;
+	/* biome-ignore lint/suspicious/noDuplicateProperties: older Studio engines only support the prefixed gradient */
 	background: -webkit-linear-gradient(70deg, #0b051f 25%, #361477);
 	background: linear-gradient(-20deg, #0b051f 25%, #361477);
 }
 #light {
 	background-image: -webkit-radial-gradient(#29262e 1px, transparent 1px);
+	/* biome-ignore lint/suspicious/noDuplicateProperties: older Studio engines only support the prefixed gradient */
 	background-image: radial-gradient(#29262e 1px, transparent 1px);
 	background-size: 32px 32px;
 }

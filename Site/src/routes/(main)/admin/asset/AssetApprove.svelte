@@ -58,9 +58,9 @@
 				cache: "no-store",
 				redirect: "error",
 			})
-			if (!response.ok) throw new Error()
+			if (!response.ok) throw new Error(`Script source request failed with status ${response.status}`)
 			const source: unknown = await response.json()
-			if (typeof source !== "string") throw new TypeError()
+			if (typeof source !== "string") throw new TypeError("Script source is not a string")
 			scriptPages = scriptPreviewPages(source)
 		} catch {
 			scriptFailed = true
