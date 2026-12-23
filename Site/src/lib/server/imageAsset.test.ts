@@ -36,10 +36,7 @@ describe.each(Object.entries(prepare))("%s", (_, save) => {
 	])("refuses %s before anything is saved", async (_name, bytes) => {
 		const log = spyOn(console, "error").mockImplementation(() => {})
 		try {
-			const result = await save(file(bytes)).then(
-				() => "prepared",
-				() => "refused"
-			)
+			const result = await save(file(bytes)).catch(() => "refused")
 			expect(result).toBe("refused")
 		} finally {
 			log.mockRestore()
