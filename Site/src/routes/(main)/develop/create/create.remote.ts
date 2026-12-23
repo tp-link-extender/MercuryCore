@@ -1,18 +1,21 @@
+import { randomInt } from "node:crypto"
 import fs from "node:fs"
 import { redirect } from "@sveltejs/kit"
 import { type } from "arktype"
 import {
 	balance,
-	createUnlimitedSource,
+	createUnlimitedSourceAt,
 	createUnlimitedSourceFree,
+	type Outcome,
 	prices,
 } from "economy/api"
-import { User } from "economy/types"
+import { UnlimitedSource, User } from "economy/types"
 import { typeToNumber } from "#lib/assetTypes.ts"
 import { m } from "#lib/paraglide/messages.js"
 import { autoApproveAssets } from "#lib/permissionLevels.ts"
 import { authorise } from "#lib/server/auth.ts"
-import { createAsset } from "#lib/server/db/catalog.ts"
+import { chargePrepared } from "#lib/server/chargePrepared.ts"
+import { createAsset, discardAsset } from "#lib/server/db/catalog.ts"
 import filter from "#lib/server/filter.ts"
 import { formFile } from "#lib/server/formFile.ts"
 import {
@@ -180,14 +183,15 @@ export const formData: ClientForm<typeof schema.infer> = form(
 		const createdImageAsset = await createUnlimitedSourceFree(f, u)
 		if (!createdImageAsset.ok) return issues(m.catalog_upload_failed())
 
-		const createSource = paid
-			? createUnlimitedSource
-			: createUnlimitedSourceFree
-		const createdAsset = await createSource(f, u)
-		if (!createdAsset.ok) return issues(m.catalog_upload_failed())
-
 		const imageAssetId = createdImageAsset.value.ID
-		const id = createdAsset.value.ID
+		let id: number
+		// A paid source is only bought once the asset is ready, under an ID chosen here. If the ID is already in use, then storing the asset fails before anything is charged
+		if (paid) id = randomInt(100_000_000, 1_000_000_000)
+		else {
+			const created = await createUnlimitedSourceFree(f, u)
+			if (!created.ok) return issues(m.catalog_upload_failed())
+			id = created.value.ID
+		}
 
 		let stored = false
 		try {
@@ -206,16 +210,42 @@ export const formData: ClientForm<typeof schema.infer> = form(
 		}
 		if (!stored) return issues("Failed to create asset")
 
+		let outcome: Outcome
 		try {
-			await graphicAsset(assetType, imageAssetId, id)
-			await Promise.all([
-				saveImages[0](imageAssetId),
-				saveImages[1]?.(id),
-			])
+			outcome = await chargePrepared(
+				async () => {
+					await graphicAsset(assetType, imageAssetId, id)
+					await Promise.all([
+						saveImages[0](imageAssetId),
+						saveImages[1]?.(id),
+					])
+				},
+				() =>
+					paid
+						? createUnlimitedSourceAt(f, u, new UnlimitedSource(id))
+						: Promise.resolve("done"),
+				async () => {
+					await discardAsset(id, imageAssetId)
+					await Promise.all(
+						[
+							`assets/${id}`,
+							`assets/${imageAssetId}`,
+							`thumbnails/${id}`,
+						].map(path =>
+							fs.promises.rm(`../data/${path}`, { force: true })
+						)
+					)
+				}
+			)
 		} catch (e) {
 			console.error("Saving asset files failed")
 			console.error(e)
 			return issues("Failed to save asset files")
+		}
+		if (outcome === "rejected") return issues(m.catalog_upload_failed())
+		if (outcome === "unknown") {
+			console.error("Clothing payment not confirmed", id)
+			return issues(m.economy_creation_unconfirmed())
 		}
 
 		// A render request is best effort, as the asset is already usable without it

@@ -1,0 +1,4 @@
+BEGIN TRANSACTION;
+DELETE member WHERE out = $group;
+DELETE $group;
+COMMIT TRANSACTION;

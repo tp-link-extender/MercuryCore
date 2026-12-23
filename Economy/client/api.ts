@@ -444,15 +444,6 @@ export const purchase = async (
 		)
 	).outcome
 
-export const createUnlimitedSource = (
-	f: Fetch,
-	u: User
-): ReturnValue<UnlimitedSource> =>
-	create(f, "createUnlimitedSource", SerialiseItem(u), UnlimitedSource)
-
-export const createGroup = (f: Fetch, u: User): ReturnValue<Group> =>
-	create(f, "createGroup", SerialiseItem(u), Group)
-
 const serialisePackageComponents = (
 	u: User,
 	comps: (UnlimitedSource | PackageSource)[]

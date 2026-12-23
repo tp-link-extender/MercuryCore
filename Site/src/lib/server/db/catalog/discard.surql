@@ -1,0 +1,5 @@
+BEGIN TRANSACTION;
+DELETE imageAsset WHERE in = $asset;
+DELETE $asset;
+DELETE $imageAsset;
+COMMIT TRANSACTION;

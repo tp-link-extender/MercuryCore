@@ -1,6 +1,7 @@
 import { dbQuery, dbQueryOne } from "#lib/server/db/query.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
 import createQuery from "./groups/create.surql"
+import discardQuery from "./groups/discard.surql"
 import groupQuery from "./groups/group.surql"
 import joinQuery from "./groups/join.surql"
 import leaveQuery from "./groups/leave.surql"
@@ -86,7 +87,7 @@ export async function ownedGroupsOf(
 
 /**
  * Creates a group, owned by the user who created it.
- * @param economyId The id the Economy service issued, which the group's record uses so ownership can be resolved from the ledger.
+ * @param economyId The id the group is given in the Economy service, which its record uses so ownership can be resolved from the ledger.
  */
 export async function createGroupRecord(
 	economyId: string,
@@ -94,6 +95,11 @@ export async function createGroupRecord(
 	owner: RecordId<"user">
 ): Promise<void> {
 	await dbQuery(createQuery, { economyId, name, user: owner })
+}
+
+/** Deletes a group which its creator was not charged for. */
+export async function discardGroupRecord(id: string): Promise<void> {
+	await dbQuery(discardQuery, { group: Record("group", id) })
 }
 
 /** Makes a user a member of a group. Joining again does nothing. */

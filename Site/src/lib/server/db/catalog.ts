@@ -8,6 +8,7 @@ import checkQuery from "./catalog/check.surql"
 import createAssetQuery from "./catalog/createAsset.surql"
 import createPackageQuery from "./catalog/createPackage.surql"
 import createSingleAssetQuery from "./catalog/createSingleAsset.surql"
+import discardAssetQuery from "./catalog/discard.surql"
 import findQuery from "./catalog/find.surql"
 import iaidQuery from "./catalog/iaid.surql"
 import iconQuery from "./catalog/icon.surql"
@@ -317,6 +318,17 @@ export async function createAsset(args: {
 }): Promise<boolean> {
 	const results = await dbQuery<boolean[]>(createAssetQuery, args)
 	return txValue(results) === true
+}
+
+/** Deletes an asset which its creator was not charged for, and its image. */
+export async function discardAsset(
+	id: number,
+	imageAssetId: number
+): Promise<void> {
+	await dbQuery(discardAssetQuery, {
+		asset: Record("asset", id),
+		imageAsset: Record("asset", imageAssetId),
+	})
 }
 
 export interface AssetPublication {

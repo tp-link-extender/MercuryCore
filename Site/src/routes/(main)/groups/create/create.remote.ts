@@ -1,9 +1,11 @@
 import { redirect } from "@sveltejs/kit"
 import { type } from "arktype"
-import { createGroup } from "economy/api"
-import { User } from "economy/types"
+import { balance, createGroupAt, prices } from "economy/api"
+import { Group, User } from "economy/types"
+import { m } from "#lib/paraglide/messages.js"
 import { authorise } from "#lib/server/auth.ts"
-import { createGroupRecord } from "#lib/server/db/groups.ts"
+import { chargePrepared } from "#lib/server/chargePrepared.ts"
+import { createGroupRecord, discardGroupRecord } from "#lib/server/db/groups.ts"
 import { findWhere } from "#lib/server/db/records.ts"
 import exclude from "#lib/server/exclude.ts"
 import filter from "#lib/server/filter.ts"
@@ -44,14 +46,26 @@ export const formData: ClientForm<typeof schema.infer> = form(
 		if (foundGroup)
 			return issues.name("A group with this name already exists")
 
-		const created = await createGroup(f, new User(user.id))
-		if (!created.ok) return issues("Failed to create group")
+		const u = new User(user.id)
+		// Avoid preparing a group which the creator can't afford, or while the Economy is unavailable
+		const [funds, fees] = await Promise.all([balance(f, u), prices(f)])
+		if (!funds.ok || !fees.ok)
+			return issues(m.economy_balance_unavailable())
+		if (funds.value < fees.value.groupPrice)
+			return issues(m.group_insufficient_funds())
 
-		// The Economy service issues the group's ID, and the database record
-		// uses it as its own ID so ownership can be resolved from the ledger.
-		const groupId = created.value.ID
-
-		await createGroupRecord(groupId, name, Record("user", user.id))
+		// The ledger and the database record share the group's ID, so ownership can be resolved from the ledger. The Economy expects 20 lowercase letters and digits.
+		const groupId = crypto.randomUUID().replaceAll("-", "").slice(0, 20)
+		const outcome = await chargePrepared(
+			() => createGroupRecord(groupId, name, Record("user", user.id)),
+			() => createGroupAt(f, u, new Group(groupId)),
+			() => discardGroupRecord(groupId)
+		)
+		if (outcome === "rejected") return issues("Failed to create group")
+		if (outcome === "unknown") {
+			console.error("Group payment not confirmed", groupId)
+			return issues(m.economy_creation_unconfirmed())
+		}
 
 		redirect(302, `/groups/${groupId}`)
 	}
