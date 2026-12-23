@@ -1,0 +1,79 @@
+<script lang="ts">
+	import Asset from "#components/Asset.svelte"
+	import Head from "#components/Head.svelte"
+	import Pagination from "#components/Pagination.svelte"
+	import SearchInput from "#components/SearchInput.svelte"
+	import { linkedTabData } from "#components/TabData.ts"
+	import TabNav from "#components/TabNav.svelte"
+	import { assetSearchLimit } from "#lib/assetSearch.ts"
+	import { libraryTabs } from "#lib/assetTypes.ts"
+	import { libraryLabels } from "#lib/libraryLabels.ts"
+	import { m } from "#lib/paraglide/messages.js"
+	import { resultRange } from "#lib/resultRange.ts"
+	import { type Filters, type ToolboxPage, toolboxLink } from "./browse.ts"
+
+	const { currency, filters, issue, name, results, url }: {
+		currency: string
+		filters: Filters
+		issue?: string
+		name: string
+		results?: ToolboxPage
+		url: string
+	} = $props()
+	const categories = $derived(libraryLabels())
+	const tabs = $derived([m.toolbox_my_assets(), m.nav_library()])
+	const tabData = $derived(linkedTabData(url, tabs, tabs[filters.library ? 1 : 0]))
+	const hrefForTab = (tab: string): string =>
+		toolboxLink({ ...filters, library: tab === tabs[1], page: 1 })
+</script>
+
+<Head name="{name} Studio" title={m.toolbox_title()} />
+<main>
+	<TabNav {tabData} {hrefForTab} justify compact ariaLabel={m.toolbox_title()} />
+	<form action="/studio/toolbox" method="get">
+		<input type="hidden" name="tab" value={filters.library ? "library" : "mine"} />
+		<input type="hidden" name="category" value={filters.category} />
+		{#if filters.paid}<input type="hidden" name="paid" value="1" />{/if}
+		<div class="controls">
+			<div>
+				<details>
+					<summary title={m.toolbox_category()}>{categories[filters.category]}</summary>
+					<div class="options">
+						{#each libraryTabs as category}
+							<a href={toolboxLink({ ...filters, category, page: 1 })}
+								aria-current={category === filters.category ? "true" : undefined}>{categories[category]}</a>
+						{/each}
+					</div>
+				</details>
+			</div>
+			<div><SearchInput name="q" maxlength={assetSearchLimit} label={m.search_label()} value={filters.search} /></div>
+		</div>
+		<div class="summary">
+			{#if filters.library}
+				<a class="paid" aria-current={filters.paid ? "true" : undefined}
+					href={toolboxLink({ ...filters, paid: !filters.paid, page: 1 })}>
+					<span aria-hidden="true">{filters.paid ? "✓" : ""}</span> {m.toolbox_paid()}
+				</a>
+			{/if}
+			{#if results}{resultRange(results.offset, results.assets.length, results.resultCount)}{/if}
+		</div>
+	</form>
+	{#if issue}
+		<p role="alert">{issue} <a href={toolboxLink(filters)}>{m.studio_retry()}</a></p>
+	{:else if results?.assets.length}
+		<div class="assets">
+			{#each results.assets as asset, num (asset.id)}
+				<div class="slot">
+					<Asset {asset} {num} catalog total={results.assets.length} symbol={currency}
+						preview={asset.preview}
+						priceLabel={asset.owned ? m.toolbox_owned() : asset.forSale && asset.price === 0 ? m.toolbox_free() : undefined} />
+				</div>
+			{/each}
+		</div>
+		{#if results.pages > 1}
+			<Pagination totalPages={results.pages} baseUrl={new URL(toolboxLink(filters), url).href} />
+		{/if}
+	{:else}
+		<p>{m.catalog_empty()}</p>
+	{/if}
+</main>
