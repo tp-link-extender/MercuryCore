@@ -12,7 +12,8 @@
 	import { resultRange } from "#lib/resultRange.ts"
 	import { type Filters, isFreeListing, type ToolboxPage, toolboxLink } from "./browse.ts"
 
-	const { currency, filters, issue, name, results, url }: {
+	const { account, currency, filters, issue, name, results, url }: {
+		account?: number
 		currency: string
 		filters: Filters
 		issue?: string
@@ -28,9 +29,20 @@
 </script>
 
 <Head name="{name} Studio" title={m.toolbox_title()} />
-<main>
+<main data-account={account}>
+	{#if filters.legacy}
+		<dialog data-scripts={m.toolbox_enable_scripts()} data-error={m.toolbox_action_failed()}>
+			<p></p>
+			<form method="dialog">
+				<button value="no">{m.toolbox_no()}</button>
+				<button value="close">{m.comment_cancel()}</button>
+				<button value="yes">{m.toolbox_yes()}</button>
+			</form>
+		</dialog>
+	{/if}
 	<TabNav {tabData} {hrefForTab} justify compact ariaLabel={m.toolbox_title()} />
 	<form action="/studio/toolbox" method="get">
+		{#if filters.legacy}<input type="hidden" name="studio" value="2013" />{/if}
 		<input type="hidden" name="tab" value={filters.library ? "library" : "mine"} />
 		<input type="hidden" name="category" value={filters.category} />
 		{#if filters.paid}<input type="hidden" name="paid" value="1" />{/if}

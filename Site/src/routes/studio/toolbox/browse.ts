@@ -15,6 +15,7 @@ export function isFreeListing(
 
 export interface Filters {
 	category: (typeof libraryTabs)[number]
+	legacy: boolean
 	library: boolean
 	page: number
 	paid: boolean
@@ -27,6 +28,7 @@ export function readFilters(url: URL): Filters {
 	return {
 		category:
 			libraryTabs.find(tab => tab === p.get("category")) ?? "Models",
+		legacy: p.get("studio") === "2013",
 		library: p.get("tab") === "library",
 		page: page <= 1000000 ? page : 1,
 		paid: p.get("paid") === "1",
@@ -40,6 +42,7 @@ export function toolboxLink(filters: Filters): string {
 		tab: filters.library ? "library" : "mine",
 	})
 	if (filters.search) p.set("q", filters.search)
+	if (filters.legacy) p.set("studio", "2013")
 	if (filters.paid) p.set("paid", "1")
 	if (filters.page > 1) p.set("p", String(filters.page))
 	return `/studio/toolbox?${p}`

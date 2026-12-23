@@ -206,7 +206,14 @@ function validParents(chunk: Buffer, count: number): boolean {
 	return true
 }
 
-function validBinary(file: Buffer): boolean {
+type ChunkVisitor = (
+	kind: string,
+	chunk: Buffer,
+	start: number,
+	end: number
+) => void
+
+function validBinary(file: Buffer, visit?: ChunkVisitor): boolean {
 	const classCount = file.readUInt32LE(16)
 	const instanceCount = file.readUInt32LE(20)
 	if (instanceCount === 0 || instanceCount > maxInstances) return false
@@ -285,17 +292,23 @@ function validBinary(file: Buffer): boolean {
 				return false
 			parentTable = true
 		} else if (!["META", "SSTR"].includes(kind)) return false
+		visit?.(kind, chunk, start - 16, offset)
 	}
 	return false
 }
 
 /** Check the structure of a complete Roblox binary or XML model, without loading its instances or running scripts. */
-export function validateModelUpload(buffer: ArrayBuffer): boolean {
+export function validateModelUpload(
+	buffer: ArrayBuffer,
+	visitBinary?: ChunkVisitor
+): boolean {
 	if (buffer.byteLength > modelUploadMaxBytes) return false
 	const bytes = Buffer.from(buffer)
 	if (!isPlaceFileHeader(bytes)) return false
 	try {
-		return bytes[7] === 0x21 ? validBinary(bytes) : validXml(bytes)
+		return bytes[7] === 0x21
+			? validBinary(bytes, visitBinary)
+			: validXml(bytes)
 	} catch {
 		return false
 	}

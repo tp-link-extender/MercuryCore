@@ -1,4 +1,4 @@
-import { error } from "@sveltejs/kit"
+import { error, json } from "@sveltejs/kit"
 import { libraryTabTypes } from "#lib/assetTypes.ts"
 import { assetRegex } from "#lib/paramTests.ts"
 import config from "#lib/server/config.ts"
@@ -19,7 +19,9 @@ import { isXML } from "#lib/server/xml.ts"
 import { substituteRobloxAssetUrls } from "#lib/server/xmlTemplate.ts"
 import { studioVersion } from "../../publish/upload.ts"
 import { isFreeListing } from "../browse.ts"
+import { instanceResponse, issueDownload } from "../downloads.server.ts"
 import { toolboxInstance } from "../instances.ts"
+import { legacyModel } from "../legacyModel.server.ts"
 import { toolboxIds } from "../ownership.server.ts"
 import type { RequestEvent } from "./$types"
 
@@ -32,15 +34,18 @@ function account({ locals, url, request }: RequestEvent): SessionUser {
 		!user ||
 		!session ||
 		moderated ||
-		studioVersion(request) !== "2016" ||
+		(studioVersion(request) === "2013" &&
+			request.headers.get("x-mercury-studio-version") !== "2013") ||
 		url.searchParams.get("account") !== String(numericUserId(user.id))
 	)
 		error(403)
 	return user
 }
 
-async function instanceData(id: number): Promise<Uint8Array<ArrayBuffer>> {
-	const asset = await assetIconOf(id)
+async function instanceData(
+	id: number,
+	asset: Awaited<ReturnType<typeof assetIconOf>>
+): Promise<Uint8Array<ArrayBuffer>> {
 	if (
 		asset?.visibility !== "Visible" ||
 		!types.includes(asset.type) ||
@@ -111,15 +116,23 @@ export async function GET(event: RequestEvent): Promise<Response> {
 		)
 			error(403)
 	}
-	const data = await instanceData(id)
-	return new Response(data, {
-		headers: {
-			"cache-control": "private, no-store, no-transform",
-			"content-length": String(data.byteLength),
-			"content-type": "application/octet-stream",
-			"x-content-type-options": "nosniff",
-		},
-	})
+	const asset = await assetIconOf(id)
+	const data = await instanceData(id, asset)
+	if (studioVersion(event.request) === "2016") return instanceResponse(data)
+	let file = { data, scripts: false }
+	if (asset?.type === 10) 
+		try {
+			file = legacyModel(data)
+		} catch {
+			error(422)
+		}
+	
+	const downloadTicket = issueDownload(user.id, file)
+	if (!downloadTicket) error(503)
+	return json(
+		{ downloadTicket, scripts: file.scripts },
+		{ headers: { "cache-control": "private, no-store" } }
+	)
 }
 
 export async function POST(event: RequestEvent): Promise<Response> {
