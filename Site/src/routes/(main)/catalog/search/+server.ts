@@ -1,4 +1,5 @@
 import { error } from "@sveltejs/kit"
+import { assetSearch } from "#lib/assetSearch.ts"
 import { authorise } from "#lib/server/auth.ts"
 import { searchAssets } from "#lib/server/db/search.ts"
 import { packageItemIds } from "#lib/server/packageItems.ts"
@@ -12,7 +13,7 @@ export async function GET({
 	url,
 }: RequestEvent) {
 	await authorise(locals)
-	const query = url.searchParams.get("q")?.trim().slice(0, 100)
+	const query = assetSearch(url.searchParams)
 	if (!query) error(400, "Missing search query")
 
 	if (ratelimited("search", getClientAddress, 60, 30))

@@ -1,6 +1,7 @@
 import { error, type RequestEvent } from "@sveltejs/kit"
 import { limitedSources } from "economy/api"
 import { LimitedSource } from "economy/types"
+import { assetSearch } from "#lib/assetSearch.ts"
 import {
 	catalogTabTypes,
 	libraryTabs,
@@ -72,7 +73,7 @@ export async function browseAssets(
 		from: Math.min(price(params.get("from"), 0), to),
 		limited: section === "catalog" && params.has("limited"),
 		offsale: params.has("offsale"),
-		search: params.get("q")?.trim().slice(0, 100) ?? "",
+		search: assetSearch(params),
 		to,
 	}
 

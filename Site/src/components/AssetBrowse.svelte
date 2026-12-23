@@ -6,8 +6,10 @@
 	import SearchInput from "#components/SearchInput.svelte"
 	import { linkedTabData } from "#components/TabData.ts"
 	import TabNav from "#components/TabNav.svelte"
+	import { assetSearchLimit } from "#lib/assetSearch.ts"
 	import { libraryTabs } from "#lib/assetTypes.ts"
 	import { formatNumber } from "#lib/i18n.ts"
+	import { libraryLabels } from "#lib/libraryLabels.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { resultRange } from "#lib/resultRange.ts"
 	import type { AssetBrowsePage } from "#lib/server/assetBrowse.ts"
@@ -24,17 +26,13 @@
 	const isLibrary = $derived(section === "library")
 	const title = $derived(isLibrary ? m.nav_library() : m.nav_catalog())
 	const labels = $derived({
-		Audio: m.library_audio(),
-		Decals: m.library_decals(),
+		...libraryLabels(),
 		Faces: m.catalog_faces(),
 		Gear: m.catalog_gear(),
 		Hats: m.catalog_hats(),
 		Heads: m.catalog_heads(),
-		Meshes: m.library_meshes(),
-		Models: m.library_models(),
 		Packages: m.catalog_packages(),
 		Pants: m.catalog_pants(),
-		Scripts: m.library_scripts(),
 		Shirts: m.catalog_shirts(),
 		"T-Shirts": m.catalog_tshirts(),
 	})
@@ -105,7 +103,7 @@
 				name="q"
 				class="w-full h-10 px-4"
 				label={m.search_label()}
-				maxlength={100}
+				maxlength={assetSearchLimit}
 				bind:value={filters.search}
 				oninput={() => update(300)} />
 		</form>
