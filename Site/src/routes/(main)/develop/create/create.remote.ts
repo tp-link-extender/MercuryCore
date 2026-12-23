@@ -40,6 +40,7 @@ import assetTypes, { canCreateAssetType, isClothing } from "./assetTypes"
 const schema = type({
 	asset: formFile,
 	"description?": "0 <= string <= 1000",
+	"forSale?": "boolean",
 	name: "3 <= string <= 50",
 	price: "0 <= number.integer <= 999",
 	// Object.keys(assets) doesn't work
@@ -53,7 +54,10 @@ const schema = type({
 
 export const formData: ClientForm<typeof schema.infer> = form(
 	schema,
-	async ({ type: assetType, name, description, price, asset }, issues) => {
+	async (
+		{ type: assetType, name, description, price, asset, forSale = false },
+		issues
+	) => {
 		const { fetch: f, locals, getClientAddress } = getRequestEvent()
 		const { user } = await authorise(locals)
 
@@ -109,6 +113,7 @@ export const formData: ClientForm<typeof schema.infer> = form(
 					{
 						assetType: assetTypeId,
 						description: description && filter(description),
+						forSale,
 						name: filteredName,
 						price,
 						visibility,
@@ -189,6 +194,7 @@ export const formData: ClientForm<typeof schema.infer> = form(
 			stored = await createAsset({
 				assetType: assetTypeId,
 				description: description && filter(description),
+				forSale,
 				id,
 				imageAssetId,
 				name: filteredName,
