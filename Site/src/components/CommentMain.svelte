@@ -93,12 +93,13 @@
 					element.reset()
 					replyingTo = ""
 				})}>
-				<label for="content" class="light-text pb-2">
+				<label for="reply-{comment.id}" class="light-text pb-2">
 					{m.comment_post_reply()}
 				</label>
 				<fieldset class="flex flex-col gap-3" disabled={replyFormFor.pending > 0}>
 					<textarea
 						{...replyFormFor.fields.content.as("text")}
+						id="reply-{comment.id}"
 						placeholder={m.comment_placeholder()}
 						rows="4">
 					</textarea>
