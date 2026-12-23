@@ -13,6 +13,9 @@ const assetTypes = Object.freeze([
 
 export default assetTypes
 
+export const isClothing = (assetType: string): boolean =>
+	assetType === "T-Shirt" || assetType === "Shirt" || assetType === "Pants"
+
 export const canCreateAssetType = (
 	assetType: string,
 	permissionLevel: number

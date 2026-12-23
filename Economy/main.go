@@ -756,8 +756,8 @@ func main() {
 	logLine("Database opened successfully")
 	fmt.Println()
 
-	const assetUploadPrice = 0
-	e := NewEconomy(l, 10, 10, 100, assetUploadPrice, 10, 10, time.Hour*12)
+	const clothingUploadPrice = 10
+	e := NewEconomy(l, 10, 10, 100, clothingUploadPrice, 10, 10, time.Hour*12)
 
 	if history, err := e.TransferHistory(10); err == nil {
 		logLine("Recent transfer history:")

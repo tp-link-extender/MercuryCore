@@ -149,6 +149,8 @@
 	"develop_create_title": "Create asset",
 	"develop_create_back": "Back to Create",
 	"develop_create_submit": "Create for free",
+	"develop_create_paid": "Create for {price}",
+	"develop_clothing_insufficient_funds": "You do not have enough currency to create this clothing item.",
 	"studio_model_submit": "Create and publish for free",
 	"studio_upload_model": "Create and upload for free",
 	"studio_upload_selection": "Upload Selection to {siteName}...",
