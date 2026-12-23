@@ -1,4 +1,4 @@
 SELECT
 	name,
 	privateServer
-FROM $place;
+FROM $place WHERE !deleted;

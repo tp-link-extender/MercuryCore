@@ -172,3 +172,21 @@ test.skipIf(!surreal)(
 		])
 	}
 )
+
+test.skipIf(!surreal)("deleted places have no page or address", () => {
+	const results = runQueries(`
+		DEFINE FUNCTION fn::currentContent($items: array) { RETURN "test"; };
+		CREATE place:1 SET description = [], name = "Kept", deleted = false;
+		CREATE place:2 SET description = [], name = "Deleted", deleted = true;
+		LET $user = user:me;
+		LET $place = place:1;
+		${sql("page")}
+		${sql("idSummary")}
+		LET $place = place:2;
+		${sql("page")}
+		${sql("idSummary")}
+	`)
+	expect(results.at(-5)).toMatchObject([{ name: "Kept" }])
+	expect(results.at(-4)).toMatchObject([{ name: "Kept" }])
+	expect(results.slice(-2)).toEqual([[], []])
+})
