@@ -2,8 +2,8 @@
 	// Used to allow a part of the page to be displayed fullscreen or on either side, and to be animated in.
 
 	import type { Snippet } from "svelte"
+	import type { Attachment } from "svelte/attachments"
 	import { fly } from "svelte/transition"
-	import { inview } from "svelte-inview"
 
 	const {
 		fullheight = false,
@@ -17,19 +17,23 @@
 
 	let isInView = $state(true)
 
-	function inView(
-		e: Event & {
-			currentTarget: EventTarget & HTMLDivElement
-		} & { detail?: { inView: boolean } }
-	) {
-		isInView = Boolean(e?.detail?.inView)
+	// Hides the part once it is found to be off-screen, then flies it in the first time it is scrolled to
+	const flyInOnce: Attachment = node => {
+		const observer = new IntersectionObserver(
+			([entry]) => {
+				isInView = entry.isIntersecting
+				if (isInView) observer.disconnect()
+			},
+			{ rootMargin: "-20%" }
+		)
+		observer.observe(node)
+		return () => observer.disconnect()
 	}
 </script>
 
 <div
 	class="flex flex-row justify-center min-w-screen {rest.class || ''}"
-	use:inview={{ unobserveOnEnter: true, rootMargin: "-20%" }}
-	onchange={inView}>
+	{@attach flyInOnce}>
 	{#if isInView}
 		<div
 			in:fly={{ y: -100, duration: 500 }}

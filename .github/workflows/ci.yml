@@ -43,7 +43,7 @@ jobs:
             # The Site depends on ../Economy/client through a file: dependency, so the whole repository has to be checked out, which the checkout above does.
             - run: bun install --frozen-lockfile
 
-            # Generates `.svelte-kit/` (route types and `$app/env` declarations). It is gitignored, but the typecheck and Oxlint's type-aware rules both need it to resolve imports.
+            # Generates `.svelte-kit/` (route types and `$app/env` declarations). It is gitignored, but the typecheck and `bun lint`'s type-aware rules both need it to resolve imports.
             - run: bunx svelte-kit sync
 
             # Paraglide's generated messages are gitignored, so they are compiled before typechecking

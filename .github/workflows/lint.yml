@@ -1,4 +1,4 @@
-name: Oxlint
+name: Lint
 
 on:
     push:
@@ -16,7 +16,7 @@ permissions:
 
 jobs:
     # Fork pull requests run with a read-only token, on the PR merge commit
-    oxlint:
+    lint:
         if: ${{ github.actor != 'github-actions[bot]' && !(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}
         runs-on: ubuntu-latest
         timeout-minutes: 10
@@ -26,7 +26,7 @@ jobs:
             OPEN_CLOUD_KEY: ci-placeholder
         steps:
             - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-            # Oxlint is a devDependency of the Site, so it has to come from Site/bun.lock rather than a floating `bunx oxlint` download. Its type-aware rules also need oxlint-tsgolint from the same install. The version is pinned because Site/package.json has no packageManager field.
+            # `bun lint` is built into Bun and reads Site/.oxlintrc.json. Installing is still needed, as its type-aware rules resolve the Site's imports. The version is pinned because Site/package.json has no packageManager field.
             - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
               with:
                   bun-version: 1.5.0
@@ -48,9 +48,9 @@ jobs:
             - name: Compile locales
               run: bun run i18n:compile
               working-directory: Site
-            # The Economy is Go and the Docs have their own Biome setup, so Oxlint only applies to the Site, where Site/.oxlintrc.json lives. Warnings are denied in Site/.oxlintrc.json.
+            # The Economy is Go and the Docs have their own Biome setup, so this only applies to the Site, where Site/.oxlintrc.json lives. Warnings are denied in Site/.oxlintrc.json.
             - name: Check for issues
-              run: bunx oxlint
+              run: bun lint --no-script
               working-directory: Site
 
     # Same-repository pull requests get fixes applied and pushed back to the branch, which needs a write token
@@ -88,11 +88,11 @@ jobs:
             - name: Compile locales
               run: bun run i18n:compile
               working-directory: Site
-            # `--fix` applies Oxlint's safe fixes only. Suggestions are left alone because they can change behaviour.
+            # `--fix` applies safe fixes only. Suggestions are left alone because they can change behaviour.
             # continue-on-error: `--fix` exits 1 whenever unfixable issues remain, and the fixes it did apply still need to be committed below. The check step then fails the job on what is left.
-            - name: Apply Oxlint fixes
+            - name: Apply lint fixes
               continue-on-error: true
-              run: bunx oxlint --fix
+              run: bun lint --no-script --fix
               working-directory: Site
             - name: Commit fixes
               run: |
@@ -100,10 +100,10 @@ jobs:
                   git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
                   git add -A
                   if ! git diff --cached --quiet; then
-                    git commit -m "Apply Oxlint fixes"
+                    git commit -m "Apply lint fixes"
                     git push
                   fi
             # Runs last so fixes that were applied are pushed even when something unfixable remains.
             - name: Check for remaining issues
-              run: bunx oxlint
+              run: bun lint --no-script
               working-directory: Site

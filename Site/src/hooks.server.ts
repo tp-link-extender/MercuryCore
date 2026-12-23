@@ -5,7 +5,6 @@ import { redirect } from "@sveltejs/kit"
 import type { Handle, HandleServerError } from "@sveltejs/kit/hooks"
 import { stipend } from "economy/api"
 import { User as EconUser } from "economy/types"
-import pc from "picocolors"
 import { formatDateTime } from "#lib/i18n.ts"
 import {
 	getTextDirection,
@@ -18,6 +17,7 @@ import {
 	cookieOptions,
 	localeCookieOptions,
 } from "#lib/server/auth.ts"
+import { colours } from "#lib/server/colours.ts"
 import config from "#lib/server/config.ts"
 import {
 	isModerated,
@@ -28,7 +28,7 @@ import { isMediaRoute } from "#lib/server/mediaRoute.ts"
 import { readablePath, redactSearch } from "#lib/server/redact.ts"
 import { styleText } from "#lib/server/styleText.ts"
 
-const { magenta, red, yellow, green, blue, gray } = pc
+const { magenta, red, yellow, green, blue, gray } = colours
 const methodColours: { [_: string]: string } = Object.freeze({
 	GET: green("GET"),
 	POST: yellow("POST"),

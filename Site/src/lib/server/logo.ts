@@ -1,8 +1,8 @@
 // Fun Unicode art 'logo', inspired by HybridOS
 
-import pc from "picocolors"
+import { colours } from "./colours.ts"
 
-const { blue, green, magenta } = pc
+const { blue, green, magenta } = colours
 const logo = `
   ██▙    ▟██ ${blue("Started")}
   ███▙  ▟███ ▟████▙ ▗████▛▗█████▌██   ██ ▟████▙▝█▙    ▗█▛
