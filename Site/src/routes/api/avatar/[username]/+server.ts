@@ -18,7 +18,8 @@ export async function GET({
 	request,
 	url,
 }: RequestEvent) {
-	await authorise(locals)
+	// The moderation page shows the user's own avatar in its navbar, so moderated users can load avatars too
+	await authorise(locals, undefined, true)
 
 	let { username } = params
 	if (!username) error(400, "Invalid Request")
