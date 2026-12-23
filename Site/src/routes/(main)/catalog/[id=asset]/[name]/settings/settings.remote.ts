@@ -18,6 +18,7 @@ import {
 	tShirt,
 	tShirtThumbnail,
 } from "#lib/server/imageAsset.ts"
+import { assetThumbnailPath } from "#lib/server/images.ts"
 import { editableAsset } from "#lib/server/ownership.ts"
 import { ratelimitRemote } from "#lib/server/ratelimit.ts"
 import requestRender from "#lib/server/requestRender.ts"
@@ -273,6 +274,10 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 
 		if ([11, 12].includes(asset.type))
 			try {
+				// The previous image must not stand in for the new one while it renders, or if that fails
+				await fs.promises.rm(assetThumbnailPath(assetId), {
+					force: true,
+				})
 				await requestRender(f, "Clothing", assetId)
 			} catch (e) {
 				console.log("Render request failed!")

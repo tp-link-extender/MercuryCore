@@ -132,3 +132,24 @@ for (const { name, change, type = 13, stale } of [
 				})
 			}
 		)
+
+test.skipIf(!surreal)(
+	"a saved reupload stops only its own unfinished clothing renders",
+	() => {
+		const results = runQueries(`
+		${schema}
+		CREATE render:a SET relativeId = 1, type = "Clothing", status = "Rendering";
+		CREATE render:b SET relativeId = 1, type = "Clothing", status = "Completed";
+		CREATE render:c SET relativeId = 2, type = "Clothing", status = "Pending";
+		CREATE asset:1 SET name = "Shirt", type = 11;
+		LET $asset = asset:1;
+		${sql("reuploadSaved")}
+		SELECT id, status FROM render ORDER BY id;
+	`)
+		expect(results.at(-1)).toMatchObject([
+			{ status: "Error" },
+			{ status: "Completed" },
+			{ status: "Pending" },
+		])
+	}
+)
