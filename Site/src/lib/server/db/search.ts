@@ -1,0 +1,76 @@
+import { dbQuery } from "#lib/server/db/query.ts"
+import {
+	type PlaceIconRow,
+	withAssetIconVersions,
+	withPlaceIconVersions,
+} from "#lib/server/images.ts"
+import assetsQuery from "./search/assets.surql"
+import groupsQuery from "./search/groups.surql"
+import placesQuery from "./search/places.surql"
+import usersQuery from "./search/users.surql"
+
+export interface SearchAsset {
+	iconVersion: string
+	id: number
+	name: string
+	price: number
+}
+
+export interface SearchGroup {
+	id: string
+	memberCount: number
+	name: string
+}
+
+export interface SearchPlace {
+	dislikeCount: number
+	iconVersion: string
+	id: number
+	likeCount: number
+	name: string
+	playerCount: number
+}
+
+export async function searchUsers(
+	query: string,
+	includeModerated: boolean
+): Promise<UserWithModeration[]> {
+	const [users] = await dbQuery<UserWithModeration[][]>(usersQuery, {
+		includeModerated,
+		query,
+	})
+	return users
+}
+
+export async function searchPlaces(query: string): Promise<SearchPlace[]> {
+	const [rows] = await dbQuery<PlaceIconRow<SearchPlace>[][]>(placesQuery, {
+		query,
+	})
+	return withPlaceIconVersions(rows)
+}
+
+/**
+ * Searches the catalog, leaving out package contents, which are sold as bundles.
+ * @param packageItems The ids of assets inside packages.
+ */
+export async function searchAssets(
+	query: string,
+	packageItems: number[]
+): Promise<SearchAsset[]> {
+	const [rows] = await dbQuery<Omit<SearchAsset, "iconVersion">[][]>(
+		assetsQuery,
+		{ packageItems, query }
+	)
+	return withAssetIconVersions(rows)
+}
+
+export async function searchGroups(
+	query: string,
+	includeModerated: boolean
+): Promise<SearchGroup[]> {
+	const [groups] = await dbQuery<SearchGroup[][]>(groupsQuery, {
+		includeModerated,
+		query,
+	})
+	return groups
+}

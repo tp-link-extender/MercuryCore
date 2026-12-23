@@ -1,17 +1,22 @@
 <script lang="ts">
 	import type { Snippet } from "svelte"
-	import { dev } from "$app/environment"
+	import LocaleSwitcher from "#components/LocaleSwitcher.svelte"
+	import { m } from "#lib/paraglide/messages.js"
+	import { locales } from "#lib/paraglide/runtime.js"
+	import { dev } from "$app/env"
 
 	const {
 		name,
 		tagline,
 		descriptions,
+		embedded = false,
 		pad = false,
 		children
 	}: {
 		name: string
 		tagline: string
 		descriptions: [string, string][]
+		embedded?: boolean
 		pad?: boolean
 		children?: Snippet
 	} = $props()
@@ -21,10 +26,15 @@
 	<div
 		id="dark"
 		class="lg:w-1/2 p-8vw pt-5vh {pad ? 'lg:pt-20vh' : 'lg:pt-12vh'}">
-		{#if dev}
+		{#if !embedded && locales.length > 1}
+			<div class="pb-4">
+				<LocaleSwitcher class="bg-transparent light-text border-0" />
+			</div>
+		{/if}
+		{#if !embedded && dev}
 			<a href="/" class="btn btn-lg border-0 px-0 text-base">
 				<fa fa-arrow-left class="pr-2"></fa>
-				Home
+				{m.common_home()}
 			</a>
 		{/if}
 		<h1 class="font-bold text-14">{name}</h1>

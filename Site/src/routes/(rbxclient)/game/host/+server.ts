@@ -1,38 +1,5 @@
-import { error } from "@sveltejs/kit"
-import config from "$lib/server/config"
-import { SignData } from "$lib/server/sign"
-import { db } from "$lib/server/surreal"
-import placeQuery from "./place.surql"
+import { studioHost } from "../studioHost.ts"
+import type { RequestEvent } from "./$types"
 
-export async function GET({ url }) {
-	if (config.Gameservers.Hosting === "Dedicated")
-		error(400, "Selfhosted servers are not supported")
-
-	const ticket = url.searchParams.get("ticket")
-	if (!ticket) error(400, "Invalid Request")
-
-	const [[place]] = await db.query<{ serverPort: number }[][]>(placeQuery, {
-		ticket,
-	})
-	if (!place) error(400, "Invalid Server ticket")
-
-	const port = place.serverPort
-	// const serverId = placeData.id.toString()
-	const serverPresenceUrl = `https://${config.Domain}/game/serverpresence?ticket=${ticket}`
-
-	let mapLocation = url.searchParams.get("autopilot")
-	if (mapLocation) {
-		mapLocation = Buffer.from(mapLocation, "base64").toString()
-		if (mapLocation.slice(-5) !== ".rbxl") mapLocation = null
-		else if (mapLocation) mapLocation = `rbxasset://maps/${mapLocation}`
-	}
-
-	const scriptFile = Bun.file("../data/server/loadscripts/host.lua")
-	const script = (await scriptFile.text())
-		.replaceAll("_BASE_URL", `"${config.Domain}"`)
-		.replaceAll("_MAP_LOCATION", `"${mapLocation || ""}"`)
-		.replaceAll("_SERVER_PORT", port.toString())
-		.replaceAll("_SERVER_PRESENCE_URL", `"${serverPresenceUrl}"`)
-
-	return new Response(await SignData(script))
-}
+export const GET = (event: RequestEvent): Promise<Response> =>
+	studioHost(event, "host")

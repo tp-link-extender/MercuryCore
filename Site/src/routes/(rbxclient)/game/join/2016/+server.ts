@@ -1,0 +1,95 @@
+import { error } from "@sveltejs/kit"
+import config from "#lib/server/config.ts"
+import { numericUserId } from "#lib/server/numericUserId.ts"
+import { SignData } from "#lib/server/sign.ts"
+import { studioTest } from "#lib/server/studioTest.ts"
+import { claimSession } from "../session.ts"
+import type { RequestEvent } from "./$types"
+
+interface Config {
+	CharacterAppearance: string
+	MachineAddress: string
+	MembershipType: string
+	PingUrl: string
+	PlaceId: number
+	ServerPort: number
+	UniverseId: number
+	UserId: number
+	UserName: string
+}
+
+const makeConfig = (c: Config) => ({
+	...c,
+	AccountAge: 0,
+	BaseUrl: config.Domain,
+	BrowserTrackerId: 0,
+	ChatStyle: "ClassicAndBubble",
+	ClientPort: 0,
+	ClientTicket:
+		"5/20/2016 1:42:15 PM;NrIIE25IsF2FrEN4ndNMVfz5zeYW5jp1uql+gmz5lShAWUKHE+n3CGaK6V9goXbzw2R/SOy/hQ9OT/y72b7Yoty8z4RVXlDEewn0rOado2wGs2kqzQqjtwMWiwBJi0HZ2HAS8xlX2Tpp1GhEdONem7SVFcqzHsUufPqKySxBBTI=;WUraepy1LfhrnjYgRbn9rQKckP+1AXpMEHAIuFvee6Al8HB+ss7w57REuUhqkIKRgNlKfobF6drSyeHPg/XZfH34/BqkPgQ9vykootvdJKHlPeran+qvGQ2icUqG3EE+/ZUZ3hAHZ5Kc3vsMpx6axbXSJV+mDElM8ej3X9mP/Fo=",
+	CookieStoreEnabled: true,
+	CookieStoreFirstTimePlayKey: "rbx_evt_ftp",
+	CookieStoreFiveMinutePlayKey: "rbx_evt_fmp",
+	CreatorId: 0,
+	CreatorTypeEnum: "User",
+	DataCenterId: 0,
+	FollowUserId: studioTest.userId,
+	GameId: "00000000-0000-0000-0000-000000000000",
+	GenerateTeleportJoin: false,
+	IsRobloxPlace: false,
+	IsUnknownOrUnder13: false,
+	MeasurementUrl: "",
+	// Allow one missed heartbeat within the Site's 35-second presence window.
+	PingInterval: 15,
+	ScreenShotInfo: "",
+	SeleniumTestMode: false,
+	SessionId:
+		"084fe2bc-2a6e-423c-bc2a-0ed876f7c274|00000000-0000-0000-0000-000000000000|0|204.236.226.210|8|2016-05-20T18:42:15.3704607Z|0|null|null",
+	SuperSafeChat: false,
+	UsePortraitMode: false,
+	VendorId: 0,
+	VideoInfo:
+		'<?xml version="1.0"?><entry xmlns="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/" xmlns:yt="http://gdata.youtube.com/schemas/2007"><media:group><media:title type="plain"><![CDATA[ROBLOX Place]]></media:title><media:description type="plain"><![CDATA[ For more games visit http://www.roblox.com]]></media:description><media:category scheme="http://gdata.youtube.com/schemas/2007/categories.cat">Games</media:category><media:keywords>ROBLOX, video, free game, online virtual world</media:keywords></media:group></entry>',
+	WaitingForCharacterGuid: "16be1dd8-5462-4ca5-a997-0725d997708b",
+})
+
+export async function GET({ url }: RequestEvent) {
+	const clientTicket = url.searchParams.get("ticket")
+
+	if (!clientTicket) {
+		const joinconfig = makeConfig({
+			CharacterAppearance: "",
+			MachineAddress: studioTest.address,
+			MembershipType: "None",
+			PingUrl: "",
+			PlaceId: studioTest.placeId,
+			ServerPort: studioTest.port,
+			UniverseId: 0,
+			UserId: studioTest.userId,
+			UserName: studioTest.username,
+		})
+
+		return new Response(await SignData(JSON.stringify(joinconfig)))
+	}
+
+	const session = await claimSession(clientTicket)
+	if (!session) error(400, "Invalid Game Session")
+	const { place, serverAddress, serverPort, user } = session
+
+	const charApp = `https://${config.Domain}/asset/characterfetch/${user.username}?joinTicket=${encodeURIComponent(clientTicket)}`
+	const pingUrl = `https://${config.Domain}/game/clientpresence?ticket=${clientTicket}`
+
+	const joinconfig = makeConfig({
+		CharacterAppearance: charApp,
+		MachineAddress: serverAddress,
+		MembershipType: "None",
+		PingUrl: pingUrl,
+		PlaceId: place.id,
+		ServerPort: serverPort,
+		UniverseId: place.id, // todo: tho not rly used 4 much atm
+		UserId: numericUserId(user.id),
+		UserName: user.username,
+	})
+
+	return new Response(await SignData(JSON.stringify(joinconfig)))
+}

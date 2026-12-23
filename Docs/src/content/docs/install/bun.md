@@ -3,7 +3,7 @@ title: Bun
 description: Details on how to install Bun.
 ---
 
-[Bun](https://bun.sh) is a Javascript runtime used for running the Site service, and facilitates management and installation of dependencies. At the time of writing, the latest version is [**v1.3.10**](https://bun.com/blog/bun-v1.3.10).
+[Bun](https://bun.sh) is a Javascript runtime used for running the Site service, and facilitates management and installation of dependencies. At the time of writing, the latest version is [**v1.3.11**](https://bun.com/blog/bun-v1.3.11).
 
 Check out the [installation guide](https://bun.com/docs/installation) for detailed instructions, or install the latest version on Linux or macOS with the following shell command:
 
@@ -29,6 +29,6 @@ To upgrade Bun to the latest version without going through the reinstallation pr
 bun upgrade
 ```
 
-You may need to run this command as an administrator or with `sudo` depending on your installation method. If you're using a package manager, refer to its documentation for upgrade instructions.
+You may need to run this command as an administrator or with `sudo` depending on your installation method. If you are using a package manager, refer to its documentation for upgrade instructions.
 
 After upgrading, restart any running instances of Bun to use the new version.

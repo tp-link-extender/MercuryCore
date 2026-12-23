@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { enhance } from "$app/forms"
-	import { refreshComments } from "$lib/refreshComments"
+	
+	import { deleteForm } from "#lib/commentActions.remote.ts"
+import { m } from "#lib/paraglide/messages.js"
 
 	const {
 		id,
@@ -10,22 +11,23 @@
 		moderate?: boolean
 	} = $props()
 
-	let text = $derived(moderate ? "remove" : "delete")
+	const deleteFormFor = $derived(deleteForm.for(id))
 </script>
 
 <li class="rounded-2">
-	<form
-		use:enhance={refreshComments}
-		method="post"
-		action="/comment/{id}?/delete&action={text}"
-		class="inline">
+	<form {...deleteFormFor} class="inline">
+		<input
+			{...deleteFormFor.fields.action.as(
+				"hidden",
+				moderate ? "remove" : "delete"
+			)} />
 		<button
 			class={[
 				"btn pl-4 pr-2",
 				moderate ? "text-cyan-500" : "text-yellow-500"
 			]}>
 			<fa class="{moderate ? 'fa-gavel' : 'fa-trash'} pr-2"></fa>
-			{text.charAt(0).toUpperCase() + text.slice(1)}
+			{moderate ? m.comment_remove() : m.comment_delete()}
 		</button>
 	</form>
 </li>

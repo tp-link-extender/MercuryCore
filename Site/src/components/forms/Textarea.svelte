@@ -1,5 +1,8 @@
-<script lang="ts">
+<script lang="ts" generics="T extends RemoteFormInput">
+	
 	import type { HTMLTextareaAttributes } from "svelte/elements"
+import FormField from "#components/forms/FormField.svelte"
+	import { type ClientForm, type ExtractId, plainIssues } from "#lib/validate.ts"
 
 	const {
 		name,
@@ -12,50 +15,30 @@
 		formData,
 		...rest
 	}: {
-		name: string
+		name: ExtractId<T>
 		label?: string
 		help?: string
 		placeholder?: string
 		rows?: number
 		lowpad?: boolean
 		defaultValue?: string
-		formData: import("$lib/validate").SuperForm<any>
-	} & HTMLTextareaAttributes = $props()
+		formData: Omit<ClientForm<T>, "for">
+	} & Omit<HTMLTextareaAttributes, "children" | "disabled"> & { disabled?: boolean } = $props()
 
-	let { form, errors, constraints } = $derived(formData)
-
-	// TODO: prevent tabs in textarea caused by... the formatter....
-	$effect(() => {
-		$form[name] = defaultValue
-	})
+	let issues = $derived(plainIssues(formData.fields[name]?.issues(), label))
 </script>
 
-<div class="flex flex-wrap {lowpad ? 'pb-4' : 'pb-8'}">
-	{#if label}
-		<label for={name} class="w-full md:w-1/4">
-			{label}
-		</label>
-	{/if}
-	<div class={["w-full", { "md:w-3/4": label }]}>
-		<textarea
-			{...rest}
-			bind:value={$form[name]}
-			{...$constraints[name]}
-			{name}
-			id={name}
-			{rows}
-			placeholder={placeholder || null}
-			class={{ "is-invalid": $errors[name] }}>
-		</textarea>
-
-		{#if help}
-			<small class="formhelp">
-				{@html help}
-			</small>
-		{/if}
-
-		<small class="pb-4 text-red-500">
-			{$errors[name] || ""}
-		</small>
-	</div>
-</div>
+<FormField
+	{label}
+	{help}
+	{issues}
+	forId={name}
+	class={["flex flex-wrap", lowpad ? "pb-4" : "pb-8"]}
+	contentClass={["w-full", { "md:w-3/4": label }]}>
+	<textarea
+		{...formData.fields[name].as("text", defaultValue)}
+		{...rest}
+		id={name}
+		{rows}
+		placeholder={placeholder || null}></textarea>
+</FormField>

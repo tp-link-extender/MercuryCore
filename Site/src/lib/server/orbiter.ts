@@ -1,19 +1,58 @@
-import config from "$lib/server/config"
+import config from "#lib/server/config.ts"
+import { ORBITER_KEY } from "$app/env/private"
 import type { ReturnErr, ReturnValue } from "./economy"
 
-type Gameserver = {
+interface Gameserver {
 	pid: number
 	startTime: number
 }
 
 type GameserverId = [number, Gameserver]
 
+const bearer = (): HeadersInit => ({ Authorization: `Bearer ${ORBITER_KEY}` })
+
+// Listing and closing local gameservers should not stall a page or a completed publication.
+const gameserverTimeout = 5e3
+
+/**
+ * The message in an Orbiter error response: its JSON `error` field, or the raw body if it isn't JSON.
+ * @param res The failed response.
+ */
+export async function errorMessage(res: Response): Promise<string> {
+	const body = await res.text()
+	try {
+		const parsed: unknown = JSON.parse(body)
+		if (
+			parsed &&
+			typeof parsed === "object" &&
+			"error" in parsed &&
+			typeof parsed.error === "string"
+		)
+			return parsed.error
+	} catch {
+		return body
+	}
+	return body
+}
+
+/** Whether the Orbiter responds, which every render is submitted through. */
+export async function orbiterResponds(
+	f: typeof globalThis.fetch
+): Promise<boolean> {
+	return (await listGameservers(f)).ok
+}
+
 export async function listGameservers(
 	f: typeof globalThis.fetch
 ): ReturnValue<GameserverId[]> {
 	try {
-		const res = await f(config.Orbiter.PrivateURL)
+		const res = await f(`${config.Orbiter.PrivateURL}/gameservers`, {
+			headers: bearer(),
+			signal: AbortSignal.timeout(gameserverTimeout),
+		})
 		if (!res.ok) return { ok: false }
+		// the gameserver API is trusted and its shape is verified on the other side
+		// oxlint-disable-next-line typescript/no-unsafe-assignment
 		return { ok: true, value: await res.json() }
 	} catch {
 		return { ok: false }
@@ -22,25 +61,81 @@ export async function listGameservers(
 
 async function fetchGameserver(
 	f: typeof globalThis.fetch,
-	path: string | number,
-	method: string
+	path: string,
+	method: "PUT" | "DELETE",
+	expectedStatus: number
 ): Promise<ReturnErr> {
 	try {
-		const res = await f(`${config.Orbiter.PrivateURL}/${path}`, { method })
-		if (!res.ok) return { ok: false, msg: await res.text() }
+		const res = await f(`${config.Orbiter.PrivateURL}/${path}`, {
+			headers: bearer(),
+			method,
+			signal:
+				method === "DELETE"
+					? AbortSignal.timeout(gameserverTimeout)
+					: undefined,
+		})
+		if (!res.ok) return { msg: await errorMessage(res), ok: false }
+		if (res.status !== expectedStatus)
+			return {
+				msg: `Unexpected Orbiter response ${res.status}, expected ${expectedStatus}`,
+				ok: false,
+			}
 	} catch (err) {
-		const e = err as Error
-		return { ok: false, msg: e.message }
+		return {
+			msg: err instanceof Error ? err.message : String(err),
+			ok: false,
+		}
 	}
 	return { ok: true }
 }
 
-export const startGameserver = async (
+export const startGameserver = (
 	f: typeof globalThis.fetch,
-	placeId: number
-) => fetchGameserver(f, placeId, "put")
+	placeId: number,
+	clientVersion: number
+) =>
+	fetchGameserver(
+		f,
+		`gameserver/${placeId}?engine=${clientVersion >= 2016 ? "rcc" : "studio"}`,
+		"PUT",
+		202
+	)
 
-export const closeGameserver = async (
+export const closeGameserver = (f: typeof globalThis.fetch, placeId: number) =>
+	fetchGameserver(f, `gameserver/${placeId}`, "DELETE", 204)
+
+// The update has already committed, so a shutdown failure must not report a failed save.
+export async function closeAfterPlaceUpdate(
 	f: typeof globalThis.fetch,
 	placeId: number
-) => fetchGameserver(f, placeId, "delete")
+): Promise<void> {
+	const res = await closeGameserver(f, placeId)
+	if (!res.ok)
+		console.error(
+			"Failed to close active server for place",
+			placeId,
+			res.msg
+		)
+}
+
+/**
+ * Sends a render loadscript to the Orbiter. Resolves once the Orbiter has accepted it.
+ * @param f The fetch to use.
+ * @param renderId The id of the render record, which the Orbiter reports back with.
+ * @param script The render loadscript, with its ping URL filled in.
+ */
+export async function submitRender(
+	f: typeof globalThis.fetch,
+	renderId: string,
+	script: string
+): Promise<void> {
+	const res = await f(`${config.Orbiter.PrivateURL}/render/${renderId}`, {
+		body: script,
+		headers: bearer(),
+		method: "POST",
+	})
+	if (!res.ok)
+		throw new Error(
+			`Orbiter refused render ${renderId}: ${await errorMessage(res)}`
+		)
+}

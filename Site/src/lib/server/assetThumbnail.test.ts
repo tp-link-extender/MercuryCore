@@ -1,0 +1,121 @@
+import { expect, test } from "bun:test"
+import { mkdtemp, readdir, rm } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join, relative } from "node:path"
+import sharp from "sharp"
+import { assetThumbnailCurrent, saveAssetThumbnail } from "./assetThumbnail.ts"
+import { buildLoadscript } from "./loadscript.ts"
+
+test("publishes current 420 × 420 Orbiter thumbnails and rejects invalid images", async () => {
+	const directory = await mkdtemp(join(tmpdir(), "mesh-thumbnail-"))
+	try {
+		const path = relative(
+			process.cwd(),
+			join(directory, `7-${"a".repeat(64)}`)
+		)
+		const isCurrent = (): Promise<boolean> => Promise.resolve(true)
+		const image = await sharp({
+			create: {
+				background: "#f00",
+				channels: 4,
+				height: 420,
+				width: 420,
+			},
+		})
+			.png()
+			.toBuffer()
+		expect(await saveAssetThumbnail(path, image, isCurrent)).toBe(true)
+		expect(new Uint8Array(await Bun.file(path).arrayBuffer())).toEqual(
+			new Uint8Array(image)
+		)
+		expect(
+			await saveAssetThumbnail(path, image, () => Promise.resolve(false))
+		).toBe(false)
+		const invalid = await saveAssetThumbnail(
+			path,
+			image.subarray(0, 64),
+			isCurrent
+		).catch((err: unknown) => err)
+		expect(invalid).toBeInstanceOf(Error)
+		expect(invalid).toMatchObject({ message: "Invalid asset thumbnail" })
+		const wrongSize = await sharp(image).resize(150, 150).toBuffer()
+		await expect(
+			saveAssetThumbnail(path, wrongSize, isCurrent)
+		).rejects.toThrow("Invalid asset thumbnail")
+		expect(new Uint8Array(await Bun.file(path).arrayBuffer())).toEqual(
+			new Uint8Array(image)
+		)
+		expect(await readdir(directory)).toEqual([`7-${"a".repeat(64)}`])
+	} finally {
+		await rm(directory, { force: true, recursive: true })
+	}
+})
+
+for (const type of ["Mesh", "Model"]) {
+	const template = Bun.file(`../data/server/render/render${type}.lua`)
+	test.skipIf(!(await template.exists()))(
+		`compiled ${type} render disables scripts and captures the item`,
+		async () => {
+			const location = "https://example.org/asset?id=7&render=test"
+			const script = buildLoadscript(await template.text(), {
+				ASSET_ID: "7",
+				BASE_URL: "example.org",
+				PING_URL: "http://127.0.0.1:64990/ping/test",
+				RENDER_TYPE: type,
+				...(type === "Mesh"
+					? { MESH_LOCATION: `${location}&downloadTicket=test` }
+					: { MODEL_LOCATION: location }),
+			})
+			expect(script).toMatch(/ScriptsDisabled\s*=\s*true/)
+			expect(script).toMatch(
+				/:Click\(\s*["']PNG["']\s*,\s*1024\s*,\s*1024\s*,\s*true\s*,\s*true\s*\)/
+			)
+			if (type === "Mesh")
+				expect(script).toContain(`${location}&downloadTicket=test`)
+			else {
+				expect(script.replaceAll(/\s/g, "")).toContain(
+					`GetObjects("${location}")`
+				)
+				expect(script).toMatch(
+					/ScriptsDisabled\s*=\s*true[\s\S]*GetObjects/
+				)
+			}
+		}
+	)
+}
+
+for (const type of [4, 10] as const)
+	test(`render publication checks version, type, and visibility for type ${type}`, () => {
+		const asset = { name: "Asset", type, visibility: "Visible" }
+		const version = "a".repeat(64)
+		expect(assetThumbnailCurrent(asset, type)).toBe(true)
+		expect(assetThumbnailCurrent(asset, type, null)).toBe(true)
+		expect(
+			assetThumbnailCurrent({ ...asset, fileVersion: null }, type)
+		).toBe(true)
+		expect(
+			assetThumbnailCurrent({ ...asset, fileVersion: version }, type)
+		).toBe(false)
+		expect(
+			assetThumbnailCurrent(
+				{ ...asset, fileVersion: version },
+				type,
+				version
+			)
+		).toBe(true)
+		expect(
+			assetThumbnailCurrent(
+				{ ...asset, fileVersion: version },
+				type,
+				"stale"
+			)
+		).toBe(false)
+		expect(
+			assetThumbnailCurrent({ ...asset, visibility: "Pending" }, type)
+		).toBe(type === 4)
+		expect(
+			assetThumbnailCurrent({ ...asset, visibility: "Moderated" }, type)
+		).toBe(false)
+		expect(assetThumbnailCurrent({ ...asset, type: 5 }, type)).toBe(false)
+		expect(assetThumbnailCurrent(undefined, type)).toBe(false)
+	})

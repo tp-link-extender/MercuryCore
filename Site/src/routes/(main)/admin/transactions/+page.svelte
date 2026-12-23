@@ -1,14 +1,19 @@
 <script lang="ts">
-	import Head from "$components/Head.svelte"
-	import SidebarShell from "$components/SidebarShell.svelte"
-	import TabData from "$components/TabData"
-	import Transaction from "$components/Transaction.svelte"
-	import fade from "$lib/fade"
+	import { TransferWithID } from "economy/economy"
+	import { Buf, BufReader } from "economy/items"
+	import { untrack } from "svelte"
+	import Head from "#components/Head.svelte"
+	import SidebarShell from "#components/SidebarShell.svelte"
+	import TabData from "#components/TabData.ts"
+	import Transaction from "#components/Transaction.svelte"
+	import fade from "#lib/fade.ts"
 
 	const { data } = $props()
 
 	let tabData = $state(
-		TabData(data.url, ["All transactions"], ["fa-money-bill-wave"])
+		untrack(() =>
+			TabData(data.url, ["All transactions"], ["fa-money-bill-wave"])
+		)
 	)
 </script>
 
@@ -26,17 +31,18 @@
 	<table class="w-full">
 		<thead>
 			<tr>
-				<th>Type</th>
 				<th>From</th>
+				<th>Sent</th>
 				<th>Time</th>
-				<th>Amount</th>
-				<th>Fee</th>
+				<th>Received</th>
 				<th>To</th>
-				<th>Note & link</th>
 			</tr>
 		</thead>
 		<tbody>
 			{#each data.transactions as transaction, num}
+				{@const transfer = TransferWithID.Deserialise(
+					new BufReader(new Buf(transaction))
+				)}
 				<tr
 					in:fade={{
 						num,
@@ -44,8 +50,8 @@
 						max: 12
 					}}>
 					<Transaction
-						{transaction}
-						users={data.users}
+						{transfer}
+						ownerData={data.ownerData}
 						currencySymbol={data.currencySymbol} />
 				</tr>
 			{/each}

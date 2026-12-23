@@ -1,15 +1,19 @@
-<script lang="ts">
-	import type {
-		HTMLInputAttributes,
-		HTMLInputTypeAttribute
-	} from "svelte/elements"
-	import SubInput from "$components/forms/SubInput.svelte"
+<script lang="ts" generics="T extends RemoteFormInput">
+	import FormField from "#components/forms/FormField.svelte"
+	import SubInput from "#components/forms/SubInput.svelte"
+	import {
+		type ClientForm,
+		type ExtractId,
+		type InputAttributes,
+		plainIssues,
+	} from "#lib/validate.ts"
 
 	const {
 		name,
 		label = "",
 		help = "",
 		after = "",
+		defaultValue,
 		type = "text",
 		inline = false,
 		column = false,
@@ -17,47 +21,39 @@
 		formData,
 		...rest
 	}: {
-		name: string
+		name: ExtractId<T>
 		label?: string
 		help?: string
 		after?: string
-		type?: HTMLInputTypeAttribute
+		defaultValue?: boolean | string
+		type?: "text" | "number" | "color" | "date" | "checkbox" | "file" | "password" | "email"
 		inline?: boolean
 		column?: boolean
 		disabled?: boolean
-		formData: import("$lib/validate").SuperForm<any>
-	} & HTMLInputAttributes = $props()
+		formData: Omit<ClientForm<T>, "for">
+	} & InputAttributes = $props()
 
-	let { errors } = $derived(formData)
+	let issues = $derived(plainIssues(formData.fields[name]?.issues(), label))
 </script>
 
-<div class="flex flex-wrap {inline ? 'flex-1' : 'pb-8'}">
-	{#if label}
-		<label for={name} class={["w-full", { "md:w-1/4": !column }]}>
-			{label}
-		</label>
+{#snippet subinput()}
+	<SubInput {name} {type} {disabled} {defaultValue} {formData} {...rest} />
+{/snippet}
+
+<FormField
+	{label}
+	{help}
+	{issues}
+	forId={name}
+	class="flex flex-wrap {inline ? 'flex-1' : 'pb-8'}"
+	labelClass={["w-full", { "md:w-1/4": !column }]}
+	contentClass={["w-full", { "md:w-3/4": label && !column }]}>
+	{#if after}
+		<div class="flex items-center">
+			{@render subinput()}
+			{@html after}
+		</div>
+	{:else}
+		{@render subinput()}
 	{/if}
-	<div class={["w-full", { "md:w-3/4": label && !column }]}>
-		<!-- welp, boilerplate begets boilerplate -->
-		{#if after}
-			<div class="flex items-center">
-				<SubInput {...rest} {name} {type} {disabled} {formData} />
-				{@html after}
-			</div>
-		{:else}
-			<SubInput {...rest} {name} {type} {disabled} {formData} />
-		{/if}
-
-		{#if help}
-			<small class="formhelp">
-				{@html help}
-			</small>
-		{/if}
-
-		{#if $errors[name]}
-			<small class="block text-red-500">
-				{$errors[name]}
-			</small>
-		{/if}
-	</div>
-</div>
+</FormField>

@@ -1,0 +1,24 @@
+<roblox version="4">
+	<External>null</External>
+	<External>nil</External>
+	<Item class="Workspace" referent="RBX0">
+		<Properties>
+			<string name="Name">Workspace</string>
+		</Properties>
+		<Item class="Part" referent="RBX1">
+			<Properties>
+				<string name="Name">Baseplate</string>
+				<bool name="Anchored">true</bool>
+				<bool name="CanCollide">true</bool>
+				<token name="shape">1</token>
+				<Vector3 name="size"><X>512</X><Y>4</Y><Z>512</Z></Vector3>
+				<CoordinateFrame name="CFrame">
+					<X>0</X><Y>-2</Y><Z>0</Z>
+					<R00>1</R00><R01>0</R01><R02>0</R02>
+					<R10>0</R10><R11>1</R11><R12>0</R12>
+					<R20>0</R20><R21>0</R21><R22>1</R22>
+				</CoordinateFrame>
+			</Properties>
+		</Item>
+	</Item>
+</roblox>

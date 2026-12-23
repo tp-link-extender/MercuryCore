@@ -1,94 +1,159 @@
 import fs from "node:fs"
-import { RCC_KEY } from "$env/static/private"
-import config from "$lib/server/config"
-import { db } from "$lib/server/surreal"
-import createRenderQuery from "./createRender.surql"
-import renderQuery from "./render.surql"
+import { resolve } from "node:path"
+import config from "#lib/server/config.ts"
+import { assetFind } from "#lib/server/db/catalog.ts"
+import {
+	activeRenderStatus,
+	createRender,
+	failRender,
+	type RenderType,
+	renderTask,
+} from "#lib/server/db/renders.ts"
+import { buildLoadscript } from "#lib/server/loadscript.ts"
+import { submitRender } from "#lib/server/orbiter.ts"
+import { waitForChange } from "#lib/server/waitForChange.ts"
+import { renderFileMatcher } from "./renderFileMatch.ts"
 
-export type RenderType = "Clothing" | "Avatar" | "Model" | "Mesh"
-export type Status = "Pending" | "Rendering" | "Completed" | "Error"
+export type { RenderType, Status } from "#lib/server/db/renders.ts"
 
-type Render = {
-	status: Status
-}
+// How long a caller waits for a render to finish
+const renderTimeout = 60_000
 
 /**
- * Requests a render from RCCService
- * @param renderType The type of render to request, "Clothing", "Avatar", "Model", or "Mesh".
+ * Requests a render from the Orbiter
+ * @param renderType The type of render to request: "Clothing", "Avatar", "Place", "Model", "Mesh", "Package", "Torso", "LeftArm", "RightArm", "LeftLeg", or "RightLeg".
  * @param relativeId If "Avatar", the id of the user to render their avatar, otherwise the id of the asset to render.
  * @param relativeName If "Avatar", the name of the user to render their avatar.
  * @param wait Whether to wait for the render to be completed before resolving.
  */
-export default async function (
+export default async function requestRender(
 	f: typeof globalThis.fetch,
 	renderType: RenderType,
 	relativeId: string | number,
 	relativeName = relativeId,
 	wait = false
-) {
-	// console.log(
-	// 	`Requesting render of type ${renderType} for ${relativeId} (${relativeName})`
-	// )
+): Promise<void> {
+	const status = await activeRenderStatus(relativeId, renderType)
+	if (status && status !== "Error") return
+	const asset =
+		renderType === "Mesh" || renderType === "Model"
+			? await assetFind(Number(relativeId))
+			: undefined
+	if (asset?.type === 10 && asset.visibility !== "Visible") return
+	const fileVersion = asset?.fileVersion
+	await startRender(f, renderType, relativeId, {
+		fileVersion,
+		relativeName,
+		wait,
+	})
+}
 
-	const params = Object.freeze({ renderType, relativeId })
-	const [, , render] = await db.query<Render[]>(renderQuery, params)
-	if (render && render.status !== "Error") return
+async function startRender(
+	f: typeof fetch,
+	renderType: RenderType,
+	relativeId: string | number,
+	{
+		relativeName = relativeId,
+		wait = false,
+		automatic = false,
+		fileVersion,
+	}: {
+		relativeName?: string | number
+		wait?: boolean
+		automatic?: boolean
+		fileVersion?: string
+	}
+): Promise<void> {
+	const place = renderType === "Place"
+	const mesh = renderType === "Mesh"
+	const downloadTicket =
+		place || (mesh && fileVersion) ? crypto.randomUUID() : undefined
+	const renderId = await createRender(
+		relativeId,
+		renderType,
+		downloadTicket,
+		automatic,
+		fileVersion
+	)
+	if (!renderId) return
 
-	// If the render doesn't exist or if the last one errored, create a new render
-	const [, renderId] = await db.query<string[]>(createRenderQuery, params)
+	// The Orbiter's loopback callback, which RCC posts render progress to (see the Orbiter contract)
+	const pingUrl = `http://127.0.0.1:64990/ping/${renderId}`
 
-	// console.log(`Created new render with ID ${renderId}`)
+	try {
+		const scriptFile = Bun.file(
+			`../data/server/render/render${renderType}.lua`
+		)
+		if (!(await scriptFile.exists()))
+			throw new Error(`Script file for ${renderType} does not exist`)
+		const scriptText = await scriptFile.text()
+		if (mesh && !scriptText.includes("_MESH_LOCATION"))
+			throw new Error(
+				"Render script for Mesh must support _MESH_LOCATION"
+			)
+		const assetLocation = `https://${config.Domain}/asset?id=${relativeId}`
+		const downloadLocation = downloadTicket
+			? `${assetLocation}&render=${renderId}&downloadTicket=${downloadTicket}`
+			: assetLocation
+		const path = resolve(
+			renderType === "Avatar" ? "../data/avatars" : "../data/thumbnails"
+		)
+		fs.mkdirSync(path, { recursive: true })
 
-	// Tap in rcc
-	const path =
-		renderType === "Avatar" ? "../data/avatars" : "../data/thumbnails"
-	if (!fs.existsSync(path)) fs.mkdirSync(path)
-
-	// If the file doesn't exist, wait for it to be created
-	// if it does exist, wait for it to be modified
-	const waiter =
-		wait &&
-		new Promise<void>(resolve => {
-			// console.log(`Waiting for render file at ${path}`)
-			try {
-				const watcher = fs.watch(path, (_, filename) => {
-					if (!filename?.startsWith(relativeId.toString())) {
-						// console.log(`Ignoring change to ${filename}`)
-						return
+		const script = buildLoadscript(scriptText, {
+			BASE_URL: config.Domain,
+			PING_URL: pingUrl,
+			...(place
+				? {
+						ASSET_ID: Number(relativeId),
+						MAP_LOCATION: downloadLocation,
 					}
-					watcher.close()
-					// console.log("Watcher detected change!")
-					resolve()
-				})
-				// console.log("Watcher started")
-			} catch {
-				// console.log("Watcher failed!", e)
-				resolve()
-			}
+				: {
+						ASSET_ID: relativeName.toString(),
+						RENDER_TYPE: renderType,
+						...(mesh ? { MESH_LOCATION: downloadLocation } : {}),
+						...(renderType === "Model"
+							? {
+									MODEL_LOCATION: `${assetLocation}&render=${renderId}`,
+								}
+							: {}),
+					}),
 		})
+		const waiter =
+			wait &&
+			waitForChange(
+				path,
+				renderTimeout,
+				(mesh || renderType === "Model") && fileVersion
+					? filename => filename === `${relativeId}-${fileVersion}`
+					: renderFileMatcher(renderType, relativeId)
+			)
+		await Promise.all([waiter, submitRender(f, renderId, script)])
+	} catch (e) {
+		await failRender(renderId)
+		throw e
+	}
 
-	// Send the script to the RCCService proxy
-	const scriptFile = Bun.file(`../data/server/render/render${renderType}.lua`)
-	if (!(await scriptFile.exists()))
-		throw new Error(`Script file for ${renderType} does not exist`)
+	// BatchJobEx can report a failure before Orbiter acknowledges submission.
+	if (place && (await renderTask(renderId))?.status === "Error")
+		throw new Error(
+			"RCC failed to capture the place or the request was superseded"
+		)
+}
 
-	const pingUrl = `http://localhost:64990/ping/${renderId}` // the proxy will handle sending to /api/render/update
+// A new publication must supersede a render of the previous file, even when that render is still active.
+export function queuePlaceThumbnail(f: typeof fetch, id: number): void {
+	startRender(f, "Place", id, { automatic: true }).catch(err =>
+		console.error("Failed to queue place thumbnail", id, err)
+	)
+}
 
-	const script = (await scriptFile.text())
-		.replaceAll("_BASE_URL", `"${config.Domain}"`)
-		.replaceAll("_RENDER_TYPE", `"${renderType}"`)
-		.replaceAll("_ASSET_ID", `"${relativeName}"`) // TODO: make not string
-		.replaceAll("_PING_URL", `"${pingUrl}"`)
-
-	// console.log(
-	// 	`Sending render request to RCCService for render ID ${renderId}`
-	// )
-	await Promise.all([
-		waiter,
-		// Uhh carrot just got the
-		f(`${config.RCCServiceProxyURL}/${renderId}`, {
-			method: "post",
-			body: script,
-		}),
-	])
+export function queueMeshThumbnail(
+	f: typeof fetch,
+	id: number,
+	fileVersion: string
+): void {
+	startRender(f, "Mesh", id, { automatic: true, fileVersion }).catch(err =>
+		console.error("Failed to queue mesh thumbnail", id, err)
+	)
 }

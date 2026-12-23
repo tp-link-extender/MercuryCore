@@ -1,7 +1,7 @@
 <script lang="ts">
-	import Head from "$components/Head.svelte"
-	import User from "$components/User.svelte"
-	import fade from "$lib/fade"
+	import Head from "#components/Head.svelte"
+	import User from "#components/User.svelte"
+	import fade from "#lib/fade.ts"
 
 	const { data } = $props()
 
@@ -20,7 +20,7 @@
 				<div class="flex flex-wrap">
 					<a
 						class="light-text flex w-full lg:w-3/4 md:w-7/12 no-underline"
-						href="/forum/{category.name.toLowerCase()}">
+						href="/forum/{encodeURIComponent(category.name)}">
 						<div class="w-3/4">
 							<h2>
 								{category.name}

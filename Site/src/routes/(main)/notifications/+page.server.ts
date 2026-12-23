@@ -1,29 +1,83 @@
-import { error } from "@sveltejs/kit"
-import { authorise } from "$lib/server/auth"
-import { db, Record } from "$lib/server/surreal"
-import readQuery from "./read.surql"
-import readAllQuery from "./readAll.surql"
+import { fail, redirect } from "@sveltejs/kit"
+import { notificationPageSize } from "#lib/notificationPageSize.ts"
+import { notificationOptions, notificationUrl } from "#lib/notifications.ts"
+import { authorise } from "#lib/server/auth.ts"
+import {
+	markAllNotificationsRead,
+	markNotificationRead,
+	notificationCount,
+	setSelectedNotificationsRead,
+} from "#lib/server/db/notifications.ts"
+import pageQuery from "#lib/server/pageQuery.ts"
+import { Record } from "#lib/server/surreal.ts"
+import getNotifications, { notificationLink } from "../../notifications"
+import type { Actions, PageServerLoadEvent } from "./$types"
 
-export async function load({ locals }) {
+const listUrl = (url: URL): string => notificationUrl(notificationOptions(url))
+
+export async function load({ locals, parent, url }: PageServerLoadEvent) {
 	const { user } = await authorise(locals)
+	const { page, checkPages } = pageQuery(url)
+	const { unreadOnly, oldestFirst } = notificationOptions(url)
+	const resultCount = unreadOnly
+		? (await parent()).unreadNotificationCount
+		: await notificationCount(Record("user", user.id))
+	const pages = Math.ceil(resultCount / notificationPageSize)
+	checkPages(pages)
 
-	await db.query(readAllQuery, {
-		user: Record("user", user.id),
-	})
-}
-
-export const actions: import("./$types").Actions = {}
-actions.default = async ({ locals, url }) => {
-	const { user } = await authorise(locals)
-	const id = url.searchParams.get("s")
-	if (!id) error(400)
-
-	try {
-		await db.query(readQuery, {
-			notification: Record("notification", id),
-			user: Record("user", user.id),
-		})
-	} catch {
-		error(400)
+	return {
+		currentPage: page,
+		notificationItems: await getNotifications(user, {
+			oldestFirst,
+			page,
+			unreadOnly,
+		}),
+		now: new Date(),
+		oldestFirst,
+		pages,
+		resultCount,
+		unreadOnly,
 	}
 }
+
+export const actions = {
+	markAll: async ({ locals, url }) => {
+		const { user } = await authorise(locals)
+		await markAllNotificationsRead(Record("user", user.id))
+		redirect(303, listUrl(url))
+	},
+	markSelected: async ({ locals, request, url }) => {
+		const { user } = await authorise(locals)
+		const fields = await request.formData()
+		const status = fields.get("status")
+		if (status !== "read" && status !== "unread")
+			return fail(400, { message: "Invalid notification status" })
+		const ids = fields
+			.getAll("notification")
+			.filter(
+				(id): id is string => typeof id === "string" && id.length > 0
+			)
+			.slice(0, notificationPageSize)
+		if (ids.length > 0)
+			await setSelectedNotificationsRead(
+				ids,
+				Record("user", user.id),
+				status === "read"
+			)
+		redirect(303, listUrl(url))
+	},
+	open: async ({ locals, request, url }) => {
+		const { user } = await authorise(locals)
+		const fields = await request.formData()
+		const id = fields.get("notification")
+		if (typeof id !== "string" || !id) redirect(303, listUrl(url))
+		const [notification] = await markNotificationRead(
+			id,
+			Record("user", user.id)
+		)
+		redirect(
+			303,
+			(notification && notificationLink(notification)) || listUrl(url)
+		)
+	},
+} satisfies Actions

@@ -2,482 +2,1060 @@ package ledger
 
 import (
 	"bytes"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
-	"math/rand"
-	"os"
-	"slices"
-	"strings"
+	"maps"
+	"sync"
 	"time"
 
-	gonanoid "github.com/matoous/go-nanoid/v2"
+	bolt "go.etcd.io/bbolt"
 )
-
-const idchars = "0123456789abcdefghijklmnopqrstuvwxyz"
-
-func RandId() (id string) {
-	id, _ = gonanoid.Generate(idchars, 15) // doesn't error at runtime, really
-	return
-}
-
-func RandAssetId() (id int) {
-	return rand.Intn(900_000_000) + 100_000_000 // 9 digit
-}
 
 type (
-	User      string
-	Currency  uint64
-	AssetType string
-	AssetId   int
-	Asset     string // {type}-{id}
+	State struct {
+		ownerItems map[Owner]*Items
+		itemOwnersOne map[CanOwnOne]*OwnersOne
+		itemOwnersMany map[CanOwnMany]*OwnersMany
+		userLastStipend map[User]TransferID
+	}
+
+	Ledger struct {
+		// mu guards state. Transfers hold the write lock for the whole check, persist and apply sequence, so no two transfers can validate against the same state.
+		mu sync.RWMutex
+		db *bolt.DB
+		state State
+	}
 )
 
-const (
-	TypeAsset AssetType = "asset"
-	// TypeUser  AssetType = "user" // slavery lmao
-	TypeGroup AssetType = "group"
-	TypePlace AssetType = "place"
-)
+const bucketName = "ledger"
 
-func NewAsset(at AssetType, id AssetId) Asset {
-	return Asset(fmt.Sprintf("%s-%d", at, id))
+var bucketNameBytes = []byte(bucketName)
+
+// ownerHistoryBucketName indexes transfers by owner (serialised owner,
+// then transfer ID) so per-owner history does not scan every transfer.
+const ownerHistoryBucketName = "ownerHistory"
+
+var ownerHistoryBucketNameBytes = []byte(ownerHistoryBucketName)
+
+// ownerIndexPrefix returns the index key prefix for an owner: their
+// serialised item bytes, which sort before every transfer ID suffix.
+func ownerIndexPrefix(o Owner) []byte {
+	buf := &bytes.Buffer{}
+
+	SerialiseItem(o, buf)
+
+	return buf.Bytes()
 }
 
-// func (a Asset) Split() (at AssetType, id AssetId) {
-// 	parts := strings.SplitN(string(a), "-", 2)
-// 	if len(parts) != 2 {
-// 		return // invalid asset
-// 	}
-
-// 	aid, _ := strconv.Atoi(parts[1])
-// 	return AssetType(parts[0]), AssetId(aid)
-// }
-
-type Assets map[Asset]uint64 // quantity (could be Infinity)
-
-func (c Currency) Readable() string {
-	return fmt.Sprintf("%d.%06d unit", c/Unit, c%Unit)
-}
-
-const (
-	Micro Currency = 1
-	Milli          = 1e3 * Micro
-	Unit           = 1e6 * Micro // standard unit
-	Kilo           = 1e3 * Unit
-	Mega           = 1e6 * Unit
-	Giga           = 1e9 * Unit
-	Tera           = 1e12 * Unit // uint64 means ~18 tera is the economy limit (we could use math/big but that would unleash horror)
-
-	// Target Currency per User, the economy size will try to be this * user count (len(e.balances))
-	// By "user", I mean every user who has ever transacted with the economy
-	// The stipend and fee should change if the CCU is more than 10% off from this
-	// TCU         = float64(100 * Unit)
-	Stipend = 10 * Unit
-	// baseFee     = 0.1
-	Infinity          = ^uint64(0)   // lol
-	BasicallyInfinity = Infinity / 2 // lmao, even
-)
-
-// For now, transaction outputs are overkill
-// Since fees are stored as a separate value and are burned, I can't see a reason for them to exist for now
-// UTXOs lmao
-type SentTx struct {
-	To, From User
-	Amount   Currency
-	Note     string
-	Returns  Assets
-}
-type Tx struct {
-	SentTx
-	// Fee  Currency
-	Time uint64
-	Id   string
-}
-
-type SentMint struct {
-	To     User
-	Amount Currency
-	Note   string
-	// no returns for a mint
-}
-type Mint struct {
-	SentMint
-	Time uint64
-	Id   string
-}
-
-type SentBurn struct {
-	From       User
-	Amount     Currency
-	Note, Link string
-	Returns    Assets
-}
-type Burn struct {
-	SentBurn
-	Time uint64
-	Id   string
-}
-
-type Economy struct {
-	data         io.ReadWriteSeeker
-	balances     map[User]Currency
-	inventories  map[User]Assets
-	prevStipends map[User]uint64
-}
-
-func (e *Economy) GetBalance(u User) Currency {
-	return e.balances[u]
-}
-
-func (e *Economy) GetInventory(u User) Assets {
-	return e.inventories[u]
-}
-
-func (e *Economy) GetPrevStipend(u User) uint64 {
-	return e.prevStipends[u]
-}
-
-func (e *Economy) GetUserCount() int {
-	return len(e.balances)
-}
-
-func (e *Economy) GetEconomySize() (size Currency) {
-	for _, v := range e.balances {
-		size += v
-	}
-	return
-}
-
-// Current Currency per User
-func (e *Economy) CCU() Currency {
-	users := len(e.balances)
-	if users == 0 {
-		return 0 // Division by zero causes overflowz
-	}
-	return e.GetEconomySize() / Currency(users)
-}
-
-func (e *Economy) validateTx(sent SentTx) error {
-	if sent.Amount == 0 && sent.Returns == nil {
-		return errors.New("transaction must have an amount or returns")
-	}
-	if sent.From == "" {
-		return errors.New("transaction must have a sender")
-	}
-	if sent.To == "" {
-		return errors.New("transaction must have a recipient")
-	}
-	if sent.From == sent.To {
-		return fmt.Errorf("circular transaction: %s -> %s", sent.From, sent.To)
-	}
-	if sent.Note == "" {
-		return errors.New("transaction must have a note")
-	}
-	if total := sent.Amount; total > e.balances[sent.From] {
-		return fmt.Errorf("insufficient balance: balance was %s, at least %s is required", e.balances[sent.From].Readable(), total.Readable())
+// indexTransfer records a persisted transfer under each of its owners.
+func indexTransfer(tx *bolt.Tx, tid TransferID, t Transfer) error {
+	bucket, err := tx.CreateBucketIfNotExists(ownerHistoryBucketNameBytes)
+	if err != nil {
+		return fmt.Errorf("create owner history bucket: %w", err)
 	}
 
-	if sent.Returns == nil {
+	for _, s := range t {
+		if s.Owner == nil {
+			continue
+		}
+
+		key := append(ownerIndexPrefix(s.Owner), tid.Serialise()...)
+		if err := bucket.Put(key, []byte{1}); err != nil {
+			return fmt.Errorf("put owner history entry: %w", err)
+		}
+	}
+
+	return nil
+}
+
+// AllManyItems returns a copy of every many-per-owner item and its owner quantities.
+// It is read-only and intended for administrative snapshots.
+func (l *Ledger) AllManyItems() map[CanOwnMany]OwnersMany {
+	l.mu.RLock()
+
+	defer l.mu.RUnlock()
+
+	out := make(map[CanOwnMany]OwnersMany, len(l.state.itemOwnersMany))
+
+	for item, owners := range l.state.itemOwnersMany {
+		out[item] = owners.clone()
+	}
+
+	return out
+}
+
+// AllOneItems returns a copy of every one-per-owner item that currently has at least one owner.
+// It is read-only and intended for administrative snapshots.
+func (l *Ledger) AllOneItems() map[CanOwnOne]OwnersOne {
+	l.mu.RLock()
+
+	defer l.mu.RUnlock()
+
+	out := make(map[CanOwnOne]OwnersOne, len(l.state.itemOwnersOne))
+
+	for item, owners := range l.state.itemOwnersOne {
+		out[item] = owners.clone()
+	}
+
+	return out
+}
+
+func (l *Ledger) Close() error {
+	l.mu.Lock()
+
+	defer l.mu.Unlock()
+
+	l.state = State{}
+
+	return l.db.Close()
+}
+
+func (l *Ledger) GetTransfer(tid TransferID) (t Transfer, err error) {
+	return t, l.db.View(func(tx *bolt.Tx) error {
+		bucket := tx.Bucket(bucketNameBytes)
+		if bucket == nil {
+			return nil
+		}
+
+		v := bucket.Get(tid.Serialise())
+		if v == nil {
+			return nil
+		}
+
+		var err2 error
+
+		t, err2 = DeserialiseTransfer(bytes.NewReader(v))
+		if err2 != nil {
+			return fmt.Errorf("decode transfer: %w", err2)
+		}
+
+		return nil
+	})
+}
+
+func (l *Ledger) GetUserLastStipend(u User) (TransferID, bool) {
+	l.mu.RLock()
+
+	defer l.mu.RUnlock()
+
+	tid, ok := l.state.userLastStipend[u]
+
+	return tid, ok
+}
+
+func (l *Ledger) OwnsMany(o Owner, i CanOwnMany) Quantity {
+	l.mu.RLock()
+
+	defer l.mu.RUnlock()
+
+	inv, ok := l.state.ownerItems[o]
+	if !ok {
+		return 0
+	}
+
+	return inv.Many[i]
+}
+
+func (l *Ledger) transferHistory(n int, keep func(Transfer) bool) (twids []TransferWithID, err error) {
+	// funky return ordering
+	return twids, l.db.View(func(tx *bolt.Tx) error {
+		bucket := tx.Bucket(bucketNameBytes)
+		if bucket == nil {
+			return nil // no transfers
+		}
+
+		c := bucket.Cursor()
+
+		for k, v := c.Last(); v != nil && len(twids) < n; k, v = c.Prev() {
+			t, err := DeserialiseTransfer(bytes.NewReader(v))
+			if err != nil {
+				return fmt.Errorf("decode transfer: %w", err)
+			}
+
+			if keep != nil && !keep(t) {
+				continue
+			}
+
+			id, err := DeserialiseTransferID(k)
+			if err != nil {
+				return fmt.Errorf("decode transfer ID: %w", err)
+			}
+
+			twids = append(twids, TransferWithID{
+				ID: id,
+				Transfer: t,
+			})
+		}
+
+		return nil
+	})
+}
+
+func (l *Ledger) TransferHistory(n int) (twids []TransferWithID, err error) {
+	return l.transferHistory(n, nil)
+}
+
+func (l *Ledger) TransferHistoryOwner(n int, o Owner) (twids []TransferWithID, err error) {
+	if n <= 0 {
+		return nil, nil
+	}
+
+	prefix := ownerIndexPrefix(o)
+
+	return twids, l.db.View(func(tx *bolt.Tx) error {
+		index := tx.Bucket(ownerHistoryBucketNameBytes)
+		bucket := tx.Bucket(bucketNameBytes)
+		if index == nil || bucket == nil {
+			return nil
+		}
+
+		// Seek past the end of this owner's key range (transfer IDs are at
+		// most 8+255 bytes, so 512 bytes of 0xFF clears them), then walk
+		// backwards collecting the newest n entries.
+		seek := append(append([]byte{}, prefix...), bytes.Repeat([]byte{0xFF}, 512)...)
+		c := index.Cursor()
+		c.Seek(seek)
+
+		for len(twids) < n {
+			k, _ := c.Prev()
+			if k == nil || !bytes.HasPrefix(k, prefix) {
+				break
+			}
+
+			tidBytes := k[len(prefix):]
+			v := bucket.Get(tidBytes)
+			if v == nil {
+				continue
+			}
+
+			t, err := DeserialiseTransfer(bytes.NewReader(v))
+			if err != nil {
+				return fmt.Errorf("decode transfer: %w", err)
+			}
+
+			id, err := DeserialiseTransferID(tidBytes)
+			if err != nil {
+				return fmt.Errorf("decode transfer ID: %w", err)
+			}
+
+			twids = append(twids, TransferWithID{
+				ID: id,
+				Transfer: t,
+			})
+		}
+
+		return nil
+	})
+}
+
+func (s *State) getInventory(id Owner) *Items {
+	inv, ok := s.ownerItems[id]
+	if !ok {
+		inv = &Items{}
+		s.ownerItems[id] = inv
+
+		return inv
+	}
+
+	for i, qty := range inv.Many {
+		if qty == 0 {
+			delete(inv.Many, i)
+		}
+	}
+
+	s.ownerItems[id] = inv
+
+	return inv
+}
+
+func (s *State) getOwnersMany(i CanOwnMany) *OwnersMany {
+	om, ok := s.itemOwnersMany[i]
+	if !ok {
+		om = &OwnersMany{}
+		s.itemOwnersMany[i] = om
+	}
+
+	return om
+}
+
+func (s *State) getOwnersOne(i CanOwnOne) *OwnersOne {
+	oo, ok := s.itemOwnersOne[i]
+	if !ok {
+		oo = &OwnersOne{}
+		s.itemOwnersOne[i] = oo
+	}
+
+	return oo
+}
+
+func (s *State) addToSourceOwner(src CanOwnOne, i CanOwnMany, qty Quantity) {
+	// add currency to to source owner
+	var o Owner
+
+	for oo := range *s.getOwnersOne(src) {
+		o = oo
+		break
+	}
+
+	rdst := s.getInventory(o)
+
+	rdst.Many.Add(i, qty)
+
+	oMany := s.getOwnersMany(i)
+
+	oMany.Add(o, qty)
+}
+
+// ⚠️ DANGEROUS!! ⚠️ Make sure you've called CanApply first!
+func (s *State) ForceApply(t Transfer) {
+	sale := t.Sale()
+
+	for i, send := range t {
+		if send.Owner != nil {
+			src := s.getInventory(send.Owner)
+
+			for item := range send.Items.One {
+				delete(src.One, item)
+
+				oOne := s.getOwnersOne(item)
+
+				delete(*oOne, send.Owner)
+			}
+
+			for item, qty := range send.Items.Many {
+				src.Many[item] -= qty
+				oMany := s.getOwnersMany(item)
+				(*oMany)[send.Owner] -= qty
+			}
+		}
+
+		other := t[1-i]
+		if other.Owner == nil {
+			// nil user, we need not send anything to them
+			continue
+		}
+
+		dst := s.getInventory(other.Owner)
+
+		// fmt.Printf("Starting inventory for %v: %v\n", other.Owner, dst)
+		for item := range send.Items.One {
+			dst.One.Add(item)
+
+			oOne := s.getOwnersOne(item)
+
+			oOne.Add(other.Owner)
+		}
+
+		for item, qty := range send.Items.Many {
+			// on a sale, currency is the payment rather than the goods, so it belongs to whoever owns the source
+			if _, isCurrency := item.(Currency); sale && isCurrency {
+				if src, ok := other.Owner.(CanOwnOne); ok {
+					s.addToSourceOwner(src, item, qty)
+					continue
+				}
+			}
+
+			dst.Many.Add(item, qty)
+
+			oMany := s.getOwnersMany(item)
+
+			oMany.Add(other.Owner, qty)
+		}
+		// fmt.Printf("Ending inventory for %v: %v\n", other.Owner, dst)
+		// fmt.Printf("Ending inventory for %v: %v\n", other.Owner, s.getInventory(other.Owner))
+	}
+}
+
+// inventoryOne is the read-only counterpart to getInventory, used while walking package contents.
+func (s *State) inventoryOne(id Owner) ItemsOne {
+	inv, ok := s.ownerItems[id]
+	if !ok {
 		return nil
 	}
 
-	if e.inventories[sent.To] == nil {
-		e.inventories[sent.To] = Assets{}
-	}
-	if e.inventories[sent.From] == nil {
-		e.inventories[sent.From] = Assets{}
+	return inv.One
+}
+
+func (s *State) collectPackageContents(src Source, into ItemsOne, seen map[Source]struct{}) {
+	if _, ok := seen[src]; ok {
+		return
 	}
 
-	for asset, qty := range sent.Returns {
-		if qty > e.inventories[sent.To][asset] {
-			return errors.New("insufficient asset quantity: other user does not have enough of the requested asset")
-		}
-		if e.inventories[sent.From][asset] >= BasicallyInfinity {
-			return errors.New("you already have infinity of the requested asset")
+	seen[src] = struct{}{}
+
+	// a source always hands over the item it creates
+	switch src := src.(type) {
+	case LimitedSource:
+		return // limited assets are CanOwnMany, so they can't go in a One
+	case UnlimitedSource:
+		into.Add(src.Create())
+	case PackageSource:
+		into.Add(src.Create())
+	}
+
+	for item := range s.inventoryOne(src) {
+		switch item := item.(type) {
+		case Source:
+			s.collectPackageContents(item, into, seen)
 		}
 	}
+}
+
+// isIssuedSource reports whether a source has ever been handed to an owner.
+// Sources are only created by paying for them, so an unowned source ID must never be able to issue anything.
+func (s *State) isIssuedSource(src Source) bool {
+	coo, ok := src.(CanOwnOne)
+	if !ok {
+		return false
+	}
+
+	owners, ok := s.itemOwnersOne[coo]
+
+	return ok && len(*owners) > 0
+}
+
+func (s *State) ownsOne(o Owner, i CanOwnOne) bool {
+	inv, ok := s.ownerItems[o]
+	if !ok {
+		return false
+	}
+
+	_, ok = inv.One[i]
+
+	return ok
+}
+
+// sourceOwnerOf returns the current owner of a source without mutating anything, for validation.
+func (s *State) sourceOwnerOf(src CanOwnOne) (Owner, bool) {
+	oo, ok := s.itemOwnersOne[src]
+	if !ok {
+		return nil, false
+	}
+
+	for o := range *oo {
+		return o, true
+	}
+
+	return nil, false
+}
+
+// manyOf reads an owner's quantity without creating or cleaning an inventory entry, so validation never mutates the live state.
+func (s *State) manyOf(o Owner, i CanOwnMany) Quantity {
+	inv, ok := s.ownerItems[o]
+	if !ok {
+		return 0
+	}
+
+	return inv.Many[i]
+}
+
+func (l *Ledger) OwnsOne(o Owner, i CanOwnOne) bool {
+	l.mu.RLock()
+
+	defer l.mu.RUnlock()
+
+	return l.state.ownsOne(o, i)
+}
+
+// packageContents returns everything a source will hand over to a buyer: the item it creates, the assets of every source it holds, and the contents of any package sources it holds, recursively. Cycles are guarded against so a package can't contain itself by way of a longer loop.
+func (s *State) packageContents(src Source) ItemsOne {
+	contents := ItemsOne{}
+
+	s.collectPackageContents(src, contents, make(map[Source]struct{}))
+
+	return contents
+}
+
+func (l *Ledger) PackageContents(src PackageSource) ItemsOne {
+	l.mu.RLock()
+
+	defer l.mu.RUnlock()
+
+	return l.state.packageContents(src)
+}
+
+// PackageItems returns every asset that is inside some package, across every package in the ledger.
+// The Site uses this to keep bundle contents out of catalog and search results, which used to be done by checking for a packageItem relation in the database.
+//
+// The lookup walks each package source rather than the ownership index: handing a component's source to a package source moves the source, not the asset, so nothing about the asset itself records that it belongs to a bundle.
+func (s *State) PackageItems() ItemsOne {
+	items := ItemsOne{}
+
+	for owner := range s.ownerItems {
+		ps, ok := owner.(PackageSource)
+		if !ok {
+			continue
+		}
+
+		for item := range s.packageContents(ps) {
+			// the package itself is for sale, so it's not one of its own contents
+			if item == ps.Create() {
+				continue
+			}
+
+			items.Add(item)
+		}
+	}
+
+	return items
+}
+
+func (l *Ledger) PackageItems() ItemsOne {
+	l.mu.RLock()
+
+	defer l.mu.RUnlock()
+
+	return l.state.PackageItems()
+}
+
+// LimitedSources includes sold-out sources, whose owners still hold the source.
+func (l *Ledger) LimitedSources() ItemsOne {
+	l.mu.RLock()
+	defer l.mu.RUnlock()
+
+	items := ItemsOne{}
+	for item, owners := range l.state.itemOwnersOne {
+		if src, ok := item.(LimitedSource); ok && len(*owners) > 0 {
+			items.Add(src)
+		}
+	}
+
+	return items
+}
+
+// canIssue reports whether o may issue item i without holding it.
+// Only sources that have actually been issued can do so, and holding a source entitles its holder to issue what that source creates - including, for a nested package, everything inside it.
+// Only assets are covered, because they're the only items that can be owned one-per-person; places and groups must always be held.
+func (s *State) canIssue(o Owner, i CanOwnOne) bool {
+	switch o := o.(type) {
+	case Source:
+		if !s.isIssuedSource(o) {
+			return false
+		}
+
+		return s.packageContents(o).Has(i)
+	}
+
+	return false
+}
+
+// duplicateMint reports whether t mints a one-per-owner item whose id already has an owner entry.
+// Two records with the same id would share an inventory and ownership index, so one could be sold twice or credited to the wrong owner.
+// Live transfers reject this; replaying existing history stays permissive, so a ledger written before the check still loads.
+func (s *State) duplicateMint(t Transfer) error {
+	for _, send := range t {
+		if send.Owner != nil {
+			continue
+		}
+
+		for item := range send.Items.One {
+			if _, exists := s.itemOwnersOne[item]; exists {
+				return fmt.Errorf("%w: %v", ErrDuplicateItemID, item)
+			}
+		}
+	}
+
 	return nil
 }
 
-func (*Economy) validateMint(sent SentMint) error {
-	if sent.Amount == 0 {
-		return errors.New("mint must have an amount")
+func (s State) CanApply(t Transfer) error {
+	if err := t.Valid(); err != nil {
+		return fmt.Errorf("invalid transfer: %w", err)
 	}
-	if sent.To == "" {
-		return errors.New("mint must have a recipient")
+
+	var errs []error
+
+	for i, send := range t {
+		if send.Items.IsEmpty() {
+			continue
+		}
+
+		for coo := range send.Items.One {
+			// a source can issue what it's entitled to issue without holding it
+			if send.Owner != nil && !s.canIssue(send.Owner, coo) && !s.ownsOne(send.Owner, coo) {
+				errs = append(errs, fmt.Errorf("item %v not owned by user %s", coo, send.Owner))
+			}
+
+			// check for non-fungible item duplication
+			if s.ownsOne(t[1-i].Owner, coo) {
+				errs = append(errs, fmt.Errorf("item %v already owned by user %s", coo, t[1-i].Owner))
+			}
+		}
+
+		for com, qty := range send.Items.Many {
+			if send.Owner != nil && s.manyOf(send.Owner, com) < qty {
+				errs = append(errs, fmt.Errorf("insufficient quantity of item %v for user %s", com, send.Owner))
+			}
+		}
+
+		// the receiving side must not wrap either, including the owner a sale pays via its source
+		recipient := t[1-i].Owner
+		if recipient == nil {
+			continue
+		}
+
+		sale := t.Sale()
+
+		for com, qty := range send.Items.Many {
+			dest := recipient
+
+			if _, isCurrency := com.(Currency); sale && isCurrency {
+				if src, ok := recipient.(CanOwnOne); ok {
+					owner, ok := s.sourceOwnerOf(src)
+					if !ok {
+						continue
+					}
+
+					dest = owner
+				}
+			}
+
+			if dest == send.Owner {
+				continue
+			}
+
+			if qty > ^Quantity(0)-s.manyOf(dest, com) {
+				errs = append(errs, fmt.Errorf("item %v would overflow the balance of user %s", com, dest))
+			}
+		}
 	}
-	if sent.Note == "" {
-		return errors.New("mint must have a note")
+
+	if len(errs) > 0 {
+		return errors.Join(errs...)
 	}
+
 	return nil
 }
 
-func (e *Economy) validateBurn(sent SentBurn) error {
-	if sent.Amount == 0 {
-		return errors.New("burn must have an amount")
-	}
-	if sent.From == "" {
-		return errors.New("burn must have a sender")
-	}
-	if sent.Amount > e.balances[sent.From] {
-		return fmt.Errorf("insufficient balance: balance was %s, at least %s is required", e.balances[sent.From].Readable(), sent.Amount.Readable())
-	}
-	if sent.Note == "" {
-		return errors.New("burn must have a note")
-	}
-	if sent.Link == "" {
-		return errors.New("burn must have a link")
+func (s *State) tryApply(t Transfer) error {
+	if err := s.CanApply(t); err != nil {
+		return err
 	}
 
-	if sent.Returns == nil {
+	s.ForceApply(t)
+
+	return nil
+}
+
+// The snapshot methods below are read-only: they never create or clean entries, so callers can hold a read lock while using them.
+// They copy the maps so callers never see a map being mutated by a later transfer.
+
+func (s *State) snapshotInventory(id Owner) Items {
+	inv, ok := s.ownerItems[id]
+	if !ok {
+		return Items{}
+	}
+
+	return inv.cloneNonZero()
+}
+
+func (l *Ledger) Inventory(id Owner) Items {
+	l.mu.RLock()
+
+	defer l.mu.RUnlock()
+
+	return l.state.snapshotInventory(id)
+}
+
+func (s *State) snapshotOwnersMany(i CanOwnMany) OwnersMany {
+	om, ok := s.itemOwnersMany[i]
+	if !ok {
+		return OwnersMany{}
+	}
+
+	return om.clone()
+}
+
+func (l *Ledger) OwnersMany(i CanOwnMany) OwnersMany {
+	l.mu.RLock()
+
+	defer l.mu.RUnlock()
+
+	return l.state.snapshotOwnersMany(i)
+}
+
+func (s *State) snapshotOwnersOne(i CanOwnOne) OwnersOne {
+	oo, ok := s.itemOwnersOne[i]
+	if !ok {
+		return OwnersOne{}
+	}
+
+	return oo.clone()
+}
+
+func (l *Ledger) OwnersOne(i CanOwnOne) OwnersOne {
+	l.mu.RLock()
+
+	defer l.mu.RUnlock()
+
+	return l.state.snapshotOwnersOne(i)
+}
+
+func (s *State) updateStipend(tid TransferID, t Transfer) {
+	for _, send := range t {
+		user, ok := send.Owner.(User)
+		if !ok {
+			continue
+		}
+
+		s.userLastStipend[user] = tid
+
+		return
+	}
+}
+
+// applyLocked validates, persists and applies a transfer. The caller must hold l.mu.
+func (l *Ledger) applyLocked(tid TransferID, t Transfer) error {
+	if err := l.state.duplicateMint(t); err != nil {
+		return fmt.Errorf("validate transfer: %w", err)
+	}
+
+	// Process the transfer
+	if err := l.state.CanApply(t); err != nil {
+		return fmt.Errorf("validate transfer: %w", err)
+	}
+
+	// Append the transfer to the database
+	err := l.db.Update(func(tx *bolt.Tx) error {
+		bucket, err := tx.CreateBucketIfNotExists(bucketNameBytes)
+		if err != nil {
+			return fmt.Errorf("create bucket: %w", err)
+		}
+
+		key := tid.Serialise()
+
+		// The key is the idempotency guard: reapplying a transfer ID must fail rather than overwrite the stored transfer and apply its effects twice.
+		if bucket.Get(key) != nil {
+			return fmt.Errorf("%w: %v", ErrDuplicateTransferID, tid)
+		}
+
+		buf := &bytes.Buffer{}
+
+		if err := t.Serialise(buf); err != nil {
+			return fmt.Errorf("serialise transfer: %w", err)
+		}
+
+		if err := bucket.Put(key, buf.Bytes()); err != nil {
+			return fmt.Errorf("put transfer: %w", err)
+		}
+
+		if err := indexTransfer(tx, tid, t); err != nil {
+			return err
+		}
+
+		return nil
+	})
+	if err != nil {
+		return fmt.Errorf("append transfer to db: %w", err)
+	}
+
+	if t.Stipend() {
+		l.state.updateStipend(tid, t)
+	}
+
+	// Apply the transfer to the in-memory state
+	l.state.ForceApply(t)
+
+	return nil
+}
+
+// transferPrepared builds the transfer inside the lock, so anything read from state to build it can't change before it is applied.
+// prepare must only use the State it is given, not call back into Ledger methods that take the lock.
+func (l *Ledger) transferPrepared(tid TransferID, prepare func(*State) (Transfer, error)) error {
+	l.mu.Lock()
+
+	defer l.mu.Unlock()
+
+	t, err := prepare(&l.state)
+	if err != nil {
+		return err
+	}
+
+	return l.applyLocked(tid, t)
+}
+
+// transferWithCheck locks the ledger, runs check against the current state, then validates, persists and applies the transfer.
+// Keeping the check inside the lock is what stops two concurrent requests from both acting on the same pre-transfer state.
+func (l *Ledger) transferWithCheck(tid TransferID, t Transfer, check func(*State) error) error {
+	l.mu.Lock()
+
+	defer l.mu.Unlock()
+
+	if check != nil {
+		if err := check(&l.state); err != nil {
+			return err
+		}
+	}
+
+	return l.applyLocked(tid, t)
+}
+
+func (l *Ledger) Transfer(tid TransferID, t Transfer) error {
+	return l.transferWithCheck(tid, t, nil)
+}
+
+func (s *State) applyKVPair() func(k, v []byte) error {
+	return func(k, v []byte) error {
+		tid, err := DeserialiseTransferID(k)
+		if err != nil {
+			return fmt.Errorf("decode transfer ID: %w", err)
+		}
+
+		// decode v into Transfer
+		t, err := DeserialiseTransfer(bytes.NewReader(v))
+		if err != nil {
+			return fmt.Errorf("decode transfer %v: %w", tid, err)
+		}
+
+		if err := t.Valid(); err != nil {
+			return fmt.Errorf("invalid transfer with ID %v: %w", tid, err)
+		}
+
+		// apply transfer to state
+		if err := s.tryApply(t); err != nil {
+			return fmt.Errorf("apply transfer %v: %w", tid, err)
+		}
+
+		if t.Stipend() {
+			s.updateStipend(tid, t)
+		}
+
+		return nil
+	}
+}
+
+func makeState() State {
+	return State{
+		ownerItems: make(map[Owner]*Items),
+		itemOwnersOne: make(map[CanOwnOne]*OwnersOne),
+		itemOwnersMany: make(map[CanOwnMany]*OwnersMany),
+		userLastStipend: make(map[User]TransferID),
+	}
+}
+
+func readState(db *bolt.DB) (State, error) {
+	s := makeState()
+	err := db.View(func(tx *bolt.Tx) error {
+		bucket := tx.Bucket(bucketNameBytes)
+		if bucket == nil {
+			return nil // empty state
+		}
+
+		return bucket.ForEach(s.applyKVPair())
+	})
+
+	return s, err
+}
+
+// NewLedgerWithTimeout opens a ledger, waiting at most timeout for another process to release the bbolt file.
+// A zero timeout waits indefinitely.
+func NewLedgerWithTimeout(dbPath string, timeout time.Duration) (*Ledger, error) {
+	db, err := bolt.Open(dbPath, 0o600, &bolt.Options{
+		Timeout: timeout,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("open db: %w", err)
+	}
+
+	s, err := readState(db)
+	if err != nil {
+		db.Close()
+		return nil, fmt.Errorf("read state: %w", err)
+	}
+
+	l := &Ledger{
+		db: db,
+		state: s,
+	}
+
+	if err := l.backfillOwnerIndex(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("backfill owner history index: %w", err)
+	}
+
+	return l, nil
+}
+
+// backfillOwnerIndex builds the owner history index for ledgers written
+// before it existed. Index creation and filling share one transaction,
+// so a crash either leaves no bucket (and the next open retries) or the
+// complete index.
+func (l *Ledger) backfillOwnerIndex() error {
+	return l.db.Update(func(tx *bolt.Tx) error {
+		if tx.Bucket(ownerHistoryBucketNameBytes) != nil {
+			return nil
+		}
+
+		bucket := tx.Bucket(bucketNameBytes)
+		if bucket == nil {
+			return nil
+		}
+
+		if _, err := tx.CreateBucketIfNotExists(ownerHistoryBucketNameBytes); err != nil {
+			return fmt.Errorf("create owner history bucket: %w", err)
+		}
+
+		return bucket.ForEach(func(k, v []byte) error {
+			t, err := DeserialiseTransfer(bytes.NewReader(v))
+			if err != nil {
+				return fmt.Errorf("decode transfer: %w", err)
+			}
+
+			tid, err := DeserialiseTransferID(k)
+			if err != nil {
+				return fmt.Errorf("decode transfer ID: %w", err)
+			}
+
+			return indexTransfer(tx, tid, t)
+		})
+	})
+}
+
+func NewLedger(dbPath string) (*Ledger, error) {
+	return NewLedgerWithTimeout(dbPath, 0)
+}
+
+// clone makes a deep enough copy to validate a batch of transfers without touching live state.
+func (s *State) clone() State {
+	out := makeState()
+
+	for o, inv := range s.ownerItems {
+		c := inv.clone()
+		out.ownerItems[o] = &c
+	}
+
+	for i, oo := range s.itemOwnersOne {
+		c := oo.clone()
+		out.itemOwnersOne[i] = &c
+	}
+
+	for i, om := range s.itemOwnersMany {
+		c := om.clone()
+		out.itemOwnersMany[i] = &c
+	}
+
+	maps.Copy(out.userLastStipend, s.userLastStipend)
+
+	return out
+}
+
+func (l *Ledger) transferBatchWithOptions(tids []TransferID, transfers []Transfer, allowStipends bool) error {
+	if len(tids) != len(transfers) {
+		return fmt.Errorf("batch has %d transfer IDs for %d transfers", len(tids), len(transfers))
+	}
+
+	if len(transfers) == 0 {
 		return nil
 	}
 
-	if e.inventories[sent.From] == nil {
-		e.inventories[sent.From] = Assets{}
+	seen := make(map[TransferID]struct{}, len(tids))
+
+	for _, tid := range tids {
+		if _, ok := seen[tid]; ok {
+			return fmt.Errorf("%w: %v", ErrDuplicateTransferID, tid)
+		}
+
+		seen[tid] = struct{}{}
 	}
 
-	for asset := range sent.Returns {
-		if e.inventories[sent.From][asset] > BasicallyInfinity {
-			return errors.New("you already have infinity of the requested asset")
+	l.mu.Lock()
+
+	defer l.mu.Unlock()
+
+	// Cheap read-only preconditions first, so an unaffordable or invalid batch doesn't pay for a full clone of the ledger
+	if !allowStipends {
+		for i, t := range transfers {
+			if err := l.state.CanApply(t); err != nil {
+				return fmt.Errorf("validate transfer %d (%v): %w", i, tids[i], err)
+			}
 		}
 	}
+
+	// dry run on a copy, so a failure in the second transfer leaves no trace of the first
+	tmp := l.state.clone()
+
+	for i, t := range transfers {
+		if t.Stipend() && !allowStipends {
+			return fmt.Errorf("transfer %d: stipend transfers cannot be batched", i)
+		}
+
+		if err := tmp.duplicateMint(t); err != nil {
+			return fmt.Errorf("validate transfer %d (%v): %w", i, tids[i], err)
+		}
+
+		if err := tmp.tryApply(t); err != nil {
+			return fmt.Errorf("validate transfer %d (%v): %w", i, tids[i], err)
+		}
+	}
+
+	// persist all transfers in one bbolt transaction
+	err := l.db.Update(func(tx *bolt.Tx) error {
+		bucket, err := tx.CreateBucketIfNotExists(bucketNameBytes)
+		if err != nil {
+			return fmt.Errorf("create bucket: %w", err)
+		}
+
+		// Check every key before writing any, so a duplicate aborts the batch with nothing persisted.
+		for _, tid := range tids {
+			if bucket.Get(tid.Serialise()) != nil {
+				return fmt.Errorf("%w: %v", ErrDuplicateTransferID, tid)
+			}
+		}
+
+		for i, t := range transfers {
+			buf := &bytes.Buffer{}
+
+			if err := t.Serialise(buf); err != nil {
+				return fmt.Errorf("serialise transfer %d: %w", i, err)
+			}
+
+			if err := bucket.Put(tids[i].Serialise(), buf.Bytes()); err != nil {
+				return fmt.Errorf("put transfer %d: %w", i, err)
+			}
+
+			if err := indexTransfer(tx, tids[i], t); err != nil {
+				return err
+			}
+		}
+
+		return nil
+	})
+	if err != nil {
+		return fmt.Errorf("append transfers to db: %w", err)
+	}
+
+	// validation already passed on the copy, so applying to live state can't fail
+	for i, t := range transfers {
+		if t.Stipend() {
+			l.state.updateStipend(tids[i], t)
+		}
+
+		l.state.ForceApply(t)
+	}
+
 	return nil
 }
 
-// // If the economy is too small, stipends will increase
-// // If the economy is near or above desired size, stipends will be baseStipend
-// func (e *Economy) GetCurrentStipend() Currency {
-// 	return Currency(max((TCU-e.CCU()+baseStipend)/2, baseStipend))
-// }
-
-func (e *Economy) handleTxTypes(lines []string) (err error) {
-	for _, line := range lines {
-		// split line at first space, with the transaction type being the first part
-		parts := strings.SplitN(line, " ", 2)
-		switch data := []byte(parts[1]); parts[0] {
-		case "Transaction":
-			var tx Tx
-			if err = json.Unmarshal(data, &tx); err != nil {
-				return fmt.Errorf("failed to decode transaction from ledger: %w", err)
-			}
-
-			if tx.Amount > e.balances[tx.From] {
-				fmt.Println("Invalid transaction in ledger")
-				os.Exit(1)
-			}
-
-			e.loadTx(tx)
-		case "Mint":
-			var mint Mint
-			if err = json.Unmarshal(data, &mint); err != nil {
-				return fmt.Errorf("failed to decode mint from ledger: %w", err)
-			}
-
-			e.loadMint(mint)
-		case "Burn":
-			var burn Burn
-			if err = json.Unmarshal(data, &burn); err != nil {
-				return fmt.Errorf("failed to decode burn from ledger: %w", err)
-			}
-
-			if burn.Amount > e.balances[burn.From] {
-				fmt.Println("Invalid burn in ledger")
-				os.Exit(1)
-			}
-
-			e.loadBurn(burn)
-		default:
-			return fmt.Errorf("unknown transaction type in ledger: %s", parts[0])
-		}
-	}
-	return
+// Import applies a trusted batch of prepared transfers, including stipend-shaped mints, for state migration.
+// Like transferBatch, either the whole batch lands or none of it does.
+func (l *Ledger) Import(tids []TransferID, transfers []Transfer) error {
+	return l.transferBatchWithOptions(tids, transfers, true)
 }
 
-func (e *Economy) loadTx(tx Tx) {
-	e.balances[tx.From] -= tx.Amount
-	e.balances[tx.To] += tx.Amount
-	for asset, qty := range tx.Returns {
-		if e.inventories[tx.To] == nil {
-			e.inventories[tx.To] = Assets{}
-		}
-		if e.inventories[tx.From] == nil {
-			e.inventories[tx.From] = Assets{}
-		}
-		e.inventories[tx.To][asset] -= qty
-		e.inventories[tx.From][asset] += qty
-	}
+// transferBatch validates every transfer against a copy of state, then persists and applies them together.
+// Either the whole batch lands or none of it does, which is what multi-transfer operations like source creation need.
+func (l *Ledger) transferBatch(tids []TransferID, transfers []Transfer) error {
+	return l.transferBatchWithOptions(tids, transfers, false)
 }
 
-func (e *Economy) loadMint(mint Mint) {
-	e.balances[mint.To] += mint.Amount
-	if mint.Note == "Stipend" {
-		e.prevStipends[mint.To] = mint.Time
-	}
-}
-
-func (e *Economy) loadBurn(burn Burn) {
-	e.balances[burn.From] -= burn.Amount
-	for asset, qty := range burn.Returns {
-		if e.inventories[burn.From] == nil {
-			e.inventories[burn.From] = Assets{}
-		}
-		e.inventories[burn.From][asset] += qty
-	}
-}
-
-func (e *Economy) loadData() (err error) {
-	bytes, err := io.ReadAll(e.data)
-	if err != nil {
-		return fmt.Errorf("failed to load economy data: %w", err)
-	}
-
-	lines := strings.Split(string(bytes), "\n")
-	return e.handleTxTypes(lines[:len(lines)-1] /* remove last empty line */)
-}
-
-func NewEconomy(data io.ReadWriteSeeker) (e *Economy, err error) {
-	e = &Economy{
-		data:         data,
-		balances:     make(map[User]Currency),
-		inventories:  make(map[User]Assets),
-		prevStipends: make(map[User]uint64),
-	}
-
-	if err = e.loadData(); err != nil {
-		return nil, fmt.Errorf("failed to load economy data: %w", err)
-	}
-
-	return
-}
-
-func (e *Economy) appendEvent(event any, eventType string) error {
-	var w bytes.Buffer
-	w.WriteString(eventType)
-	w.WriteByte(' ')
-	if err := json.NewEncoder(&w).Encode(event); err != nil {
-		return fmt.Errorf("failed to encode event: %w", err)
-	}
-
-	if _, err := e.data.Write(w.Bytes()); err != nil {
-		return fmt.Errorf("failed to write event to data: %w", err)
-	}
-	return nil
-}
-
-func (e *Economy) Transact(sent SentTx) (err error) {
-	if err = e.validateTx(sent); err != nil {
-		return fmt.Errorf("invalid transaction: %w", err)
-	}
-
-	t := uint64(time.Now().UnixMilli())
-	tx := Tx{sent, t, RandId()}
-	if err = e.appendEvent(tx, "Transaction"); err != nil {
-		return fmt.Errorf("failed to append transaction event: %w", err)
-	}
-
-	// successfully written
-	e.loadTx(tx)
-	return
-}
-
-func (e *Economy) Mint(sent SentMint) (err error) {
-	if err = e.validateMint(sent); err != nil {
-		return fmt.Errorf("invalid mint: %w", err)
-	}
-
-	mint := Mint{sent, uint64(time.Now().UnixMilli()), RandId()}
-	if err = e.appendEvent(mint, "Mint"); err != nil {
-		return fmt.Errorf("failed to append mint event: %w", err)
-	}
-
-	// successfully written
-	e.loadMint(mint)
-	return
-}
-
-func (e *Economy) Burn(sent SentBurn) (err error) {
-	if err = e.validateBurn(sent); err != nil {
-		return fmt.Errorf("invalid burn: %w", err)
-	}
-
-	t := uint64(time.Now().UnixMilli())
-	burn := Burn{sent, t, RandId()} // ₿urn ₿aby ₿urn
-	if err = e.appendEvent(burn, "Burn"); err != nil {
-		return fmt.Errorf("failed to append burn event: %w", err)
-	}
-
-	// successfully written
-	e.loadBurn(burn)
-	return
-}
-
-func (e *Economy) Stipend(to User) (err error) {
-	return e.Mint(SentMint{to, Currency(Stipend), "Stipend"})
-}
-
-func (e *Economy) readTransactions() (ls []string, err error) {
-	e.data.Seek(0, io.SeekStart) // Reset the reader to the start of the data (shouldn't leave it like this ever though)
-	bytes, err := io.ReadAll(e.data)
-	if err != nil {
-		return
-	}
-
-	lines := strings.Split(string(bytes), "\n")
-	return lines[:len(lines)-1], nil
-}
-
-func (e *Economy) readReversed() (lines []string, err error) {
-	if lines, err = e.readTransactions(); err != nil {
-		return
-	}
-
-	slices.Reverse(lines)
-	return
-}
-
-func (e *Economy) LastNTransactions(validate func(tx map[string]any) bool, n int) (transactions []map[string]any, err error) {
-	lines, err := e.readReversed()
-	if err != nil {
-		return
-	}
-	ll := len(lines)
-
-	for _, line := range lines[:min(n, ll)] { // Get the last 100 transactions
-		parts := strings.SplitN(line, " ", 2)
-
-		var tx any
-		if err = json.Unmarshal([]byte(parts[1]), &tx); err != nil {
-			return
-		}
-
-		casted := tx.(map[string]any)
-		casted["Type"] = parts[0]
-		if validate(casted) {
-			transactions = append(transactions, casted)
+// packageContentsHaveAsset reports whether a package hands over anything besides package items.
+// A package that only contains itself and nested empty packages has nothing to sell.
+func packageContentsHaveAsset(contents ItemsOne) bool {
+	for item := range contents {
+		if _, isPackage := item.(Package); !isPackage {
+			return true
 		}
 	}
 
-	return
-}
-
-func (e *Economy) GetTransactionCount() (c int, err error) {
-	lines, err := e.readTransactions()
-	if err != nil {
-		return
-	}
-	return len(lines) - 1, nil // Exclude the last empty line
-}
-
-func (e *Economy) Stats() {
-	fmt.Println("User count    ", e.GetUserCount())
-	if txCount, err := e.GetTransactionCount(); err != nil {
-		fmt.Println("Error getting transaction count:", err)
-	} else {
-		fmt.Println("Transactions  ", txCount)
-	}
-	fmt.Println("Economy size  ", e.GetEconomySize().Readable())
-	fmt.Println("CCU           ", e.CCU().Readable())
+	return false
 }

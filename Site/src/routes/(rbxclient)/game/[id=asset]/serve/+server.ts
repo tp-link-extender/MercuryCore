@@ -1,36 +1,43 @@
 import { error } from "@sveltejs/kit"
-import config from "$lib/server/config"
-import idToPort from "$lib/server/idToPort"
-import { SignData } from "$lib/server/sign"
-import { db, Record } from "$lib/server/surreal"
-import placeQuery from "./place.surql"
+import { bearerMatches } from "#lib/server/bearer.ts"
+import config from "#lib/server/config.ts"
+import { issueRuntimeTicket } from "#lib/server/db/places.ts"
+import idToPort from "#lib/server/idToPort.ts"
+import { luaId } from "#lib/server/loadscript.ts"
+import { buildNamedLoadscript } from "#lib/server/loadscriptFile.ts"
+import { SignScript } from "#lib/server/sign.ts"
+import { ORBITER_KEY } from "$app/env/private"
+import type { RequestEvent } from "./$types"
 
-type Place = {
-	id: number
-	serverPort: number
-	serverTicket: string
-}
+export async function GET({ params, request }: RequestEvent) {
+	if (!bearerMatches(request, ORBITER_KEY, "ORBITER_KEY"))
+		error(403, "Unauthorised")
 
-export async function GET({ params }) {
-	if (config.Gameservers.Hosting === "Selfhosted")
-		error(400, "Dedicated servers are not supported")
+	const id = Number(params.id)
+	// Only the Orbiter's temporary Studio map name is accepted as a local asset.
+	const studioMap = request.headers.get("X-Mercury-Studio-Map")
+	if (studioMap !== null && !/^studio-map-[0-9]{1,20}\.rbxl$/.test(studioMap))
+		error(400, "Invalid Studio map name")
 
-	const id = +params.id
-
-	const [[place]] = await db.query<Place[][]>(placeQuery, {
-		place: Record("place", id),
-	})
-	if (!place) error(404, "Place not found")
+	// each server start gets a fresh ticket, so a captured one stops working once the server restarts
+	const serverTicket = await issueRuntimeTicket(id)
+	if (serverTicket === undefined) error(404, "Place not found")
 
 	// TODO: move to url without param
-	const serverPresenceUrl = `https://${config.Domain}/game/serverpresence?ticket=${place.serverTicket}`
+	const serverPresenceUrl = `https://${config.Domain}/game/serverpresence?ticket=${serverTicket}`
 
-	const scriptFile = Bun.file("../data/server/loadscripts/host.lua")
-	const script = (await scriptFile.text())
-		.replaceAll("_BASE_URL", `"${config.Domain}"`)
-		.replaceAll("_MAP_LOCATION", `"http://${config.DomainInsecure}/game/${id}"`)
-		.replaceAll("_SERVER_PORT", idToPort(id).toString())
-		.replaceAll("_SERVER_PRESENCE_URL", `"${serverPresenceUrl}"`)
+	const script = await buildNamedLoadscript("host", {
+		BASE_URL: config.Domain,
+		MAP_LOCATION: studioMap
+			? `rbxasset://${studioMap}`
+			: `https://${config.Domain}/game/${id}?serverTicket=${encodeURIComponent(serverTicket)}`,
+		PLACE_ID: luaId(id),
+		SERVER_PORT: idToPort(id),
+		SERVER_PRESENCE_URL: serverPresenceUrl,
+		SERVER_TICKET: serverTicket,
+	})
 
-	return new Response(await SignData(script))
+	return new Response(await SignScript(script), {
+		headers: { "Cache-Control": "no-store" },
+	})
 }

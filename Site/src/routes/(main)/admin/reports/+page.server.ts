@@ -1,20 +1,10 @@
-import { authorise } from "$lib/server/auth"
-import { db } from "$lib/server/surreal"
-import reportsQuery from "./reports.surql"
+import { authorise } from "#lib/server/auth.ts"
+import { reportsOf } from "#lib/server/db/reports.ts"
+import type { PageServerLoadEvent } from "./$types"
 
-type Report = {
-	category: string
-	id: string
-	note: string
-	reportee: BasicUser
-	reporter: BasicUser
-	time: string
-	url: string
-}
-
-export async function load({ locals }) {
+export async function load({ locals }: PageServerLoadEvent) {
 	await authorise(locals, 5)
 
-	const [reports] = await db.query<Report[][]>(reportsQuery)
+	const reports = await reportsOf()
 	return { reports }
 }

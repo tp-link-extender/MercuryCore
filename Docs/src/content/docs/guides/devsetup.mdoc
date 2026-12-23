@@ -19,7 +19,7 @@ You will need:
 - Latest version of [SurrealDB](https://surrealdb.com) installed (expected as `surreal`, [installation guide](/install/surrealdb))
 - A terminal
 - A modern web browser (Early 2024 onwards for most major browsers)
-- A computer, as it would be painful to live without one, wouldn't it?
+- A computer, as it would be painful to live without one, would it not?
 
 If you wish to use containers instead of SurrealDB and Go, install the latest version of a container manager such as [Docker](https://www.docker.com) (expected as `docker`, [installation guide](/install/docker)) or an alternative container manager like [Podman](https://podman.io) ([installation guide](/install/podman)).
 
@@ -42,11 +42,11 @@ If you wish to use containers instead of SurrealDB and Go, install the latest ve
 
 4. Copy the **Site/.env.example** file to **Site/.env** and modify it to set up the environment variables.
 
-5. If using containers, run `docker compose up -d` to start the Database and Economy services.
+5. If using containers, copy the **.env.example** file in the root of the repository to **.env**, set `ECONOMY_KEY`, and run `docker compose up -d` to start the Database and Economy services.
 
 6. Run `bun dev` to start the development server and open the web interface in your default browser. This will start the Database and Economy services automatically if they are not already running.
 	{% aside type="tip" title="Hot reloading" %}
-		The development server supports hot reloading, so any changes you make to the code will be automatically reflected in the browser without needing to refresh the page.
+		The development server supports hot reloading, so any changes that you make to the code will be automatically reflected in the browser without needing to refresh the page.
 	{% /aside %}
 
 {% /steps %}
@@ -79,7 +79,7 @@ error: script "dev" exited with code 1
 
 ### Hot reloading
 
-If you are using WSL2 on Windows, the server may not correctly reflect the changes you make if the repository is stored on the Windows drive. To fix this, move the repository into a folder managed by WSL, or alternatively add the following to the default export of the **vite.config.ts** configuration file:
+If you are using WSL2 on Windows, the server may not correctly reflect the changes that you make if the repository is stored on the Windows drive. To fix this, move the repository into a folder managed by WSL, or alternatively add the following to the default export of the **vite.config.ts** configuration file:
 
 ```ts
 server: { watch: { usePolling: true } },

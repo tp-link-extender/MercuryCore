@@ -1,16 +1,10 @@
 <script lang="ts">
-	import Form from "$components/forms/Form.svelte"
-	import Input from "$components/forms/Input.svelte"
-	import Head from "$components/Head.svelte"
-	import beautifyCurrency from "$lib/beautifyCurrency"
-	import { superForm } from "$lib/validate"
+	import Form from "#components/forms/Form.svelte"
+	import Input from "#components/forms/Input.svelte"
+	import Head from "#components/Head.svelte"
+	import { formData } from "./create.remote.js"
 
 	const { data } = $props()
-
-	let formData = $derived(superForm(data.form))
-	export const snapshot = formData
-
-	const [, c1, c2] = beautifyCurrency(data.price)
 </script>
 
 <Head name={data.siteName} title="Create a group" />
@@ -21,7 +15,7 @@
 	{formData}
 	nopad
 	class="ctnr pt-12 max-w-200 light-text"
-	submit="Create ({data.currencySymbol}{c1}{c2 ? '.' : ''}{c2})">
+	submit="Create ({data.currencySymbol}{data.price})">
 	<Input
 		{formData}
 		name="name"

@@ -1,5 +1,5 @@
 import { type } from "arktype"
-import { brickColoursStrings } from "$lib/brickColours"
+import { brickColoursStrings } from "#lib/brickColours.ts"
 import rawconfig from "../../../../mercury.core"
 
 if (!process.versions.bun || !Bun) {
@@ -18,32 +18,39 @@ if (!cwd.endsWith("Site")) {
 	process.exit(1)
 }
 
+const loopbackHosts = Object.freeze(["localhost", "127.0.0.1", "[::1]"])
+
+// The Orbiter key travels with every private request, so plain HTTP is only accepted to a loopback address
+export const isSafeOrbiterPrivateURL = (value: string): boolean => {
+	let url: URL
+	try {
+		url = new URL(value)
+	} catch {
+		return false
+	}
+	if (url.protocol === "https:") return true
+	return url.protocol === "http:" && loopbackHosts.includes(url.hostname)
+}
+
 const brickColourEnum = type.or(...brickColoursStrings)
 
 const optionalPages = Object.freeze(["Statistics", "Groups", "Forum"] as const)
 export type OptionalPage = (typeof optionalPages)[number]
 
 const schema = type({
-	Name: "string >= 1",
-	Domain: "string >= 1",
-	DomainInsecure: "string >= 1",
-	RCCServiceProxyURL: "string >= 1",
-	LauncherURI: "string >= 1",
+	AllowedMD5Hashes: type("/^[0-9a-f]{32}$/").array(),
+
+	Branding: type({
+		Favicon: "string >= 1",
+		Icon: "string >= 1",
+		LongTagline: "string",
+		Tagline: "string",
+	}),
 	CurrencySymbol: "string >= 1",
-	Pages: type.enumerated(...optionalPages).array(),
 
 	Database: type({
 		AutoStart: "boolean",
 		Domain: "string >= 1",
-	}),
-
-	Economy: type({
-		AutoStart: "boolean",
-	}),
-
-	Orbiter: type({
-		PrivateURL: "string >= 1",
-		PublicURL: "string >= 1",
 	}),
 
 	DefaultBodyColors: type({
@@ -54,43 +61,11 @@ const schema = type({
 		RightLeg: brickColourEnum,
 		Torso: brickColourEnum,
 	}),
+	Domain: "string >= 1",
+	DomainInsecure: "string >= 1",
 
-	Logging: type({
-		Requests: "boolean",
-		FormattedErrors: "boolean",
-		Time: "boolean",
-	}),
-
-	Images: type({
-		DefaultPlaceIcons: "(string >= 1)[]",
-		DefaultPlaceThumbnails: "(string >= 1)[]",
-	}),
-
-	Branding: type({
-		Favicon: "string >= 1",
-		Icon: "string >= 1",
-		Tagline: "string",
-	}),
-
-	Themes: type({
-		Name: "string >= 1",
-		Path: "string >= 1",
-	})
-		.array()
-		.atLeastLength(1),
-
-	Filtering: type({
-		FilteredWords: "(string >= 1)[]",
-		ReplaceWith: "string",
-		ReplaceType: type.enumerated("Character", "Word"),
-	}),
-
-	Registration: type({
-		Keys: type({
-			Enabled: "boolean",
-			Prefix: "string",
-		}),
-		Emails: "boolean",
+	Economy: type({
+		AutoStart: "boolean",
 	}),
 
 	Email: type({
@@ -100,9 +75,51 @@ const schema = type({
 		Username: "string >= 1",
 	}),
 
-	Gameservers: type({
-		Hosting: type.enumerated("Selfhosted", "Dedicated", "Both"),
+	Filtering: type({
+		FilteredWords: "(string >= 1)[]",
+		ReplaceType: type.enumerated("Character", "Word"),
+		ReplaceWith: "string",
 	}),
+
+	Images: type({
+		DefaultPlaceIcons: "(string >= 1)[]",
+		DefaultPlaceThumbnails: "(string >= 1)[]",
+	}),
+	LauncherURI: "string >= 1",
+
+	Logging: type({
+		DiscordModerationWebhook: "string >= 1",
+		FormattedErrors: "boolean",
+		Requests: "boolean",
+		Time: "boolean",
+	}),
+	Name: "string >= 1",
+
+	Orbiter: type({
+		PrivateURL: type("string >= 1")
+			.narrow(isSafeOrbiterPrivateURL)
+			.configure({
+				problem:
+					"must be an https URL, or an http URL to a loopback address, as the Orbiter key is sent with private requests",
+			}),
+		PublicURL: "string >= 1",
+	}),
+	Pages: type.enumerated(...optionalPages).array(),
+
+	Registration: type({
+		Emails: "boolean",
+		Keys: type({
+			Enabled: "boolean",
+			Prefix: "string",
+		}),
+	}),
+
+	Themes: type({
+		Name: "string >= 1",
+		Path: "string >= 1",
+	})
+		.array()
+		.atLeastLength(1),
 })
 
 const parseResult = schema(rawconfig)
@@ -115,5 +132,4 @@ if (parseResult instanceof type.errors) {
 
 console.log("Successfully loaded configuration file")
 
-const config = rawconfig // lmfao
-export default config
+export { default } from "../../../../mercury.core"

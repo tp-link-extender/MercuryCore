@@ -34,7 +34,7 @@ For running without containers, install the following tools directly.
 To set up a development environment, install all tools from the [Baseline tools](#baseline-tools) section, as well as the following.
 
 - [Go](/install/go)
- 	- It's possible to use the container instead if developing the Economy service, though this will be slower to start than compiling and running it directly with Go.
+ 	- It is possible to use the container instead if developing the Economy service, though this will be slower to start than compiling and running it directly with Go.
 
 ## Production tools
 

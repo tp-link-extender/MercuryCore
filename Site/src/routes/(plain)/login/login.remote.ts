@@ -1,0 +1,33 @@
+import { redirect } from "@sveltejs/kit"
+import { m } from "#lib/paraglide/messages.js"
+import {
+	isLocale,
+	cookieName as localeCookieName,
+} from "#lib/paraglide/runtime.js"
+import { cookieName, cookieOptions } from "#lib/server/auth.ts"
+import { createSession } from "#lib/server/db/sessions.ts"
+import { authenticate, loginSchema as schema } from "#lib/server/login.ts"
+import { tooManyRequests } from "#lib/server/ratelimit.ts"
+import type { ClientForm } from "#lib/validate.ts"
+import { form, getRequestEvent } from "$app/server"
+
+export const formData: ClientForm<typeof schema.infer> = form(
+	schema,
+	async ({ username, _password }, issues) => {
+		const { cookies, locals, getClientAddress } = getRequestEvent()
+		if (locals.session) redirect(302, "/home")
+
+		const user = await authenticate(
+			{ _password, username },
+			getClientAddress
+		)
+		if (user === "limited") return issues(tooManyRequests)
+		if (user === "invalid") return issues(m.login_invalid())
+
+		cookies.set(cookieName, await createSession(user.id), cookieOptions)
+		if (isLocale(user.locale))
+			cookies.set(localeCookieName, user.locale, cookieOptions)
+
+		redirect(302, "/home")
+	}
+)

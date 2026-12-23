@@ -1,4 +1,4 @@
-import type { BrickColour } from "$lib/brickColours" // actually works!?!
+import type { BrickColour } from "../Site/src/lib/brickColours.ts"
 
 export type Config = {
 	/**
@@ -16,10 +16,6 @@ export type Config = {
 	 */
 	DomainInsecure: string
 	/**
-	 * The URL of your RCC proxy server. Requires a URL scheme.
-	 */
-	RCCServiceProxyURL: string
-	/**
 	 * The URI scheme to pass to the launcher when joining a game.
 	 */
 	LauncherURI: string
@@ -31,6 +27,10 @@ export type Config = {
 	 * Controls which optional pages on the site are enabled. This allows you to turn off unnecessary features for your revival.
 	 */
 	Pages: ("Statistics" | "Groups" | "Forum")[]
+	/**
+	 * MD5 hashes of the client files allowed to join your revival.
+	 */
+	AllowedMD5Hashes: string[]
 
 	/**
 	 * Configuration for the database server, run with SurrealDB.
@@ -118,6 +118,10 @@ export type Config = {
 		 * Whether to log the time of each request.
 		 */
 		Time: boolean
+		/**
+		 * The Discord webhook URL to send moderation logs to a specific channel. This is used for logging moderation actions.
+		 */
+		DiscordModerationWebhook: string
 	}
 
 	/**
@@ -133,11 +137,17 @@ export type Config = {
 		 */
 		Icon: string
 		/**
-		 * A very short tagline for your revival. This is displayed in the footer as  well as on the login and register pages.
+		 * A very short tagline for your revival. This is displayed in the footer as well as on the login, register, and about pages.
 		 *
 		 * If set to an empty string, this does not display.
 		 */
 		Tagline: string
+		/**
+		 * A longer tagline for your revival. This is displayed on the landing and about pages.
+		 *
+		 * If set to an empty string, this does not display.
+		 */
+		LongTagline: string
 		/**
 		 * Descriptions for your revival's features. These are displayed on the register page.
 		 *
@@ -239,13 +249,4 @@ export type Config = {
 		Username: string
 	}
 
-	/**
-	 * Configuration for gameserver hosting.
-	 */
-	Gameservers: {
-		/**
-		 * The type of gameserver hosting to use.
-		 */
-		Hosting: "Selfhosted" | "Dedicated" | "Both"
-	}
 }

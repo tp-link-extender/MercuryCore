@@ -1,48 +1,49 @@
-import { db, Record } from "$lib/server/surreal"
-import notificationsQuery from "./notifications.surql"
+import {
+	type NotificationDestination,
+	type NotificationListOptions,
+	notificationsOf,
+} from "#lib/server/db/notifications.ts"
+import { Record } from "#lib/server/surreal.ts"
 
-type Notification = {
-	id: string
-	created: Date
-	note: string
-	read: boolean
-	relativeId?: string
-	sender: BasicUser
-	type: string
-	link?: string
+export function notificationLink(
+	notification: NotificationDestination
+): string | undefined {
+	switch (notification.type) {
+		case "AssetApproved":
+		case "ForumMention":
+		case "ForumPost":
+		case "ForumPostReply":
+		case "ForumReplyReply":
+		case "Message":
+			return undefined
+		case "Follower":
+		case "FriendRequest":
+		case "NewFriend":
+			return `/user/${notification.sender.username}`
+		case "AssetComment":
+		case "AssetCommentReply":
+		case "CommentReply":
+			return notification.relativeId
+				? `/comment/${notification.relativeId}`
+				: undefined
+		case "ItemPurchase":
+			return notification.relativeId
+				? `/catalog/${notification.relativeId}`
+				: undefined
+	}
 }
 
-export default async function (user: User | null) {
-	if (!user) return []
-	const [notifications] = await db.query<Notification[][]>(
-		notificationsQuery,
-		{ user: Record("user", user.id) }
+export default async function getNotifications(
+	user: SessionUser,
+	options: NotificationListOptions
+) {
+	const notifications = await notificationsOf(
+		Record("user", user.id),
+		options
 	)
-
-	for (const i of notifications)
-		switch (i.type) {
-			case "Follower":
-			case "FriendRequest":
-			case "NewFriend":
-				i.link = `/user/${i.sender.username}`
-				break
-			case "AssetComment":
-			case "CommentReply":
-				// case "ForumMention":
-				if (!i.relativeId) break
-
-				i.link = `/comment/${i.relativeId}`
-				break
-			// case "AssetApproved":
-			case "ItemPurchase":
-				i.link = `/catalog/${i.relativeId}`
-				break
-			default:
-				i.link = ""
-		}
-
-	return notifications.map(n => {
-		n.relativeId = undefined
-		return n
-	})
+	for (const notification of notifications) {
+		notification.link = notificationLink(notification)
+		delete notification.relativeId
+	}
+	return notifications
 }

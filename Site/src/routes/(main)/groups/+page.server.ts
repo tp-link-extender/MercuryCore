@@ -1,21 +1,15 @@
-import exclude from "$lib/server/exclude"
-import pageQuery from "$lib/server/pageQuery"
-import { db } from "$lib/server/surreal"
-import groupsQuery from "./groups.surql"
+import { authorise } from "#lib/server/auth.ts"
+import { groupsPage } from "#lib/server/db/groups.ts"
+import exclude from "#lib/server/exclude.ts"
+import pageQuery from "#lib/server/pageQuery.ts"
+import type { PageServerLoadEvent } from "./$types"
 
-export type Group = {
-	id: string
-	name: string
-	memberCount: number
-}
-
-export async function load({ url }) {
+export async function load({ locals, url }: PageServerLoadEvent) {
 	exclude("Groups")
+	const { user } = await authorise(locals)
 	const { page, checkPages } = pageQuery(url)
 
-	const [groups, pages] = await db.query<[Group[], number]>(groupsQuery, {
-		page,
-	})
+	const { groups, pages } = await groupsPage(page, user.permissionLevel >= 3)
 	checkPages(pages)
 
 	return { groups, pages }

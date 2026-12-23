@@ -1,87 +1,115 @@
 <script lang="ts">
-	import { applyAction, enhance } from "$app/forms"
-	import { invalidateAll } from "$app/navigation"
-	import TabData from "$components/TabData"
-	import TabNav from "$components/TabNav.svelte"
-	import { brickColours, brickToHex } from "$lib/brickColours"
+	import { untrack } from "svelte"
+	import Head from "#components/Head.svelte"
+	import TabData from "#components/TabData.ts"
+	import TabNav from "#components/TabNav.svelte"
+	import {
+		bodyPartTabTypes,
+		catalogTabTypes,
+		characterTabTypes,
+	} from "#lib/assetTypes.ts"
+	import { brickColours, brickNames, brickToHex } from "#lib/brickColours.ts"
 	import AvatarItem from "./AvatarItem.svelte"
+	import { paintForm, regenForm } from "./character.remote"
 
-	const { data, form } = $props()
+	const { data } = $props()
 
 	let { user } = $derived(data)
 
-	let regenerating = $state(false)
+	// Every render is requested server-side, so a changing query string shows the new one instead of the browser's cached copy
+	let avatarVersion = $state(0)
+	const avatarUrl = $derived(
+		`/api/avatar/${user.username}-body?r=${avatarVersion}`
+	)
 
-	const enhanceRegen: import("./$types").SubmitFunction = () => {
-		regenerating = true
-		return async ({ result }) => {
-			// if (result.type === "success") // invalidateAll() anyway, even if the render fails
-			await invalidateAll()
-			await applyAction(result)
-			regenerating = false
-		}
-	}
+	// swatch forms are created up front so their pending state can be watched together
+	const paintForms: { [_: string]: ReturnType<typeof paintForm.for> } = {}
+	for (const part of ["Head", "LeftArm", "LeftLeg", "RightArm", "RightLeg", "Torso"])
+		for (const colour of brickColours)
+			paintForms[`${part}-${colour}`] = paintForm.for(`${part}-${colour}`)
 
-	const tabTypes: { [_: string]: number } = Object.freeze({
-		Recent: 0,
-		Hats: 8,
-		Heads: 17,
-		Faces: 18,
-		"T-Shirts": 2,
-		Shirts: 11,
-		Pants: 12,
-		Gear: 19
+	// the version must only bump once a render has actually finished server-side: bumping on submit fetches the old avatar and caches it under the new URL
+	let avatarPending = false
+	$effect(() => {
+		const pending =
+			regenForm.pending > 0 ||
+			Object.values(paintForms).some(f => f.pending > 0)
+		if (avatarPending && !pending) avatarVersion++
+		avatarPending = pending
 	})
-	let tabData = $state(TabData(data.url, Object.keys(tabTypes)))
 
-	const bodyParts: { [_: string]: number } = $state({
-		Head: user.bodyColours.Head,
-		Torso: user.bodyColours.Torso,
-		LeftArm: user.bodyColours.LeftArm,
-		RightArm: user.bodyColours.RightArm,
-		LeftLeg: user.bodyColours.LeftLeg,
-		RightLeg: user.bodyColours.RightLeg
-	})
+	let tabData = $state(
+		untrack(() =>
+			TabData(data.url, Object.keys(characterTabTypes), undefined, "tab", [
+				{ name: "Body Parts", tabs: Object.keys(bodyPartTabTypes) }
+			])
+		)
+	)
+
+	const bodyParts: { [_: string]: number } = $state(
+		untrack(() => ({
+			Head: data.bodyColours.Head,
+			LeftArm: data.bodyColours.LeftArm,
+			LeftLeg: data.bodyColours.LeftLeg,
+			RightArm: data.bodyColours.RightArm,
+			RightLeg: data.bodyColours.RightLeg,
+			Torso: data.bodyColours.Torso
+		}))
+	)
 	const bodyPartPopovers: { [_: string]: HTMLDivElement } = $state({})
 	const styles: { [_: string]: string } = Object.freeze({
 		Head: "left-17 size-12",
-		Torso: "left-12 top-14 size-22",
 		LeftArm: "left-0 top-14 h-22 w-10",
-		RightArm: "left-36 top-14 h-22 w-10",
 		LeftLeg: "left-12 top-38 h-22 w-10",
-		RightLeg: "left-24 top-38 h-22 w-10"
+		RightArm: "left-36 top-14 h-22 w-10",
+		RightLeg: "left-24 top-38 h-22 w-10", 
+		Torso: "left-12 top-14 size-22"
 	})
+
+	// tabs that exist in the catalog; the rest (Heads, Torso, limbs, Body Parts) have no catalog tab to link to
+	const catalogTabs = new Set(Object.keys(catalogTabTypes))
 
 	let assets = $derived(
 		data.assets.filter(a =>
 			tabData.currentTab === "Recent"
 				? true
-				: a.type === tabTypes[tabData.currentTab]
+				: tabData.currentTab === "Body Parts"
+					? // all body part types at once
+						Object.values(bodyPartTabTypes).includes(a.type)
+					: a.type === characterTabTypes[tabData.currentTab]
 		)
 	)
 </script>
+
+<Head name={data.siteName} title="Character" />
 
 <div class="ctnr light-text">
 	<h1>Character</h1>
 	<div class="grid lg:grid-cols-4 gap-4 pt-6">
 		<div class="<md:col-span-3 flex lg:flex-col gap-4">
 			<div class="card w-full p-4">
-				<form use:enhance={enhanceRegen} method="post" action="?/regen">
-					<button class="btn btn-secondary w-full">
-						<fa fa-rotate></fa>
-						Regenerate
+				<form {...regenForm}>
+					<button
+						class="btn btn-secondary w-full"
+						disabled={regenForm.pending > 0}>
+						<fa
+							fa-rotate
+							class={[{ "animate-spin": regenForm.pending > 0 }]}></fa>
+						{regenForm.pending > 0 ? "Regenerating…" : "Regenerate"}
 					</button>
 				</form>
-				<p class="text-red-500">
-					{form?.msg || ""}
-				</p>
+				{#if regenForm.result?.rendered === false}
+					<p class="text-red-600 pt-2 text-center">
+						The avatar could not be rendered. Try again later.
+					</p>
+				{/if}
 				<img
 					alt="Your character"
 					class={[
 						"w-full transition-opacity duration-300",
-						{ "opacity-50": regenerating }
+						{ "opacity-50": regenForm.pending > 0 }
 					]}
-					src={form?.avatar || `/api/avatar/${user.username}-body`} />
+					src={avatarUrl} />
 			</div>
 			<div class="card w-full p-4">
 				Body colours
@@ -104,30 +132,31 @@
 			</div>
 		</div>
 		<div class="col-span-3">
-			<TabNav bind:tabData justify />
+			<TabNav bind:tabData justify syncUrl />
 			{#if assets.length > 0}
 				<div
 					class="grid xl:grid-cols-6 sm:grid-cols-4 grid-cols-3 gap-4">
-					{#each assets || [] as asset, num}
+					{#each assets as asset, num}
 						<AvatarItem
 							{asset}
 							{num}
-							total={(assets || []).length}
-							currentTab={tabData.currentTab}
-							{enhanceRegen} />
+							total={assets.length}
+							bumpAvatar={() => avatarVersion++} />
 					{/each}
 				</div>
 			{:else if tabData.currentTab === "Recent"}
 				<h2 class="text-center">No recently worn items.</h2>
 			{:else}
 				<h2 class="text-center">
-					You don't have any {tabData.currentTab} yet.
+					You don't have any {tabData.currentTab === "Body Parts" ? "body parts" : tabData.currentTab} yet.
 				</h2>
-				<h3 class="pt-4 text-center">
-					Head to the
-					<a href="/catalog?tab={tabData.currentTab}">Catalog</a>
-					to get some!
-				</h3>
+				{#if catalogTabs.has(tabData.currentTab)}
+					<h3 class="pt-4 text-center">
+						Head to the
+						<a href="/catalog?tab={tabData.currentTab}">Catalog</a>
+						to get some!
+					</h3>
+				{/if}
 			{/if}
 		</div>
 	</div>
@@ -142,19 +171,26 @@
 		<h1 class="text-lg pb-2">Choose a {bodyPart} color</h1>
 		<div class="text-left max-w-108 flex flex-wrap gap-2">
 			{#each brickColours as colour}
+				{@const swatchForm = paintForms[`${bodyPart}-${colour}`]}
 				<form
-					use:enhance={enhanceRegen}
-					method="post"
-					action="?/paint&p={bodyPart}&c={colour}"
+					{...swatchForm}
 					onsubmit={() => {
 						bodyParts[bodyPart] = colour
 						bodyPartPopovers[bodyPart].hidePopover()
 					}}
 					class="inline">
+					<input
+						{...swatchForm.fields.p.as("hidden", bodyPart)} />
+					<input
+						{...swatchForm.fields.c.as(
+							"hidden",
+							colour.toString()
+						)} />
 					<button
 						class="btn colour size-10"
 						style="background-color: #{brickToHex[colour]}"
-						aria-label={colour.toString()}>
+						title={brickNames[colour]}
+						aria-label={brickNames[colour]}>
 					</button>
 				</form>
 			{/each}

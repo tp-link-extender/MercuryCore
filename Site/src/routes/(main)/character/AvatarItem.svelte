@@ -1,35 +1,41 @@
 <script lang="ts">
 	// An equippable avatar item component
 
-	import { enhance } from "$app/forms"
-	import fade from "$lib/fade"
+	import fade from "#lib/fade.ts"
+	import { equipForm, unequipForm } from "./character.remote"
 
 	const {
 		asset,
+		bumpAvatar,
 		num,
-		total,
-		currentTab,
-		enhanceRegen
+		total
 	}: {
 		asset: {
+			iconVersion: string
 			name: string
 			id: number
 			wearing: boolean
 		}
+		bumpAvatar(): void
 		num: number
 		total: number
-		currentTab: string
-		enhanceRegen: import("./$types").SubmitFunction
 	} = $props()
+
+	const itemForm = $derived(
+		(asset.wearing ? unequipForm : equipForm).for(asset.id)
+	)
+
+	// bump only once the server-side render behind equip/unequip has finished;
+	// bumping on submit fetches the old avatar and caches it under the new URL
+	let wasPending = false
+	$effect(() => {
+		const pending = itemForm.pending > 0
+		if (wasPending && !pending) bumpAvatar()
+		wasPending = pending
+	})
 </script>
 
-<form
-	use:enhance={enhanceRegen}
-	method="post"
-	action="/character?/{asset.wearing
-		? 'un'
-		: ''}equip&tab={currentTab}&id={asset.id}"
-	class="no-underline">
+<form {...itemForm} class="no-underline">
 	<button
 		in:fade|global={{ num, total }}
 		class="card bg-a assetcard size-full p-4 cursor-pointer">
@@ -42,7 +48,8 @@
 		<div class="text-center w-full pb-4">
 			<img
 				class="w-85%"
-				src="/catalog/{asset.id}/{asset.name}/icon"
+				src="/catalog/{asset.id}/{asset.name}/icon?v={asset.iconVersion}"
+				loading="lazy"
 				alt={asset.name} />
 		</div>
 		<span class="text-base w-full">

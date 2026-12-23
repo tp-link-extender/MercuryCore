@@ -1,61 +1,80 @@
 <script lang="ts">
-	import { untrack } from "svelte"
+	
+	import { pageNumber } from "#lib/pageNumber.ts"
+import { m } from "#lib/paraglide/messages.js"
 	import { page } from "$app/state"
 
-	const { totalPages }: { totalPages: number } = $props()
+	const { totalPages, baseUrl }: { totalPages: number; baseUrl?: string } = $props()
+	const currentUrl = $derived(baseUrl ? new URL(baseUrl) : page.url)
 
 	function getNewUrl(p: number) {
-		const url = new URL(page.url) // clone?
+		const url = new URL(currentUrl.href)
 		url.searchParams.set("p", p.toString())
 		return url.pathname + url.search
 	}
-	const pageQ = page.url.searchParams.get("p") || "1"
-	const currentPage = Number.isNaN(+pageQ) ? 1 : +pageQ
-	const prevPage = currentPage - 1
-	const nextPage = currentPage + 1
+	const currentPage = $derived(pageNumber(currentUrl.searchParams.get("p")))
+	const prevPage = $derived(currentPage - 1)
+	const nextPage = $derived(currentPage + 1)
 
 	type Page = number | null
 
-	let pages: Page[] = $state([])
-	function updPages() {
-		pages = []
-		untrack(() => {
-			pages.push(1)
-			if (currentPage > 2) pages.push(0)
-			if (currentPage !== 1 && currentPage !== totalPages)
-				pages.push(currentPage)
-			if (currentPage + 1 < totalPages) pages.push(0)
-			if (totalPages > 1) pages.push(totalPages)
-		})
-	}
-	updPages()
-	$effect(updPages)
+	const pages: Page[] = $derived.by(() => {
+		const list: Page[] = [1]
+		if (currentPage > 2) list.push(0)
+		if (currentPage !== 1 && currentPage !== totalPages)
+			list.push(currentPage)
+		if (currentPage + 1 < totalPages) list.push(0)
+		if (totalPages > 1) list.push(totalPages)
+
+		return list
+	})
 
 	const disabled = "opacity-50 pointer-events-none"
 </script>
 
-<nav class="flex justify-center gap-2 pt-6" aria-label="pagination">
-	<a
-		href={getNewUrl(prevPage)}
-		class="btn btn-secondary {prevPage >= 1 ? '' : disabled}"
-		aria-label="Forward">
-		<fa fa-arrow-left></fa>
-	</a>
-	{#each pages as page}
-		{#if page}
+<nav class="flex justify-center gap-2 pt-6" aria-label={m.pagination_label()}>
+	{#if prevPage >= 1}
+		<a
+			href={getNewUrl(prevPage)}
+			class="btn btn-secondary"
+			aria-label={m.pagination_previous()}>
+			<fa fa-arrow-left></fa>
+		</a>
+	{:else}
+		<span
+			role="link"
+			aria-disabled="true"
+			aria-label={m.pagination_previous()}
+			class={["btn btn-secondary", disabled]}>
+			<fa fa-arrow-left></fa>
+		</span>
+	{/if}
+	{#each pages as p}
+		{#if p}
 			<a
-				href={getNewUrl(page)}
-				class="btn btn-tertiary {page === currentPage ? disabled : ''}">
-				{page}
+				href={getNewUrl(p)}
+				aria-current={p === currentPage ? "page" : undefined}
+				class="btn btn-tertiary {p === currentPage ? disabled : ''}">
+				{p}
 			</a>
 		{:else}
 			<span>...</span>
 		{/if}
 	{/each}
-	<a
-		href={getNewUrl(nextPage)}
-		class="btn btn-secondary {nextPage <= totalPages ? '' : disabled}"
-		aria-label="Back">
-		<fa fa-arrow-right></fa>
-	</a>
+	{#if nextPage <= totalPages}
+		<a
+			href={getNewUrl(nextPage)}
+			class="btn btn-secondary"
+			aria-label={m.pagination_next()}>
+			<fa fa-arrow-right></fa>
+		</a>
+	{:else}
+		<span
+			role="link"
+			aria-disabled="true"
+			aria-label={m.pagination_next()}
+			class={["btn btn-secondary", disabled]}>
+			<fa fa-arrow-right></fa>
+		</span>
+	{/if}
 </nav>

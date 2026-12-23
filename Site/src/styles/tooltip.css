@@ -1,0 +1,73 @@
+.tooltip {
+	@apply relative inline-block text-center;
+
+	&:before,
+	&:after,
+	& > .tooltip-content {
+		pointer-events: none;
+		opacity: 0;
+		@apply transition duration-300 ease-in-out;
+	}
+
+	&:before,
+	& > .tooltip-content {
+		position: absolute;
+		left: 50%;
+		width: max-content;
+		font-weight: 500;
+		color: #000;
+		background-color: rgba(255, 255, 255, 0.624);
+		transform: translateX(-50%);
+		@apply max-w-48 rounded-2 px-2 py-1 text-sm;
+	}
+
+	&:before {
+		bottom: -160%; /* very magic */
+		display: block;
+		content: attr(aria-label);
+	}
+
+	&:has(> .tooltip-content):before {
+		content: none;
+	}
+
+	& > .tooltip-content {
+		top: calc(100% + 0.7rem);
+		display: flex;
+		gap: 0.375rem;
+		align-items: center;
+	}
+
+	&:after {
+		position: absolute;
+		top: 100%;
+		right: auto;
+		bottom: auto;
+		left: 50%;
+		display: block;
+		width: 0;
+		height: 0;
+		content: "";
+		border-color: transparent transparent rgba(255, 255, 255, 0.624)
+			transparent;
+		border-style: solid;
+		border-width: 0.35rem;
+		transform: translateX(-50%);
+	}
+
+	&:hover:before,
+	&:hover:after,
+	&:hover > .tooltip-content,
+	&:focus-visible:after,
+	&:focus-visible > .tooltip-content,
+	&:has(:focus-visible):after,
+	&:has(:focus-visible):before {
+		opacity: 1;
+	}
+
+	&:not([aria-label]):hover:before,
+	&:not([aria-label]):hover:after {
+		visibility: hidden;
+		opacity: 0;
+	}
+}

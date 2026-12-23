@@ -1,126 +1,16 @@
 import { error } from "@sveltejs/kit"
-import { type } from "arktype"
-import { AlreadyExistsError } from "surrealdb"
-import { authorise } from "$lib/server/auth"
-import config from "$lib/server/config"
-import formError from "$lib/server/formError"
-import ratelimit from "$lib/server/ratelimit"
-import { db, Record } from "$lib/server/surreal"
-import {
-	arktype,
-	errMessage,
-	message,
-	superValidate,
-} from "$lib/server/validate"
+import { authorise } from "#lib/server/auth.ts"
+import config from "#lib/server/config.ts"
+import { regKeysOf } from "#lib/server/db/regkeys.ts"
 import type { RequestEvent } from "./$types"
-import createQuery from "./create.surql"
-import disabledQuery from "./disabled.surql"
-import regkeysQuery from "./regkeys.surql"
 
-const schema = type({
-	enableRegKeyCustom: "boolean | undefined",
-	regKeyCustom: "(3 <= string <= 50 | undefined)?",
-	enableRegKeyExpiry: "boolean | undefined",
-	regKeyExpiry: "string | undefined",
-	regKeyUses: type("1 <= number <= 100").default(1),
-})
-
-type RegKey = {
-	id: string
-	created: string
-	usesLeft: number
-	expiry: string
-	creator?: BasicUser
-}
-
-export async function load({ locals }) {
+export async function load({ locals }: RequestEvent) {
 	if (!config.Registration.Keys.Enabled) error(404, "Not Found")
 	await authorise(locals, 5)
 
-	const [regKeys] = await db.query<RegKey[][]>(regkeysQuery)
+	const regKeys = await regKeysOf()
 	return {
-		form: await superValidate(arktype(schema)),
-		regKeys,
 		prefix: config.Registration.Keys.Prefix,
+		regKeys,
 	}
-}
-
-async function getData({ locals, request }: RequestEvent) {
-	const { user } = await authorise(locals, 5)
-	const form = await superValidate(request, arktype(schema))
-
-	return { user, form, error: !form.valid && formError(form) }
-}
-
-export const actions: import("./$types").Actions = {}
-actions.create = async e => {
-	const { user, form, error } = await getData(e)
-	if (error) return error
-
-	const {
-		enableRegKeyCustom,
-		regKeyCustom,
-		enableRegKeyExpiry,
-		regKeyExpiry,
-		regKeyUses,
-	} = form.data
-
-	if (
-		(!!enableRegKeyCustom && !regKeyCustom) ||
-		(!!enableRegKeyExpiry && !regKeyExpiry)
-	)
-		return errMessage(form, "Missing fields")
-
-	const expiry = regKeyExpiry ? new Date(regKeyExpiry) : undefined
-
-	if (!!enableRegKeyExpiry && (expiry?.getTime() || 0) < Date.now())
-		return formError(form, ["regKeyExpiry"], ["Invalid date"])
-
-	const limit = ratelimit(form, "createRegKey", e.getClientAddress, 30)
-	if (limit) return limit
-
-	try {
-		await db.query<unknown[]>(createQuery, {
-			regKeyCustom,
-			creator: Record("user", user.id),
-			expiry,
-			regKeyUses,
-		})
-	} catch (e) {
-		// honestly we should really use these error types more, idk if the only just got added or what idc
-		if (!(e instanceof AlreadyExistsError)) throw e
-		return errMessage(form, "This registration key already exists")
-	}
-
-	message(
-		form,
-		"Key created successfully! Check the Keys tab for your new key."
-	)
-}
-actions.disable = async e => {
-	const { user, form, error } = await getData(e)
-	if (error) return error
-	const id = e.url.searchParams.get("id")
-	if (!id) return errMessage(form, "Missing fields")
-
-	const [[key]] =
-		await db.query<({ disabled: boolean } | null)[][]>(disabledQuery)
-	if (key?.disabled)
-		return errMessage(
-			form,
-			"Registration key is already disabled or has already ran out of uses"
-		)
-
-	await db.query(
-		`
-			UPDATE $regKey SET usesLeft = 0;
-			fn::auditLog("Administration", $msg, $user)`,
-		{
-			regKey: Record("regKey", id),
-			msg: `Disable registration key ${id}`,
-			user: Record("user", user.id),
-		}
-	)
-
-	return message(form, "Registration key disabled successfully")
 }

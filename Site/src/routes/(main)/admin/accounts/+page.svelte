@@ -1,23 +1,23 @@
 <script lang="ts">
-	import Form from "$components/forms/Form.svelte"
-	import Input from "$components/forms/Input.svelte"
-	import Head from "$components/Head.svelte"
-	import SidebarShell from "$components/SidebarShell.svelte"
-	import Tab from "$components/Tab.svelte"
-	import TabData from "$components/TabData"
-	import User from "$components/User.svelte"
-	import { superForm } from "$lib/validate"
+	import { untrack } from "svelte"
+	import Form from "#components/forms/Form.svelte"
+	import Input from "#components/forms/Input.svelte"
+	import Head from "#components/Head.svelte"
+	import SidebarShell from "#components/SidebarShell.svelte"
+	import Tab from "#components/Tab.svelte"
+	import TabData from "#components/TabData.ts"
+	import User from "#components/User.svelte"
+	import { formData } from "./accounts.remote.js"
 
 	const { data } = $props()
 
-	let formData = $derived(superForm(data.form))
-	export const snapshot = formData
-
 	let tabData = $state(
-		TabData(
-			data.url,
-			["Change user password", "Users"],
-			["fa-key", "fa-user"]
+		untrack(() =>
+			TabData(
+				data.url,
+				["Change user password", "Users"],
+				["fa-key", "fa-user"]
+			)
 		)
 	)
 </script>
@@ -34,14 +34,11 @@
 
 <SidebarShell bind:tabData>
 	<Tab bind:tabData>
-		<Form
-			{formData}
-			submit="<fa fa-key></fa> Change password"
-			action="?/changePassword">
+		<Form {formData} submit="<fa fa-key></fa> Change password">
 			<Input {formData} name="username" label="Username" />
 			<Input
 				{formData}
-				name="password"
+				name="_password"
 				label="New password"
 				type="password"
 				placeholder={"•".repeat(20)} />
@@ -52,7 +49,14 @@
 			<tbody>
 				{#each data.users as user}
 					<tr>
-						<td><User {user} full thin bg="accent" /></td>
+						<td>
+							<User
+								{user}
+								full
+								thin
+								bg="accent"
+								strikeThrough={user.moderated} />
+						</td>
 					</tr>
 				{/each}
 			</tbody>

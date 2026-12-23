@@ -1,78 +1,88 @@
 <script lang="ts">
-	import User from "$components/User.svelte"
-	import beautifyCurrency from "$lib/beautifyCurrency"
+	import type { TransferWithID } from "economy/economy"
+	import type { Items } from "economy/items"
+	import { type Owner as EconOwner, User as EconUser } from "economy/types"
+	import User from "#components/User.svelte"
+	import {
+		itemLabel,
+		nameOf,
+		type OwnerData,
+		orientTransfer,
+	} from "#lib/economy.ts"
+	import { formatDateTime } from "#lib/i18n.ts"
+	import { m } from "#lib/paraglide/messages.js"
 
 	const {
-		transaction,
-		users,
+		transfer: transaction,
+		ownerData,
 		currencySymbol
 	}: {
-		transaction: import("../routes/(main)/admin/transactions/$types").PageData["transactions"][0]
-		users: import("../routes/(main)/admin/transactions/$types").PageData["users"]
+		transfer: TransferWithID
+		ownerData: OwnerData
 		currencySymbol: string
 	} = $props()
 
-	let [, c1, c2] = $derived(beautifyCurrency(transaction.Amount))
+	// oriented so the From side sends the Sent items, which is how minted items show as Minted
+	let { Send0, Send1 } = $derived(orientTransfer(transaction.Transfer))
+	let sender0 = $derived(Send0.Owner)
+	let sender1 = $derived(Send1.Owner)
+	let time = $derived(transaction.ID.Time())
 </script>
 
-<td>
-	{transaction.Type}
-</td>
-<td>
-	{#if transaction.Type !== "Mint" && users[transaction.From]}
-		<User
-			user={users[transaction.From]}
-			full
-			thin
-			size="2.5rem"
-			bg="accent" />
+{#snippet owner(o: EconOwner | null, empty: string)}
+	{#if o === null}
+		<i>{empty}</i>
+	{:else if o instanceof EconUser}
+		{@const u = ownerData.users[o.ID]}
+		{#if u}
+			<User user={u} full thin size="2.5rem" bg="accent" />
+		{:else}
+			<i title={o.ID}>{m.transaction_unknown_user()}</i>
+		{/if}
+	{:else}
+		<span>{nameOf(o, ownerData)}</span>
 	{/if}
+{/snippet}
+
+{#snippet items(is: Items)}
+	{#if is.One.Empty() && is.Many.Empty()}
+		<span>—</span>
+	{/if}
+
+	{#each is.One as i}
+		<div>{itemLabel(i, null, ownerData, currencySymbol)}</div>
+	{/each}
+
+	{#each is.Many as [i, qty]}
+		<div>{itemLabel(i, qty, ownerData, currencySymbol)}</div>
+	{/each}
+{/snippet}
+
+<!-- From -->
+<td>
+	{@render owner(sender0, m.transaction_minted())}
 </td>
 
+<!-- Sent -->
+<td>
+	{@render items(Send0.Items)}
+</td>
+
+<!-- Time -->
 <td>
 	<small class="tnum">
-		{new Date(transaction.Time).toLocaleString()}
+		{formatDateTime(time)}
 	</small>
 </td>
+
+<!-- Received -->
 <td>
-	<span class="tnum text-emerald-600 tracking-tighter">
-		{currencySymbol}
-		{c1}{c2 ? "." : ""}{c2}
-	</span>
-</td>
-<td>
-	{#if transaction.Type === "Transaction"}
-		{@const [, f1, f2] = beautifyCurrency(transaction.Fee)}
-		<span class="tnum text-yellow-500 tracking-tighter">
-			{currencySymbol}
-			{f1}{f2 ? "." : ""}{f2}
-		</span>
-	{/if}
+	{@render items(Send1.Items)}
 </td>
 
+<!-- To -->
 <td>
-	{#if transaction.Type !== "Burn" && users[transaction.To]}
-		<User
-			user={users[transaction.To]}
-			full
-			thin
-			size="2.5rem"
-			bg="accent" />
-	{/if}
-</td>
-
-<td>
-	{#if transaction.Note && transaction.Type !== "Mint"}
-		<a href={transaction.Link} class="light-text">
-			{transaction.Note}
-		</a>
-	{:else if transaction.Note}
-		<p>
-			{transaction.Note}
-		</p>
-	{:else}
-		<em>No transaction note</em>
-	{/if}
+	{@render owner(sender1, m.transaction_nobody())}
 </td>
 
 <style>

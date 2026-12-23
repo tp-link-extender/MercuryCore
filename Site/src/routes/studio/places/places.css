@@ -1,0 +1,329 @@
+/* Keep the gallery usable without grid, flexbox, object-fit or JavaScript in Qt 4. */
+* {
+	box-sizing: border-box;
+}
+body {
+	margin: 0;
+	font:
+		16px / 1.45 Inter,
+		"Segoe UI",
+		sans-serif;
+	color: #f4f2f7;
+	background: #0f0e11;
+}
+nav,
+main {
+	display: block;
+}
+.wrap {
+	max-width: 1536px;
+	padding: 0 4%;
+	margin: auto;
+}
+a {
+	color: #c2adff;
+}
+li a {
+	display: block;
+	overflow: hidden;
+	color: #f4f2f7;
+	text-decoration: none;
+	border-radius: 12px;
+}
+li img {
+	position: absolute;
+	top: 0;
+	left: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+	border-radius: 12px;
+}
+/* NavbarShell's Site utilities expressed as table cells for Qt 4 WebKit. */
+nav {
+	padding: 0 16px;
+	background: #1e1d20;
+}
+nav > div {
+	display: table;
+	width: 100%;
+	height: 54px;
+}
+nav > div > * {
+	display: table-cell;
+	vertical-align: middle;
+	white-space: nowrap;
+}
+nav a {
+	color: inherit;
+	text-decoration: none;
+}
+nav > div > a {
+	font-size: 20px;
+	font-weight: 500;
+}
+nav > div > a + a {
+	display: none;
+}
+nav > div > a img {
+	display: block;
+	width: 32px;
+	height: 32px;
+}
+.nav-links {
+	padding: 0 8px 0 12px;
+}
+nav .btn {
+	padding: 11px 16px;
+	font: inherit;
+	font-size: 14px;
+	cursor: pointer;
+	background: transparent;
+	border: none;
+}
+nav button.btn {
+	padding-right: 0;
+	color: #ef4444;
+}
+nav .btn:hover {
+	text-decoration: underline;
+}
+nav form {
+	margin: 0;
+}
+nav .account {
+	width: 100%;
+	text-align: right;
+}
+nav .relative {
+	position: relative;
+	display: inline-block;
+	vertical-align: middle;
+}
+nav .pfp {
+	width: 38px;
+	height: 38px;
+	background: #0f0e11;
+	border-radius: 50%;
+}
+nav .pfp img {
+	width: 38px;
+	height: 38px;
+	border-radius: 0 0 50% 50%;
+}
+nav .status {
+	position: absolute;
+	right: 2px;
+	bottom: 2px;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+}
+nav span {
+	display: inline-block;
+	padding-left: 8px;
+	vertical-align: middle;
+}
+@media (max-width: 1023px) {
+	.nav-links {
+		display: none;
+	}
+}
+@media (max-width: 639px) {
+	nav {
+		padding: 0 8px;
+	}
+	nav > div > a,
+	nav span {
+		display: none;
+	}
+	nav > div > a + a {
+		display: table-cell;
+	}
+}
+h1 {
+	padding: 40px 0 32px;
+	margin: 0;
+	font:
+		300 32px / 1.2 Inter,
+		"Segoe UI Light",
+		"Segoe UI",
+		sans-serif;
+	text-align: center;
+}
+ul {
+	padding: 0 0 32px;
+	margin: 0 -10px;
+	overflow: hidden;
+	list-style: none;
+}
+li {
+	float: left;
+	width: 25%;
+	padding: 0 10px 22px;
+	font-size: 16px;
+}
+.models li img {
+	left: 21.875%;
+	width: 56.25%;
+}
+li a:hover img,
+li a:focus img {
+	opacity: 0.85;
+}
+.place-preview {
+	position: relative;
+	height: 0;
+	padding-bottom: 56.25%;
+	border-radius: 12px;
+}
+li p {
+	padding: 14px 16px;
+	margin: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-weight: 600;
+	white-space: nowrap;
+}
+.new {
+	position: relative;
+	color: #c8b5ff;
+	text-align: center;
+}
+.new:after {
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	content: "";
+	background:
+		-webkit-radial-gradient(#ac8af3 1.3px, transparent 1.6px),
+		-webkit-radial-gradient(#ac8af3 1.3px, transparent 1.6px),
+		-webkit-radial-gradient(#ac8af3 1.3px, transparent 1.6px),
+		-webkit-radial-gradient(#ac8af3 1.3px, transparent 1.6px);
+	background-image:
+		radial-gradient(#ac8af3 1.3px, transparent 1.6px),
+		radial-gradient(#ac8af3 1.3px, transparent 1.6px),
+		radial-gradient(#ac8af3 1.3px, transparent 1.6px),
+		radial-gradient(#ac8af3 1.3px, transparent 1.6px);
+	background-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
+	background-position:
+		top left,
+		bottom left,
+		top left,
+		top right;
+	background-size: 7px 7px;
+	border-radius: 12px;
+}
+.new.disabled {
+	color: #88858d;
+	cursor: default;
+}
+.new.disabled:after {
+	opacity: 0.35;
+}
+.plus {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	z-index: 2;
+	width: 46px;
+	height: 46px;
+	margin: -23px 0 0 -23px;
+}
+.plus:before,
+.plus:after {
+	position: absolute;
+	content: "";
+	background: #b593ff;
+	border-radius: 3px;
+}
+.plus:before {
+	top: 21px;
+	left: 0;
+	width: 46px;
+	height: 4px;
+}
+.plus:after {
+	top: 0;
+	left: 21px;
+	width: 4px;
+	height: 46px;
+}
+.new.disabled .plus:before,
+.new.disabled .plus:after {
+	background: #88858d;
+}
+@media (min-width: 1450px) {
+	li {
+		width: 20%;
+	}
+}
+@media (max-width: 1040px) {
+	li {
+		width: 33.333%;
+	}
+}
+@media (max-width: 740px) {
+	li {
+		width: 50%;
+	}
+}
+@media (max-width: 490px) {
+	li {
+		width: 100%;
+	}
+}
+.models li {
+	position: relative;
+}
+.models small {
+	position: absolute;
+	bottom: 14px;
+	left: 26px;
+	color: #c8b5ff;
+}
+.model-pages {
+	padding-bottom: 32px;
+	text-align: center;
+}
+.model-pages a {
+	margin: 0 12px;
+}
+.create-game {
+	max-width: 560px;
+	padding-bottom: 32px;
+	margin: 0 auto;
+}
+.create-game > div {
+	padding-bottom: 18px;
+}
+.create-game label {
+	display: block;
+	padding-bottom: 6px;
+	font-weight: 500;
+}
+.create-game input:not([type="checkbox"]),
+.create-game textarea,
+.create-game button {
+	display: block;
+	width: 100%;
+	padding: 11px 16px;
+	font: inherit;
+	color: inherit;
+	background: #1e1d20;
+	border: 1px solid #353338;
+	border-radius: 6px;
+}
+.create-game textarea {
+	resize: vertical;
+}
+.create-game button {
+	margin: 16px 0;
+	cursor: pointer;
+	background: #7733ff;
+}
+.create-game button:hover {
+	background: #8750fa;
+}

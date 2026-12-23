@@ -1,34 +1,33 @@
 // The friends, followers, and following pages for a user.
 
 import { error } from "@sveltejs/kit"
-import { db, type RecordId } from "$lib/server/surreal"
-import followersQuery from "./followers.surql"
-import followingQuery from "./following.surql"
-import friendsQuery from "./friends.surql"
-import userQuery from "./user.surql"
+import { authorise } from "#lib/server/auth.ts"
+import {
+	type Relation,
+	relationOf,
+	userRecordOf,
+} from "#lib/server/db/social.ts"
+import type { PageServerLoadEvent } from "./$types"
 
-// "$id->friends->user OR $id<-friends<-user" doesn't work
-// "$id<->friends<->user" shows yourself in the list (twice)
-const queries = Object.freeze({
-	friends: friendsQuery,
-	followers: followersQuery,
-	following: followingQuery,
-})
+const relations = new Set<string>(["followers", "following", "friends"])
 
-export async function load({ params }) {
-	const type = params.f as keyof typeof queries
-	const [[user]] = await db.query<{ id: RecordId<"user"> }[][]>(
-		userQuery,
-		params
-	)
+// Checked against a list, as an object's own keys would also match inherited ones such as constructor
+const isRelation = (type: string): type is Relation => relations.has(type)
+
+export async function load({ locals, params }: PageServerLoadEvent) {
+	const type = params.f
+	if (!isRelation(type)) error(404, "Not Found")
+	const { user: viewer } = await authorise(locals)
+	const includeModerated = viewer.permissionLevel >= 3
+	const user = await userRecordOf(params.username, includeModerated)
 	if (!user) error(404, "Not Found")
 
-	const [users, count] = await db.query<BasicUser[][]>(queries[type], user)
+	const { count, users } = await relationOf(type, user, { includeModerated })
 
 	return {
 		...params,
-		f: params.f as keyof typeof queries,
-		users,
 		count,
+		f: type,
+		users,
 	}
 }

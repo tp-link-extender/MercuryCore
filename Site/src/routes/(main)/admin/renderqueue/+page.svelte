@@ -1,21 +1,30 @@
 <script lang="ts">
-	import Head from "$components/Head.svelte"
-	import SidebarShell from "$components/SidebarShell.svelte"
-	import Tab from "$components/Tab.svelte"
-	import TabData from "$components/TabData"
-	import User from "$components/User.svelte"
+	
+	import { untrack } from "svelte"
+	import Head from "#components/Head.svelte"
+	import SidebarShell from "#components/SidebarShell.svelte"
+	import Tab from "#components/Tab.svelte"
+	import TabData from "#components/TabData.ts"
+	import User from "#components/User.svelte"
+import { formatDateTime } from "#lib/i18n.ts"
 
 	const { data } = $props()
 
 	let tabData = $state(
-		TabData(
-			data.url,
-			["Status", "Render Queue"],
-			["fa-check-circle", "fa-bars-progress"]
+		untrack(() =>
+			TabData(
+				data.url,
+				["Status", "Render Queue"],
+				["fa-check-circle", "fa-bars-progress"]
+			)
 		)
 	)
 
-	const current = data.queue[0]
+	// the queue is newest first, so the current task is the newest one still being worked on rather than the newest overall
+	const current = $derived(
+		data.queue.find((task: { status: string }) => task.status === "Rendering") ??
+			data.queue.find((task: { status: string }) => task.status === "Pending")
+	)
 </script>
 
 <Head name={data.siteName} title="Render queue - Admin" />
@@ -34,22 +43,33 @@
 			<div class="card light-text p-4">
 				<h2 class="text-xl mb-0">Render Server</h2>
 				<small class="pb-3">
-					is <b class="text-emerald-600">active</b>
+					is <b class={[data.active ? "text-emerald-600" : "text-red-500"]}>
+						{data.active ? "active" : "Unavailable"}
+					</b>
 				</small>
 
 				<div>
 					<fa fa-image class="text-emerald-600 pr-1"></fa>
-					<b>0 renders</b>
+					<b>
+						{data.counts.completed}
+						{data.counts.completed === 1 ? "render" : "renders"}
+					</b>
 					Completed
 				</div>
 				<div>
 					<fa fa-bars-progress class="text-yellow-500 pr-1"></fa>
-					<b>0 renders</b>
+					<b>
+						{data.counts.pending}
+						{data.counts.pending === 1 ? "render" : "renders"}
+					</b>
 					Pending
 				</div>
 				<div>
 					<fa fa-image-slash class="text-red-500 pr-1"></fa>
-					<b>0 renders</b>
+					<b>
+						{data.counts.failed}
+						{data.counts.failed === 1 ? "render" : "renders"}
+					</b>
 					Failed
 				</div>
 			</div>
@@ -114,11 +134,11 @@
 						{/if}
 						<td>{task.status}</td>
 						<td>
-							{new Date(task.created).toLocaleString()}
+							{formatDateTime(task.created)}
 						</td>
 						<td>
 							{task.completed
-								? new Date(task.completed).toLocaleString()
+								? formatDateTime(task.completed)
 								: "N/A"}
 						</td>
 					</tr>

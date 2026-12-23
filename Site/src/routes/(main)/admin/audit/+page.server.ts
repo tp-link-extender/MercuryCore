@@ -1,18 +1,11 @@
-import { authorise } from "$lib/server/auth"
-import { db } from "$lib/server/surreal"
-import logsQuery from "./logs.surql"
+import { authorise } from "#lib/server/auth.ts"
+import { auditLogs } from "#lib/server/db/audit.ts"
+import type { PageServerLoadEvent } from "./$types"
 
-type Log = {
-	action: "Account" | "Administration" | "Economy" | "Moderation"
-	created: Date
-	note: string
-	user: BasicUser
-}
-
-export async function load({ locals }) {
+export async function load({ locals }: PageServerLoadEvent) {
 	await authorise(locals, 5)
 
 	// grubhub perks give you deals on the food you love
-	const [logs] = await db.query<Log[][]>(logsQuery)
+	const logs = await auditLogs()
 	return { logs }
 }

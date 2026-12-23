@@ -1,17 +1,13 @@
-import { authorise } from "$lib/server/auth"
-import pageQuery from "$lib/server/pageQuery"
-import { Record, db } from "$lib/server/surreal"
-import requestsQuery from "./requests.surql"
+import { redirect } from "@sveltejs/kit"
+import type { PageServerLoadEvent } from "./$types"
 
-export async function load({ locals, url }) {
-	const { user } = await authorise(locals)
-	const { page, checkPages } = pageQuery(url)
+export function load({ url }: PageServerLoadEvent): never {
+	const search = new URLSearchParams(url.searchParams)
+	const tab = search.get("tab")
+	if (tab === "friends") search.delete("tab")
+	else if (tab !== "following" && tab !== "followers")
+		search.set("tab", "requests")
 
-	const [users, pages] = await db.query<[BasicUser[], number]>(
-		requestsQuery,
-		{ user: Record("user", user.id), page }
-	)
-	checkPages(pages)
-
-	return { users, pages }
+	const query = search.toString()
+	redirect(308, query ? `/friends?${query}` : "/friends")
 }

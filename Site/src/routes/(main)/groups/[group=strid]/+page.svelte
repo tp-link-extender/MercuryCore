@@ -1,9 +1,13 @@
 <script lang="ts">
-	import { enhance } from "$app/forms"
-	import Head from "$components/Head.svelte"
-	import User from "$components/User.svelte"
+	import Head from "#components/Head.svelte"
+	import User from "#components/User.svelte"
+	import { joinForm, leaveForm } from "./membership.remote"
 
 	const { data } = $props()
+
+	const membershipForm = $derived(
+		(data.in ? leaveForm : joinForm).for(data.id)
+	)
 </script>
 
 <Head name={data.siteName} title={data.name} />
@@ -13,7 +17,11 @@
 		<h1>{data.name}</h1>
 		<div class="flex">
 			<b class="pr-2">by</b>
-			<User user={data.owner} full thin bg="accent" size="1.5rem" />
+			{#if data.owner}
+				<User user={data.owner} full thin bg="accent" size="1.5rem" />
+			{:else}
+				<i>Unknown owner</i>
+			{/if}
 		</div>
 		<div class="flex pt-6 justify-between">
 			<a
@@ -24,11 +32,7 @@
 					{data.memberCount}
 				</h3>
 			</a>
-			<form
-				use:enhance
-				method="post"
-				action="?/{data.in ? 'leave' : 'join'}"
-				class="self-center">
+			<form {...membershipForm} class="self-center">
 				<button
 					class={[
 						"btn",

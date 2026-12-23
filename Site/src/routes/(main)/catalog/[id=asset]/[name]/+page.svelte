@@ -1,57 +1,64 @@
 <script lang="ts">
-	import { applyAction, enhance } from "$app/forms"
-	import { invalidateAll } from "$app/navigation"
-	import Comment from "$components/Comment.svelte"
-	import Head from "$components/Head.svelte"
-	import PostReply from "$components/PostReply.svelte"
-	import Tab from "$components/Tab.svelte"
-	import TabData from "$components/TabData"
-	import TabNav from "$components/TabNav.svelte"
-	import User from "$components/User.svelte"
-	import types from "$lib/assetTypes"
-	import { superForm } from "$lib/validate"
+	import { untrack } from "svelte"
+	import AudioPlayer from "#components/AudioPlayer.svelte"
+	import Comment from "#components/Comment.svelte"
+	import EllipsisMenu from "#components/EllipsisMenu.svelte"
+	import Head from "#components/Head.svelte"
+	import PostReply from "#components/PostReply.svelte"
+	import Tab from "#components/Tab.svelte"
+	import TabData from "#components/TabData.ts"
+	import TabNav from "#components/TabNav.svelte"
+	import User from "#components/User.svelte"
+	import types from "#lib/assetTypes.ts"
+	import { m } from "#lib/paraglide/messages.js"
+	import { encode } from "#lib/urlName.ts"
+	import { failureOf, plainIssues } from "#lib/validate.ts"
 	import { likeForm } from "../../../like.remote"
+	import { buyForm, commentForm, rerenderForm } from "./comments.remote"
 
 	let replyingTo = $state("")
 	let commentsCollapsed = $state({})
 
-	const { data, form } = $props()
+	const { data } = $props()
 
 	let { user } = $derived(data)
-	let fee = $derived((data.currentFee * data.asset.price).toFixed(2))
-	let totalPrice = $derived((1 + data.currentFee) * data.asset.price)
-	let itsFree = $derived(data.asset.price === 0) // IT'S FREEEEEEEEEEEEEE
-
-	let regenerating = $state(false)
-
-	const enhanceRegen: import("./$types").SubmitFunction = () => {
-		regenerating = true
-		return async ({ result }) => {
-			if (result.type === "success") await invalidateAll()
-			await applyAction(result)
-			regenerating = false
-		}
-	}
+	let itsFree = $derived(data.asset.price === 0n) // IT'S FREEEEEEEEEEEEEE
 
 	let comments = $derived(data.asset.comments)
 
-	let formData = $derived(superForm(data.form))
+	// SvelteKit submits the form key as the id field. All 3 schemas expect a string.
+	const formId = $derived(String(data.asset.id))
+	const commentFormFor = $derived(commentForm.for(formId))
+	const buyFormFor = $derived(buyForm.for(formId))
+	const rerenderFormFor = $derived(rerenderForm.for(formId))
+	const buying = $derived(buyFormFor.pending > 0)
+	const purchaseError = $derived(
+		plainIssues(buyFormFor.fields.allIssues())[0]?.message ?? failureOf(buyFormFor.result)
+	)
 
-	let tabData = $state(TabData(data.url, ["Recommended", "Comments"]))
+	let tabData = $state(
+		untrack(() =>
+			TabData(data.url, [
+				"Comments",
+				...(data.asset.items.length > 0 ? ["Package contents"] : []),
+			])
+		)
+	)
 </script>
 
 <Head name={data.siteName} title={data.asset.name} />
 
+{#key data.asset.id}
 <div class="ctnr max-w-240">
 	<div class="flex <sm:flex-col">
 		<div class="pr-4 pb-4">
 			<img
 				class={[
 					"image transition-opacity duration-300 aspect-1 w-80vw max-w-100",
-					{ "opacity-50": regenerating }
+					{ "opacity-50": rerenderFormFor.pending > 0 }
 				]}
-				src={form?.icon ||
-					`/catalog/${data.asset.id}/${data.slug}/icon`}
+				src={rerenderFormFor.result?.icon ||
+					`/catalog/${data.asset.id}/${data.slug}/icon?v=${data.asset.iconVersion}`}
 				alt={data.asset.name} />
 		</div>
 		<div class="light-text w-full">
@@ -59,7 +66,7 @@
 				<h1>{data.asset.name}</h1>
 
 				<div class="flex flex-col items-center">
-					{#if data.asset.isCreator || user.permissionLevel >= 4}
+					{#if data.asset.isOwner || user.permissionLevel >= 4}
 						<div>
 							<a
 								aria-label="Asset settings"
@@ -70,42 +77,38 @@
 							</a>
 						</div>
 					{/if}
-					{#if user.permissionLevel >= 5 && [8, 11, 12].includes(data.asset.type)}
-						<span class="dropdown pt-2">
-							<fa fa-ellipsis-h class="dropdown-ellipsis"></fa>
-							<div class="dropdown-content">
-								<ul class="p-2 rounded-3">
-									<li class="rounded-2">
-										<form
-											use:enhance={enhanceRegen}
-											method="post"
-											action="?/rerender">
-											<button
-												class="btn accent-text pl-4 pr-0 text-start">
-												<fa
-													fa-arrows-rotate
-													class="pr-2">
-												</fa>
-												<b>Rerender</b>
-											</button>
-										</form>
-									</li>
-								</ul>
-							</div>
-						</span>
+					{#if user.permissionLevel >= 5 && [4, 8, 10, 11, 12, 32, 27, 28, 29, 30, 31].includes(data.asset.type) && data.asset.visibility !== "Moderated" && (data.asset.type !== 10 || data.asset.visibility === "Visible")}
+						<EllipsisMenu class="pt-2" pad={false}>
+							<ul class="p-2 rounded-3">
+								<li class="rounded-2">
+									<form {...rerenderFormFor}>
+										<button
+											class="btn accent-text pl-4 pr-0 text-start">
+											<fa
+												fa-arrows-rotate
+												class="pr-2">
+											</fa>
+											<b>Rerender</b>
+										</button>
+									</form>
+								</li>
+							</ul>
+						</EllipsisMenu>
 					{/if}
 				</div>
 			</div>
 			<div class="flex">
 				<strong class="pr-2">by:</strong>
 
-				{#if data.asset.creator}
+				{#if data.owner}
 					<User
-						user={data.asset.creator}
+						user={data.owner}
 						size="1.5rem"
 						full
 						thin
 						bg="accent" />
+				{:else}
+					<i>Unknown owner</i>
 				{/if}
 			</div>
 			<p class="pt-2">
@@ -116,11 +119,15 @@
 				{/if}
 			</p>
 
+			{#if data.asset.type === 3 && data.asset.visibility !== "Moderated"}
+				<AudioPlayer id={data.asset.id} name={data.asset.name} />
+			{/if}
+
 			<hr />
 			<div class="flex flex-wrap pb-2">
 				<div class="w-full md:w-1/3">
 					<p class="pb-2">
-						<strong>{data.asset.sold}</strong>
+						<strong>{data.sold}</strong>
 						sold
 					</p>
 					<p>
@@ -134,26 +141,12 @@
 							{#if itsFree}
 								<b class="pb-2">Free</b>
 							{:else}
-								<table>
-									<tbody>
-										<tr>
-											<td>Price</td>
-											<td class="text-emerald-600">
-												{data.currencySymbol}
-												{data.asset.price}
-											</td>
-										</tr>
-										<tr>
-											<td>Fee</td>
-											<td class="text-yellow-500">
-												{data.currencySymbol}
-												{fee}
-											</td>
-										</tr>
-									</tbody>
-								</table>
+								<span class="text-emerald-600">
+									{data.currencySymbol}
+									{data.asset.price}
+								</span>
 							{/if}
-							{#if !data.asset.owned}
+							{#if !data.owned}
 								<button
 									popovertarget="buy"
 									class="btn btn-success">
@@ -176,15 +169,15 @@
 
 	<TabNav bind:tabData justify />
 
-	<Tab bind:tabData />
-
 	<Tab bind:tabData class={{ "pb-32": comments.length > 0 }}>
-		<PostReply {formData} />
+		{#if data.asset.visibility === "Visible"}
+			<PostReply formData={commentFormFor} />
+		{/if}
 		{#if comments.length > 0}
-			{#each comments as _, num}
+			{#each comments as comment, num}
 				<Comment
 					{likeForm}
-					comment={comments[num]}
+					comment={comment}
 					{num}
 					bind:commentsCollapsed
 					bind:replyingTo
@@ -196,10 +189,35 @@
 			</h3>
 		{/if}
 	</Tab>
+
+	{#if data.asset.items.length > 0}
+		<Tab bind:tabData>
+			<div
+				class="grid gap-4 grid-cols-2 xl:grid-cols-6 md:grid-cols-4 sm:grid-cols-3">
+				{#each data.asset.items as item}
+					{const itemUrl = $derived(`/catalog/${item.id}/${encode(item.name)}`)}
+					<a
+						href={itemUrl}
+						class="contents-item card bg-a p-4 no-underline text-center"
+						aria-label={item.name}>
+						<div class="pb-4">
+							<img
+								src="{itemUrl}/icon?v={item.iconVersion}"
+								loading="lazy"
+								alt={item.name}
+								class="w-85%" />
+						</div>
+						<span>{item.name}</span>
+					</a>
+				{/each}
+			</div>
+		</Tab>
+	{/if}
 </div>
 
+{#if !data.owned}
 <div id="buy" class="light-text p-4 min-w-120" popover="auto">
-	{#if data.balance >= totalPrice}
+	{#if itsFree || (data.userBalance !== undefined && data.userBalance >= data.asset.price)}
 		<h3 class="text-lg font-bold">Purchase {data.asset.name}</h3>
 		<p class="pb-4">
 			Would you like to {itsFree ? "get" : "buy"}
@@ -208,14 +226,22 @@
 				<strong>FREE?</strong>
 			{:else}
 				{data.currencySymbol}
-				{totalPrice}
+				{data.asset.price}
 				?
 			{/if}
 		</p>
 
-		<form method="post" action="?/buy" class="inline">
-			<button class="btn btn-success">
-				{itsFree ? "Get" : "Buy now"}
+		{#if !buying && purchaseError}
+			<p role="alert" class="text-red-500">{purchaseError}</p>
+		{/if}
+		<form {...buyFormFor} class="inline">
+			<input
+				{...buyFormFor.fields.price.as(
+					"hidden",
+					data.asset.price.toString()
+				)} />
+			<button type="submit" class="btn btn-success" disabled={buying}>
+				{buying ? m.common_working() : itsFree ? "Get" : "Buy now"}
 			</button>
 		</form>
 		<button
@@ -225,16 +251,20 @@
 			{data.noText}
 		</button>
 	{:else}
-		<h3 class="text-lg font-bold">Insufficient funds</h3>
-		<span>
-			You don't have enough {data.currencySymbol} to buy this item.
-		</span>
-		<p>
-			You'll need <strong>
-				{totalPrice - data.balance}
-			</strong>
-			more.
-		</p>
+		{#if data.userBalance === undefined}
+			<h3 class="text-lg font-bold">{m.economy_balance_unavailable()}</h3>
+		{:else}
+			<h3 class="text-lg font-bold">Insufficient funds</h3>
+			<span>
+				You don't have enough {data.currencySymbol} to buy this item.
+			</span>
+			<p>
+				You'll need <strong>
+					{data.asset.price - data.userBalance}
+				</strong>
+				more.
+			</p>
+		{/if}
 
 		<button
 			popovertarget="buy"
@@ -244,6 +274,8 @@
 		</button>
 	{/if}
 </div>
+{/if}
+{/key}
 
 <style>
 	.image {
@@ -268,10 +300,11 @@
 			10px 10px;
 	}
 
-	td {
-		padding: 0;
-		&:first-child {
-			padding-right: 0.5rem;
+	.contents-item {
+		border: 1px solid var(--accent2);
+		transition: 0.3s;
+		&:hover {
+			background: var(--darker) !important;
 		}
 	}
 </style>

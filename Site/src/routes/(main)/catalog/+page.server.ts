@@ -1,21 +1,4 @@
-import pageQuery from "$lib/server/pageQuery"
-import { db } from "$lib/server/surreal"
-import catalogQuery from "./catalog.surql"
+import { browseAssets } from "#lib/server/assetBrowse.ts"
+import type { PageServerLoad } from "./$types"
 
-export type Asset = {
-	name: string
-	price: number
-	id: number
-}
-
-export async function load({ url }) {
-	const { page, checkPages } = pageQuery(url)
-	// const type = url.searchParams.get("type") || ""
-	// if (!intRegex.test(type)) error(400, "Invalid type parameter")
-
-	const [, pages] = await db.query<[Asset[], number]>(catalogQuery, {
-		page,
-		// type: +type,
-	})
-	checkPages(pages)
-}
+export const load: PageServerLoad = event => browseAssets(event, "catalog")

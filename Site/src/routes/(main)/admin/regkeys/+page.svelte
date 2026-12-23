@@ -1,28 +1,29 @@
 <script lang="ts">
-	import { enhance } from "$app/forms"
-	import Form from "$components/forms/Form.svelte"
-	import Input from "$components/forms/Input.svelte"
-	import Head from "$components/Head.svelte"
-	import SidebarShell from "$components/SidebarShell.svelte"
-	import Tab from "$components/Tab.svelte"
-	import TabData from "$components/TabData"
-	import User from "$components/User.svelte"
-	import fade from "$lib/fade"
-	import { superForm } from "$lib/validate"
+	
+	import { untrack } from "svelte"
+	import Form from "#components/forms/Form.svelte"
+	import FormResult from "#components/forms/FormResult.svelte"
+	import Input from "#components/forms/Input.svelte"
+	import Head from "#components/Head.svelte"
+	import SidebarShell from "#components/SidebarShell.svelte"
+	import Tab from "#components/Tab.svelte"
+	import TabData from "#components/TabData.ts"
+	import User from "#components/User.svelte"
+	import fade from "#lib/fade.ts"
+import { formatDateTime } from "#lib/i18n.ts"
+	import { disableForm, formData } from "./regkeys.remote.js"
 
 	const { data } = $props()
-
-	let formData = $derived(superForm(data.form))
-	export const snapshot = formData
-	let { form } = $derived(formData)
 
 	const tomorrow = new Date(Date.now() + 86400e3).toISOString().slice(0, 10)
 
 	let tabData = $state(
-		TabData(
-			data.url,
-			["Create Key", "Keys"],
-			["fa-key", "fa-envelopes-bulk"]
+		untrack(() =>
+			TabData(
+				data.url,
+				["Create Key", "Keys"],
+				["fa-key", "fa-envelopes-bulk"]
+			)
 		)
 	)
 </script>
@@ -39,13 +40,13 @@
 
 <SidebarShell bind:tabData class="max-w-280">
 	<Tab bind:tabData>
-		<Form {formData} action="?/create" submit="Create">
+		<Form {formData} submit="Create">
 			<Input
 				{formData}
 				name="enableRegKeyCustom"
 				label="Enable custom key"
 				type="checkbox" />
-			{#if $form.enableRegKeyCustom}
+			{#if formData.fields.enableRegKeyCustom.value()}
 				<div transition:fade>
 					<Input
 						{formData}
@@ -59,7 +60,7 @@
 				name="enableRegKeyExpiry"
 				label="Enable expiry"
 				type="checkbox" />
-			{#if $form.enableRegKeyExpiry}
+			{#if formData.fields.enableRegKeyExpiry.value()}
 				<div transition:fade>
 					<Input
 						{formData}
@@ -81,27 +82,39 @@
 					<th scope="col">Options</th>
 					<th scope="col">Registration key</th>
 					<th scope="col">Uses left</th>
+					<th scope="col">Expiry</th>
 					<th scope="col">Creator</th>
 					<th scope="col">Created</th>
 				</tr>
 			</thead>
 			<tbody>
-				{#each data.regKeys as regKey}
+				{#each data.regKeys as regKey (regKey.id)}
+					{const disable = untrack(() => disableForm.for(regKey.id))}
 					<tr>
 						<td>
-							<form
-								use:enhance
-								method="post"
-								action="?/disable&id={regKey.id}">
+							<form {...disable}>
+								<input
+									{...disable.fields.id.as("hidden", regKey.id)} />
 								<button
 									class="btn btn-sm no-underline text-red-500 my-0">
 									<fa fa-ban></fa>
 									Disable key
 								</button>
 							</form>
+							<FormResult result={disable.result} />
 						</td>
 						<td>{data.prefix}{regKey.id}</td>
 						<td>{regKey.usesLeft}</td>
+						<td>
+							{#if regKey.expiry}
+								{formatDateTime(regKey.expiry)}
+								{#if new Date(regKey.expiry) <= new Date()}
+									<span class="text-red-500">(expired)</span>
+								{/if}
+							{:else}
+								<em>Never</em>
+							{/if}
+						</td>
 						<td>
 							{#if regKey.creator}
 								<User user={regKey.creator} full thin />
@@ -110,7 +123,7 @@
 							{/if}
 						</td>
 						<td>
-							{new Date(regKey.created).toLocaleString()}
+							{formatDateTime(regKey.created)}
 						</td>
 					</tr>
 				{/each}

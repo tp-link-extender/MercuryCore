@@ -1,0 +1,300 @@
+/* The Studio document runs without UnoCSS or JavaScript in Qt 4 WebKit. */
+body {
+	margin: 0;
+	font:
+		14px / 1.5 Inter,
+		"Segoe UI",
+		sans-serif;
+	color: #f4f2f7;
+	background: #0f0e11;
+}
+main {
+	display: block;
+	padding: 8px 12px 16px;
+}
+a {
+	color: inherit;
+}
+ul,
+p {
+	padding: 0;
+	margin: 0;
+}
+ul,
+.controls {
+	display: table;
+	width: 100%;
+	table-layout: fixed;
+}
+.item,
+.controls > div {
+	display: table-cell;
+	vertical-align: middle;
+}
+.item {
+	padding: 4px;
+}
+.item.active {
+	border-bottom: 2px solid white;
+}
+.tab,
+.btn {
+	text-align: center;
+	text-decoration: none;
+	border-radius: 8px;
+}
+.tab {
+	display: block;
+	padding: 4px;
+}
+.controls {
+	margin-top: 12px;
+}
+.controls > div:first-child {
+	width: 37%;
+}
+.controls > div:last-child {
+	padding-left: 8px;
+}
+details {
+	position: relative;
+}
+.controls input,
+summary,
+.options {
+	box-sizing: border-box;
+	width: 100%;
+	min-width: 0;
+	padding: 0 8px;
+	font: inherit;
+	color: inherit;
+	background: #1e1d20;
+	border: 1px solid #353338;
+	border-radius: 6px;
+}
+.controls input,
+summary {
+	height: 36px;
+	-webkit-appearance: none;
+}
+.controls input {
+	padding: 8px;
+	line-height: 18px;
+}
+summary {
+	display: block;
+	line-height: 34px;
+	cursor: pointer;
+	list-style: none;
+}
+summary::-webkit-details-marker {
+	display: none;
+}
+summary:after {
+	float: right;
+	margin-top: 15px;
+	content: "";
+	border: 5px solid transparent;
+	border-top-color: #b9b6c1;
+	border-bottom: none;
+}
+.options {
+	position: absolute;
+	top: 38px;
+	left: 0;
+	z-index: 1;
+	padding: 4px;
+}
+.options a {
+	display: block;
+	padding: 4px;
+	text-decoration: none;
+	border-radius: 4px;
+}
+.options a[aria-current] {
+	color: #bb99ff;
+}
+.paid {
+	float: left;
+	text-decoration: none;
+}
+.paid span {
+	float: left;
+	width: 14px;
+	height: 14px;
+	margin: 2px 4px 0 0;
+	line-height: 14px;
+	text-align: center;
+	background: #1e1d20;
+	border: 1px solid #55525a;
+	border-radius: 4px;
+}
+.paid span:not(:empty) {
+	color: #fff;
+	background: #7147c7;
+}
+.summary {
+	margin: 8px 0;
+	overflow: hidden;
+	font-size: 13px;
+	line-height: 20px;
+	text-align: right;
+}
+
+.assets {
+	margin: 0 -4px;
+	font-size: 1px;
+}
+.slot {
+	box-sizing: border-box;
+	display: inline-block;
+	width: 50%;
+	padding: 4px;
+	font-size: 14px;
+	vertical-align: top;
+}
+@media (min-width: 390px) {
+	.slot {
+		width: 33.33%;
+	}
+}
+@media (min-width: 520px) {
+	.slot {
+		width: 25%;
+	}
+}
+@media (min-width: 650px) {
+	.slot {
+		width: 20%;
+	}
+}
+@media (min-width: 780px) {
+	.slot {
+		width: 16.66%;
+	}
+}
+@media (min-width: 1040px) {
+	.slot {
+		width: 12.5%;
+	}
+}
+.card {
+	display: block;
+	padding: 12px;
+	background: #1e1d20;
+	border: 1px solid #353338;
+	border-radius: 12px;
+}
+.card img {
+	-webkit-user-drag: none;
+	display: block;
+	width: 85%;
+	margin: 0 auto 12px;
+}
+.assets {
+	-webkit-user-select: none;
+}
+.slot[data-toolbox-id] .card {
+	cursor: pointer;
+}
+.slot[data-toolbox-id] .card:hover {
+	border-color: #7733ff;
+}
+/* Reserve space for the purchase target before hover. */
+.acquire {
+	display: block;
+	visibility: hidden;
+	width: 148px;
+	max-width: 100%;
+	height: 29px;
+	padding: 0;
+	margin: 6px auto 0;
+	font:
+		600 13px / 29px Inter,
+		"Segoe UI",
+		sans-serif;
+	color: white;
+	-webkit-appearance: none;
+	cursor: pointer;
+	background: #6929ed;
+	border: none;
+	border-radius: 4px;
+}
+.acquire:before {
+	margin-right: 9px;
+	font:
+		bold 18px / 1 "Segoe UI",
+		sans-serif;
+	vertical-align: -1px;
+	content: "+";
+}
+.acquire:hover {
+	background: #7733ff;
+}
+dialog {
+	max-width: min(320px, 80%);
+	color: inherit;
+	overflow-wrap: anywhere;
+	background: #1e1d20;
+	border: 1px solid #353338;
+	border-radius: 10px;
+}
+dialog::backdrop {
+	background: #0009;
+}
+dialog form {
+	margin-top: 12px;
+	text-align: right;
+}
+dialog button {
+	padding: 7px 14px;
+	color: white;
+	cursor: pointer;
+	background: #353338;
+	border: none;
+	border-radius: 4px;
+}
+dialog button[value="yes"] {
+	background: #6929ed;
+}
+.slot:hover .acquire {
+	visibility: visible;
+}
+.card p {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.grey-text,
+.summary {
+	color: #b9b6c1;
+}
+.text-emerald-600 {
+	color: #059669;
+}
+nav {
+	padding-top: 12px;
+	text-align: center;
+}
+.btn {
+	display: inline-block;
+	padding: 4px 7px;
+	margin: 2px;
+}
+.btn-secondary {
+	background: #1e1d20;
+}
+.opacity-50 {
+	opacity: 0.5;
+}
+[fa-arrow-left]:before {
+	content: "←";
+}
+[fa-arrow-right]:before {
+	content: "→";
+}
+.tab:hover,
+.btn:hover,
+.options a:hover {
+	background: #353338;
+}

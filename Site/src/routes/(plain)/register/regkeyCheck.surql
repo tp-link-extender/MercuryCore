@@ -1,1 +1,0 @@
-SELECT usesLeft FROM $key;

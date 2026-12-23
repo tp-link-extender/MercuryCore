@@ -1,50 +1,24 @@
-import { error, fail } from "@sveltejs/kit"
-import { authorise } from "$lib/server/auth"
-import exclude from "$lib/server/exclude"
-import { db, find, Record } from "$lib/server/surreal"
-import type { RequestEvent } from "./$types.d"
-import groupQuery from "./group.surql"
-import joinQuery from "./join.surql"
-import leaveQuery from "./leave.surql"
+import { error } from "@sveltejs/kit"
+import { Group as EconGroup } from "economy/types"
+import { authorise } from "#lib/server/auth.ts"
+import { groupOf } from "#lib/server/db/groups.ts"
+import { economyConnFailed, itemOwner } from "#lib/server/economy.ts"
+import exclude from "#lib/server/exclude.ts"
+import { Record } from "#lib/server/surreal.ts"
+import type { PageServerLoadEvent } from "./$types"
 
-type Group = {
-	id: string
-	in: boolean
-	memberCount: number
-	name: string
-	owner: BasicUser
-}
-
-export async function load({ locals, params }) {
+export async function load({ fetch: f, locals, params }: PageServerLoadEvent) {
 	exclude("Groups")
 	const { user } = await authorise(locals)
-	const [[group]] = await db.query<Group[][]>(groupQuery, {
-		user: Record("user", user.id),
-		// ...params,
-		group: Record("group", params.group),
-	})
+	const group = await groupOf(
+		params.group,
+		Record("user", user.id),
+		user.permissionLevel >= 3
+	)
 	if (!group) error(404, "Not Found")
 
-	return group
-}
+	const owner = await itemOwner(f, new EconGroup(params.group))
+	if (!owner.ok) error(500, economyConnFailed)
 
-async function getData({ locals, params }: RequestEvent) {
-	exclude("Groups")
-	const { user } = await authorise(locals)
-
-	const groupExists = await find("group", params.group)
-	if (!groupExists) fail(404, { msg: "Group not found" })
-
-	return {
-		user: Record("user", user.id),
-		group: Record("group", params.group),
-	}
-}
-
-export const actions: import("./$types").Actions = {}
-actions.join = async e => {
-	await db.query(joinQuery, await getData(e))
-}
-actions.leave = async e => {
-	await db.query(leaveQuery, await getData(e))
+	return { ...group, owner: owner.value }
 }

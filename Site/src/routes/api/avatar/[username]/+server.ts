@@ -1,46 +1,59 @@
-import fs from "node:fs"
 import { error } from "@sveltejs/kit"
-import { db, type RecordId } from "$lib/server/surreal"
+import { authorise } from "#lib/server/auth.ts"
+import { userIdOf } from "#lib/server/db/appearance.ts"
+import { imageResponse } from "#lib/server/imageResponse.ts"
+import { ratelimited, tooManyRequests } from "#lib/server/ratelimit.ts"
+import { toRawId } from "#lib/server/recordId.ts"
+import { waitForChange } from "#lib/server/waitForChange.ts"
+import type { RequestEvent } from "./$types"
 
-export async function GET({ params, url }) {
+const timeout = 10 // seconds
+// Rerenders are requested with a fresh ?r= query, so a changed avatar is never served stale from this cache
+const avatarMaxAge = 300 // seconds
+
+export async function GET({
+	getClientAddress,
+	locals,
+	params,
+	request,
+	url,
+}: RequestEvent) {
+	await authorise(locals)
+
 	let { username } = params
 	if (!username) error(400, "Invalid Request")
 
 	const wait = url.searchParams.has("wait")
+	// Waiting holds a file watcher for up to 10 seconds, so a client can't ask for an unlimited number of them
+	if (wait && ratelimited("avatarWait", getClientAddress, 60, 30))
+		error(429, tooManyRequests)
 
 	let shotType = "-head"
 	if (username.endsWith("-body")) {
-		username = username.replace("-body", "")
+		username = username.slice(0, -"-body".length)
 		shotType = "-body"
 	}
 
-	const [[user]] = await db.query<{ id: RecordId<"user"> }[][]>(
-		"SELECT id FROM user WHERE username = $username",
-		{ username }
-	)
-	if (!user) error(404, "User not found")
+	const userId = await userIdOf(username)
+	if (!userId) error(404, "User not found")
 
-	const path = `../data/avatars/${user.id.id}${shotType}.png`
+	const path = `../data/avatars/${toRawId(userId)}${shotType}.png`
 
 	try {
 		if (wait)
-			// If the file doesn't exist, wait for it to be created
-			// if it does exist, wait for it to be modified
-			await new Promise<void>(resolve => {
-				try {
-					const watcher = fs.watch(path, () => {
-						watcher.close()
-						resolve()
-					})
-				} catch {
-					resolve()
-				}
-			})
-		else if (!(await Bun.file(path).exists()))
+			// If the file doesn't exist, this returns at once; if it does, wait for it to be modified, but not forever
+			await waitForChange(path, timeout * 1000)
+
+		// The file may still be missing after a wait, such as when it was never created, and reading it would fail
+		if (!(await Bun.file(path).exists()))
 			throw new Error("File does not exist")
 
-		return new Response(Bun.file(path))
+		return imageResponse(request, Bun.file(path), {
+			maxAge: avatarMaxAge,
+		})
 	} catch {
-		return new Response(Bun.file("static/dots.png"))
+		return imageResponse(request, Bun.file("static/dots.png"), {
+			maxAge: avatarMaxAge,
+		})
 	}
 }

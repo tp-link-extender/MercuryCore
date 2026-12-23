@@ -1,18 +1,15 @@
 import { error } from "@sveltejs/kit"
-// import { GAMESERVER_KEY } from "$env/static/private"
-import { find } from "$lib/server/surreal"
+import { authorisePlaceDownload } from "#lib/server/placeDownload.ts"
+import type { RequestEvent } from "./$types"
 
-export async function GET({ params }) {
-	// get bearer token from header instead of insecure url (temporarily disabled)
-	// const auth = request.headers.get("Authorization")
-	// if (!auth || !auth.startsWith("Bearer ") || auth.slice(7) !== GAMESERVER_KEY)
-	// 	throw error(403, "Unauthorised")
-
-	const id = +params.id
-	if (!(await find("place", id))) error(404, "Not Found")
+export async function GET(event: RequestEvent): Promise<Response> {
+	const id = Number(event.params.id)
+	await authorisePlaceDownload(id, event)
 
 	const file = Bun.file(`../data/places/${id}`)
 	if (!(await file.exists())) return error(404, "File not found")
 
-	return new Response(file)
+	return new Response(file, {
+		headers: { "Cache-Control": "private, no-store" },
+	})
 }

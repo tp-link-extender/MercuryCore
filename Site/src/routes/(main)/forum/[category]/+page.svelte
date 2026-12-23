@@ -1,14 +1,19 @@
 <script lang="ts">
+	import Breadcrumbs from "#components/Breadcrumbs.svelte"
+	import Head from "#components/Head.svelte"
+	import Pagination from "#components/Pagination.svelte"
 	import { page } from "$app/state"
-	import Breadcrumbs from "$components/Breadcrumbs.svelte"
-	import Head from "$components/Head.svelte"
-	import Pagination from "$components/Pagination.svelte"
 	import { likeForm } from "../../like.remote"
 	import { getCategory } from "./category.remote"
 	import ForumPost from "./ForumPost.svelte"
 
 	const { data } = $props()
-	const category = getCategory(data.categoryName)
+	const category = $derived(
+		getCategory({
+			name: data.categoryName,
+			page: page.url.searchParams.get("p") || "1",
+		})
+	)
 </script>
 
 <!-- no, there is unfortunately no alternative -->
@@ -22,7 +27,9 @@
 		<h1 class="pb-8">
 			{name} &ndash; Forum
 			<span class="pl-6">
-				<a href="/forum/create?category={name}" class="btn btn-primary">
+				<a
+					href="/forum/create?category={encodeURIComponent(name)}"
+					class="btn btn-primary">
 					<fa fa-file class="pr-2"></fa>
 					Create post
 				</a>

@@ -1,106 +1,53 @@
-import fs from "node:fs/promises"
-import { error, fail } from "@sveltejs/kit"
-import { assetRegex } from "$lib/paramTests"
-import { authorise } from "$lib/server/auth"
-import ratelimit from "$lib/server/ratelimit"
-import requestRender from "$lib/server/requestRender"
-import { db, Record } from "$lib/server/surreal"
-import type { RequestEvent } from "./$types.d"
-import assetsQuery from "./asset.surql"
-import iaidQuery from "./iaid.surql"
-import purgeQuery from "./purge.surql"
-import visibilityQuery from "./visibility.surql"
+import { authorise } from "#lib/server/auth.ts"
+import { type PendingAsset, pendingAssets } from "#lib/server/db/catalog.ts"
+import {
+	type PendingThumbnail,
+	pendingThumbnails,
+} from "#lib/server/db/places.ts"
+import { assetOwner, type OwnedUser } from "#lib/server/economy.ts"
+import pageQuery from "#lib/server/pageQuery.ts"
+import type { PageServerLoadEvent } from "./$types"
 
-type Asset = {
-	name: string
-	price: number
-	id: number
-	type: string
-	creator: BasicUser
-	imageAsset?: {
-		id: number
-		name: string
-	}
+// Keep both kinds of submission in reach even when one queue has a backlog.
+const perQueue = 24
+
+interface ApprovalPage {
+	assets: (PendingAsset & { owner: OwnedUser | null })[]
+	pages: number
+	thumbnails: PendingThumbnail[]
 }
 
-export async function load({ locals }) {
-	const { user } = await authorise(locals, 3)
-
-	const [assets] = await db.query<Asset[][]>(assetsQuery, {
-		user: Record("user", user.id),
-	})
-	return { assets }
-}
-
-async function getData({ locals, url }: RequestEvent) {
-	const { user } = await authorise(locals, 3)
-	const assetId = url.searchParams.get("id")
-
-	if (!assetId) error(400, "Missing asset ID")
-	if (!assetRegex.test(assetId)) error(400, `Invalid asset ID: ${assetId}`)
-	const id = +assetId
-
-	const params = Object.freeze({
-		user: Record("user", user.id),
-		asset: Record("asset", id),
-	})
-	const [[asset]] = await db.query<{ name: string }[][]>(
-		"SELECT name FROM $asset",
-		params
-	)
-	if (!asset) error(404, "Asset not found")
-
-	return { user, id, params, assetName: asset.name }
-}
-
-// it goes like this, the bug, the fix
-// the pull request, the git commit
-// the coder's late-night screams
-// of hallelujah
-export const actions: import("./$types").Actions = {}
-actions.approve = async e => {
-	const { id, params, assetName } = await getData(e)
-	await db.query(visibilityQuery, {
-		...params,
-		visibility: "Visible",
-		note: `Approve asset ${assetName} (id ${id})`,
-	})
-}
-actions.deny = async e => {
-	const { id, params, assetName } = await getData(e)
-	await db.query(visibilityQuery, {
-		...params,
-		visibility: "Moderated",
-		note: `Moderate asset ${assetName} (id ${id})`,
-	})
-}
-actions.rerender = async e => {
-	const { id } = await getData(e)
-	const limit = ratelimit(null, "rerender", e.getClientAddress, 10)
-	if (limit) return limit
-
-	try {
-		await requestRender(e.fetch, "Clothing", id)
-	} catch (e) {
-		console.error(e)
-		fail(500, { msg: "Failed to request render" })
-	}
-}
-actions.purge = async e => {
-	// Nuclear option
-	const { id, params, assetName } = await getData(e)
-	const [[{ iaid }]] = await db.query<{ iaid: number }[][]>(iaidQuery, {
-		asset: Record("asset", id),
-	})
-
-	await Promise.all([
-		db.query(purgeQuery, {
-			...params,
-			note: `Purge asset ${assetName} (id ${id})`,
-			imageAsset: Record("asset", iaid),
-		}),
-		fs.rm(`../data/assets/${id}`),
-		fs.rm(`../data/assets/${iaid}`),
-		fs.rm(`../data/thumbnails/${id}`),
+export async function load({
+	fetch: f,
+	locals,
+	url,
+}: PageServerLoadEvent): Promise<ApprovalPage> {
+	await authorise(locals, 3)
+	const { page, checkPages } = pageQuery(url)
+	const [catalog, places] = await Promise.all([
+		pendingAssets(page, perQueue),
+		pendingThumbnails(page, perQueue),
 	])
+	const pages = Math.ceil(Math.max(catalog.total, places.total) / perQueue)
+	checkPages(pages)
+
+	const assets = await Promise.all(
+		catalog.assets.map(async asset => {
+			const owner = await assetOwner(f, asset.id, asset.type).catch(
+				err => {
+					console.error(
+						"Failed to load owner for pending asset",
+						asset.id,
+						err
+					)
+					return null
+				}
+			)
+			return Object.assign(asset, {
+				owner: owner?.ok ? owner.value : null,
+			})
+		})
+	)
+
+	return { assets, pages, thumbnails: places.thumbnails }
 }

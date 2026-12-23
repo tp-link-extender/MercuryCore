@@ -1,94 +1,60 @@
 import { error } from "@sveltejs/kit"
-import { membershipType } from "$lib/permissionLevels"
-import config from "$lib/server/config"
-import idToPort from "$lib/server/idToPort"
-import { SignData } from "$lib/server/sign"
-import { db, findWhere, Record } from "$lib/server/surreal"
-import joinQuery from "./join.surql"
+import { membershipType } from "#lib/permissionLevels.ts"
+import config from "#lib/server/config.ts"
+import { luaId, luaName } from "#lib/server/loadscript.ts"
+import { buildNamedLoadscript } from "#lib/server/loadscriptFile.ts"
+import { numericUserId } from "#lib/server/numericUserId.ts"
+import { SignScript } from "#lib/server/sign.ts"
+import { studioTest } from "#lib/server/studioTest.ts"
+import type { RequestEvent } from "./$types"
+import { claimSession } from "./session.ts"
 
-type ServerAddress = {
-	serverHostname: string
-	serverPort: number
+const scriptHeaders = {
+	"Cache-Control": "no-store",
+	"Content-Type": "text/plain; charset=utf-8",
+	"X-Content-Type-Options": "nosniff",
 }
 
-type Session = {
-	place: {
-		id: number
-		ownerUser: {
-			username: string
-		}
-		dedicated: boolean
-	} & ServerAddress
-	user: {
-		permissionLevel: number
-		username: string
-	}
-}
-
-const serverDedicated = (dedicated: boolean) =>
-	config.Gameservers.Hosting === "Both"
-		? dedicated
-		: config.Gameservers.Hosting === "Dedicated"
-
-function serverInfo(place: Session["place"]): ServerAddress {
-	if (!serverDedicated(place.dedicated)) return place
-
-	const url = new URL(config.Orbiter.PublicURL)
-	return {
-		serverHostname: url.hostname, // no scheme, the address doesn't usually have a path anyway
-		serverPort: idToPort(place.id),
-	}
-}
-
-export async function GET({ url }) {
+export async function GET({ url }: RequestEvent) {
 	const clientTicket = url.searchParams.get("ticket")
-	const privateServer = url.searchParams.get("privateServer") as string
 
 	if (!clientTicket) {
-		const scriptFile = Bun.file("../data/server/loadscripts/join.lua")
-		const script = (await scriptFile.text())
-			.replaceAll("_PLACE_ID", "0")
-			.replaceAll("_SERVER_ADDRESS", `"localhost"`)
-			.replaceAll("_SERVER_PORT", "53640")
-			.replaceAll("_USER_ID", "0")
-			.replaceAll("_USERNAME", `"Player1"`)
-			.replaceAll("_MEMBERSHIP_TYPE", membershipType(0))
-			.replaceAll("_CHAR_APPEARANCE", `""`)
-			.replaceAll("_PING_URL", `""`)
+		const script = await buildNamedLoadscript("join", {
+			CHAR_APPEARANCE: "",
+			CREATOR_ID: 0,
+			MEMBERSHIP_TYPE: luaName("Enum.MembershipType.None"),
+			PERMISSION_LEVEL: 0,
+			PING_URL: "",
+			PLACE_ID: studioTest.placeId,
+			SERVER_ADDRESS: studioTest.address,
+			SERVER_PORT: studioTest.port,
+			USER_ID: studioTest.userId,
+			USERNAME: studioTest.username,
+		})
 
-		return new Response(await SignData(script))
+		return new Response(await SignScript(script), {
+			headers: scriptHeaders,
+		})
 	}
 
-	const foundPrivatePlace = await findWhere(
-		"place",
-		"privateTicket = $privateServer",
-		{ privateServer }
-	)
-	if (privateServer && !foundPrivatePlace)
-		error(400, "Invalid Private Server")
+	const session = await claimSession(clientTicket)
+	if (!session) error(400, "Invalid Game Session")
+	const { place, serverAddress, serverPort, user } = session
 
-	const playing = Record("playing", clientTicket)
-	// also invalidates the session
-	const [gameSession] = await db.query<Session[]>(joinQuery, { playing })
-	if (!gameSession) error(400, "Invalid Game Session")
+	const charApp = `http://${config.DomainInsecure}/asset/characterfetch/${user.username}?joinTicket=${encodeURIComponent(clientTicket)}`
+	const pingUrl = `http://${config.DomainInsecure}/game/clientpresence?ticket=${clientTicket}`
+	const script = await buildNamedLoadscript("join", {
+		CHAR_APPEARANCE: charApp,
+		CREATOR_ID: 0, // todo: the place's creator
+		MEMBERSHIP_TYPE: luaName(membershipType(user.permissionLevel)),
+		PERMISSION_LEVEL: user.permissionLevel,
+		PING_URL: pingUrl,
+		PLACE_ID: luaId(place.id),
+		SERVER_ADDRESS: serverAddress,
+		SERVER_PORT: serverPort,
+		USER_ID: numericUserId(user.id),
+		USERNAME: user.username,
+	})
 
-	const { place, user } = gameSession
-	const { serverHostname, serverPort } = serverInfo(place)
-
-	// const creatorUsername = place.ownerUser?.username;
-	const charApp = `http://${config.Domain}/asset/characterfetch/${user.username}`
-	const pingUrl = `http://${config.Domain}/game/clientpresence?ticket=${clientTicket}`
-	const scriptFile = Bun.file("../data/server/loadscripts/join.lua")
-	const script = (await scriptFile.text())
-		.replaceAll("_PLACE_ID", place.id.toString())
-		.replaceAll("_SERVER_ADDRESS", `"${serverHostname}"`)
-		.replaceAll("_SERVER_PORT", serverPort.toString())
-		// .replaceAll("_CREATOR_ID", creatorUsername)
-		.replaceAll("_USER_ID", Math.floor(Math.random() * 1e9).toString()) // todo: tho not rly used 4 much atm
-		.replaceAll("_USERNAME", `"${user.username}"`)
-		.replaceAll("_MEMBERSHIP_TYPE", membershipType(user.permissionLevel))
-		.replaceAll("_CHAR_APPEARANCE", `"${charApp}"`)
-		.replaceAll("_PING_URL", `"${pingUrl}"`)
-
-	return new Response(await SignData(script))
+	return new Response(await SignScript(script), { headers: scriptHeaders })
 }

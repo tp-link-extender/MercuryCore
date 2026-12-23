@@ -1,0 +1,419 @@
+import { describe, expect, test } from "bun:test"
+import {
+	balance,
+	balanceWithStipend,
+	buyUnlimitedAsset,
+	countOwnersMany,
+	createPackageSource,
+	createPlaceAt,
+	createUnlimitedSource,
+	history,
+	ownsOne,
+	packageItems,
+	placeInventory,
+	prices,
+	stipend,
+} from "./api"
+import { Send, Transfer, TransferID, TransferWithID } from "./economy"
+import { Buf, BufReader, Items, ItemsOne, SerialiseItem } from "./items"
+import {
+	Currency,
+	DeserialiseItem,
+	PackageSource,
+	Place,
+	UnlimitedAsset,
+	UnlimitedSource,
+	User,
+} from "./types"
+
+interface Call {
+	body: Uint8Array
+	init: RequestInit | undefined
+	route: string
+}
+
+const stub = (respond: (call: Call) => Response | Promise<Response>) => {
+	const calls: Call[] = []
+
+	const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) => {
+		const url =
+			typeof input === "string"
+				? input
+				: input instanceof URL
+					? input.href
+					: input.url
+		const body =
+			init?.body instanceof Uint8Array
+				? init.body
+				: new Uint8Array()
+		const call = {
+			body,
+			init,
+			route: url.split("/").at(-1) ?? "",
+		}
+
+		calls.push(call)
+
+		return respond(call)
+	}) as unknown as typeof fetch
+
+	return { calls, fetchFn }
+}
+
+const itemOf = (body: Uint8Array) =>
+	DeserialiseItem(new BufReader(new Buf(body)))
+
+const transfer = (id: string) =>
+	new TransferWithID(
+		new TransferID(BigInt(id.length), id),
+		new Transfer(
+			new Send(new UnlimitedSource(1), new Items()),
+			new Send(new User("user"), new Items())
+		)
+	)
+
+describe("request helpers", () => {
+	test("posts to the named route with the serialised body", async () => {
+		const { calls, fetchFn } = stub(() => new Response("10"))
+
+		await balance(fetchFn, new User("user"))
+
+		expect(calls).toHaveLength(1)
+		expect(calls[0]?.route).toBe("balance")
+		expect(calls[0]?.init?.method).toBe("POST")
+		expect(itemOf(calls[0]!.body)?.String()).toBe("user(user)")
+	})
+})
+
+describe("createPlaceAt", () => {
+	const user = new User("creator")
+	const place = new Place(123456789)
+
+	test("reads the place IDs and limit from Economy", async () => {
+		const items = new Items(new ItemsOne([place]))
+		const { fetchFn } = stub(() =>
+			new Response(items.Serialise().buf, {
+				headers: { "X-Place-Limit": "7" },
+			})
+		)
+		expect(await placeInventory(fetchFn, user)).toEqual({
+			ok: true,
+			value: { ids: [place.ID], limit: 7 },
+		})
+	})
+
+	for (const [ownership, outcome] of [
+		[0, "limit"],
+		[1, "created"],
+		[2, "unknown"],
+		[null, "unknown"],
+	] as const)
+		test(`reconciles a retried limit response with ownership ${ownership} as ${outcome}`, async () => {
+			let attempts = 0
+			const { fetchFn } = stub(({ route }) => {
+				if (++attempts === 1) throw new Error("connection lost")
+				if (route === "createPlaceAt")
+					return new Response(null, { status: 409 })
+				return ownership === null
+					? new Response(null, { status: 503 })
+					: new Response(Uint8Array.of(ownership))
+			})
+			expect(await createPlaceAt(fetchFn, user, place)).toBe(outcome)
+		})
+
+	test("retries a lost response with the same user and place", async () => {
+		let attempts = 0
+		const { calls, fetchFn } = stub(() => {
+			if (++attempts === 1) throw new Error("connection lost")
+			return new Response(null, { status: 204 })
+		})
+		expect(await createPlaceAt(fetchFn, user, place)).toBe("created")
+		expect(calls).toHaveLength(2)
+		expect(calls[0]?.body).toEqual(calls[1]?.body)
+		expect(calls[0]?.route).toBe("createPlaceAt")
+	})
+
+	test("only a definite rejection permits cleanup", async () => {
+		const refusal = stub(() => new Response(null, { status: 400 }))
+		expect(await createPlaceAt(refusal.fetchFn, user, place)).toBe("rejected")
+		expect(refusal.calls).toHaveLength(1)
+		const outage = stub(() => new Response(null, { status: 503 }))
+		expect(await createPlaceAt(outage.fetchFn, user, place)).toBe("unknown")
+		expect(outage.calls.at(-1)?.route).toBe("ownsOne")
+	})
+
+	test("reports the limit and uses the administrator route for unlimited creation", async () => {
+		const { calls, fetchFn } = stub(call =>
+			new Response(null, {
+				status: call.route === "createPlaceAtUnlimited" ? 204 : 409,
+			})
+		)
+		expect(await createPlaceAt(fetchFn, user, place)).toBe("limit")
+		expect(await createPlaceAt(fetchFn, user, place, true)).toBe("created")
+		expect(calls.map(call => call.route)).toEqual([
+			"createPlaceAt",
+			"createPlaceAtUnlimited",
+		])
+	})
+})
+
+describe("balance", () => {
+	test("reads the balance as a bigint", async () => {
+		const { fetchFn } = stub(() => new Response("18446744073709551615"))
+
+		expect(await balance(fetchFn, new User("user"))).toEqual({
+			ok: true,
+			value: 18446744073709551615n,
+		})
+	})
+
+	test("fails when the service returns an error status", async () => {
+		const { fetchFn } = stub(() => new Response("", { status: 500 }))
+
+		expect(await balance(fetchFn, new User("user"))).toEqual({ ok: false })
+	})
+
+	test("fails when the request can't be sent", async () => {
+		const { fetchFn } = stub(() => {
+			throw new Error("connection refused")
+		})
+
+		expect(await balance(fetchFn, new User("user"))).toEqual({ ok: false })
+	})
+})
+
+describe("balanceWithStipend", () => {
+	test("preserves zero as an immediately due stipend and a valid balance", async () => {
+		const { fetchFn } = stub(() => new Response("0", {
+			headers: { "X-Next-Stipend-At": "0" },
+		}))
+		expect(await balanceWithStipend(fetchFn, new User("user"))).toEqual({
+			ok: true,
+			value: { balance: 0n, nextStipendAt: 0 },
+		})
+	})
+
+	test("ignores invalid timestamps without losing balance precision", async () => {
+		for (const header of ["", "invalid", "-1", "1.5", "1e3", "0x10", "9007199254740992"]) {
+			const { fetchFn } = stub(() => new Response("18446744073709551615", {
+				headers: { "X-Next-Stipend-At": header },
+			}))
+			expect(await balanceWithStipend(fetchFn, new User("user"))).toEqual({
+				ok: true,
+				value: { balance: 18446744073709551615n, nextStipendAt: undefined },
+			})
+		}
+	})
+
+	test("reports a failed lookup instead of a zero balance", async () => {
+		const { fetchFn } = stub(() => new Response("", { status: 503 }))
+		expect(await balanceWithStipend(fetchFn, new User("user"))).toEqual({ ok: false })
+	})
+
+	test("reads the balance and next stipend time without changing the balance response", async () => {
+		const { fetchFn } = stub(() => new Response("20", {
+			headers: { "X-Next-Stipend-At": "1797588000000" },
+		}))
+		expect(await balanceWithStipend(fetchFn, new User("user"))).toEqual({
+			ok: true,
+			value: { balance: 20n, nextStipendAt: 1797588000000 },
+		})
+		expect(await balance(fetchFn, new User("user"))).toEqual({ ok: true, value: 20n })
+	})
+
+	test("preserves the balance when the next stipend header is unavailable", async () => {
+		const { fetchFn } = stub(() => new Response("20"))
+		expect(await balanceWithStipend(fetchFn, new User("user"))).toEqual({
+			ok: true,
+			value: { balance: 20n, nextStipendAt: undefined },
+		})
+	})
+})
+
+describe("ownsOne", () => {
+	test("reads a true byte", async () => {
+		const { fetchFn } = stub(
+			() => new Response(Uint8Array.from([1]))
+		)
+
+		expect(await ownsOne(fetchFn, new User("user"), new UnlimitedAsset(1)))
+			.toEqual({ ok: true, value: true })
+	})
+
+	test("reads a false byte", async () => {
+		const { fetchFn } = stub(
+			() => new Response(Uint8Array.from([0]))
+		)
+
+		expect(await ownsOne(fetchFn, new User("user"), new UnlimitedAsset(1)))
+			.toEqual({ ok: true, value: false })
+	})
+})
+
+describe("countOwnersMany", () => {
+	test("reads a numeric count", async () => {
+		const { fetchFn } = stub(() => new Response("3"))
+
+		expect(await countOwnersMany(fetchFn, new Currency(0))).toEqual({
+			ok: true,
+			value: 3,
+		})
+	})
+})
+
+describe("prices", () => {
+	test("reads all six prices", async () => {
+		const bytes = Buf.alloc(48)
+
+		for (let i = 0; i < 6; i++)
+			bytes.writeBigUInt64BE(BigInt(i + 1), i * 8)
+
+		const { fetchFn } = stub(() => new Response(bytes.buf))
+
+		expect(await prices(fetchFn)).toEqual({
+			ok: true,
+			value: {
+				groupPrice: 2n,
+				limitedSourcePrice: 3n,
+				packageSourcePrice: 5n,
+				placePrice: 1n,
+				stipendAmount: 6n,
+				unlimitedSourcePrice: 4n,
+			},
+		})
+	})
+})
+
+describe("stipend", () => {
+	test("treats 204 and 429 as handled", async () => {
+		expect(
+			await stipend(
+				stub(() => new Response(null, { status: 204 })).fetchFn,
+				new User("user")
+			)
+		).toBe(true)
+		expect(
+			await stipend(
+				stub(() => new Response(null, { status: 429 })).fetchFn,
+				new User("user")
+			)
+		).toBe(true)
+	})
+
+	test("treats other statuses as failures", async () => {
+		expect(
+			await stipend(
+				stub(() => new Response(null, { status: 400 })).fetchFn,
+				new User("user")
+			)
+		).toBe(false)
+	})
+})
+
+describe("createUnlimitedSource", () => {
+	test("reads the created source", async () => {
+		const { fetchFn } = stub(
+			() => new Response(SerialiseItem(new UnlimitedSource(7)).buf)
+		)
+
+		expect(await createUnlimitedSource(fetchFn, new User("user"))).toEqual(
+			{
+				ok: true,
+				value: new UnlimitedSource(7),
+			}
+		)
+	})
+
+	test("rejects a response with the wrong item type", async () => {
+		const { fetchFn } = stub(
+			() => new Response(SerialiseItem(new User("user")).buf)
+		)
+
+		await expect(
+			createUnlimitedSource(fetchFn, new User("user"))
+		).rejects.toThrow("item is not UnlimitedSource")
+	})
+})
+
+describe("createPackageSource", () => {
+	test("serialises the component count and each source", async () => {
+		const user = new User("user")
+		const components = [new UnlimitedSource(7), new PackageSource(8)]
+		const { calls, fetchFn } = stub(
+			() => new Response(SerialiseItem(new PackageSource(9)).buf)
+		)
+
+		const result = await createPackageSource(fetchFn, user, components)
+		const count = Buf.alloc(4)
+		count.writeUInt32BE(components.length, 0)
+		const expected = Buf.concat([
+			SerialiseItem(user),
+			count,
+			...components.map(component => SerialiseItem(component)),
+		])
+
+		expect(result).toEqual({ ok: true, value: new PackageSource(9) })
+		expect(calls[0]?.route).toBe("createPackageSource")
+		expect(calls.map(call => [...call.body])).toEqual([[...expected.buf]])
+	})
+})
+
+describe("packageItems", () => {
+	test("reads every package item", async () => {
+		const items = new Items(
+			new ItemsOne([new UnlimitedAsset(1), new UnlimitedAsset(2)])
+		)
+		const { fetchFn } = stub(() => new Response(items.Serialise().buf))
+
+		const result = await packageItems(fetchFn)
+
+		expect(result.ok).toBe(true)
+		if (!result.ok) return
+		expect([...result.value.set].map(i => i.String()).sort()).toEqual([
+			"unlimited-asset(1)",
+			"unlimited-asset(2)",
+		])
+	})
+})
+
+describe("history", () => {
+	test("reads consecutive transfers", async () => {
+		const first = transfer("first")
+		const second = transfer("second")
+		const body = Buf.concat([
+			new Buf(first.Serialise()),
+			new Buf(second.Serialise()),
+		])
+		const { fetchFn } = stub(() => new Response(body.buf))
+
+		const result = await history(fetchFn, 2)
+
+		expect(result.ok).toBe(true)
+		if (!result.ok) return
+		expect(result.value.map(t => t.ID.String())).toEqual([
+			"5-first",
+			"6-second",
+		])
+	})
+})
+
+describe("buyUnlimitedAsset", () => {
+	test("reports success for 204 and failure otherwise", async () => {
+		expect(
+			await buyUnlimitedAsset(
+				stub(() => new Response(null, { status: 204 })).fetchFn,
+				new User("user"),
+				new UnlimitedSource(1),
+				10n
+			)
+		).toBe(true)
+		expect(
+			await buyUnlimitedAsset(
+				stub(() => new Response(null, { status: 400 })).fetchFn,
+				new User("user"),
+				new UnlimitedSource(1),
+				10n
+			)
+		).toBe(false)
+	})
+})

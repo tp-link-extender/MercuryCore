@@ -1,11 +1,16 @@
 <script lang="ts">
-	import User from "$components/User.svelte"
+	
+	import User from "#components/User.svelte"
+import { formatDateTime } from "#lib/i18n.ts"
+	import { reportPath } from "#lib/reportUrl.ts"
 
 	const {
 		report
 	}: {
 		report: import("./$types").PageData["reports"][0]
 	} = $props()
+
+	let safeUrl = $derived(reportPath(report.url))
 </script>
 
 <div id={report.id} class="light-text p-4 max-w-180" popover="auto">
@@ -31,11 +36,19 @@
 			</tr>
 			<tr>
 				<td>Time</td>
-				<td>{new Date(report.time).toLocaleString()}</td>
+				<td>{formatDateTime(report.time)}</td>
 			</tr>
 			<tr>
 				<td>URL</td>
-				<td><a href={report.url}>{report.url}</a></td>
+				<td>
+					{#if safeUrl}
+						<a href={safeUrl}>{report.url}</a>
+					{:else}
+						<span title="This URL is not a safe same-site path and was not linked.">
+							{report.url}
+						</span>
+					{/if}
+				</td>
 			</tr>
 		</tbody>
 	</table>

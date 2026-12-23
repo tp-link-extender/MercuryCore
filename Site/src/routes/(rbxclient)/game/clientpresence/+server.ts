@@ -1,21 +1,19 @@
 import { error } from "@sveltejs/kit"
-import { db, find, Record } from "$lib/server/surreal"
-import pingQuery from "./ping.surql"
+import { pingClient } from "#lib/server/db/playing.ts"
+import { find } from "#lib/server/db/records.ts"
+import type { RequestEvent } from "./$types"
 
-export async function GET({ request, url }) {
-	if (request.headers.get("user-agent") !== "Roblox/WinInet")
-		error(400, "Good one")
-
-	const ticket = url.searchParams.get("ticket") as string
+export async function GET({ url }: RequestEvent) {
+	const ticket = url.searchParams.get("ticket")
 	if (!ticket) error(400, "Invalid Request")
 	if (!(await find("playing", ticket))) error(400, "Ticket not found")
 
-	await db.query(pingQuery, { playing: Record("playing", ticket) })
+	await pingClient(ticket)
 
 	return new Response("OK", {
 		headers: {
-			Pragma: "no-cache",
 			"Cache-Control": "no-cache",
+			Pragma: "no-cache",
 		},
 	})
 }

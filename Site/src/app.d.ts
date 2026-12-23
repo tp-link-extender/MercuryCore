@@ -2,55 +2,50 @@
 
 /// <reference types="@types/bun" />
 
-declare namespace svelteHTML {
-	import type { AttributifyAttributes } from "@unocss/preset-attributify"
-
-	type HTMLAttributes = AttributifyAttributes
-}
+import type { AttributifyAttributes } from "@unocss/preset-attributify"
+import type { Locale } from "#lib/paraglide/runtime.js"
+import type { RemoteFormInput as RFI } from "$app/server"
 
 declare global {
+	namespace svelteHTML {
+		type HTMLAttributes = AttributifyAttributes
+	}
+
 	/**
 	 * All that's needed to show a user's information/link to their profile.
 	 */
-	declare type BasicUser = {
+	interface BasicUser {
 		status: "Playing" | "Online" | "Offline"
 		username: string
 	}
 
-	declare interface User extends BasicUser {
-		id: string
-		description: {
-			text: string
-			updated: Date
-		}[]
-		bodyColours: {
-			Head: number
-			LeftArm: number
-			LeftLeg: number
-			RightArm: number
-			RightLeg: number
-			Torso: number
-		}
-		created: string
-		email: string
-		lastOnline: Date
-		permissionLevel: number
+	interface UserWithModeration extends BasicUser {
+		moderated: boolean
+	}
+
+	/**
+	 * The user of the current session, as loaded on every request. Pages that need more about the user load it themselves.
+	 */
+	interface SessionUser extends BasicUser {
 		css: string
+		id: string
+		locale: string | null
+		permissionLevel: number
 		theme: number
 	}
 
-	declare module "*.surql" {
-		const value: string
-		export default value
-	}
+	// just useful in form component generics
+	// can't export straight from the package right here, it'll cause the other types (such as Locals) to not be global
+	type RemoteFormInput = RFI
 
 	namespace App {
 		interface Locals {
+			// The locale Paraglide resolved for this request in hooks.server.ts
+			locale: Locale
+			// Whether the user has an active moderation, checked once per request in hooks.server.ts
+			moderated: boolean
 			session: string | null
-			user: User | null
-			isStudio: boolean
+			user: SessionUser | null
 		}
 	}
 }
-
-export type {}

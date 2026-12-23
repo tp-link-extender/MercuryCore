@@ -1,63 +1,55 @@
 <script lang="ts">
-	import AdminLink from "$components/AdminLink.svelte"
-	import Head from "$components/Head.svelte"
-	import SidebarShell from "$components/SidebarShell.svelte"
-	import Tab from "$components/Tab.svelte"
-	import TabData from "$components/TabData"
+	import { untrack } from "svelte"
+	import AdminLink from "#components/AdminLink.svelte"
+	import Head from "#components/Head.svelte"
+	import SidebarShell from "#components/SidebarShell.svelte"
+	import Tab from "#components/Tab.svelte"
+	import TabData from "#components/TabData.ts"
+	import { m } from "#lib/paraglide/messages.js"
+	import { canCreateAssetType } from "./create/assetTypes"
+	import MyLibrary from "./MyLibrary.svelte"
 
 	const { data } = $props()
 
-	const assetTypes = Object.freeze([
-		["Shirts", "🧥", "Shirt"],
-		["T-Shirts", "👕", "T-Shirt"],
-		["Pants", "👖", "Pants"],
-		["Decals", "🖼️", "Decal"],
-		["Faces", "😏", "Face"]
-	])
+	const assetTypes = $derived(([
+		[m.catalog_shirts(), "fa-shirt-long-sleeve", "Shirt"],
+		[m.catalog_tshirts(), "fa-shirt", "T-Shirt"],
+		[m.catalog_pants(), "fa-pants", "Pants"],
+		[m.catalog_faces(), "fa-face-smile", "Face"],
+		[m.library_decals(), "fa-image", "Decal"],
+		[m.library_models(), "fa-cube", "Model"],
+		[m.library_meshes(), "fa-vector-square", "Mesh"],
+		[m.library_audio(), "fa-music", "Audio"],
+		[m.library_scripts(), "fa-file-code", "Script"],
+	] as const).filter(asset => canCreateAssetType(asset[2], data.user.permissionLevel)))
 
-	let tabData = $state(TabData(data.url, ["Create" /*, "Creations" */]))
-	// let tabData2 = $state(
-	// 	TabData(data.url, ["Shirts", "T-Shirts", "Pants", "Decals"])
-	// )
+	let tabData = $state(
+		untrack(() => TabData(data.url, [m.nav_create(), m.develop_my_library()]))
+	)
 </script>
 
-<Head name={data.siteName} title="Create" />
+<Head name={data.siteName} title={m.nav_create()} />
 
-<h1 class="text-center pb-4">Create</h1>
+<h1 class="text-center pb-8">{m.nav_create()}</h1>
 
-<SidebarShell bind:tabData space>
-	<Tab bind:tabData class="grid lg:grid-cols-4 gap-4">
+<SidebarShell bind:tabData balanced={false} syncUrl class="max-w-331">
+	<Tab bind:tabData class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 min-w-0">
+		<AdminLink
+			href="/games/create"
+			iconClass="fa-mountain-sun"
+			num={0}
+			total={assetTypes.length + 1}
+			name={m.search_cat_places()} />
 		{#each assetTypes as asset, num}
 			<AdminLink
 				href="/develop/create?asset={asset[2]}"
-				emoji={asset[1]}
-				{num}
-				total={assetTypes.length}
+				iconClass={asset[1]}
+				num={num + 1}
+				total={assetTypes.length + 1}
 				name={asset[0]} />
 		{/each}
 	</Tab>
-
-	<!-- <Tab bind:tabData>
-		<TabNav bind:tabData={tabData2} justify />
-		<form
-			onsubmit={e => e.preventDefault()}
-			action="/character?tab={tabData.currentTab}"
-			class="pb-4">
-			<input type="hidden" name="tab" value={tabData.currentTab} />
-			<div class="input-group">
-				<input
-					type="text"
-					name="q"
-					placeholder="Search for an item"
-					aria-label="Search for an item"
-					aria-describedby="button-addon2" />
-				<button
-					class="btn btn-secondary"
-					aria-label="Search"
-					id="button-addon2">
-					<fa fa-search></fa>
-				</button>
-			</div>
-		</form>
-	</Tab> -->
+	<Tab bind:tabData class="min-w-0">
+		<MyLibrary permissionLevel={data.user.permissionLevel} symbol={data.currencySymbol} />
+	</Tab>
 </SidebarShell>

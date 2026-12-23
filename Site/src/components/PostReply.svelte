@@ -1,39 +1,33 @@
-<script lang="ts">
-	import { page } from "$app/state"
+<script lang="ts" generics="T extends RemoteFormInput">
+	import { m } from "#lib/paraglide/messages.js"
+	import { plainIssues } from "#lib/validate.ts"
+	import type { RemoteForm } from "$app/server"
 
-	const { formData }: { formData: import("$lib/validate").SuperForm<any> } =
+	// Typed without a fixed output, so that forms returning nothing and forms returning a result both fit
+	const { formData }: { formData: Omit<RemoteForm<T, unknown>, "for"> } =
 		$props()
 
-	const { form, errors, message, constraints, enhance, delayed } = formData
+	let issues = $derived(plainIssues(formData.fields.allIssues()))
+	let pending = $derived(formData.pending > 0)
 </script>
 
-<form use:enhance method="post" action="?/comment" class="py-2">
-	<label for="content" class="light-text py-2">Post a comment</label>
+<form {...formData} class="py-2">
+	<label for="content" class="light-text py-2">{m.comment_post_comment()}</label>
 	<fieldset class="max-w-140 flex gap-4 items-end">
 		<textarea
-			bind:value={$form.content}
-			{...$constraints.content}
-			class={{ "is-invalid": $errors.content }}
-			name="content"
-			placeholder="What are your thoughts?"
+			{...formData.fields.content.as("text")}
+			placeholder={m.comment_placeholder()}
 			rows="4">
 		</textarea>
-		<button class="btn btn-secondary">
-			{#if $delayed}
-				Working...
+		<button class="btn btn-secondary" disabled={pending}>
+			{#if pending}
+				{m.common_working()}
 			{:else}
-				Comment
+				{m.comment_comment()}
 			{/if}
 		</button>
 	</fieldset>
-	<p
-		class={[
-			"pb-4",
-			{
-				"text-emerald-600": page.status === 200,
-				"text-red-500": page.status >= 400
-			}
-		]}>
-		{$message || $errors.content || ""}
-	</p>
+	{#each issues as issue}
+		<p class="pb-4 text-red-500">{issue.message}</p>
+	{/each}
 </form>

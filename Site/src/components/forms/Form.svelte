@@ -1,11 +1,17 @@
-<script lang="ts">
+<script lang="ts" generics="T extends RemoteFormInput">
 	import type { Snippet } from "svelte"
 	import type { HTMLFormAttributes } from "svelte/elements"
-	import { page } from "$app/state"
+	import { m } from "#lib/paraglide/messages.js"
+	import {
+		type ClientForm,
+		failureOf,
+		plainIssues,
+		successOf,
+	} from "#lib/validate.ts"
 
 	const {
-		working = "Working...",
-		submit = "Submit",
+		working = m.common_working(),
+		submit = m.common_submit(),
 		inline = false,
 		nopad = false, // Don't pad the icon on the submit button
 		// method = "post",
@@ -18,44 +24,70 @@
 		inline?: boolean
 		nopad?: boolean // Don't pad the icon on the submit button
 		// method?: HTMLFormAttributes["method"]
-		formData: import("$lib/validate").SuperForm<any>
+		formData: Omit<ClientForm<T>, "for">
 		children: Snippet
 	} & HTMLFormAttributes = $props()
 
-	let { errors, message, enhance, delayed } = $derived(formData)
+	// A submit that the browser blocks, such as one with an empty required field, never reaches the server, so the result of the last submit would stay on screen after it
+	let blocked = $state(false)
+	const shownResult = $derived(blocked ? undefined : formData.result)
+	let valid: string | undefined = $derived(successOf(shownResult))
+	let failure: string | undefined = $derived(failureOf(shownResult))
+	// Issues on a field are shown beside that field, so only the issues that belong to no field are listed below the form
+	let issues = $derived(
+		plainIssues(
+			(formData.fields.allIssues() || []).filter(
+				issue => issue.path.length === 0
+			)
+		)
+	)
+	let pending = $derived(formData.pending > 0)
 
-	// use:enhance may not be used on forms that aren't method === "post"
-	// const use = method?.toLowerCase() === "post" ? enhance : () => {}
-
-	let other = $derived($errors.other || "")
+	// invalid does not bubble, so it is caught in the capture phase
+	const watchBlocked = (form: HTMLFormElement): (() => void) => {
+		const block = (): void => {
+			blocked = true
+		}
+		const unblock = (): void => {
+			blocked = false
+		}
+		form.addEventListener("invalid", block, true)
+		form.addEventListener("submit", unblock)
+		return () => {
+			form.removeEventListener("invalid", block, true)
+			form.removeEventListener("submit", unblock)
+		}
+	}
 </script>
 
-<form use:enhance method="post" {...rest}>
+<form {...formData} {...rest} {@attach watchBlocked}>
 	<fieldset class={inline ? "input-group" : "pb-2"}>
 		{@render children()}
 		{#if submit}
-			<button class={["btn btn-primary h-full", { nopad }]}>
-				{@html /* ecks ess ess moment */ $delayed ? working : submit}
+			<button
+				class={["btn btn-primary h-full", { nopad }]}
+				disabled={pending}>
+				{@html /* ecks ess ess moment */ pending ? working : submit}
 			</button>
 		{/if}
 	</fieldset>
-	{#if other}
-		<p class="text-red-500">
-			{other}
-		</p>
-	{/if}
 </form>
 
-{#if $message}
-	<p
-		class={{
-			"mb-0": inline,
-			"text-emerald-600": page.status === 200,
-			"text-red-500": page.status >= 400
-		}}>
-		{$message}
+{#if valid}
+	<p class={["text-emerald-600", { "pb-0": inline }]}>
+		{valid}
 	</p>
 {/if}
+{#if failure}
+	<p class={["text-red-500", { "pb-0": inline }]}>
+		{failure}
+	</p>
+{/if}
+{#each issues as issue}
+	<p class={["text-red-500", { "pb-0": inline }]}>
+		{issue.message}
+	</p>
+{/each}
 
 <style>
 	button:not(.nopad) {

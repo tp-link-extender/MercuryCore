@@ -1,23 +1,14 @@
-import pageQuery from "$lib/server/pageQuery"
-import { db } from "$lib/server/surreal"
-import gamesQuery from "./games.surql"
+import { authorise } from "#lib/server/auth.ts"
+import { gamesPage } from "#lib/server/db/places.ts"
+import pageQuery from "#lib/server/pageQuery.ts"
+import type { PageServerLoadEvent } from "./$types"
 
-type Place = {
-	id: number
-	name: string
-	playerCount: number
-	serverPing: number
-	likeCount: number
-	dislikeCount: number
-}
-
-export async function load({ url }) {
+export async function load({ url, locals }: PageServerLoadEvent) {
+	await authorise(locals)
 	const { page, checkPages } = pageQuery(url)
 
-	const [places, pages] = await db.query<[Place[], number]>(gamesQuery, {
-		page,
-	})
+	const { places, pages } = await gamesPage(page)
 	checkPages(pages)
 
-	return { places, pages }
+	return { pages, places }
 }

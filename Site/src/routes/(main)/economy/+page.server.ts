@@ -1,23 +1,23 @@
-import { error } from "@sveltejs/kit"
-import { authorise } from "$lib/server/auth"
-import {
-	economyConnFailed,
-	getBalance,
-	getTransactions,
-	transformTransactions,
-} from "$lib/server/economy"
+import { historyOwner } from "economy/api"
+import { User } from "economy/types"
+import { balanceDependency } from "#lib/balance.ts"
+import { authorise } from "#lib/server/auth.ts"
+import { ownerData } from "#lib/server/economy.ts"
+import type { PageServerLoadEvent } from "./$types"
 
-export async function load({ fetch: f, locals }) {
+export async function load({ depends, fetch: f, locals }: PageServerLoadEvent) {
 	const { user } = await authorise(locals)
 
-	const balance = await getBalance(f, user.id)
-	if (!balance.ok) error(500, economyConnFailed)
-
-	const transactions = await getTransactions(f, user.id)
-	if (!transactions.ok) error(500, "Failed to fetch transactions")
+	depends(balanceDependency)
+	const transactions = await historyOwner(f, 100, new User(user.id))
+	if (!transactions.ok)
+		return {
+			ownerData: { assets: {}, groups: {}, users: {} },
+			transactions: undefined,
+		}
 
 	return {
-		balance: balance.value,
-		...(await transformTransactions(transactions.value)),
+		ownerData: await ownerData(transactions.value),
+		transactions: transactions.value.map(t => t.Serialise()),
 	}
 }

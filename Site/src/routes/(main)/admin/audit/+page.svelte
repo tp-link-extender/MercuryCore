@@ -1,12 +1,17 @@
 <script lang="ts">
-	import Head from "$components/Head.svelte"
-	import SidebarShell from "$components/SidebarShell.svelte"
-	import TabData from "$components/TabData"
-	import User from "$components/User.svelte"
+	
+	import { untrack } from "svelte"
+	import Head from "#components/Head.svelte"
+	import SidebarShell from "#components/SidebarShell.svelte"
+	import TabData from "#components/TabData.ts"
+	import User from "#components/User.svelte"
+import { formatDateTime } from "#lib/i18n.ts"
 
 	const { data } = $props()
 
-	let tabData = $state(TabData(data.url, ["Audit logs"], ["fa-list"]))
+	let tabData = $state(
+		untrack(() => TabData(data.url, ["Audit logs"], ["fa-list"]))
+	)
 
 	const colours = Object.freeze({
 		Account: "text-sky-500",
@@ -42,7 +47,7 @@
 					<td class={colours[log.action]}>{log.action}</td>
 					<td>{log.note}</td>
 					<td><User user={log.user} full thin /></td>
-					<td>{log.created.toLocaleString()}</td>
+					<td>{formatDateTime(log.created)}</td>
 				</tr>
 			{/each}
 		</tbody>

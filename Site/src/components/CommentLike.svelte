@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { ClassValue } from "svelte/elements"
-	import { type LikeForm, likeFns, type Scored } from "$lib/like2"
+	import { type LikeForm, likeFns, type Scored } from "#lib/like2.ts"
+	import { m } from "#lib/paraglide/messages.js"
 
 	let {
 		comment = $bindable(),
@@ -18,18 +19,22 @@
 </script>
 
 <form
-	{...likeForm.enhance(o => {
-		likeFns[o.data.action](comment)
+	{...likeForm.enhance(instance => {
+		const { action } = instance.fields.value()
+		if (typeof action === "string" && action in likeFns)
+			likeFns[action](comment)
 		comment = comment
-		o.submit()
+		instance.submit()
 	})}
 	class={class_}>
-	<input type="hidden" name="id" value={comment.id} />
+	<input {...likeForm.fields.id.as("hidden", comment.id)} />
 	<span class={{ "flex flex-col": !small }}>
 		<button
-			name="action"
-			value={comment.likes ? "unlike" : "like"}
-			aria-label={comment.likes ? "Unlike" : "Like"}
+			{...likeForm.fields.action.as(
+				"submit",
+				comment.likes ? "unlike" : "like"
+			)}
+			aria-label={comment.likes ? m.comment_unlike() : m.comment_like()}
 			class={["btn", smallClass]}>
 			<fa
 				fa-thumbs-up
@@ -54,9 +59,11 @@
 			{comment.score}
 		</span>
 		<button
-			name="action"
-			value={comment.dislikes ? "undislike" : "dislike"}
-			aria-label={comment.dislikes ? "Undislike" : "Dislike"}
+			{...likeForm.fields.action.as(
+				"submit",
+				comment.dislikes ? "undislike" : "dislike"
+			)}
+			aria-label={comment.dislikes ? m.comment_undislike() : m.comment_dislike()}
 			class={["btn", smallClass]}>
 			<fa
 				fa-thumbs-down

@@ -1,15 +1,19 @@
 <script lang="ts">
 	import nprogress from "nprogress"
-	import { onMount } from "svelte"
-	import { enhance } from "$app/forms"
-	import { navigating } from "$app/state"
-	import User from "$components/User.svelte"
+	import { onMount, untrack } from "svelte"
+	import LocalDate from "#components/LocalDate.svelte"
+	import NotificationLink from "#components/NotificationLink.svelte"
+	import User from "#components/User.svelte"
+	import { dismissForm } from "#lib/notifications.remote.ts"
+	import { m } from "#lib/paraglide/messages.js"
+	import { statusPing } from "#lib/session.remote.ts"
+	import { navigating, page } from "$app/state"
 
-	import "/src/nprogress.css"
-	import "/src/global.css"
-	import "/src/icons.css"
-	import "/src/daisyui/dropdown.css"
-	import "/src/daisyui/tooltip.css"
+	import "../nprogress.css"
+	import "../global.css"
+	import "../icons.css"
+	import "../styles/dropdown.css"
+	import "../styles/tooltip.css"
 	import "uno.css"
 
 	const { data, children } = $props()
@@ -26,7 +30,7 @@
 		timeout = null
 	}
 	// 100ms is the minimum time the loading bar will be shown
-	$effect(async () => {
+	$effect(() => {
 		if (!navigating || navigating.willUnload == null) return
 		stopTimeout()
 		if (navigating.type === "goto") {
@@ -36,9 +40,10 @@
 		}
 
 		timeout = setTimeout(nprogress.start, 100)
-		await navigating.complete
-		stopTimeout()
-		nprogress.done()
+		void navigating.complete.then(() => {
+			stopTimeout()
+			nprogress.done()
+		})
 	})
 
 	async function ping() {
@@ -47,31 +52,30 @@
 
 		// Save to localStorage so we don't ping multiple times if the user has multiple tabs open
 		const lastPing = localStorage.getItem("lastPing")
-		if (lastPing && Date.now() - +lastPing < 30e3) return
-		await fetch("/api?/statusping", {
-			method: "post",
-			body: new FormData()
-		})
+		if (lastPing && Date.now() - Number(lastPing) < 30e3) return
+		await statusPing()
 		localStorage.setItem("lastPing", Date.now().toString())
 	}
 	onMount(() => setInterval(ping, 30e3))
 
-	const notificationNotes: { [_: string]: string } = Object.freeze({
-		AssetApproved: "Asset approval",
-		FriendRequest: "Friend request",
-		Follower: "New follower",
-		ForumPostReply: "Reply to your post",
-		ForumReplyReply: "Reply to your reply",
-		AssetComment: "Comment on your asset",
-		AssetCommentReply: "Reply to your comment",
-		ForumMention: "Mention",
-		ForumPost: "New forum post",
-		ItemPurchase: "Item purchased",
-		Message: "New message",
-		NewFriend: "New friend"
+	const notificationNotes: { [_: string]: () => string } = Object.freeze({
+		AssetApproved: m.notification_asset_approved,
+		AssetComment: m.notification_asset_comment,
+		AssetCommentReply: m.notification_asset_comment_reply,
+		CommentReply: m.notification_asset_comment_reply,
+		Follower: m.notification_follower,
+		ForumMention: m.notification_forum_mention,
+		ForumPost: m.notification_forum_post,
+		ForumPostReply: m.notification_forum_post_reply,
+		ForumReplyReply: m.notification_forum_reply_reply,
+		FriendRequest: m.notification_friend_request,
+		ItemPurchase: m.notification_item_purchase,
+		Message: m.notification_message,
+		NewFriend: m.notification_new_friend
 	})
 
-	let notifications = $derived(data.notifications.filter(n => !n.read))
+	const notification = $derived(data.notification)
+	const remaining = $derived(data.unreadNotificationCount - 1)
 </script>
 
 <svelte:head>
@@ -90,47 +94,91 @@
 </svelte:head>
 
 <!-- Toast notifications -->
-<div class="max-w-110 fixed bottom-0 end-0 p-4 flex flex-col gap-4 z-10">
-	{#each notifications as notification}
-		<div
-			class="show bg-darker light-text rounded-2"
-			role="alert"
-			aria-live="assertive"
-			aria-atomic="true">
-			<div class="bg-a light-text flex p-2 rounded-t-2">
-				<a
-					href="/user/{notification.sender.username}"
-					class="light-text flex gap-3 items-center w-full no-underline">
-					<User
-						user={notification.sender}
-						size="1.6rem"
-						bg="background"
-						image />
-					<strong>
-						{notificationNotes[notification.type]}
-					</strong>
-					<small class="grey-text pr-4">
-						{notification.created.toLocaleString()}
-					</small>
-				</a>
-				<form
-					use:enhance
-					method="post"
-					action="/notifications?s={notification.id}">
-					<button
-						class="btn p-0 px-1 text-white hover:text-neutral-500"
-						aria-label="Close">
-						<fa fa-xmark-large></fa>
-					</button>
-				</form>
-			</div>
-			<a
-				href={notification.link}
-				class="light-text p-3 no-underline block rounded-2">
-				{notification.note}
-			</a>
+{#if notification && page.route.id !== "/(main)/notifications"}
+	<div class="notification-toast fixed end-0 z-10 w-full max-w-110 p-4 pointer-events-none">
+		<div class={[
+			"notification-stack pointer-events-auto",
+			{ "has-more": remaining > 0, "has-several": remaining > 1 }
+		]}>
+			{#key notification.id}
+				<div class="bg-darker light-text rounded-2" role="alert">
+					<div class="bg-a flex items-start gap-3 p-2 rounded-t-2">
+						<User
+							user={notification.sender}
+							size="1.6rem"
+							bg="background"
+							class="shrink-0" />
+						<div class="min-w-0 flex-1">
+							<strong class="block">{notificationNotes[notification.type]?.() ?? notification.type}</strong>
+							{#if remaining > 0}
+								<a
+									href="/notifications"
+									data-sveltekit-preload-data="off"
+									class="grey-text block text-xs no-underline hover:underline">
+									{m.notification_and_more({ count: remaining })}
+								</a>
+							{/if}
+						</div>
+						<small class="grey-text text-right">
+							<LocalDate date={notification.created} withTime />
+						</small>
+						{const dismiss = untrack(() => dismissForm.for(notification.id))}
+						<form {...dismiss}>
+							<button
+								class="btn p-0 px-1 text-white hover:text-neutral-500"
+								aria-label={m.common_close()}>
+								<fa fa-xmark-large></fa>
+							</button>
+						</form>
+					</div>
+					<NotificationLink
+						{notification}
+						preview
+						class="light-text p-5 no-underline block rounded-2" />
+				</div>
+			{/key}
 		</div>
-	{/each}
-</div>
+	</div>
+{/if}
 
 {@render children()}
+
+<style>
+	.notification-toast {
+		bottom: var(--bottom-nav-height, 0px);
+	}
+
+	.notification-stack {
+		position: relative;
+		isolation: isolate;
+	}
+	.has-more {
+		padding-block-end: 0.375rem;
+	}
+	.has-several {
+		padding-block-end: 0.75rem;
+	}
+	.has-more::before,
+	.has-several::after {
+		content: "";
+		position: absolute;
+		block-size: 1.5rem;
+		border-radius: 0 0 0.5rem 0.5rem;
+		pointer-events: none;
+	}
+	.has-more::before {
+		inset-inline: 0.5rem;
+		inset-block-end: 0;
+		background: var(--accent2);
+		z-index: -1;
+	}
+	.has-several::before {
+		inset-block-end: 0.375rem;
+	}
+	.has-several::after {
+		inset-inline: 1rem;
+		inset-block-end: 0;
+		background: var(--accent1);
+		z-index: -2;
+	}
+</style>

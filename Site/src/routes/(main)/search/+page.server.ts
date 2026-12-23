@@ -1,38 +1,36 @@
 import { error } from "@sveltejs/kit"
-import { db } from "$lib/server/surreal"
-import searchAssetsQuery from "./searchAssets.surql"
-import searchGroupsQuery from "./searchGroups.surql"
-import searchPlacesQuery from "./searchPlaces.surql"
-import searchUsersQuery from "./searchUsers.surql"
+import { authorise } from "#lib/server/auth.ts"
+import {
+	searchAssets,
+	searchGroups,
+	searchPlaces,
+	searchUsers,
+} from "#lib/server/db/search.ts"
+import { packageItemIds } from "#lib/server/packageItems.ts"
+import { ratelimited, tooManyRequests } from "#lib/server/ratelimit.ts"
+import type { PageServerLoadEvent } from "./$types"
 
-type Place = {
-	id: number
-	name: string
-	playerCount: number
-	serverPing: number
-	likeCount: number
-	dislikeCount: number
-}
+export async function load({
+	fetch: f,
+	getClientAddress,
+	locals,
+	url,
+}: PageServerLoadEvent) {
+	// Search matching is fuzzy and scans the table, so an unbounded query would be a cheap way to make the database do a lot of work
+	const query = (url.searchParams.get("q") || "")
+		.trim()
+		.slice(0, 100)
+		.trimEnd()
+	// Without a category, search users, the first category in the header dropdown, so the header form works without JavaScript
+	const requested = url.searchParams.get("c")?.toLowerCase() || "users"
+	// Catalog is the name the header dropdown shows for assets, so it is accepted as an alias
+	const category = requested === "catalog" ? "assets" : requested
+	// An empty search has nothing to look up, so it shows the page with no results rather than an error
+	if (!query) return { category, query }
 
-type Asset = {
-	id: number
-	name: string
-	price: number
-}
-
-type Group = {
-	id: string
-	name: string
-	memberCount: number
-}
-
-export async function load({ url }) {
-	const query = url.searchParams.get("q") || ""
-	const category = url.searchParams.get("c")?.toLowerCase() || ""
-	if (!query) error(400, "Missing search query")
-
-	// just freeze it bruh
-	const param = Object.freeze({ query })
+	// fuzzy scans are expensive, so repeat searches are limited per client
+	if (ratelimited("search", getClientAddress, 60, 30))
+		error(429, tooManyRequests)
 
 	// TODO: make this full-text search because that would be much nicer
 	switch (category) {
@@ -45,23 +43,22 @@ export async function load({ url }) {
 			// )
 			// if (foundUser) redirect(302, `/user/${query}`)
 
-			const [users] = await db.query<BasicUser[][]>(
-				searchUsersQuery,
-				param
-			)
-			return { query, category, users }
+			const { user } = await authorise(locals)
+			const users = await searchUsers(query, user.permissionLevel >= 3)
+			return { category, query, users }
 		}
 		case "places": {
-			const [places] = await db.query<Place[][]>(searchPlacesQuery, param)
-			return { query, category, places }
+			const places = await searchPlaces(query)
+			return { category, places, query }
 		}
 		case "assets": {
-			const [assets] = await db.query<Asset[][]>(searchAssetsQuery, param)
-			return { query, category, assets }
+			const assets = await searchAssets(query, await packageItemIds(f))
+			return { assets, category, query }
 		}
 		case "groups": {
-			const [groups] = await db.query<Group[][]>(searchGroupsQuery, param)
-			return { query, category, groups }
+			const { user } = await authorise(locals)
+			const groups = await searchGroups(query, user.permissionLevel >= 3)
+			return { category, groups, query }
 		}
 	}
 	error(400, "Invalid category")

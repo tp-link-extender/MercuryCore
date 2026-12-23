@@ -1,13 +1,23 @@
-import { json } from "@sveltejs/kit"
-import { db } from "$lib/server/surreal"
-import type { Asset } from "../+page.server"
-import catalogQuery from "../catalog.surql"
+import { error } from "@sveltejs/kit"
+import { assetSearch } from "#lib/assetSearch.ts"
+import { authorise } from "#lib/server/auth.ts"
+import { searchAssets } from "#lib/server/db/search.ts"
+import { packageItemIds } from "#lib/server/packageItems.ts"
+import { ratelimited, tooManyRequests } from "#lib/server/ratelimit.ts"
+import type { RequestEvent } from "./$types"
 
-export async function GET({ url }) {
-	const query = url.searchParams.get("q")?.trim() as string
-	const pageQ = url.searchParams.get("p") || "1"
-	const page = Number.isNaN(+pageQ) ? 1 : Math.max(1, Math.round(+pageQ))
+export async function GET({
+	fetch: f,
+	getClientAddress,
+	locals,
+	url,
+}: RequestEvent) {
+	await authorise(locals)
+	const query = assetSearch(url.searchParams)
+	if (!query) error(400, "Missing search query")
 
-	const [assets] = await db.query<Asset[][]>(catalogQuery, { query, page })
-	return json(assets)
+	if (ratelimited("search", getClientAddress, 60, 30))
+		error(429, tooManyRequests)
+
+	return Response.json(await searchAssets(query, await packageItemIds(f)))
 }

@@ -1,4 +1,3 @@
-import { json } from "@sveltejs/kit"
-import settings from "../settings.json"
+import { loadFlags } from "#lib/server/fflags.ts"
 
-export const GET = () => json(settings)
+export const GET = async () => Response.json(await loadFlags())
