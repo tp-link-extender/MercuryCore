@@ -54,10 +54,6 @@ clientsettings.api.mercs.dev {
 		max_size 10MB
 	}
 	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
-	request_body {
-		max_size 10MB
-	}
-	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
 	rewrite /Setting/QuietGet/ClientSharedSettings/* /api/clientsharedsettings/2016
 	rewrite /Setting/QuietGet/ClientSharedSettings /api/clientsharedsettings/2016
 	rewrite /Setting/QuietGet/ClientAppSettings/* /api/clientappsettings/2016
