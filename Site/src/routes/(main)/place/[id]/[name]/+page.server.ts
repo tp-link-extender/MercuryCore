@@ -44,7 +44,8 @@ export async function load({
 	// ahh, reminds me of early Mercury 2
 	const slug = encode(place.name)
 	if (!couldMatch(place.name, params.name))
-		redirect(302, `/place/${id}/${slug}`)
+		// Invitation links made before a rename still need their ticket
+		redirect(302, `/place/${id}/${slug}${url.search}`)
 
 	// don't check gameserver status here or your mercury will slow to a crawl
 
