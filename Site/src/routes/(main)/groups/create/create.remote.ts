@@ -6,6 +6,7 @@ import { authorise } from "#lib/server/auth.ts"
 import { createGroupRecord } from "#lib/server/db/groups.ts"
 import { findWhere } from "#lib/server/db/records.ts"
 import exclude from "#lib/server/exclude.ts"
+import filter from "#lib/server/filter.ts"
 import { Record } from "#lib/server/surreal.ts"
 import type { ClientForm } from "#lib/validate.ts"
 import { form, getRequestEvent } from "$app/server"
@@ -28,7 +29,7 @@ export const formData: ClientForm<typeof schema.infer> = form(
 		const { user } = await authorise(locals)
 
 		// Surrounding spaces would let a name look like an existing one, or pass the length check with fewer characters
-		const name = untrimmed.trim()
+		const name = filter(untrimmed.trim())
 		if (name.length < 3)
 			return issues.name("Group name must be at least 3 characters")
 

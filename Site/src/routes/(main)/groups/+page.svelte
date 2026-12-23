@@ -19,7 +19,7 @@
 
 	{#if data.groups.length > 0}
 		<div class="grid text-0.9rem">
-			{#each data.groups as group, num (group.name)}
+			{#each data.groups as group, num (group.id)}
 				<Group {group} {num} total={data.groups.length} />
 			{/each}
 		</div>
