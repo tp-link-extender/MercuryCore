@@ -9,6 +9,17 @@ import type { RequestEvent } from "./$types"
 
 const noRenderTypes = Object.freeze([1])
 
+async function recreateThumbnail(
+	id: number,
+	imageAssetId: number,
+	prepare: typeof thumbnail | typeof tShirtThumbnail
+): Promise<void> {
+	const image = Bun.file(`../data/assets/${imageAssetId}`)
+	if (!(await image.exists())) return
+	const save = await prepare(await image.arrayBuffer())
+	await save(id)
+}
+
 export async function GET({ locals, params, request, url }: RequestEvent) {
 	const { user } = await authorise(locals)
 	// checked here rather than in a route matcher, so a malformed id gets the same JSON 404 as a missing asset
@@ -73,22 +84,17 @@ export async function GET({ locals, params, request, url }: RequestEvent) {
 	}
 
 	// If the asset is visible, but the file doesn't exist (waiting for RCC?)
-	switch (asset.type) {
-		case 2: {
-			// Recreate the T-Shirt thumbnail
-			const file = Bun.file(`../data/assets/${asset.imageAssetId}`)
-			if (await file.exists())
-				void tShirtThumbnail(await file.arrayBuffer()).then(f => f(id))
-			break
-		}
-		case 18: {
-			// Recreate the icon thumbnail
-			const file = Bun.file(`../data/assets/${asset.imageAssetId}`)
-			if (await file.exists())
-				void thumbnail(await file.arrayBuffer()).then(f => f(id))
-			break
-		}
-	}
+	const prepare =
+		asset.type === 2
+			? tShirtThumbnail
+			: asset.type === 18
+				? thumbnail
+				: undefined
+	// Runs in the background. An unhandled rejection would stop the whole Site, so a failure is caught here.
+	if (prepare)
+		recreateThumbnail(id, asset.imageAssetId, prepare).catch(err =>
+			console.error("Failed to recreate asset thumbnail", id, err)
+		)
 
 	redirect(302, "/dots.png")
 }
