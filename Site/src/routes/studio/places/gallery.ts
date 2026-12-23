@@ -1,6 +1,7 @@
 import { type RequestEvent, redirect } from "@sveltejs/kit"
 import { prices } from "economy/api"
 import sharp from "sharp"
+import type { ComponentProps } from "svelte"
 import { render } from "svelte/server"
 import config from "#lib/server/config.ts"
 import { type StudioPlace, studioPlacesOf } from "#lib/server/db/places.ts"
@@ -42,6 +43,25 @@ export async function gallery(
 			console.error("Failed to load Studio places", err)
 		}
 
+	return renderGallery(locals, user, {
+		creationIssue: issue,
+		legacy: mode !== "develop" && url.searchParams.get("studio") === "2013",
+		limit,
+		mode,
+		placeCount: ids?.length,
+		places,
+		price,
+	})
+}
+
+export async function renderGallery(
+	locals: App.Locals,
+	user: SessionUser,
+	props: Omit<
+		ComponentProps<typeof StudioPlaces>,
+		"avatar" | "currency" | "icon" | "name" | "user"
+	>
+): Promise<Response> {
 	const avatar = await navbarImage(
 		`../data/avatars/${toRawId(user.id)}-head.png`
 	).catch(() => navbarImage("static/dots.png"))
@@ -51,17 +71,10 @@ export async function gallery(
 	const document = await render(StudioPlaces, {
 		props: {
 			avatar,
-			creationIssue: issue,
+			...props,
 			currency: config.CurrencySymbol,
 			icon: logo,
-			legacy:
-				mode !== "develop" && url.searchParams.get("studio") === "2013",
-			limit,
-			mode,
 			name: config.Name,
-			placeCount: ids?.length,
-			places,
-			price,
 			user,
 		},
 	})
