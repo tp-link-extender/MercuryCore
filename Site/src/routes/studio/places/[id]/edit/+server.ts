@@ -12,7 +12,7 @@ export async function GET(event: RequestEvent): Promise<Response> {
 	const title = encodeURIComponent(name)
 	const filename = title.replaceAll(
 		/['()*]/g,
-		c => `%${c.charCodeAt(0).toString(16).toUpperCase()}`
+		c => `%${c.codePointAt(0)?.toString(16).toUpperCase()}`
 	)
 	return new Response(file, {
 		headers: {

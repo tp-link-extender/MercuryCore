@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test"
+import { rejects } from "node:assert/strict"
 import { mkdtemp, readdir, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join, relative } from "node:path"
@@ -39,9 +40,10 @@ test("publishes current 420 × 420 Orbiter thumbnails and rejects invalid images
 		expect(invalid).toBeInstanceOf(Error)
 		expect(invalid).toMatchObject({ message: "Invalid asset thumbnail" })
 		const wrongSize = await sharp(image).resize(150, 150).toBuffer()
-		await expect(
-			saveAssetThumbnail(path, wrongSize, isCurrent)
-		).rejects.toThrow("Invalid asset thumbnail")
+		await rejects(
+			saveAssetThumbnail(path, wrongSize, isCurrent),
+			/Invalid asset thumbnail/
+		)
 		expect(new Uint8Array(await Bun.file(path).arrayBuffer())).toEqual(
 			new Uint8Array(image)
 		)
