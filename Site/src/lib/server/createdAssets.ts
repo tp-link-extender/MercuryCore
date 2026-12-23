@@ -1,4 +1,5 @@
 import { inventory, packageContents, type ReturnValue } from "economy/api"
+import type { Items } from "economy/items"
 import {
 	LimitedSource,
 	PackageSource,
@@ -14,9 +15,16 @@ export async function createdAssetIds(
 ): ReturnValue<Set<number>> {
 	const items = await inventory(f, new User(userId))
 	if (!items.ok) return items
+	return createdIdsFromInventory(f, items.value)
+}
+
+export async function createdIdsFromInventory(
+	f: typeof globalThis.fetch,
+	items: Items
+): ReturnValue<Set<number>> {
 	const ids = new Set<number>()
 	const packages: PackageSource[] = []
-	for (const item of items.value.One)
+	for (const item of items.One)
 		if (item instanceof LimitedSource || item instanceof UnlimitedSource)
 			ids.add(item.ID)
 		else if (item instanceof PackageSource) packages.push(item)
