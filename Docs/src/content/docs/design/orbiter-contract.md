@@ -44,8 +44,9 @@ The Orbiter generates a token for each job, and a callback with a missing or out
 ## Orbiter calls the Site
 
 - `GET {SITE_URL}/game/{placeId}/serve`: fetches the serve loadscript for a gameserver. Sends the bearer key. Responds `200` with the script as text.
+- `GET {SITE_URL}/game/{placeId}`: fetches the place file for a gameserver hosted by Studio. Sends the bearer key. Responds `200` with the file.
 - `GET {SITE_URL}/api/game/validatejoin?ticket=&userId=&username=&placeId=`: checks a joining player's ticket. Sends the bearer key. Responds `200` with `OK` and uses up the ticket if it was claimed for that user and place, and otherwise responds `400`, `403`, or `409` with `NO`. A gameserver hosted by Studio calls this route itself, with the `serverTicket` from its serve script in place of the bearer key.
-- `POST {SITE_URL}/api/render/update/{renderId}`: reports render progress. Sends the bearer key with `Content-Type: application/octet-stream`. The body is the status line and a newline, then for `Completed` the big-endian `uint32` body length, the big-endian `uint32` head length, the body image, and the head image. The status is `Rendering` or `Completed`. The Site responds `200`.
+- `POST {SITE_URL}/api/render/update/{renderId}`: reports render progress. Sends the bearer key with `Content-Type: application/octet-stream`. The body is the status line and a newline, then for `Completed` the big-endian `uint32` body length, the big-endian `uint32` head length, the body image, and the head image. The status is `Rendering`, `Completed`, or `Error`. The Site responds `200`.
 
 `SITE_URL` is the one Site address that the Orbiter uses for all of these, including a scheme and no trailing slash.
 
@@ -56,7 +57,7 @@ Error responses are JSON `{"error": "<message>"}` with one of these statuses:
 - `400`: bad id or body
 - `401`: missing or wrong bearer
 - `404`: unknown gameserver or render
-- `409`: the place shares a port with another gameserver which is running or starting
+- `409`: the place shares a port with another gameserver which is running or starting, is still closing, or was closed while it was starting
 - `413`: body too large
 - `500`: the Orbiter failed to do the work
 
