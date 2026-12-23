@@ -213,3 +213,15 @@ describe("random ids", () => {
 			expect(RandStringId()).toMatch(/^[0-9a-z]{20}$/)
 	})
 })
+
+describe("Transfer equality", () => {
+	test("compares owners by type and ID, not by reference", () => {
+		const read = Transfer.Deserialise(
+			new BufReader(saleTransfer().Serialise())
+		)
+
+		expect(read.Equal(saleTransfer())).toBe(true)
+		expect(stipendTransfer().Equal(stipendTransfer())).toBe(true)
+		expect(read.Equal(stipendTransfer())).toBe(false)
+	})
+})

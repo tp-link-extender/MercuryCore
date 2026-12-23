@@ -107,7 +107,9 @@ export class Send {
 	}
 
 	Equal(other: Send): boolean {
-		if (this.Owner !== other.Owner) return false
+		if (this.Owner === null || other.Owner === null) {
+			if (this.Owner !== other.Owner) return false
+		} else if (!sameItem(this.Owner, other.Owner)) return false
 		return this.Items.Equal(other.Items)
 	}
 
