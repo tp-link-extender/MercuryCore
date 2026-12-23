@@ -208,14 +208,19 @@ export async function updateAsset(args: {
 	return txValue(results) === true
 }
 
-/** Stores a reuploaded file's visibility and records the upload in the audit log. */
+/**
+ * Stores a reuploaded file's visibility and records the upload in the audit log.
+ * @returns Whether it was stored. False when the asset is gone, or is moderated and `allowModerated` is not set.
+ */
 export async function recordReupload(args: {
+	allowModerated: boolean
 	asset: RecordId<"asset">
 	note: string
 	user: RecordId<"user">
 	visibility: string
-}): Promise<void> {
-	await dbQuery(reuploadQuery, args)
+}): Promise<boolean> {
+	const results = await dbQuery(reuploadQuery, args)
+	return txValue(results) === true
 }
 
 interface VersionedReupload {

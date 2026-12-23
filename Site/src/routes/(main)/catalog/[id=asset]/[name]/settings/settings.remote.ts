@@ -117,7 +117,8 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 			return issues.asset("Packages cannot be reuploaded")
 
 		// a moderated asset can't be taken out of moderation by its owner reuploading it
-		if (asset.visibility === "Moderated" && user.permissionLevel < 4)
+		const allowModerated = user.permissionLevel >= 4
+		if (asset.visibility === "Moderated" && !allowModerated)
 			return issues.asset(m.catalog_reupload_moderated())
 
 		// limited before reading and validating the file, so invalid-image spam still counts
@@ -186,8 +187,15 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 			fs.mkdirSync("../data/thumbnails")
 
 		// Hide unreviewed content before replacing files at their live paths.
-		if (!autoApprove)
-			await recordReupload({ ...upload, visibility: "Pending" })
+		if (
+			!autoApprove &&
+			!(await recordReupload({
+				...upload,
+				allowModerated,
+				visibility: "Pending",
+			}))
+		)
+			return issues.asset(m.catalog_reupload_moderated())
 
 		const jobs: Promise<unknown>[] = []
 
@@ -242,8 +250,15 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 		}
 
 		// A failed replacement must never approve the previous file.
-		if (autoApprove)
-			await recordReupload({ ...upload, visibility: "Visible" })
+		if (
+			autoApprove &&
+			!(await recordReupload({
+				...upload,
+				allowModerated,
+				visibility: "Visible",
+			}))
+		)
+			return issues.asset(m.catalog_reupload_moderated())
 
 		if ([11, 12].includes(asset.type))
 			try {
