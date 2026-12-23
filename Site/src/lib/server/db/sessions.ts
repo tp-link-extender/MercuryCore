@@ -12,8 +12,10 @@ import seenQuery from "./sessions/seen.surql"
 import validateQuery from "./sessions/validate.surql"
 
 type SessionValidationResult =
-	| { session: string; user: SessionUser }
-	| { session: null; user: null }
+	| { extended: boolean; session: string; user: SessionUser }
+	| { extended: false; session: null; user: null }
+
+const noSession = Object.freeze({ extended: false, session: null, user: null })
 
 /**
  * Starts a session and replaces the previous token, if supplied, in the same transaction.
@@ -39,7 +41,7 @@ export async function createSession(
 
 /**
  * Checks a session token, extending it if it's close to expiring.
- * @returns The session and the user it belongs to, or nulls if the session is missing or expired.
+ * @returns The session, the user it belongs to and whether it was extended, or nulls if the session is missing or expired.
  */
 export async function validateSession(
 	token: string
@@ -49,9 +51,9 @@ export async function validateSession(
 		sess: Record("session", hashSessionToken(token)),
 	})
 	const res = txValue(results)
-	if (!res?.session || !res.user) return { session: null, user: null }
+	if (!res?.session || !res.user) return noSession
 	// The raw token is the cookie value; only its hash is stored
-	return { session: token, user: res.user }
+	return { extended: res.extended, session: token, user: res.user }
 }
 
 export async function invalidateSession(token: string): Promise<void> {

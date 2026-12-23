@@ -130,32 +130,24 @@ async function finish({ event, resolve }: Parameters<Handle>[0]) {
 	})
 }
 
-/** Clears the session from locals and stops the browser sending a token that can never work again. */
-function clearSession({ event }: Parameters<Handle>[0]) {
-	event.locals.moderated = false
-	event.locals.session = null
-	event.locals.user = null
-	event.cookies.delete(cookieName, { path: "/" })
-}
-
 async function handleRequest(e: Parameters<Handle>[0]) {
 	const { event } = e
 
-	const token = event.cookies.get(cookieName)
-	if (!token) {
-		clearSession(e)
-		return finish(e)
-	}
+	event.locals.moderated = false
+	event.locals.session = null
+	event.locals.user = null
 
-	const { session, user } = await validateSession(token)
-	if (!session || !user) {
-		clearSession(e)
-		return finish(e)
-	}
+	const token = event.cookies.get(cookieName)
+	if (!token) return finish(e)
+
+	// A dead token's cookie is left for the next login to replace. Changing a password replaces the cookie while other requests, such as images, may still be in flight with the old token, and clearing it in a late response would log the user out
+	const { extended, session, user } = await validateSession(token)
+	if (!session || !user) return finish(e)
 
 	event.locals.session = session
 	event.locals.user = user
-	event.cookies.set(cookieName, session, cookieOptions)
+	// Only renewed along with the session, as setting it on every response would let a late one put an old token back
+	if (extended) event.cookies.set(cookieName, session, cookieOptions)
 	if (
 		isLocale(user.locale) &&
 		event.cookies.get(localeCookieName) !== user.locale

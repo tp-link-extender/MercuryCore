@@ -8,10 +8,11 @@ IF $s AND $s.expires < $now {
 };
 LET $s = IF $s AND $s.expires >= $now { $s } ELSE { NONE };
 
-# Sessions in use are extended in the database once less than 15 days are left, as the cookie's maxAge is renewed on every request. A session can't be extended past 90 days from its creation, so a stolen token doesn't last forever
-LET $cap = IF $s { $s.created + 90d } ELSE { NONE };
-IF $s AND $s.expires < $now + 15d AND $cap > $now {
-	UPDATE $sess SET expires = IF $cap < $now + 30d { $cap } ELSE { $now + 30d };
+# Sessions in use are extended once less than 15 days are left, and the hooks renew the cookie at the same time. A session can't be extended past 90 days from its creation, so a stolen token doesn't last forever
+LET $until = IF $s { array::min([$s.created + 90d, $now + 30d]) } ELSE { NONE };
+LET $extended = !!$s AND $s.expires < $now + 15d AND $until > $s.expires;
+IF $extended {
+	UPDATE $sess SET expires = $until;
 };
 
 # Only what every request needs: the hooks read the theme and CSS, and the layout shows the rest.
@@ -27,6 +28,7 @@ LET $u = (SELECT
 FROM $sess<-hasSession<-user WHERE $s)[0];
 
 {
+	extended: $extended,
 	session: IF $s { record::id($s.id) } ELSE { NONE },
 	user: $u,
 };
