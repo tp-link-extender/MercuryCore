@@ -21,6 +21,8 @@ import { usernameTest } from "#lib/typeTests.ts"
 import type { ClientForm } from "#lib/validate.ts"
 import { form, getRequestEvent } from "$app/server"
 
+const emailProblem = "must be a valid RFC-5321 email address"
+
 const schemaInitial = type({
 	_cpassword: "16 <= string <= 6969",
 	_password: "16 <= string <= 6969",
@@ -32,7 +34,7 @@ const schema = type({
 		email: type("string <= 254")
 			.and(type(/^[^\s@]+@[^\s@]+$/))
 			.configure({
-				problem: "must be a valid RFC-5321 email address",
+				problem: emailProblem,
 			}),
 	}), // https://youtu.be/mrGfahzt-4Q?t=1563
 	_cpassword: "16 <= string <= 6969",
@@ -126,11 +128,15 @@ export const register: ClientForm<typeof schema.infer> = form(
 				username,
 			})
 		} catch (err) {
-			// Another request registered this email address or username first
-			if (err instanceof Error && err.message.includes("emailLowerI"))
+			if (!(err instanceof Error)) throw err
+			// Another request registered this email address or username first. The same username in the same case breaks usernameI, and in another case usernameLowerI
+			if (err.message.includes("`emailLowerI`"))
 				invalid(issues.email(m.register_email_taken()))
-			if (err instanceof Error && err.message.includes("usernameLowerI"))
+			if (/`username(Lower)?I`/.test(err.message))
 				invalid(issues.username(m.register_username_taken()))
+			// The database is stricter about addresses than the schema, for example about "a..b@example.com"
+			if (err.message.includes("for field `email`"))
+				invalid(issues.email(emailProblem))
 			throw err
 		}
 		if (!user) {
