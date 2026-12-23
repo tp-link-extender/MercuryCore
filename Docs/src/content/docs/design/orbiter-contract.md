@@ -10,7 +10,7 @@ The Orbiter is the single service on the RCC machine that manages gameservers an
 | Listener | Address | Caller | Auth |
 | --- | --- | --- | --- |
 | Private | `127.0.0.1:64991` (configurable with `PRIVATE_ADDR`) | Site | Bearer `ORBITER_KEY` |
-| Loopback | `127.0.0.1:64990` | RCC scripts and Studio, on the same machine | None (loopback only); callback pings carry a per-job token |
+| Loopback | `127.0.0.1:64990` | RCC scripts on the same machine | None (loopback only); callback pings carry a per-job token |
 | Public | `:64992` in dev, `gs.{DOMAIN}` on 443 in production | Browsers | None (read-only) |
 
 The public listener serves only `GET /{id}`, on its own mux. It must never expose the private or loopback routes.
@@ -32,13 +32,12 @@ The key also guards the Site's `GET /game/{id}` place-file route and `GET /game/
 
 Gameserver ids are decimal integers. Render ids are SurrealDB record ids, validated by the Orbiter as `[A-Za-z0-9_-]`, 1 to 64 characters.
 
-## Loopback listener (RCC and Studio call the Orbiter)
+## Loopback listener (RCC calls the Orbiter)
 
 - `POST /ping/{renderId}`: render status from the RCC render script. The body is a status line, then for `Completed` the base64 body and head images, as sent today.
 - `POST /hostping/{placeId}`: status from a hosted gameserver. The body is a status line, then an optional user id. Statuses are `Loaded`, `Ready`, `Heartbeat`, `PlayerAdded`, `PlayersLeft`, `Unoccupied`, and `Closed`.
-- `GET /serve/{placeId}?t={token}`: the Studio serve script, with a token that the Orbiter generates. The Site never sees or sends tokens.
 
-The Orbiter writes its own loopback URLs into scripts it sends to RCC or Studio.
+The Orbiter writes its loopback URLs into RCC scripts. For 2013 Studio, it saves the signed script from the Site in a temporary file under Studio’s `content` directory. Studio loads it through `rbxasset://`. The Orbiter removes the file when the server starts listening or stops.
 
 ## Orbiter calls the Site
 
