@@ -40,12 +40,10 @@ const schema = type({
 	id: idTest,
 })
 
-const reviewKindNames = ["audio", "mesh", "script", "model"] as const
-
 const reviewSchema = type({
 	id: idTest,
-	"kind?": type.enumerated(...reviewKindNames),
-	"version?": /^(?:[a-f0-9]{64}|legacy)$/,
+	// The token of the submission the reviewer was shown, or "none" when it has no token
+	"token?": /^(?:[0-9a-z]{20}|none)$/,
 })
 
 async function getData(id: string, staleReview?: () => never) {
@@ -64,7 +62,7 @@ async function getData(id: string, staleReview?: () => never) {
 		if (staleReview) staleReview()
 		error(404, "Asset not found")
 	}
-	// Versioned reviews can only update pending assets, as checked in the transaction.
+	// Queue reviews can only update pending assets, as checked in the transaction.
 	if (
 		!staleReview &&
 		asset.visibility !== "Pending" &&
@@ -82,30 +80,56 @@ async function getData(id: string, staleReview?: () => never) {
 		fileVersion: asset.fileVersion,
 		id: assetId,
 		params,
+		reviewToken: asset.reviewToken ?? "none",
 	}
 }
 
-const reviewKinds = Object.freeze({
-	audio: typeToNumber.Audio,
-	mesh: typeToNumber.Mesh,
-	model: typeToNumber.Model,
-	script: typeToNumber.Script,
-})
+/** Whether the file of a pending asset is still intact, and can be decided on. */
+async function reviewable(
+	id: number,
+	assetType: number,
+	fileVersion: string | undefined,
+	approve: boolean
+): Promise<boolean> {
+	if (isPublishingAsset(id)) return false
+	if (assetType === typeToNumber.Script) {
+		if (!fileVersion) return !approve
+		return (await pendingScriptSource(id, fileVersion)) !== undefined
+	}
+	if (!approve) return true
+	if (assetType === typeToNumber.Audio) {
+		const bytes = await readAudioFile(id)
+		return bytes !== undefined && audioVersionMatches(bytes, fileVersion)
+	}
+	if (assetType === typeToNumber.Model)
+		return (
+			(await readModelFile(id, "Pending", fileVersion ?? "legacy")) !==
+			undefined
+		)
+	if (assetType !== typeToNumber.Mesh) return true
 
-const staleMessages = Object.freeze({
-	audio: m.audio_review_stale,
-	mesh: m.mesh_review_stale,
-	model: m.model_review_stale,
-	script: m.script_review_stale,
-})
+	if (!fileVersion) return false
+	const preview = await readBoundedFile(
+		assetThumbnailPath(id, fileVersion),
+		20_000_000
+	)
+	const bytes = await readMeshFile(id)
+	if (!preview || !bytes || !fileVersionMatches(bytes, fileVersion))
+		return false
+	try {
+		await validateThumbnail(preview, 1024, 1024, "mesh")
+		return true
+	} catch {
+		return false
+	}
+}
 
 async function decideAsset(
-	{ id, kind, version }: typeof reviewSchema.infer,
+	{ id, token }: typeof reviewSchema.infer,
 	issues: Issues,
 	approve: boolean
 ): Promise<void> {
-	const stale = (reviewKind?: keyof typeof reviewKinds): never =>
-		invalid(issues(staleMessages[reviewKind ?? "audio"]()))
+	const stale = (): never => invalid(issues(m.asset_review_stale()))
 	const {
 		assetName,
 		assetType,
@@ -113,71 +137,28 @@ async function decideAsset(
 		id: assetId,
 		fileVersion,
 		params,
-	} = await getData(id, version && kind ? () => stale(kind) : undefined)
-	const assetKind = reviewKindNames.find(
-		key => reviewKinds[key] === assetType
-	)
+		reviewToken,
+	} = await getData(id, token ? stale : undefined)
+	const pending = assetVisibility === "Pending"
+	if (pending ? token !== reviewToken : token) stale()
 	if (
-		(kind || version) &&
-		(!kind ||
-			!version ||
-			reviewKinds[kind] !== assetType ||
-			assetVisibility !== "Pending")
+		pending &&
+		(!(await reviewable(assetId, assetType, fileVersion, approve)) ||
+			isPublishingAsset(assetId))
 	)
-		stale(kind ?? assetKind)
-	if (assetKind && assetVisibility === "Pending") {
-		if (
-			!version ||
-			!kind ||
-			(fileVersion ?? "legacy") !== version ||
-			isPublishingAsset(assetId)
-		)
-			return stale(assetKind)
-		if (
-			assetType === 5 &&
-			(approve || version !== "legacy") &&
-			(await pendingScriptSource(assetId, version)) === undefined
-		)
-			stale(assetKind)
-		if (assetType === 3 && approve) {
-			const bytes = await readAudioFile(assetId)
-			if (!bytes || !audioVersionMatches(bytes, fileVersion, version))
-				stale(assetKind)
-		}
-		if (assetType === 4 && approve) {
-			const preview = await readBoundedFile(
-				assetThumbnailPath(assetId, version),
-				20_000_000
-			)
-			const bytes = await readMeshFile(assetId)
-			if (!preview || !bytes || !fileVersionMatches(bytes, version))
-				return stale(assetKind)
-			try {
-				await validateThumbnail(preview, 1024, 1024, "mesh")
-			} catch {
-				stale(assetKind)
-			}
-		}
-		if (
-			assetType === 10 &&
-			approve &&
-			!(await readModelFile(assetId, "Pending", version))
-		)
-			stale(assetKind)
-		if (isPublishingAsset(assetId)) stale(assetKind)
-	}
+		stale()
 	// Script approval always requires source review, including for previously reviewed scripts.
-	if (assetType === 5 && approve && assetVisibility !== "Pending")
-		stale("script")
+	if (assetType === typeToNumber.Script && approve && !pending) stale()
+
 	const reviewed = await setAssetVisibility({
 		...params,
 		assetType,
-		expectedVersion: version,
+		expectedToken: token,
 		note: `${approve ? "Approve" : "Moderate"} asset ${assetName} (id ${assetId})`,
 		visibility: approve ? "Visible" : "Moderated",
 	})
-	if (!reviewed && (assetKind || version)) stale(assetKind)
-	if (reviewed && approve && assetType === 10) {
+	if (!reviewed) stale()
+	if (approve && assetType === typeToNumber.Model) {
 		const { fetch: f } = getRequestEvent()
 		await requestRender(f, "Model", assetId).catch(err =>
 			console.error("Failed to queue approved model render", assetId, err)
@@ -207,14 +188,14 @@ export const rerenderForm = form(schema, async ({ id }, issues) => {
 
 	if (assetType === 4) {
 		if (!fileVersion || isPublishingAsset(assetId))
-			return issues(m.mesh_review_stale())
+			return issues(m.asset_review_stale())
 		const bytes = await readMeshFile(assetId)
 		if (
 			!bytes ||
 			!fileVersionMatches(bytes, fileVersion) ||
 			isPublishingAsset(assetId)
 		)
-			return issues(m.mesh_review_stale())
+			return issues(m.asset_review_stale())
 		queueMeshThumbnail(f, assetId, fileVersion)
 		return
 	}

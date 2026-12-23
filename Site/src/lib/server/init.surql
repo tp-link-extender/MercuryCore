@@ -14,6 +14,8 @@ DEFINE TABLE OVERWRITE asset SCHEMAFULL TYPE NORMAL;
 	DEFINE FIELD OVERWRITE forSale ON asset TYPE bool DEFAULT true;
 	DEFINE FIELD OVERWRITE name ON asset TYPE string;
 	DEFINE FIELD OVERWRITE price ON asset TYPE int DEFAULT 0;
+	# Regenerated with every change a reviewer has to see, so a decision only applies to what they were shown. Assets which have not changed since before this field existed have none
+	DEFINE FIELD OVERWRITE reviewToken ON asset TYPE option<string>;
 	DEFINE FIELD OVERWRITE type ON asset TYPE int;
 	DEFINE FIELD OVERWRITE updated ON asset TYPE datetime DEFAULT ALWAYS time::now();
 	DEFINE FIELD OVERWRITE visibility ON asset TYPE string DEFAULT "Pending";

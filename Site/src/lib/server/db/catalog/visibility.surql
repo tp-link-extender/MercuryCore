@@ -1,14 +1,11 @@
 BEGIN TRANSACTION;
 LET $matched = UPDATE $asset SET visibility = $visibility
-	WHERE type = $assetType AND IF $expectedVersion = NULL {
-		(type NOT IN [3, 4, 5, 10] OR visibility != "Pending")
-			AND (type != 5 OR $visibility = "Moderated")
+	WHERE type = $assetType AND IF $expectedToken = NULL {
+		visibility != "Pending" AND (type != 5 OR $visibility = "Moderated")
 	} ELSE {
-		type IN [3, 4, 5, 10] AND visibility = "Pending" AND IF $expectedVersion = "legacy" {
-			fileVersion = NONE AND (type NOT IN [4, 5] OR $visibility != "Visible")
-		} ELSE {
-			fileVersion = $expectedVersion
-		}
+		visibility = "Pending"
+			AND reviewToken = (IF $expectedToken = "none" { NONE } ELSE { $expectedToken })
+			AND (type NOT IN [4, 5] OR fileVersion != NONE OR $visibility != "Visible")
 	}
 	RETURN BEFORE;
 IF array::len($matched) {

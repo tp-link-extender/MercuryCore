@@ -20,6 +20,7 @@ import pendingQuery from "./catalog/pending.surql"
 import purgeQuery from "./catalog/purge.surql"
 import restoreVersionedReuploadQuery from "./catalog/restoreVersionedReupload.surql"
 import reuploadQuery from "./catalog/reupload.surql"
+import reuploadSavedQuery from "./catalog/reuploadSaved.surql"
 import reuploadVersionedAssetQuery from "./catalog/reuploadVersionedAsset.surql"
 import selectionPageQuery from "./catalog/selectionPage.surql"
 import settingsQuery from "./catalog/settings.surql"
@@ -148,6 +149,7 @@ export function assetForSale(id: number): Promise<AssetForSale | undefined> {
 export interface AssetFind {
 	fileVersion?: string
 	name: string
+	reviewToken?: string
 	type: number
 	visibility: string
 }
@@ -221,6 +223,11 @@ export async function recordReupload(args: {
 }): Promise<boolean> {
 	const results = await dbQuery(reuploadQuery, args)
 	return txValue(results) === true
+}
+
+/** Makes reviews of the previous files stale, and stops their renders, once a reupload has replaced them. */
+export async function reuploadSaved(asset: RecordId<"asset">): Promise<void> {
+	await dbQuery(reuploadSavedQuery, { asset })
 }
 
 interface VersionedReupload {
@@ -369,6 +376,7 @@ export interface PendingAsset {
 	id: number
 	imageAsset?: { id: number; name: string }
 	name: string
+	reviewToken?: string
 	type: number
 }
 
@@ -395,18 +403,22 @@ export async function imageAssetIdOf(id: number): Promise<number | undefined> {
 	return asset?.iaid
 }
 
-/** Sets an asset's visibility, and its image asset's, logged by the moderator who did it. */
+/**
+ * Sets an asset's visibility, and its image asset's, logged by the moderator who did it.
+ * @param args.expectedToken The token of the pending submission that was reviewed, or "none" when it has no token. Omit to act on an asset that has already been reviewed.
+ * @returns Whether it was set. False when the asset is no longer in the state that was reviewed.
+ */
 export async function setAssetVisibility(args: {
 	asset: RecordId<"asset">
 	assetType: number
-	expectedVersion?: string
+	expectedToken?: string
 	note: string
 	user: RecordId<"user">
 	visibility: string
 }): Promise<boolean> {
 	const results = await dbQuery(setVisibilityQuery, {
 		...args,
-		expectedVersion: args.expectedVersion ?? null,
+		expectedToken: args.expectedToken ?? null,
 	})
 	return txValue(results) === true
 }

@@ -41,7 +41,7 @@
 	{#each data.thumbnails as thumbnail (thumbnail.version)}
 		<ThumbnailApprove {thumbnail} onissue={message => reviewIssue = message} />
 	{/each}
-	{#each data.assets as asset, num (`${asset.id}:${asset.fileVersion ?? ""}`)}
+	{#each data.assets as asset, num (`${asset.id}:${asset.reviewToken ?? ""}`)}
 		<AssetApprove {asset} {num} total={data.assets.length} onissue={message => reviewIssue = message} />
 	{/each}
 	{#if !data.assets.length && !data.thumbnails.length}

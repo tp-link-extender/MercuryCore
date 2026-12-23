@@ -5,6 +5,7 @@ import { autoApproveAssets } from "#lib/permissionLevels.ts"
 import {
 	type AssetCheck,
 	recordReupload,
+	reuploadSaved,
 	updateAsset,
 } from "#lib/server/db/catalog.ts"
 import { isImage, isMesh, isRobloxModel } from "#lib/server/fileType.ts"
@@ -202,6 +203,7 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 			return issues.asset(m.catalog_reupload_moderated())
 
 		const jobs: Promise<unknown>[] = []
+		let saved = false
 
 		try {
 			switch (asset.type) {
@@ -247,11 +249,16 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 				}
 			}
 
-			await Promise.all(jobs)
+			for (const job of await Promise.allSettled(jobs))
+				if (job.status === "rejected") throw job.reason
+			saved = true
 		} catch (e) {
 			console.log(e)
-			return issues.asset(m.catalog_upload_failed())
 		}
+
+		// A failed save can still have replaced one of the files
+		await reuploadSaved(upload.asset)
+		if (!saved) return issues.asset(m.catalog_upload_failed())
 
 		// A failed replacement must never approve the previous file.
 		if (

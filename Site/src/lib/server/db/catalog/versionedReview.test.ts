@@ -13,7 +13,8 @@ const audit = /DEFINE FUNCTION OVERWRITE fn::auditLog\(.+?\n\};/s.exec(
 	init
 )?.[0]
 const version = "a".repeat(64)
-const previousVersion = "b".repeat(64)
+const token = "c".repeat(20)
+const previousToken = "d".repeat(20)
 
 test.skipIf(!surreal)(
 	"Pending versioned and older asset types are counted and returned with their versions",
@@ -48,208 +49,125 @@ test.skipIf(!surreal)(
 	}
 )
 
-for (const { reviewType, label, canApproveLegacy, canRestoreWithoutReview } of [
-	{
-		canApproveLegacy: true,
-		canRestoreWithoutReview: true,
-		label: "audio",
-		reviewType: 3,
-	},
-	{
-		canApproveLegacy: false,
-		canRestoreWithoutReview: true,
-		label: "mesh",
-		reviewType: 4,
-	},
-	{
-		canApproveLegacy: false,
-		canRestoreWithoutReview: false,
-		label: "script",
-		reviewType: 5,
-	},
-	{
-		canApproveLegacy: true,
-		canRestoreWithoutReview: true,
-		label: "model",
-		reviewType: 10,
-	},
-])
-	for (const {
-		name,
-		assetType,
-		stored,
-		expected,
-		visibility,
-		decision,
-		matched,
-	} of [
+interface Decision {
+	decision: "Moderated" | "Visible"
+	expected: string | null
+	matched: boolean
+	name: string
+	stored: string | null
+	type: number
+	version: string | null
+	visibility: string
+}
+
+const pendingCase = Object.freeze({
+	decision: "Visible",
+	expected: token,
+	matched: true,
+	stored: token,
+	version: null,
+	visibility: "Pending",
+} as const)
+
+const reviewTypes = [
+	{ label: "decal", type: 13, version: null },
+	{ label: "audio", type: 3, version },
+	{ label: "mesh", type: 4, version },
+	{ label: "script", type: 5, version },
+	{ label: "model", type: 10, version },
+]
+const decisions: Decision[] = reviewTypes.flatMap(({ label, ...asset }) =>
+	[
+		{ name: "approving the submission shown" },
 		{
-			assetType: reviewType,
-			decision: "Visible",
-			expected: version,
-			matched: true,
-			name: "approving the current version",
-			stored: version,
-			visibility: "Pending",
+			decision: "Moderated" as const,
+			name: "denying the submission shown",
 		},
 		{
-			assetType: reviewType,
-			decision: "Moderated",
-			expected: version,
-			matched: true,
-			name: "denying the current version",
-			stored: version,
-			visibility: "Pending",
-		},
-		{
-			assetType: reviewType,
-			decision: "Visible",
-			expected: previousVersion,
+			expected: previousToken,
 			matched: false,
-			name: "approving a stale version",
-			stored: version,
-			visibility: "Pending",
+			name: "approving a stale one",
 		},
 		{
-			assetType: reviewType,
-			decision: "Moderated",
-			expected: previousVersion,
+			decision: "Moderated" as const,
+			expected: previousToken,
 			matched: false,
-			name: "denying a stale version",
-			stored: version,
-			visibility: "Pending",
+			name: "denying a stale one",
 		},
+		{ expected: "none", name: "approving without a token", stored: null },
 		{
-			assetType: reviewType,
-			decision: "Visible",
+			expected: "none",
+			matched: false,
+			name: "approving one changed since it had no token",
+		},
+		{ expected: null, matched: false, name: "omitting the token" },
+		{
 			expected: null,
 			matched: false,
-			name: "omitting the expected version",
-			stored: version,
-			visibility: "Pending",
+			name: "omitting the token of an asset without one",
+			stored: null,
 		},
 		{
-			assetType: reviewType,
-			decision: "Moderated",
-			expected: version,
+			decision: "Moderated" as const,
 			matched: false,
-			name: "reviewing an asset that has already been approved",
-			stored: version,
+			name: "reviewing one that is already approved",
 			visibility: "Visible",
 		},
 		{
-			assetType: reviewType,
-			decision: "Visible",
-			expected: "legacy",
-			matched: canApproveLegacy,
-			name: "approving a legacy asset",
-			stored: null,
-			visibility: "Pending",
-		},
-		{
-			assetType: reviewType,
-			decision: "Moderated",
-			expected: "legacy",
-			matched: true,
-			name: "denying a legacy asset",
-			stored: null,
-			visibility: "Pending",
-		},
-		{
-			assetType: reviewType,
-			decision: "Visible",
-			expected: "legacy",
-			matched: false,
-			name: "reviewing a legacy asset after reupload",
-			stored: version,
-			visibility: "Pending",
-		},
-		{
-			assetType: reviewType,
-			decision: "Visible",
+			decision: "Moderated" as const,
 			expected: null,
-			matched: false,
-			name: "omitting the expected legacy version",
-			stored: null,
-			visibility: "Pending",
-		},
-		{
-			assetType: reviewType,
-			decision: "Moderated",
-			expected: null,
-			matched: true,
-			name: "reviewing an asset as a moderator outside the queue",
-			stored: version,
+			name: "moderating a visible asset outside the queue",
 			visibility: "Visible",
 		},
 		{
-			assetType: 8,
-			decision: "Visible",
 			expected: null,
-			matched: true,
-			name: "reviewing an unversioned asset",
-			stored: null,
-			visibility: "Pending",
-		},
-		{
-			assetType: 8,
-			decision: "Visible",
-			expected: "legacy",
-			matched: false,
-			name: "using a versioned review on an unversioned asset",
-			stored: null,
-			visibility: "Pending",
-		},
-		{
-			assetType: reviewType,
-			decision: "Moderated",
-			expected: null,
-			matched: false,
-			name: "denying an asset without an expected version",
-			stored: version,
-			visibility: "Pending",
-		},
-		{
-			assetType: reviewType,
-			decision: "Visible",
-			expected: null,
-			matched: canRestoreWithoutReview,
-			name: "restoring a moderated asset without review",
-			stored: null,
+			matched: asset.type !== 5,
+			name: "restoring a moderated asset outside the queue",
 			visibility: "Moderated",
 		},
-		{
-			assetType: reviewType === 3 ? 4 : 3,
-			decision: "Visible",
-			expected: "legacy",
-			matched: false,
-			name: "using a versioned review on a different versioned type",
+	].map(change => ({
+		...pendingCase,
+		...asset,
+		...change,
+		name: `${label}: ${change.name}`,
+	}))
+)
+// Meshes and scripts from before versioned uploads have nothing to preview, so they can only be denied
+for (const { label, type } of reviewTypes)
+	for (const decision of ["Visible", "Moderated"] as const)
+		decisions.push({
+			...pendingCase,
+			decision,
+			expected: "none",
+			matched: decision === "Moderated" || (type !== 4 && type !== 5),
+			name: `${label}: setting an unversioned one to ${decision}`,
 			stored: null,
-			visibility: "Pending",
-		},
-	])
-		test.skipIf(!surreal)(`${label}: ${name}`, () => {
-			const results = runQueries(`
+			type,
+		})
+
+for (const item of decisions)
+	test.skipIf(!surreal)(item.name, () => {
+		const results = runQueries(`
 			${assetSchema}
 			DEFINE TABLE auditLog SCHEMALESS;
 			${audit}
-			CREATE asset:1 SET name="Submission", type=${assetType}, visibility="${visibility}", fileVersion=${stored ? `"${stored}"` : "NONE"};
-			CREATE asset:2 SET name="Image", type=1, visibility="${visibility}";
+			CREATE asset:1 SET name="Submission", type=${item.type}, visibility="${item.visibility}", fileVersion=${JSON.stringify(item.version)} ?? NONE, reviewToken=${JSON.stringify(item.stored)} ?? NONE;
+			CREATE asset:2 SET name="Image", type=1, visibility="${item.visibility}";
 			RELATE asset:1->imageAsset->asset:2;
 			LET $asset=asset:1;
-			LET $visibility="${decision}";
-			LET $assetType=${expected === null ? assetType : reviewType};
-			LET $expectedVersion=${JSON.stringify(expected)};
+			LET $visibility="${item.decision}";
+			LET $assetType=${item.type};
+			LET $expectedToken=${JSON.stringify(item.expected)};
 			LET $note="Review";
 			LET $user=user:reviewer;
 			${sql("visibility")}
 			SELECT VALUE visibility FROM asset ORDER BY visibility;
 			count(SELECT 1 FROM auditLog);
 		`)
-			const resultVisibility = matched ? decision : visibility
-			expect(results.at(-2)).toEqual([resultVisibility, resultVisibility])
-			expect(results.at(-1)).toBe(matched ? 1 : 0)
-		})
+		const visibility = item.matched ? item.decision : item.visibility
+		expect(results.at(-2)).toEqual([visibility, visibility])
+		expect(results.at(-1)).toBe(item.matched ? 1 : 0)
+	})
 
 test.skipIf(!surreal)("staff package records retain a Script version", () => {
 	const results = runQueries(`

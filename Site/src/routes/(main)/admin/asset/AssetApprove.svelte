@@ -34,9 +34,10 @@
 	const script = $derived(asset.type === 5)
 	const mesh = $derived(asset.type === 4)
 	const model = $derived(asset.type === 10)
-	const kind = $derived(audio ? "audio" : mesh ? "mesh" : script ? "script" : model ? "model" : undefined)
 	const version = $derived(asset.fileVersion ?? "legacy")
-	const iconUrl = $derived(`/catalog/${asset.id}/${encode(asset.name)}/icon?review=1&version=${version}`)
+	const token = $derived(asset.reviewToken ?? "none")
+	// The token is in the image URLs so that a refreshed queue shows the images its tokens stand for
+	const iconUrl = $derived(`/catalog/${asset.id}/${encode(asset.name)}/icon?review=1&version=${version}&token=${token}`)
 	const hasPreview = $derived(!audio && !model && !script)
 	const canPurge = $derived(Boolean(asset.imageAsset) || mesh)
 	const pending = $derived(approveFormFor.pending + denyFormFor.pending > 0)
@@ -161,18 +162,12 @@
 		</span>
 	</div>
 	<div class="flex flex-col gap-1 p-3">
-		<form {...kind ? approveFormFor.enhance(review) : approveFormFor}>
-			{#if kind}
-				<input {...approveFormFor.fields.kind.as("hidden", kind)} />
-				<input {...approveFormFor.fields.version.as("hidden", version)} />
-			{/if}
+		<form {...approveFormFor.enhance(review)}>
+			<input {...approveFormFor.fields.token.as("hidden", token)} />
 			<button class="btn btn-sm btn-secondary w-full" disabled={decisionDisabled}>{m.place_thumbnail_review_approve()}</button>
 		</form>
-		<form {...kind ? denyFormFor.enhance(review) : denyFormFor}>
-			{#if kind}
-				<input {...denyFormFor.fields.kind.as("hidden", kind)} />
-				<input {...denyFormFor.fields.version.as("hidden", version)} />
-			{/if}
+		<form {...denyFormFor.enhance(review)}>
+			<input {...denyFormFor.fields.token.as("hidden", token)} />
 			<button class="btn btn-sm btn-red-secondary w-full" disabled={asset.fileVersion ? decisionDisabled : pending}>{m.place_thumbnail_review_deny()}</button>
 		</form>
 	</div>
@@ -198,7 +193,7 @@
 				<h3 class="text-xs pb-3">Image asset</h3>
 				<img
 					class="image aspect-1 md:w-80 w-60"
-					src="/catalog/{asset.imageAsset.id}/{encode(asset.imageAsset.name)}/icon?review=1"
+					src="/catalog/{asset.imageAsset.id}/{encode(asset.imageAsset.name)}/icon?review=1&token={token}"
 					loading="lazy"
 					alt={asset.imageAsset.name} />
 			</div>

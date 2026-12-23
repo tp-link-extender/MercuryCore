@@ -14,6 +14,12 @@ IF $og.description != $description {
 	};
 };
 
+IF $changed {
+	UPDATE $asset SET reviewToken = rand::id();
+	# A texture is reviewed as part of its item
+	UPDATE $asset<-imageAsset<-asset SET reviewToken = rand::id();
+};
+
 # A changed name or description goes back to review, like a reupload, unless staff made the change
 IF $changed AND $review {
 	UPDATE $asset SET visibility = "Pending" WHERE visibility = "Visible";

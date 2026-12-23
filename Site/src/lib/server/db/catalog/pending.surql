@@ -5,6 +5,7 @@ SELECT
 	record::id(id) AS id,
 	created,
 	name,
+	reviewToken,
 	type,
 	(SELECT record::id(id) AS id, name
 	FROM $parent->imageAsset->asset)[0] AS imageAsset
