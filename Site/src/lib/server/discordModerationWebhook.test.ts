@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test"
+import { afterEach, describe, expect, spyOn, test } from "bun:test"
 import { sendModerationDiscordWebhook } from "./discordModerationWebhook"
 
 const realFetch = globalThis.fetch
@@ -112,6 +112,40 @@ describe("sendModerationDiscordWebhook", () => {
 			value: "Spam",
 		})
 	})
+
+	test.each(["stalled", "refused"])(
+		"a %s connection is logged without the webhook URL",
+		async kind => {
+			const server = Bun.serve({
+				fetch: async () => {
+					await Bun.sleep(1000)
+					return new Response()
+				},
+				hostname: "127.0.0.1",
+				port: 0,
+			})
+			const webhookUrl = `${server.url.href}api/webhooks/1/secret`
+			if (kind === "refused") await server.stop(true)
+			const log = spyOn(console, "error").mockImplementation(() => {})
+			try {
+				await sendModerationDiscordWebhook({
+					action: "Ban",
+					reason: "Reason",
+					timeoutMs: 50,
+					username: "user",
+					webhookUrl,
+				})
+				expect(log).toHaveBeenCalledTimes(1)
+				expect(Bun.inspect(log.mock.calls)).not.toContain("secret")
+				expect(log.mock.calls[0]).toContain(
+					kind === "stalled" ? "TimeoutError" : "ECONNREFUSED"
+				)
+			} finally {
+				log.mockRestore()
+				await server.stop(true)
+			}
+		}
+	)
 
 	test("clips a long reason to Discord's field limit", async () => {
 		let calledBody = ""

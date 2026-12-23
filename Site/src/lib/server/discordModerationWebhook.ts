@@ -4,6 +4,7 @@ export interface ModerationDiscordWebhookPayload {
 	action: string
 	moderatorUsername?: string
 	reason: string
+	timeoutMs?: number
 	username: string
 	webhookUrl?: string
 }
@@ -17,6 +18,7 @@ export async function sendModerationDiscordWebhook({
 	action,
 	reason,
 	moderatorUsername = "System",
+	timeoutMs = 5000,
 	webhookUrl = config.Logging.DiscordModerationWebhook,
 }: ModerationDiscordWebhookPayload) {
 	if (
@@ -66,6 +68,8 @@ export async function sendModerationDiscordWebhook({
 				"Content-Type": "application/json",
 			},
 			method: "POST",
+			// The moderation is already saved, so its form shouldn't wait on Discord for long
+			signal: AbortSignal.timeout(timeoutMs),
 		})
 
 		if (!response.ok)
@@ -73,6 +77,11 @@ export async function sendModerationDiscordWebhook({
 				`Failed to send moderation Discord webhook: ${response.status} ${response.statusText}`
 			)
 	} catch (error) {
-		console.error("Failed to send moderation Discord webhook:", error)
+		// Only the name and code, as the error itself holds the webhook URL, which is a secret
+		console.error(
+			"Failed to send moderation Discord webhook:",
+			error instanceof Error ? error.name : "Unknown error",
+			error instanceof Error && "code" in error ? error.code : ""
+		)
 	}
 }
