@@ -61,12 +61,19 @@
 	{#if issue}
 		<p role="alert">{issue} <a href={toolboxLink(filters)}>{m.studio_retry()}</a></p>
 	{:else if results?.assets.length}
-		<div class="assets">
+		<div class="assets" class:market={filters.library}>
 			{#each results.assets as asset, num (asset.id)}
-				<div class="slot">
+				<div class="slot" data-toolbox-id={asset.owned ? asset.id : undefined}>
 					<Asset {asset} {num} catalog total={results.assets.length} symbol={currency}
 						preview={asset.preview}
 						priceLabel={asset.owned ? m.toolbox_owned() : asset.forSale && asset.price === 0 ? m.toolbox_free() : undefined} />
+					{#if !asset.owned && asset.forSale}
+						<button type="button" class="acquire" data-toolbox-id={asset.id} data-price={asset.price}
+							data-confirm={asset.price === 0 ? m.toolbox_confirm_get({ name: asset.name })
+								: m.toolbox_confirm_purchase({ name: asset.name, price: currency + asset.price })}>
+							{asset.price === 0 ? m.toolbox_get() : m.toolbox_purchase()}
+						</button>
+					{/if}
 				</div>
 			{/each}
 		</div>

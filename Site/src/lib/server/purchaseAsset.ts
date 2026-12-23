@@ -1,0 +1,58 @@
+import { error } from "@sveltejs/kit"
+import { buyLimitedAsset, buyPackage, buyUnlimitedAsset } from "economy/api"
+import { LimitedSource, PackageSource, User } from "economy/types"
+import { assetForSale } from "#lib/server/db/catalog.ts"
+import { notify } from "#lib/server/db/notifications.ts"
+import { find } from "#lib/server/db/records.ts"
+import { assetListing, economyConnFailed } from "#lib/server/economy.ts"
+import { Record } from "#lib/server/surreal.ts"
+
+/** Catalog and Studio both confirm the displayed price before using the Economy ledger. */
+export async function purchaseAsset(
+	f: typeof fetch,
+	user: SessionUser,
+	id: number,
+	shownPrice: string,
+	allowedTypes?: readonly number[]
+): Promise<"changed" | "failed" | "purchased"> {
+	const assetExists = await find("asset", id)
+	if (!assetExists) error(404)
+
+	const asset = await assetForSale(id)
+	if (!asset || (allowedTypes && !allowedTypes.includes(asset.type)))
+		error(404, "Not Found")
+	if (asset.visibility !== "Visible")
+		error(400, "This item hasn't been approved yet")
+	// Images are the textures of other items, and older ones were created as for sale
+	if (!asset.forSale || asset.type === 1)
+		error(400, "This item is not for sale")
+
+	// The buyer confirms the price they were shown, so a price change after they opened the dialog can't charge them more
+	if (shownPrice !== String(asset.price)) return "changed"
+
+	// resolve the owner before charging, so a notification lookup can't fail after a successful purchase
+	const listing = await assetListing(f, id, asset.type)
+	if (!listing.ok) error(500, economyConnFailed)
+	const { owner, source } = listing.value
+
+	const u = new User(user.id)
+	// packages are sold through the Economy service as a bundle: the buyer pays once and receives the package plus everything inside it, so there's nothing to write here
+	const price = BigInt(asset.price)
+	const ok =
+		source instanceof PackageSource
+			? await buyPackage(f, u, source, price)
+			: source instanceof LimitedSource
+				? await buyLimitedAsset(f, u, source, price, 1n)
+				: await buyUnlimitedAsset(f, u, source, price)
+	if (!ok) return "failed"
+
+	if (owner && user.id !== owner.id)
+		await notify(
+			Record("user", user.id),
+			Record("user", owner.id),
+			"ItemPurchase",
+			`${user.username} just purchased your item ${asset.name}`,
+			String(id)
+		)
+	return "purchased"
+}

@@ -1,17 +1,14 @@
 import type { RequestEvent } from "@sveltejs/kit"
-import { inventory } from "economy/api"
-import { User } from "economy/types"
 import { render } from "svelte/server"
 import { libraryTabTypes } from "#lib/assetTypes.ts"
 import { m } from "#lib/paraglide/messages.js"
 import config from "#lib/server/config.ts"
-import { createdIdsFromInventory } from "#lib/server/createdAssets.ts"
 import { catalogPage } from "#lib/server/db/catalog.ts"
-import { ownedIdsFromInventory } from "#lib/server/economy.ts"
 import { packageItemIds } from "#lib/server/packageItems.ts"
 import { ratelimited } from "#lib/server/ratelimit.ts"
 import { studioPage } from "../studioPage.ts"
 import { type Filters, readFilters, type ToolboxPage } from "./browse.ts"
+import { toolboxIds } from "./ownership.server.ts"
 import { withPreviews } from "./previews.server.ts"
 import StudioToolbox from "./StudioToolbox.svelte"
 import css from "./toolbox.css?raw"
@@ -21,14 +18,7 @@ async function browse(
 	userId: string,
 	filters: Filters
 ): Promise<ToolboxPage> {
-	const items = await inventory(f, new User(userId))
-	if (!items.ok) throw new Error("Inventory unavailable")
-	// Creators can hold the source without a separate copy. Library excludes package contents.
-	const created = await createdIdsFromInventory(f, items.value, {
-		includePackages: !filters.library,
-	})
-	if (!created.ok) throw new Error("Asset sources unavailable")
-	const owned = ownedIdsFromInventory(items.value).union(created.value)
+	const owned = await toolboxIds(f, userId, !filters.library)
 	const type = libraryTabTypes[filters.category]
 	// The Catalog query enforces Visible and applies the ID scope before counting and paging.
 	const args = {
