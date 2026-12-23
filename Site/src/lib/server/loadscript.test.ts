@@ -271,8 +271,6 @@ describe("buildLoadscript", () => {
 		expect(script).toContain('"rbxasset://maps/CoolMap.rbxl"')
 		expect(script).toContain('"test-ticket"')
 		expect(script).toContain("/api/game/validatejoin")
-		expect(script).toMatch(
-			/ypcall\(function\(\)\s*return game:HttpGetAsync\(/
-		)
+		expect(script).toMatch(/ypcall\(function\(\)\s*return \w+:GetAsync\(/)
 	})
 })
