@@ -5,6 +5,8 @@
 	import SidebarShell from "#components/SidebarShell.svelte"
 	import Tab from "#components/Tab.svelte"
 	import TabData from "#components/TabData.ts"
+	import { formatNumber } from "#lib/i18n.ts"
+	import { m } from "#lib/paraglide/messages.js"
 	import permissionLevels from "#lib/permissionLevels.ts"
 
 	const { data } = $props()
@@ -12,6 +14,15 @@
 	let { user, totalmem, freemem, online, assets } = $derived(data)
 
 	let perms = $derived(permissionLevels(user.permissionLevel))
+
+	// The level is styled markup, so the sentence is split around where the message places it
+	let [levelBefore, levelAfter] = $derived(m.admin_permission_level({ level: "\0" }).split("\0"))
+
+	const twoDecimals = Object.freeze({
+		maximumFractionDigits: 2,
+		minimumFractionDigits: 2,
+		useGrouping: false,
+	})
 
 	interface PanelLink {
 		icon: string
@@ -31,36 +42,36 @@
 		{
 			icon: "fa-diamond-half-stroke",
 			links: [
-				{ icon: "fa-bullhorn", level: 5, name: "Banners", slug: "banners" },
-				{ icon: "fa-user", level: 5, name: "Accounts", slug: "accounts" },
-				{ icon: "fa-book", level: 5, name: "Audit logs", slug: "audit" },
-				{ icon: "fa-key", level: 5, name: "Registration keys", slug: "regkeys" },
-				{ icon: "fa-server", level: 5, name: "Gameservers", slug: "gameservers" },
-				{ icon: "fa-flag", level: 5, name: "FFlags", slug: "fflags" }
+				{ icon: "fa-bullhorn", level: 5, name: m.admin_banners(), slug: "banners" },
+				{ icon: "fa-user", level: 5, name: m.admin_accounts(), slug: "accounts" },
+				{ icon: "fa-book", level: 5, name: m.admin_audit_logs(), slug: "audit" },
+				{ icon: "fa-key", level: 5, name: m.admin_regkeys(), slug: "regkeys" },
+				{ icon: "fa-server", level: 5, name: m.admin_gameservers(), slug: "gameservers" },
+				{ icon: "fa-flag", level: 5, name: m.admin_fflags(), slug: "fflags" }
 			],
 			name: "Administration"
 		},
 		{
 			icon: "fa-stamp",
 			links: [
-				{ icon: "fa-user-slash", level: 4, name: "User moderation", slug: "moderation" },
-				{ icon: "fa-flag", level: 5, name: "Abuse reports", slug: "reports" },
-				{ icon: "fa-file-circle-check", level: 3, name: "Asset approval", slug: "asset" },
-				{ icon: "fa-file-image", level: 3, name: "Render queue", slug: "renderqueue" }
+				{ icon: "fa-user-slash", level: 4, name: m.admin_user_moderation(), slug: "moderation" },
+				{ icon: "fa-flag", level: 5, name: m.admin_abuse_reports(), slug: "reports" },
+				{ icon: "fa-file-circle-check", level: 3, name: m.admin_asset_approval(), slug: "asset" },
+				{ icon: "fa-file-image", level: 3, name: m.admin_render_queue(), slug: "renderqueue" }
 			],
 			name: "Moderation"
 		},
 		{
 			icon: "fa-basket-shopping",
 			links: [
-				{ icon: "fa-file-circle-plus", level: 3, name: "Asset creation", slug: "create" }
+				{ icon: "fa-file-circle-plus", level: 3, name: m.admin_asset_creation(), slug: "create" }
 			],
 			name: "Catalog"
 		},
 		{
 			icon: "fa-coins",
 			links: [
-				{ icon: "fa-money-bill-transfer", level: 5, name: "Transactions", slug: "transactions" }
+				{ icon: "fa-money-bill-transfer", level: 5, name: m.admin_transactions(), slug: "transactions" }
 			],
 			name: "Economy"
 		}
@@ -90,23 +101,28 @@
 	let gbTotal = $derived(totalmem / 1e3 ** 3)
 </script>
 
-{#snippet assetCount(icon: string, count: number, one: string, many: string, state: string)}
+<!-- The part of the message inside its b tags is shown in bold -->
+{#snippet emphasised(message: string, boldClass?: string)}
+	{const [before, bold, after] = $derived(message.split(/<\/?b>/))}
+	{before}<b class={boldClass}>{bold}</b>{after}
+{/snippet}
+
+{#snippet assetCount(icon: string, message: string)}
 	<div>
 		<fa class="{icon} pr-2"></fa>
-		<b>{count} {count === 1 ? "asset" : "assets"}</b>
-		{count === 1 ? one : many} {state}
+		{@render emphasised(message)}
 	</div>
 {/snippet}
 
-<Head name={data.siteName} title="Admin" />
+<Head name={data.siteName} title={m.nav_admin()} />
 
 <div class="ctnr">
-	<h1>Admin panel</h1>
+	<h1>{m.admin_panel()}</h1>
 	<h2 class="text-xl pb-4">
-		Your permission level is <span style="color: {perms[0]}">
+		{levelBefore}<span style="color: {perms[0]}">
 			<fa class="{perms[1]} px-1"></fa>
 			{perms[2]}
-		</span>
+		</span>{levelAfter}
 	</h2>
 	<hr />
 </div>
@@ -131,10 +147,13 @@
 				<div class="card bg-a p-4">
 					<h3>
 						<fa fa-memory></fa>
-						{gbUsed.toFixed(2)} / {gbTotal.toFixed(2)} GB
+						{m.admin_memory_total({
+							total: formatNumber(gbTotal, twoDecimals),
+							used: formatNumber(gbUsed, twoDecimals),
+						})}
 					</h3>
 					<span class="pb-2">
-						{Math.round(mbUsed)} MB is being used
+						{m.admin_memory_used({ amount: Math.round(mbUsed) })}
 					</span>
 					<div class="flex rounded-2 bg-darker h-4">
 						<div
@@ -153,24 +172,26 @@
 				<div class="card bg-a p-4">
 					<h3>
 						<fa fa-user class="pr-2"></fa>
-						Users
+						{m.search_cat_users()}
 					</h3>
 					<span>
-						<b class="accent-text">
-							{online} {online === 1 ? "user" : "users"}
-						</b>
-						{online === 1 ? "is" : "are"} currently online
+						{@render emphasised(
+							online === 1
+								? m.admin_online_one({ count: online })
+								: m.admin_online_many({ count: online }),
+							"accent-text"
+						)}
 					</span>
 				</div>
 				<div class="card bg-a p-4">
 					<h3>
 						<fa fa-file class="pr-2"></fa>
-						Assets
+						{m.admin_assets()}
 					</h3>
-					{@render assetCount("fa-file-circle-minus text-yellow-500", assets.pending, "is", "are", "currently pending")}
-					{@render assetCount("fa-file-circle-check text-emerald-600", assets.approved, "has", "have", "been approved")}
-					{@render assetCount("fa-file-circle-xmark text-red-500", assets.denied, "has", "have", "been denied")}
-					{@render assetCount("fa-folder-closed text-cyan-500", assets.total, "", "", "in total")}
+					{@render assetCount("fa-file-circle-minus text-yellow-500", assets.pending === 1 ? m.admin_assets_pending_one({ count: assets.pending }) : m.admin_assets_pending_many({ count: assets.pending }))}
+					{@render assetCount("fa-file-circle-check text-emerald-600", assets.approved === 1 ? m.admin_assets_approved_one({ count: assets.approved }) : m.admin_assets_approved_many({ count: assets.approved }))}
+					{@render assetCount("fa-file-circle-xmark text-red-500", assets.denied === 1 ? m.admin_assets_denied_one({ count: assets.denied }) : m.admin_assets_denied_many({ count: assets.denied }))}
+					{@render assetCount("fa-folder-closed text-cyan-500", assets.total === 1 ? m.admin_assets_total_one({ count: assets.total }) : m.admin_assets_total_many({ count: assets.total }))}
 				</div>
 			</div>
 		</div>

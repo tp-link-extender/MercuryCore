@@ -1,6 +1,7 @@
 import { invalid } from "@sveltejs/kit"
 import { type } from "arktype"
 import { formatDate } from "#lib/i18n.ts"
+import { m } from "#lib/paraglide/messages.js"
 import { authorise } from "#lib/server/auth.ts"
 import { moderate, moderateeOf, unban } from "#lib/server/db/moderation.ts"
 import { findWhere } from "#lib/server/db/records.ts"
@@ -36,7 +37,7 @@ export const formData: ClientForm<typeof schema.inferIn> = form(
 		// Rejections are logged with their reason: they write nothing and throw nothing, so without a line here a refused moderation is indistinguishable from a lost request in the server logs
 		if (action === "Ban" && (banDate?.getTime() || 0) < Date.now()) {
 			console.log(`Moderation of ${username} rejected: invalid ban date`)
-			invalid(issues.banDate("Invalid date"))
+			invalid(issues.banDate(m.admin_invalid_date()))
 		}
 
 		const getModeratee = await moderateeOf(username)
@@ -44,15 +45,15 @@ export const formData: ClientForm<typeof schema.inferIn> = form(
 			console.log(
 				`Moderation of ${username} rejected: user does not exist`
 			)
-			invalid(issues.username("User does not exist"))
+			invalid(issues.username(m.admin_user_does_not_exist()))
 		}
 		if (getModeratee.permissionLevel > 2) {
 			console.log(`Moderation of ${username} rejected: staff target`)
-			invalid(issues.username("You cannot moderate staff members"))
+			invalid(issues.username(m.admin_moderate_staff()))
 		}
 		if (getModeratee.id === user.id) {
 			console.log(`Moderation of ${username} rejected: self-moderation`)
-			invalid(issues.username("You cannot moderate yourself"))
+			invalid(issues.username(m.admin_moderate_self()))
 		}
 
 		const limit = ratelimitRemote(
@@ -77,11 +78,7 @@ export const formData: ClientForm<typeof schema.inferIn> = form(
 		if (action === "Unban") {
 			if (!moderated) {
 				console.log(`Moderation of ${username} rejected: not moderated`)
-				invalid(
-					issues.action(
-						"You cannot unban a user that has not been moderated yet"
-					)
-				)
+				invalid(issues.action(m.admin_unban_not_moderated()))
 			}
 
 			await unban({
@@ -91,12 +88,12 @@ export const formData: ClientForm<typeof schema.inferIn> = form(
 
 			console.log(`${username} unbanned by ${user.username}`)
 
-			return { success: `${username} has been unbanned` }
+			return { success: m.admin_unbanned({ username }) }
 		}
 
 		if (moderated) {
 			console.log(`Moderation of ${username} rejected: already moderated`)
-			invalid(issues.username("User has already been moderated"))
+			invalid(issues.username(m.admin_already_moderated()))
 		}
 
 		const actionLabels: { [_: string]: () => [string, string] } = {
@@ -128,6 +125,16 @@ export const formData: ClientForm<typeof schema.inferIn> = form(
 
 		console.log(`${username} ${actioned} by ${user.username}`)
 
-		return { success: `${username} has been ${actioned}` }
+		const successMessages: { [_: string]: () => string } = {
+			Ban: () =>
+				m.admin_banned({
+					date: banDate ? formatDate(banDate) : "",
+					username,
+				}),
+			Termination: () => m.admin_terminated({ username }),
+			Warning: () => m.admin_warned({ username }),
+		}
+
+		return { success: successMessages[action]() }
 	}
 )

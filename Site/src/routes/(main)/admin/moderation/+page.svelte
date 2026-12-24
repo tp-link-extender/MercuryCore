@@ -11,6 +11,7 @@
 	import TabData from "#components/TabData.ts"
 	import YesScript from "#components/YesScript.svelte"
 	import fade from "#lib/fade.ts"
+	import { m } from "#lib/paraglide/messages.js"
 	import { formData } from "./moderation.remote.js"
 	import moderationOptions from "./moderationOptions"
 
@@ -23,33 +24,33 @@
 	)
 </script>
 
-<AdminHeading siteName={data.siteName} title="User moderation" />
+<AdminHeading siteName={data.siteName} title={m.admin_user_moderation()} />
 
 <SidebarShell bind:tabData>
 	<Tab bind:tabData>
 		<Form
 			{formData}
 			submit={formData.fields.action.value() === "Termination" // 5:53 am and im bored as shit
-				? "<fa fa-explosion></fa> Nuke from orbit"
+				? `<fa fa-explosion></fa> ${m.admin_nuke()}`
 				: formData.fields.action.value() === "Unban"
-					? "<fa fa-unlock></fa> Unban"
-					: "<fa fa-hammer-crash></fa> Moderate"}>
+					? `<fa fa-unlock></fa> ${m.admin_unban()}`
+					: `<fa fa-hammer-crash></fa> ${m.admin_moderate()}`}>
 			<Input
 				{formData}
 				name="username"
-				label="Username"
+				label={m.login_username()}
 				defaultValue={data.report?.reportee} />
 			<Select
 				{formData}
 				options={moderationOptions}
 				name="action"
-				label="Action" />
+				label={m.admin_action()} />
 			<!-- Without JavaScript the date is always shown, and the server rejects a ban without one -->
 			<NoScript>
 				<Input
 					{formData}
 					name="banDate"
-					label="Ban until"
+					label={m.admin_ban_until()}
 					type="date"
 					min={tomorrow} />
 			</NoScript>
@@ -59,7 +60,7 @@
 						<Input
 							{formData}
 							name="banDate"
-							label="Ban until"
+							label={m.admin_ban_until()}
 							type="date"
 							min={tomorrow}
 							required />
@@ -69,7 +70,7 @@
 			<Textarea
 				{formData}
 				name="reason"
-				label="Reason"
+				label={m.admin_reason()}
 				defaultValue={data.report?.note} />
 		</Form>
 	</Tab>

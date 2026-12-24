@@ -147,7 +147,7 @@
 			{asset.name}
 		{/if}
 		<span class="flex min-w-0">
-			<strong class="pr-2 shrink-0">by</strong>
+			<strong class="pr-2 shrink-0">{m.admin_by()}</strong>
 			{#if asset.owner}
 				<User
 					user={asset.owner}
@@ -157,7 +157,7 @@
 					bg="background"
 					class="min-w-0 [overflow-wrap:anywhere]" />
 			{:else}
-				<i>Unknown user</i>
+				<i>{m.transaction_unknown_user()}</i>
 			{/if}
 		</span>
 	</div>
@@ -178,7 +178,7 @@
 		id="modal{asset.id}"
 		class="light-text p-4 text-center w-100 max-w-90vw"
 		popover="auto">
-		<h2 class="text-base">Asset {asset.name}</h2>
+		<h2 class="text-base">{m.admin_asset_heading({ name: asset.name })}</h2>
 		{#if mesh}
 			<div class="text-center pb-3">
 				<img
@@ -190,7 +190,7 @@
 		{/if}
 		{#if asset.imageAsset}
 			<div class="text-center pb-3">
-				<h3 class="text-xs pb-3">Image asset</h3>
+				<h3 class="text-xs pb-3">{m.admin_image_asset()}</h3>
 				<img
 					class="image aspect-1 md:w-80 w-60"
 					src="/catalog/{asset.imageAsset.id}/{encode(asset.imageAsset.name)}/icon?review=1&token={token}"
@@ -211,35 +211,34 @@
 				popovertarget="purge{asset.id}"
 				class="btn btn-lg btn-red-tertiary w-full">
 				<fa fa-trash-xmark class="pr-1"></fa>
-				Purge
+				{m.admin_purge()}
 			</button>
 		{/if}
 	</div>
 
 	{#if canPurge}
 		<div id="purge{asset.id}" class="light-text p-4 w-120 max-w-90vw" popover="auto">
-			<h2 class="text-base">Purge {asset.name}</h2>
+			<h2 class="text-base">{m.admin_purge_heading({ name: asset.name })}</h2>
 
-			<p>Are you sure you want to purge this asset?</p>
+			<p>{m.admin_purge_confirm()}</p>
 			<p>
 				<strong>
-					This cannot be undone! It will permanently delete the asset, its
-					related image asset, and all thumbnails and data associated with it.
+					{m.admin_purge_warning()}
 				</strong>
-				Treat this as a last resort &ndash; the nuclear option.
+				{m.admin_purge_last_resort()}
 			</p>
 
 			<div class="flex flex-wrap gap-3">
 				<form {...purgeFormFor}>
 					<button class="btn btn-danger bg-red-900 border-red-900">
-						Yes, do as I say!
+						{m.admin_purge_yes()}
 					</button>
 				</form>
 				<button
 					class="btn btn-dark"
 					popovertarget="purge{asset.id}"
 					popovertargetaction="hide">
-					Misinput MISINPUT
+					{m.admin_purge_misinput()}
 				</button>
 			</div>
 		</div>

@@ -1,5 +1,6 @@
 import { invalid } from "@sveltejs/kit"
 import { type } from "arktype"
+import { m } from "#lib/paraglide/messages.js"
 import { authorise } from "#lib/server/auth.ts"
 import {
 	activeBannerCount,
@@ -59,9 +60,10 @@ export const formData: ClientForm<typeof createSchema.infer> = form(
 		const { locals, getClientAddress } = getRequestEvent()
 		const { user } = await authorise(locals, 5)
 
-		if (!bannerText || !bannerColour) invalid(issues("Missing fields"))
+		if (!bannerText || !bannerColour)
+			invalid(issues(m.admin_missing_fields()))
 		if ((await activeBannerCount()) >= 3)
-			invalid(issues("Too many active banners"))
+			invalid(issues(m.admin_too_many_banners()))
 
 		const limit = ratelimitRemote(
 			issues,
@@ -78,7 +80,7 @@ export const formData: ClientForm<typeof createSchema.infer> = form(
 			textLight: Boolean(bannerTextLight),
 		})
 
-		return { success: "Banner created successfully!" }
+		return { success: m.admin_banner_created() }
 	}
 )
 
@@ -87,7 +89,7 @@ export const deleteForm = form(deleteSchema, async ({ id }, issues) => {
 	const { user } = await authorise(locals, 5)
 
 	if (!(await updateBanner(user, id, "Delete", { deleted: true })))
-		return issues("Banner not found")
+		return issues(m.admin_banner_not_found())
 })
 
 export const visibilityForm = form(
@@ -98,13 +100,17 @@ export const visibilityForm = form(
 
 		const active = action === "show"
 		if (active && (await activeBannerCount()) >= 3)
-			return issues("Too many active banners")
+			return issues(m.admin_too_many_banners())
 
 		const name = active ? "Show" : "Hide"
 		if (!(await updateBanner(user, id, name, { active })))
-			return issues("Banner not found")
+			return issues(m.admin_banner_not_found())
 
-		return { success: active ? "Banner activated" : "Banner deactivated" }
+		return {
+			success: active
+				? m.admin_banner_activated()
+				: m.admin_banner_deactivated(),
+		}
 	}
 )
 
@@ -112,14 +118,14 @@ export const bodyForm = form(bodySchema, async ({ bannerBody, id }, issues) => {
 	const { locals } = getRequestEvent()
 	const { user } = await authorise(locals, 5)
 
-	if (!bannerBody) invalid(issues("Missing fields"))
+	if (!bannerBody) invalid(issues(m.admin_missing_fields()))
 
 	const changes = { body: bannerBody }
 	const detail = ` text to "${bannerBody}"`
 	if (!(await updateBanner(user, id, "Edit", changes, detail)))
-		invalid(issues("Banner not found"))
+		invalid(issues(m.admin_banner_not_found()))
 
-	return { success: "Banner text saved" }
+	return { success: m.admin_banner_text_saved() }
 })
 
 export const textLightForm = form(
@@ -131,8 +137,8 @@ export const textLightForm = form(
 		const textLight = Boolean(bannerTextLight)
 		const detail = ` text colour to ${textLight ? "light" : "dark"}`
 		if (!(await updateBanner(user, id, "Edit", { textLight }, detail)))
-			return issues("Banner not found")
+			return issues(m.admin_banner_not_found())
 
-		return { success: "Text colour saved" }
+		return { success: m.admin_text_colour_saved() }
 	}
 )

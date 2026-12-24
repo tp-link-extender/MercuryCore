@@ -10,6 +10,7 @@
 	import User from "#components/User.svelte"
 	import fade from "#lib/fade.ts"
 	import { formatDateTime } from "#lib/i18n.ts"
+	import { m } from "#lib/paraglide/messages.js"
 	import { disableForm, formData } from "./regkeys.remote.js"
 
 	const { data } = $props()
@@ -27,42 +28,42 @@
 	)
 </script>
 
-<AdminHeading siteName={data.siteName} title="Registration keys" />
+<AdminHeading siteName={data.siteName} title={m.admin_regkeys()} />
 
 <SidebarShell bind:tabData>
 	<Tab bind:tabData>
-		<Form {formData} submit="<fa fa-plus></fa> Create">
+		<Form {formData} submit="<fa fa-plus></fa> {m.nav_create()}">
 			<Input
 				{formData}
 				name="enableRegKeyCustom"
-				label="Enable custom key"
+				label={m.admin_enable_custom_key()}
 				type="checkbox" />
 			{#if formData.fields.enableRegKeyCustom.value()}
 				<div transition:fade>
 					<Input
 						{formData}
 						name="regKeyCustom"
-						label="Custom registration key"
-						help="Instead of having a randomly generated key, this allows you to set the key." />
+						label={m.admin_custom_regkey()}
+						help={m.admin_custom_regkey_help()} />
 				</div>
 			{/if}
 			<Input
 				{formData}
 				name="enableRegKeyExpiry"
-				label="Enable expiry"
+				label={m.admin_enable_expiry()}
 				type="checkbox" />
 			{#if formData.fields.enableRegKeyExpiry.value()}
 				<div transition:fade>
 					<Input
 						{formData}
 						name="regKeyExpiry"
-						label="Expiry date"
+						label={m.admin_expiry_date()}
 						type="date"
 						min={tomorrow}
 						required />
 				</div>
 			{/if}
-			<Input {formData} name="regKeyUses" label="Uses" type="number" />
+			<Input {formData} name="regKeyUses" label={m.admin_uses()} type="number" />
 		</Form>
 	</Tab>
 
@@ -71,12 +72,12 @@
 			<table class="w-full">
 				<thead>
 					<tr>
-						<th scope="col">Options</th>
-						<th scope="col">Registration key</th>
-						<th scope="col">Uses left</th>
-						<th scope="col">Expiry</th>
-						<th scope="col">Creator</th>
-						<th scope="col">Created</th>
+						<th scope="col">{m.admin_options()}</th>
+						<th scope="col">{m.register_regkey()}</th>
+						<th scope="col">{m.admin_uses_left()}</th>
+						<th scope="col">{m.admin_expiry()}</th>
+						<th scope="col">{m.admin_creator()}</th>
+						<th scope="col">{m.admin_created()}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -90,7 +91,7 @@
 									<button
 										class="btn btn-sm no-underline text-red-500 my-0">
 										<fa fa-ban></fa>
-										Disable key
+										{m.admin_disable_key()}
 									</button>
 								</form>
 								<FormResult result={disable.result} />
@@ -101,17 +102,17 @@
 								{#if regKey.expiry}
 									{formatDateTime(regKey.expiry)}
 									{#if new Date(regKey.expiry) <= new Date()}
-										<span class="text-red-500">(expired)</span>
+										<span class="text-red-500">{m.admin_expired()}</span>
 									{/if}
 								{:else}
-									<em>Never</em>
+									<em>{m.admin_never()}</em>
 								{/if}
 							</td>
 							<td>
 								{#if regKey.creator}
 									<User user={regKey.creator} full thin />
 								{:else}
-									<em>Nobody</em>
+									<em>{m.transaction_nobody()}</em>
 								{/if}
 							</td>
 							<td>

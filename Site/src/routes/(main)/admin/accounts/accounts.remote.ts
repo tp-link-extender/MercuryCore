@@ -1,5 +1,6 @@
 import { invalid } from "@sveltejs/kit"
 import { type } from "arktype"
+import { m } from "#lib/paraglide/messages.js"
 import { authorise } from "#lib/server/auth.ts"
 import { setPasswordOf } from "#lib/server/db/accounts.ts"
 import { writeAuditLog } from "#lib/server/db/audit.ts"
@@ -36,9 +37,9 @@ export const formData: ClientForm<typeof schema.infer> = form(
 			ok = await setPasswordOf(username, await hashPassword(_password))
 		} catch (e) {
 			console.error(e)
-			invalid(issues("An error occurred"))
+			invalid(issues(m.admin_error_occurred()))
 		}
-		if (!ok) invalid(issues("No user found with given username"))
+		if (!ok) invalid(issues(m.admin_user_not_found()))
 
 		await writeAuditLog(
 			"Account",
@@ -46,6 +47,6 @@ export const formData: ClientForm<typeof schema.infer> = form(
 			Record("user", user.id)
 		)
 
-		return { success: "Password changed successfully!" }
+		return { success: m.admin_password_changed() }
 	}
 )

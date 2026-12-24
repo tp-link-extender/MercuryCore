@@ -4,6 +4,7 @@
 	import Pagination from "#components/Pagination.svelte"
 	import SidebarShell from "#components/SidebarShell.svelte"
 	import TabData from "#components/TabData.ts"
+	import { m } from "#lib/paraglide/messages.js"
 	import AssetApprove from "./AssetApprove.svelte"
 	import ThumbnailApprove from "./ThumbnailApprove.svelte"
 
@@ -15,7 +16,7 @@
 	)
 </script>
 
-<AdminHeading siteName={data.siteName} title="Asset approval" />
+<AdminHeading siteName={data.siteName} title={m.admin_asset_approval()} />
 
 <SidebarShell
 	bind:tabData
@@ -30,7 +31,7 @@
 		<AssetApprove {asset} {num} total={data.assets.length} onissue={message => reviewIssue = message} />
 	{/each}
 	{#if !data.assets.length && !data.thumbnails.length}
-		<h2 class="col-span-full text-center">No assets are waiting for review.</h2>
+		<h2 class="col-span-full text-center">{m.admin_no_assets_to_review()}</h2>
 	{/if}
 	{#if data.pages > 1}
 		<div class="col-span-full">

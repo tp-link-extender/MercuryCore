@@ -7,6 +7,7 @@
 	import Tab from "#components/Tab.svelte"
 	import TabData from "#components/TabData.ts"
 	import User from "#components/User.svelte"
+	import { m } from "#lib/paraglide/messages.js"
 	import { formData } from "./accounts.remote.js"
 
 	const { data } = $props()
@@ -22,16 +23,16 @@
 	)
 </script>
 
-<AdminHeading siteName={data.siteName} title="Accounts" />
+<AdminHeading siteName={data.siteName} title={m.admin_accounts()} />
 
 <SidebarShell bind:tabData>
 	<Tab bind:tabData>
-		<Form {formData} submit="<fa fa-key></fa> Change password">
-			<Input {formData} name="username" label="Username" />
+		<Form {formData} submit="<fa fa-key></fa> {m.admin_change_password()}">
+			<Input {formData} name="username" label={m.login_username()} />
 			<Input
 				{formData}
 				name="_password"
-				label="New password"
+				label={m.recover_reset_new_password()}
 				type="password"
 				placeholder={"•".repeat(20)} />
 		</Form>

@@ -6,6 +6,7 @@
 	import TabData from "#components/TabData.ts"
 	import User from "#components/User.svelte"
 	import { formatDateTime } from "#lib/i18n.ts"
+	import { m } from "#lib/paraglide/messages.js"
 
 	const { data } = $props()
 
@@ -26,41 +27,64 @@
 	)
 </script>
 
-{#snippet renderCount(icon: string, count: number, state: string)}
+<!-- The part of the message inside its b tags is shown in bold -->
+{#snippet emphasised(message: string, boldClass?: string)}
+	{const [before, bold, after] = $derived(message.split(/<\/?b>/))}
+	{before}<b class={boldClass}>{bold}</b>{after}
+{/snippet}
+
+{#snippet renderCount(icon: string, message: string)}
 	<div>
 		<fa class="{icon} pr-1"></fa>
-		<b>{count} {count === 1 ? "render" : "renders"}</b>
-		{state}
+		{@render emphasised(message)}
 	</div>
 {/snippet}
 
-<AdminHeading siteName={data.siteName} title="Render queue" />
+<AdminHeading siteName={data.siteName} title={m.admin_render_queue()} />
 
 <SidebarShell bind:tabData>
 	<Tab bind:tabData>
 		<div class="<lg:flex flex-col lg:grid grid-cols-2 gap-4">
 			<div class="card light-text p-4">
-				<h2 class="text-xl mb-0">Render server</h2>
+				<h2 class="text-xl mb-0">{m.admin_render_server()}</h2>
 				<small class="pb-3">
-					is <b class={[data.active ? "text-emerald-600" : "text-red-500"]}>
-						{data.active ? "active" : "Unavailable"}
-					</b>
+					{@render emphasised(
+						data.active
+							? m.admin_render_server_active()
+							: m.admin_render_server_unavailable(),
+						data.active ? "text-emerald-600" : "text-red-500"
+					)}
 				</small>
 
-				{@render renderCount("fa-image text-emerald-600", data.counts.completed, "Completed")}
-				{@render renderCount("fa-bars-progress text-yellow-500", data.counts.pending, "Pending")}
-				{@render renderCount("fa-image-slash text-red-500", data.counts.failed, "Failed")}
+				{@render renderCount(
+					"fa-image text-emerald-600",
+					data.counts.completed === 1
+						? m.admin_renders_completed_one({ count: data.counts.completed })
+						: m.admin_renders_completed_many({ count: data.counts.completed })
+				)}
+				{@render renderCount(
+					"fa-bars-progress text-yellow-500",
+					data.counts.pending === 1
+						? m.admin_renders_pending_one({ count: data.counts.pending })
+						: m.admin_renders_pending_many({ count: data.counts.pending })
+				)}
+				{@render renderCount(
+					"fa-image-slash text-red-500",
+					data.counts.failed === 1
+						? m.admin_renders_failed_one({ count: data.counts.failed })
+						: m.admin_renders_failed_many({ count: data.counts.failed })
+				)}
 			</div>
 			<div class="card light-text p-4">
-				<h2 class="text-xl">Currently rendering</h2>
+				<h2 class="text-xl">{m.admin_currently_rendering()}</h2>
 				{#if current}
 					<div class="overflow-x-auto">
 						<table class="p-5 w-full bg-background rounded-2">
 							<thead>
 								<tr>
-									<th scope="col">Task ID</th>
-									<th scope="col">Render Type</th>
-									<th scope="col">User/Asset Requested</th>
+									<th scope="col">{m.admin_task_id()}</th>
+									<th scope="col">{m.admin_render_type_title()}</th>
+									<th scope="col">{m.admin_requested_title()}</th>
 								</tr>
 							</thead>
 							<tbody>
@@ -73,7 +97,7 @@
 										{:else if current.asset}
 											{current.asset.name}
 										{:else}
-											Unknown
+											{m.admin_unknown()}
 										{/if}
 									</td>
 								</tr>
@@ -81,7 +105,7 @@
 						</table>
 					</div>
 				{:else}
-					<h3 class="text-center pt-6">No renders currently in progress.</h3>
+					<h3 class="text-center pt-6">{m.admin_no_renders()}</h3>
 				{/if}
 			</div>
 		</div>
@@ -91,12 +115,12 @@
 			<table id="rendertable" class="w-full light-text">
 				<thead>
 					<tr>
-						<th scope="col">Task id</th>
-						<th scope="col">Render type</th>
-						<th scope="col">User/Asset requested</th>
-						<th scope="col">Status</th>
-						<th scope="col">Time started</th>
-						<th scope="col">Time completed</th>
+						<th scope="col">{m.admin_task_id_lowercase()}</th>
+						<th scope="col">{m.admin_render_type()}</th>
+						<th scope="col">{m.admin_requested()}</th>
+						<th scope="col">{m.admin_status()}</th>
+						<th scope="col">{m.admin_time_started()}</th>
+						<th scope="col">{m.admin_time_completed()}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -111,7 +135,7 @@
 							{:else if task.asset}
 								<td>{task.asset.name}</td>
 							{:else}
-								<td>Unknown</td>
+								<td>{m.admin_unknown()}</td>
 							{/if}
 							<td>{task.status}</td>
 							<td>
@@ -120,7 +144,7 @@
 							<td>
 								{task.completed
 									? formatDateTime(task.completed)
-									: "N/A"}
+									: m.admin_not_applicable()}
 							</td>
 						</tr>
 					{/each}

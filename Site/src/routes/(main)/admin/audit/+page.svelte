@@ -5,6 +5,7 @@
 	import TabData from "#components/TabData.ts"
 	import User from "#components/User.svelte"
 	import { formatDateTime } from "#lib/i18n.ts"
+	import { m } from "#lib/paraglide/messages.js"
 
 	const { data } = $props()
 
@@ -20,17 +21,17 @@
 	})
 </script>
 
-<AdminHeading siteName={data.siteName} title="Audit logs" />
+<AdminHeading siteName={data.siteName} title={m.admin_audit_logs()} />
 
 <SidebarShell bind:tabData>
 	<div class="overflow-x-auto">
 		<table class="w-full">
 			<thead>
 				<tr>
-					<th scope="col">Action</th>
-					<th scope="col">Note</th>
-					<th scope="col">User</th>
-					<th scope="col">Time</th>
+					<th scope="col">{m.admin_action()}</th>
+					<th scope="col">{m.admin_note()}</th>
+					<th scope="col">{m.admin_user()}</th>
+					<th scope="col">{m.admin_time()}</th>
 				</tr>
 			</thead>
 			<tbody>

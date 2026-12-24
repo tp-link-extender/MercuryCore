@@ -51,7 +51,7 @@ async function getData(id: string, staleReview?: () => never) {
 	const { user } = await authorise(locals, 3)
 
 	const assetId = Number(id)
-	if (!Number.isInteger(assetId)) error(400, `Invalid asset ID: ${id}`)
+	if (!Number.isInteger(assetId)) error(400, m.admin_invalid_asset_id({ id }))
 
 	const params = Object.freeze({
 		asset: Record("asset", assetId),
@@ -60,7 +60,7 @@ async function getData(id: string, staleReview?: () => never) {
 	const asset = await assetFind(assetId)
 	if (!asset) {
 		if (staleReview) staleReview()
-		error(404, "Asset not found")
+		error(404, m.admin_asset_not_found())
 	}
 	// Queue reviews can only update pending assets, as checked in the transaction.
 	if (
@@ -68,10 +68,7 @@ async function getData(id: string, staleReview?: () => never) {
 		asset.visibility !== "Pending" &&
 		user.permissionLevel < reviewedLevel
 	)
-		error(
-			403,
-			"Only moderators can act on assets that have already been reviewed"
-		)
+		error(403, m.admin_reviewed_moderators_only())
 
 	return {
 		assetName: asset.name,
@@ -204,7 +201,7 @@ export const rerenderForm = form(schema, async ({ id }, issues) => {
 		await requestRender(f, "Clothing", assetId)
 	} catch (err) {
 		console.error(err)
-		error(500, "Failed to request render")
+		error(500, m.admin_render_request_failed())
 	}
 })
 

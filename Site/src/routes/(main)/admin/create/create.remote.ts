@@ -75,6 +75,23 @@ const slotLimits: Readonly<{ [_: number]: number }> = Object.freeze({
 	31: 1,
 })
 
+const slotLimitMessages: Readonly<{
+	[_: number]: (inputs: { limit: number }) => string
+}> = Object.freeze({
+	2: m.admin_package_limit_tshirt,
+	8: m.admin_package_limit_hat,
+	11: m.admin_package_limit_shirt,
+	12: m.admin_package_limit_pants,
+	18: m.admin_package_limit_face,
+	25: m.admin_package_limit_arms,
+	26: m.admin_package_limit_legs,
+	27: m.admin_package_limit_torso,
+	28: m.admin_package_limit_right_arm,
+	29: m.admin_package_limit_left_arm,
+	30: m.admin_package_limit_left_leg,
+	31: m.admin_package_limit_right_leg,
+})
+
 interface PackageChild {
 	bytes: ArrayBuffer
 	description: string
@@ -145,7 +162,7 @@ export const formData: ClientForm<typeof schema.inferIn> = form(
 			redirect(302, `/catalog/${createdId}`)
 		}
 		if (assetType === 18 && !isXML(buf))
-			invalid(issues.asset("Face assets must be in XML format"))
+			invalid(issues.asset(m.admin_face_xml()))
 
 		// The route is staff-only, so creation is free; the Economy has no permission model of its own. A failure after this point leaves the source owned by the user, with no way to refund it yet: a refund route in the Economy is the proper fix.
 		let id: number | undefined
@@ -171,7 +188,7 @@ export const formData: ClientForm<typeof schema.inferIn> = form(
 		} catch (e) {
 			console.error("Staff asset upload failed", e)
 		}
-		if (id === undefined) invalid(issues("Failed to create asset"))
+		if (id === undefined) invalid(issues(m.admin_create_asset_failed()))
 
 		// hats are rendered as models, clothing as clothing, and body parts as close-ups of the part, like the manual rerender button does
 		const renderType = renderTypeOf(assetType, false)
@@ -210,25 +227,24 @@ async function createPackage(
 	const filteredName = filter(name)
 
 	// every asset in a package needs a name, description, type and file
-	if (children.length < 2)
-		return fail("A package must contain at least 2 assets")
+	if (children.length < 2) return fail(m.admin_package_minimum())
 
 	const validChildren: PackageChild[] = []
 	for (const [num, child] of children.entries()) {
 		if ((child.description ?? "").length > 1000)
 			return fail(
-				`Asset #${num + 1} description must be 1000 characters or less`
+				m.admin_package_description_too_long({ number: num + 1 })
 			)
 		const assetType = typeToNumber[child.type]
 		if (!assetType)
-			return fail(`Asset #${num + 1} must have a valid asset type`)
+			return fail(m.admin_package_invalid_type({ number: num + 1 }))
 		// a child would need its own contents to open as a real package
 		if (assetType === typeToNumber.Package)
-			return fail(`Asset #${num + 1} can't be a package`)
+			return fail(m.admin_package_nested({ number: num + 1 }))
 
 		const file = child.asset
 		if (!file || file.size === 0)
-			return fail(`Asset #${num + 1} must have an upload`)
+			return fail(m.admin_package_missing_upload({ number: num + 1 }))
 		const sizeProblem = uploadSizeProblem(assetType, file.size)
 		if (sizeProblem) invalid(issues.children[num].asset(sizeProblem))
 
@@ -245,8 +261,7 @@ async function createPackage(
 				invalid(issues.children[num].asset(prepared.problem))
 			buf = prepared.bytes
 		}
-		if (assetType === 18 && !isXML(buf))
-			return fail("Face assets must be in XML format")
+		if (assetType === 18 && !isXML(buf)) return fail(m.admin_face_xml())
 
 		validChildren.push({
 			bytes: buf,
@@ -263,10 +278,7 @@ async function createPackage(
 		const count = validChildren.filter(c => c.type === slotType).length
 		if (count > slotLimits[slotType])
 			return fail(
-				`A package can only contain ${slotLimits[slotType]} ${
-					types[slotType].toLowerCase() +
-					(slotLimits[slotType] > 1 ? "s" : "")
-				}`
+				slotLimitMessages[slotType]({ limit: slotLimits[slotType] })
 			)
 	}
 
@@ -314,15 +326,16 @@ async function publishPackage(
 	for (const [num, child] of validChildren.entries()) {
 		const created = await createUnlimitedSourceFree(f, u)
 		if (!created.ok)
-			return fail(`Failed to create a source for asset #${num + 1}`)
+			return fail(
+				m.admin_package_asset_source_failed({ number: num + 1 })
+			)
 
 		comps.push(created.value)
 		child.id = created.value.ID
 	}
 
 	const createdPackage = await createPackageSourceFree(f, u, comps)
-	if (!createdPackage.ok)
-		return fail("Failed to create a source for the package")
+	if (!createdPackage.ok) return fail(m.admin_package_source_failed())
 
 	const id = createdPackage.value.ID
 
@@ -356,7 +369,7 @@ async function publishPackage(
 	} catch (error) {
 		console.error("Failed to publish package", error)
 	}
-	if (!stored) return fail("Failed to create the package")
+	if (!stored) return fail(m.admin_package_failed())
 
 	for (const child of validChildren)
 		if (isVersionedUploadType(child.type) && child.staged)

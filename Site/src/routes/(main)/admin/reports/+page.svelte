@@ -5,6 +5,7 @@
 	import TabData from "#components/TabData.ts"
 	import User from "#components/User.svelte"
 	import { formatDateTime } from "#lib/i18n.ts"
+	import { m } from "#lib/paraglide/messages.js"
 	import Report from "./Report.svelte"
 
 	const { data } = $props()
@@ -14,18 +15,18 @@
 	)
 </script>
 
-<AdminHeading siteName={data.siteName} title="Abuse reports" />
+<AdminHeading siteName={data.siteName} title={m.admin_abuse_reports()} />
 
 <SidebarShell bind:tabData>
 	<div class="overflow-x-auto">
 		<table class="w-full">
 			<thead>
 				<tr>
-					<th scope="col">Id</th>
-					<th scope="col">Category</th>
-					<th scope="col">Reporter</th>
-					<th scope="col">Reportee</th>
-					<th scope="col">Time</th>
+					<th scope="col">{m.admin_report_id()}</th>
+					<th scope="col">{m.admin_category()}</th>
+					<th scope="col">{m.admin_reporter()}</th>
+					<th scope="col">{m.admin_reportee()}</th>
+					<th scope="col">{m.admin_time()}</th>
 				</tr>
 			</thead>
 			<tbody>
@@ -45,7 +46,7 @@
 					</tr>
 				{:else}
 					<tr>
-						<td colspan="5"><h3 class="text-center pt-6">No reports to review.</h3></td>
+						<td colspan="5"><h3 class="text-center pt-6">{m.admin_no_reports()}</h3></td>
 					</tr>
 				{/each}
 			</tbody>

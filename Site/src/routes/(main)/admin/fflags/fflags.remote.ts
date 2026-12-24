@@ -1,4 +1,5 @@
 import { type } from "arktype"
+import { m } from "#lib/paraglide/messages.js"
 import { authorise } from "#lib/server/auth.ts"
 import { writeAuditLog } from "#lib/server/db/audit.ts"
 import { removeFlag, setFlag } from "#lib/server/fflags.ts"
@@ -35,7 +36,7 @@ export const setForm = form(setSchema, async ({ name, value }) => {
 		Record("user", user.id)
 	)
 
-	return { success: `${name} saved` }
+	return { success: m.admin_flag_saved({ name }) }
 })
 
 export const removeForm = form(removeSchema, async ({ name }, issues) => {
@@ -43,7 +44,7 @@ export const removeForm = form(removeSchema, async ({ name }, issues) => {
 	const { user } = await authorise(locals, 5)
 
 	const removed = await removeFlag(name)
-	if (!removed) return issues("Flag not found")
+	if (!removed) return issues(m.admin_flag_not_found())
 
 	await writeAuditLog(
 		"Administration",
@@ -51,5 +52,5 @@ export const removeForm = form(removeSchema, async ({ name }, issues) => {
 		Record("user", user.id)
 	)
 
-	return { success: `${name} removed` }
+	return { success: m.admin_flag_removed({ name }) }
 })

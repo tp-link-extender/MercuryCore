@@ -11,6 +11,8 @@
 	import TabData from "#components/TabData.ts"
 	import types from "#lib/assetTypes.ts"
 	import { assetUploadOptions } from "#lib/assetUpload.ts"
+	import { formatNumber } from "#lib/i18n.ts"
+	import { m } from "#lib/paraglide/messages.js"
 	import { plainIssues } from "#lib/validate.ts"
 	import { formData } from "./create.remote.js"
 
@@ -39,13 +41,15 @@
 	const upload = $derived(assetUploadOptions(formData.fields.type.value()))
 
 	// staff creation uses the free source variants, so no charge is shown
-	let submitLabel = $derived(isPackage ? "Create package" : "Create")
+	let submitLabel = $derived(
+		isPackage ? m.admin_create_package() : m.nav_create()
+	)
 
 	const addAsset = () => assets.push({ description: "", name: "", type: "Hat" })
 	const removeAsset = (num: number) => assets.splice(num, 1)
 </script>
 
-<AdminHeading siteName={data.siteName} title="Asset creation" />
+<AdminHeading siteName={data.siteName} title={m.admin_asset_creation()} />
 
 <SidebarShell bind:tabData>
 	<Tab bind:tabData>
@@ -58,30 +62,31 @@
 				formData={formData}
 				options={Object.values(types)}
 				name="type"
-				label="Asset type" />
+				label={m.develop_asset_type()} />
 			<Input
 				formData={formData}
 				name="name"
-				label="Asset name"
-				placeholder="Make sure to make it accurate" />
+				label={m.develop_asset_name()}
+				placeholder={m.develop_asset_name_placeholder()} />
 			<Textarea
 				formData={formData}
 				name="description"
-				label="Asset description"
-				placeholder="Up to 1,000 characters" />
+				label={m.develop_asset_description()}
+				placeholder={m.develop_asset_description_placeholder({
+					maxLength: formatNumber(1000),
+				})} />
 			<Input
 				formData={formData}
 				name="price"
-				label="Asset price"
+				label={m.develop_asset_price()}
 				type="number" />
 
 			{#if isPackage}
 				<div class="pb-4">
-					<h2 class="pb-2">Package contents</h2>
+					<h2 class="pb-2">{m.admin_package_contents()}</h2>
 					<small class="formhelp block pb-4">
-						Every item added will be offsale by default (and only
-						obtainable by buying this package).
-						<b>A package must contain at least 2 assets.</b>
+						{m.admin_package_offsale_help()}
+						<b>{m.admin_package_minimum_help()}</b>
 					</small>
 
 					{#each assets as asset, num (asset)}
@@ -89,21 +94,21 @@
 						{const childUpload = $derived(assetUploadOptions(asset.type))}
 						<div class="package-asset card bg-a p-4 mb-6">
 							<div class="flex justify-between pb-2">
-								<h3>Asset #{num + 1}</h3>
+								<h3>{m.admin_asset_number({ number: num + 1 })}</h3>
 								<button
 									type="button"
 									class="btn btn-sm no-underline text-red-500 my-0"
 									onclick={() => removeAsset(num)}
-									aria-label="Remove asset #{num + 1}">
+									aria-label={m.admin_remove_asset_label({ number: num + 1 })}>
 									<fa fa-trash></fa>
-									Remove
+									{m.comment_remove()}
 								</button>
 							</div>
 							<!-- Bind the values to their row so removing another row does not change its contents. -->
 							<FormField
-								label="Asset name"
+								label={m.develop_asset_name()}
 								forId="childName-{num}"
-								issues={plainIssues(child.name.issues(), "Asset name")}
+								issues={plainIssues(child.name.issues(), m.develop_asset_name())}
 								class="flex flex-wrap pb-4"
 								labelClass="w-full"
 								contentClass="w-full">
@@ -114,9 +119,9 @@
 									bind:value={asset.name} />
 							</FormField>
 							<FormField
-								label="Asset description"
+								label={m.develop_asset_description()}
 								forId="childDescription-{num}"
-								issues={plainIssues(child.description.issues(), "Asset description")}
+								issues={plainIssues(child.description.issues(), m.develop_asset_description())}
 								class="flex flex-wrap pb-4"
 								labelClass="w-full"
 								contentClass="w-full">
@@ -127,9 +132,9 @@
 									bind:value={asset.description}></textarea>
 							</FormField>
 							<FormField
-								label="Asset type"
+								label={m.develop_asset_type()}
 								forId="childType-{num}"
-								issues={plainIssues(child.type.issues(), "Asset type")}
+								issues={plainIssues(child.type.issues(), m.develop_asset_type())}
 								class="flex flex-wrap pb-4"
 								labelClass="w-full"
 								contentClass="w-full">
@@ -143,11 +148,11 @@
 								</select>
 							</FormField>
 							<FormField
-								label="Asset"
+								label={m.develop_asset_file()}
 								forId="childAsset-{num}"
 								help={childUpload?.help ?? ""}
 								helpId="childAssetHelp-{num}"
-								issues={plainIssues(child.asset.issues(), "Asset")}
+								issues={plainIssues(child.asset.issues(), m.develop_asset_file())}
 								class="flex flex-wrap"
 								labelClass="w-full"
 								contentClass="w-full">
@@ -166,7 +171,7 @@
 							type="button"
 							class="add-asset no-underline"
 							onclick={addAsset}
-							aria-label="Add asset">
+							aria-label={m.admin_add_asset()}>
 							<fa fa-plus></fa>
 						</button>
 					</div>
@@ -176,9 +181,9 @@
 					formData={formData}
 					type="file"
 					name="asset"
-					label="Asset"
+					label={m.develop_asset_file()}
 					accept={upload?.accept}
-					help={upload?.help ?? "Max image size: 20 MB. Supported file types: .png, .jpg, .bmp, .rbxm, .xml"} />
+					help={upload?.help ?? m.admin_upload_help({ maxMB: formatNumber(20) })} />
 			{/if}
 		</Form>
 	</Tab>

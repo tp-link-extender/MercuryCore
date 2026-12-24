@@ -4,6 +4,7 @@
 	import SidebarShell from "#components/SidebarShell.svelte"
 	import TabData from "#components/TabData.ts"
 	import TransactionTable from "#components/TransactionTable.svelte"
+	import { m } from "#lib/paraglide/messages.js"
 
 	const { data } = $props()
 
@@ -14,7 +15,7 @@
 	)
 </script>
 
-<AdminHeading siteName={data.siteName} title="Transactions" />
+<AdminHeading siteName={data.siteName} title={m.admin_transactions()} />
 
 <SidebarShell bind:tabData>
 	<TransactionTable
