@@ -1,6 +1,9 @@
 package main
 
-import "time"
+import (
+	pkgplanner "Economy/internal/planner"
+	"time"
+)
 
 type (
 	fileReport struct {
@@ -48,15 +51,7 @@ type (
 		Ledger ledgerReport `json:"ledger"`
 		Site siteReport `json:"site"`
 		Files fileReport `json:"files"`
-		Warnings []string `json:"warnings,omitempty"`
-		Errors []string `json:"errors,omitempty"`
-		Verification []string `json:"verification,omitempty"`
+
+		pkgplanner.Outcome
 	}
 )
-
-// fail records an error in the report and returns it, so it can be returned directly.
-func (r *report) fail(err error) error {
-	r.Errors = append(r.Errors, err.Error())
-
-	return err
-}

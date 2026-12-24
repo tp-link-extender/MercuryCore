@@ -344,18 +344,3 @@ func exportSnapshot(c *sdb.Client, oldLedger string) (*legacySnapshot, error) {
 
 	return s, nil
 }
-
-func writeJSON(path string, v any) error {
-	data, err := json.MarshalIndent(v, "", "  ")
-	if err != nil {
-		return err
-	}
-
-	data = append(data, '\n')
-
-	if err := os.WriteFile(path, data, 0o600); err != nil {
-		return err
-	}
-
-	return nil
-}

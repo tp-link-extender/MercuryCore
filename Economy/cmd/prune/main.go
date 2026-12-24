@@ -4,7 +4,6 @@ import (
 	pkgplanner "Economy/internal/planner"
 	sdb "Economy/internal/surreal"
 	"Economy/ledger"
-	"encoding/json"
 	"flag"
 	"fmt"
 	"maps"
@@ -17,10 +16,11 @@ import (
 )
 
 type options struct {
-	db, out, report, surrealURL, namespace, database, surrealUser, surrealPass, removeTypes, assetsDir, thumbnailsDir string
+	db, out, report, removeTypes, assetsDir, thumbnailsDir string
 	dryRun, force, skipLedger, skipSite, skipFiles, dropOrphans, keepOrphans bool
 	surrealTimeout time.Duration
 	batchSize int
+	surreal sdb.Options
 }
 
 func countReason(assets []removedAsset, reason string) (n int) {
@@ -99,31 +99,31 @@ func sortedInts(set map[int]struct{}) []int {
 }
 
 func run(o options, removeTypes map[int]struct{}, rep *report) error {
-	client, err := sdb.NewWithTimeout(o.surrealURL, o.namespace, o.database, o.surrealUser, o.surrealPass, o.surrealTimeout)
+	client, err := o.surreal.Connect(o.surrealTimeout)
 	if err != nil {
-		return rep.fail(err)
+		return rep.Fail(err)
 	}
 
 	defer client.Close()
 
 	tables, err := loadTables(client)
 	if err != nil {
-		return rep.fail(err)
+		return rep.Fail(err)
 	}
 
 	assets, err := loadAssets(client)
 	if err != nil {
-		return rep.fail(err)
+		return rep.Fail(err)
 	}
 
 	packageChildren, err := loadPackageChildren(client, tables)
 	if err != nil {
-		return rep.fail(err)
+		return rep.Fail(err)
 	}
 
 	led, err := ledger.NewLedgerWithTimeout(o.db, 10*time.Second)
 	if err != nil {
-		return rep.fail(fmt.Errorf("open ledger: %w", err))
+		return rep.Fail(fmt.Errorf("open ledger: %w", err))
 	}
 
 	defer led.Close()
@@ -138,7 +138,7 @@ func run(o options, removeTypes map[int]struct{}, rep *report) error {
 
 	plan, err := buildPlan(led, assets, packageChildren, removeTypes, o.dropOrphans, orphanImagesFn)
 	if err != nil {
-		return rep.fail(err)
+		return rep.Fail(err)
 	}
 
 	rep.Warnings = append(rep.Warnings, plan.warnings...)
@@ -180,13 +180,13 @@ func run(o options, removeTypes map[int]struct{}, rep *report) error {
 
 			out, err = pkgplanner.TempOut("economy-prune-*.db")
 			if err != nil {
-				return rep.fail(err)
+				return rep.Fail(err)
 			}
 
 			removeOut = true
 		} else {
 			if err := os.Remove(out); err != nil && !os.IsNotExist(err) {
-				return rep.fail(fmt.Errorf("remove existing output: %w", err))
+				return rep.Fail(fmt.Errorf("remove existing output: %w", err))
 			}
 		}
 
@@ -196,7 +196,7 @@ func run(o options, removeTypes map[int]struct{}, rep *report) error {
 			return verifyPlan(path, plan)
 		})
 		if err != nil {
-			return rep.fail(err)
+			return rep.Fail(err)
 		}
 
 		maps.Copy(rep.Ledger.Counts, built.Counts)
@@ -232,12 +232,12 @@ func run(o options, removeTypes map[int]struct{}, rep *report) error {
 
 	commentIDs, err := loadCommentIDs(client, removedIDs, removedIDStrings)
 	if err != nil {
-		return rep.fail(err)
+		return rep.Fail(err)
 	}
 
 	before, err := siteCounts(client, tables, removedIDs, removedIDStrings, commentIDs, plan.orphanImages)
 	if err != nil {
-		return rep.fail(err)
+		return rep.Fail(err)
 	}
 
 	rep.Site.Before = before
@@ -249,14 +249,14 @@ func run(o options, removeTypes map[int]struct{}, rep *report) error {
 	}
 
 	if err := applySite(client, tables, removedIDs, removedIDStrings, commentIDs, plan.orphanImages); err != nil {
-		return rep.fail(fmt.Errorf("apply SurrealDB cleanup (try a larger --surreal-timeout for a large database): %w", err))
+		return rep.Fail(fmt.Errorf("apply SurrealDB cleanup (try a larger --surreal-timeout for a large database): %w", err))
 	}
 
 	rep.Site.Committed = true
 
 	after, err := siteCounts(client, tables, removedIDs, removedIDStrings, commentIDs, plan.orphanImages)
 	if err != nil {
-		return rep.fail(err)
+		return rep.Fail(err)
 	}
 
 	rep.Site.After = after
@@ -276,28 +276,13 @@ func run(o options, removeTypes map[int]struct{}, rep *report) error {
 	return nil
 }
 
-func writeJSON(path string, v any) error {
-	data, err := json.MarshalIndent(v, "", "  ")
-	if err != nil {
-		return err
-	}
-
-	data = append(data, '\n')
-
-	return os.WriteFile(path, data, 0o600)
-}
-
 func main() {
 	var o options
 
 	flag.StringVar(&o.db, "db", "mydb.db", "path to the current ledger database")
 	flag.StringVar(&o.out, "out", "", "path for the pruned ledger database")
 	flag.StringVar(&o.report, "report", "prune-report.json", "path for the JSON report")
-	flag.StringVar(&o.surrealURL, "surreal", "http://localhost:8000", "SurrealDB HTTP endpoint")
-	flag.StringVar(&o.namespace, "namespace", "main", "SurrealDB namespace")
-	flag.StringVar(&o.database, "database", "main", "SurrealDB database")
-	flag.StringVar(&o.surrealUser, "surreal-user", sdb.DefaultUser(), "SurrealDB username; root signs in as the root user, anything else as a user of --namespace/--database (default from DATABASE_USER)")
-	flag.StringVar(&o.surrealPass, "surreal-pass", "", "SurrealDB password (default from DATABASE_PASSWORD, or DATABASE_ROOT_PASSWORD for root)")
+	o.surreal.Flags()
 	flag.DurationVar(&o.surrealTimeout, "surreal-timeout", 5*time.Minute, "timeout for each SurrealDB HTTP request; 0 disables it")
 	flag.StringVar(&o.removeTypes, "remove-types", "8,18,19,32", "comma-separated asset types to remove; packages (32) are always removed")
 	flag.StringVar(&o.assetsDir, "assets-dir", "../data/assets", "asset file directory")
@@ -311,8 +296,6 @@ func main() {
 	flag.BoolVar(&o.keepOrphans, "keep-orphan-images", false, "keep image assets that are only linked to removed assets")
 	flag.IntVar(&o.batchSize, "batch-size", 500, "transfers per ledger import batch")
 	flag.Parse()
-
-	o.surrealPass = sdb.Password(o.surrealUser, o.surrealPass)
 
 	removeTypes, err := parseTypes(o.removeTypes)
 	if err != nil {
@@ -371,19 +354,7 @@ func main() {
 	err = run(o, removeTypes, rep)
 	rep.FinishedAt = time.Now().UTC()
 
-	if o.report != "" {
-		if reportErr := writeJSON(o.report, rep); reportErr != nil {
-			fmt.Fprintf(os.Stderr, "write report: %v\n", reportErr)
-		}
-	}
-
-	for _, warning := range rep.Warnings {
-		fmt.Fprintf(os.Stderr, "warning: %s\n", warning)
-	}
-
-	for _, reportErr := range rep.Errors {
-		fmt.Fprintf(os.Stderr, "error: %s\n", reportErr)
-	}
+	rep.Finish(o.report, rep)
 
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "prune failed: %v\n", err)

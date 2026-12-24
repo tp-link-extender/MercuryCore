@@ -19,9 +19,10 @@ type (
 	}
 
 	options struct {
-		input, export, oldLedger, out, report, surrealURL, namespace, database, surrealUser, surrealPass, fallbackUser string
+		input, export, oldLedger, out, report, fallbackUser string
 		skipOrphans, dryRun, force bool
 		batchSize int
+		surreal sdb.Options
 	}
 
 	report struct {
@@ -34,18 +35,10 @@ type (
 		OutputLedger string `json:"outputLedger,omitempty"`
 		Counts map[string]int `json:"counts"`
 		Balances balanceReport `json:"balances"`
-		Warnings []string `json:"warnings,omitempty"`
-		Errors []string `json:"errors,omitempty"`
-		Verification []string `json:"verification,omitempty"`
+
+		pkgplanner.Outcome
 	}
 )
-
-// fail records an error in the report and returns it, so it can be returned directly.
-func (r *report) fail(err error) error {
-	r.Errors = append(r.Errors, err.Error())
-
-	return err
-}
 
 func countOwners[K comparable](m map[K]map[string]struct{}) (n int) {
 	for _, owners := range m {
@@ -74,20 +67,20 @@ func runExport(o options, rep *report) error {
 		return fmt.Errorf("--old-ledger is required for export")
 	}
 
-	c, err := sdb.NewWithTimeout(o.surrealURL, o.namespace, o.database, o.surrealUser, o.surrealPass, 30*time.Second)
+	c, err := o.surreal.Connect(30 * time.Second)
 	if err != nil {
-		return rep.fail(err)
+		return rep.Fail(err)
 	}
 
 	defer c.Close()
 
 	s, err := exportSnapshot(c, o.oldLedger)
 	if err != nil {
-		return rep.fail(err)
+		return rep.Fail(err)
 	}
 
-	if err := writeJSON(o.export, s); err != nil {
-		return rep.fail(err)
+	if err := pkgplanner.WriteJSON(o.export, s); err != nil {
+		return rep.Fail(err)
 	}
 
 	rep.Snapshot = o.export
@@ -116,7 +109,7 @@ func runMigrate(o options, rep *report) error {
 	if o.input != "" {
 		s, err = readSnapshot(o.input)
 		if err != nil {
-			return rep.fail(err)
+			return rep.Fail(err)
 		}
 
 		rep.Snapshot = o.input
@@ -125,16 +118,16 @@ func runMigrate(o options, rep *report) error {
 			return fmt.Errorf("--old-ledger is required when not using --input")
 		}
 
-		c, connectErr := sdb.NewWithTimeout(o.surrealURL, o.namespace, o.database, o.surrealUser, o.surrealPass, 30*time.Second)
+		c, connectErr := o.surreal.Connect(30 * time.Second)
 		if connectErr != nil {
-			return rep.fail(connectErr)
+			return rep.Fail(connectErr)
 		}
 
 		defer c.Close()
 
 		s, err = exportSnapshot(c, o.oldLedger)
 		if err != nil {
-			return rep.fail(err)
+			return rep.Fail(err)
 		}
 	}
 
@@ -165,7 +158,7 @@ func runMigrate(o options, rep *report) error {
 	}
 
 	if _, err := data.packageOrder(); err != nil {
-		return rep.fail(err)
+		return rep.Fail(err)
 	}
 
 	out := o.out
@@ -175,7 +168,7 @@ func runMigrate(o options, rep *report) error {
 	if o.dryRun {
 		out, err = pkgplanner.TempOut("economy-migration-*.db")
 		if err != nil {
-			return rep.fail(err)
+			return rep.Fail(err)
 		}
 
 		removeOut = true
@@ -201,7 +194,7 @@ func runMigrate(o options, rep *report) error {
 		return verifyLedger(path, data)
 	})
 	if err != nil {
-		return rep.fail(err)
+		return rep.Fail(err)
 	}
 
 	maps.Copy(rep.Counts, built.Counts)
@@ -236,19 +229,13 @@ func main() {
 	flag.StringVar(&o.oldLedger, "old-ledger", "../data/economy/ledger", "path to the old JSONL economy ledger")
 	flag.StringVar(&o.out, "out", "", "path for the new bbolt ledger")
 	flag.StringVar(&o.report, "report", "migration-report.json", "path for the migration report")
-	flag.StringVar(&o.surrealURL, "surreal", "http://localhost:8000", "SurrealDB HTTP endpoint")
-	flag.StringVar(&o.namespace, "namespace", "main", "SurrealDB namespace")
-	flag.StringVar(&o.database, "database", "main", "SurrealDB database")
-	flag.StringVar(&o.surrealUser, "surreal-user", sdb.DefaultUser(), "SurrealDB username; root signs in as the root user, anything else as a user of --namespace/--database (default from DATABASE_USER)")
-	flag.StringVar(&o.surrealPass, "surreal-pass", "", "SurrealDB password (default from DATABASE_PASSWORD, or DATABASE_ROOT_PASSWORD for root)")
+	o.surreal.Flags()
 	flag.StringVar(&o.fallbackUser, "fallback-user", "", "user ID to assign to otherwise unowned assets/places/groups")
 	flag.BoolVar(&o.skipOrphans, "skip-orphans", false, "ignore creator/owner/package relations that point to missing records, and balances for missing users")
 	flag.BoolVar(&o.dryRun, "dry-run", false, "validate and build a temporary ledger without writing the output")
 	flag.BoolVar(&o.force, "force", false, "overwrite the output ledger if it exists")
 	flag.IntVar(&o.batchSize, "batch-size", 500, "transfers per bbolt import batch")
 	flag.Parse()
-
-	o.surrealPass = sdb.Password(o.surrealUser, o.surrealPass)
 
 	if o.export != "" && o.input != "" {
 		fmt.Fprintln(os.Stderr, "--export and --input cannot be used together")
@@ -277,19 +264,7 @@ func main() {
 
 	rep.FinishedAt = time.Now().UTC()
 
-	if o.report != "" {
-		if reportErr := writeJSON(o.report, rep); reportErr != nil {
-			fmt.Fprintf(os.Stderr, "write report: %v\n", reportErr)
-		}
-	}
-
-	for _, warning := range rep.Warnings {
-		fmt.Fprintf(os.Stderr, "warning: %s\n", warning)
-	}
-
-	for _, reportErr := range rep.Errors {
-		fmt.Fprintf(os.Stderr, "error: %s\n", reportErr)
-	}
+	rep.Finish(o.report, rep)
 
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "migration failed: %v\n", err)
