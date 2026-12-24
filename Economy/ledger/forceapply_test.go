@@ -3,8 +3,8 @@ package ledger
 
 import "testing"
 
-// canIssue must only ever cover unlimited assets: places and groups are CanOwnOne too, and an id collision with a held source must not let a source conjure them
-func TestCanIssueOnlyCoversUnlimitedAssets(t *testing.T) {
+// issuable must only ever cover unlimited assets: places and groups are CanOwnOne too, and an id collision with a held source must not let a source conjure them
+func TestIssuableOnlyCoversUnlimitedAssets(t *testing.T) {
 	s := makeState()
 	held := UnlimitedSource{42}
 	holder := UnlimitedSource{7}
@@ -16,15 +16,15 @@ func TestCanIssueOnlyCoversUnlimitedAssets(t *testing.T) {
 
 	s.getOwnersOne(holder).Add(User{"holder"})
 
-	if !s.canIssue(holder, UnlimitedAsset{42}) {
+	if !s.issuable(holder).Has(UnlimitedAsset{42}) {
 		t.Fatalf("expected %v to be able to issue %v it holds the source for", holder, UnlimitedAsset{42})
 	}
 
-	if s.canIssue(holder, Place{42}) {
+	if s.issuable(holder).Has(Place{42}) {
 		t.Fatalf("expected %v not to be able to issue %v", holder, Place{42})
 	}
 
-	if s.canIssue(holder, UnlimitedAsset{43}) {
+	if s.issuable(holder).Has(UnlimitedAsset{43}) {
 		t.Fatalf("expected %v not to be able to issue %v it doesn't hold the source for", holder, UnlimitedAsset{43})
 	}
 }
@@ -42,17 +42,17 @@ func TestPackageSourceCanIssue(t *testing.T) {
 
 	s.getOwnersOne(pkgSrc).Add(User{"creator"})
 
-	if !s.canIssue(pkgSrc, pkgSrc.Create()) {
+	if !s.issuable(pkgSrc).Has(pkgSrc.Create()) {
 		t.Fatalf("expected %v to be able to issue its own %v", pkgSrc, pkgSrc.Create())
 	}
 
 	for _, held := range []UnlimitedSource{{42}, {43}} {
-		if !s.canIssue(pkgSrc, held.Create()) {
+		if !s.issuable(pkgSrc).Has(held.Create()) {
 			t.Fatalf("expected %v to be able to issue %v it holds the source for", pkgSrc, held.Create())
 		}
 	}
 
-	if s.canIssue(pkgSrc, UnlimitedAsset{44}) {
+	if s.issuable(pkgSrc).Has(UnlimitedAsset{44}) {
 		t.Fatalf("expected %v not to be able to issue an asset it holds no source for", pkgSrc)
 	}
 }
@@ -70,7 +70,7 @@ func TestPackageSourceCanIssueNestedPackage(t *testing.T) {
 
 	s.getOwnersOne(outer).Add(User{"creator"})
 
-	if !s.canIssue(outer, inner.Create()) {
+	if !s.issuable(outer).Has(inner.Create()) {
 		t.Fatalf("expected %v to be able to issue nested %v", outer, inner.Create())
 	}
 }

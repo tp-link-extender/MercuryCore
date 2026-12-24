@@ -525,20 +525,16 @@ func (l *Ledger) LimitedSources() ItemsOne {
 	return items
 }
 
-// canIssue reports whether o may issue item i without holding it.
+// issuable returns the items o may issue without holding them.
 // Only sources that have actually been issued can do so, and holding a source entitles its holder to issue what that source creates - including, for a nested package, everything inside it.
 // Only assets are covered, because they're the only items that can be owned one-per-person; places and groups must always be held.
-func (s *State) canIssue(o Owner, i CanOwnOne) bool {
-	switch o := o.(type) {
-	case Source:
-		if !s.isIssuedSource(o) {
-			return false
-		}
-
-		return s.packageContents(o).Has(i)
+func (s *State) issuable(o Owner) ItemsOne {
+	src, ok := o.(Source)
+	if !ok || !s.isIssuedSource(src) {
+		return nil
 	}
 
-	return false
+	return s.packageContents(src)
 }
 
 // duplicateMint reports whether t mints a one-per-owner item whose id already has an owner entry.
@@ -572,9 +568,16 @@ func (s State) CanApply(t Transfer) error {
 			continue
 		}
 
+		// Found once for each sender, as walking a package's contents again for every item it sells takes quadratic time under the ledger lock
+		var issuable ItemsOne
+
+		if len(send.Items.One) > 0 {
+			issuable = s.issuable(send.Owner)
+		}
+
 		for coo := range send.Items.One {
 			// a source can issue what it's entitled to issue without holding it
-			if send.Owner != nil && !s.canIssue(send.Owner, coo) && !s.ownsOne(send.Owner, coo) {
+			if send.Owner != nil && !issuable.Has(coo) && !s.ownsOne(send.Owner, coo) {
 				errs = append(errs, fmt.Errorf("item %v not owned by user %s", coo, send.Owner))
 			}
 
