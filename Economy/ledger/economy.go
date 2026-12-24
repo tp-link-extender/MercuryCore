@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"math/rand"
 	"time"
 
@@ -138,6 +139,15 @@ func (om OwnersMany) Serialise(w io.Writer) error {
 	return serialiseMany(om, w)
 }
 
+// clone returns a copy of the quantities.
+func (om OwnersMany) clone() OwnersMany {
+	out := make(OwnersMany, len(om))
+
+	maps.Copy(out, om)
+
+	return out
+}
+
 func (oo *OwnersOne) Add(o Owner) {
 	if *oo == nil {
 		*oo = OwnersOne{
@@ -150,6 +160,10 @@ func (oo *OwnersOne) Add(o Owner) {
 	(*oo)[o] = struct{}{}
 }
 
+func (oo OwnersOne) Serialise(w io.Writer) error {
+	return serialiseOne(oo, w)
+}
+
 // clone returns a copy of the set.
 func (oo OwnersOne) clone() OwnersOne {
 	out := make(OwnersOne, len(oo))
@@ -159,21 +173,6 @@ func (oo OwnersOne) clone() OwnersOne {
 	}
 
 	return out
-}
-
-// clone returns a copy of the quantities.
-func (om OwnersMany) clone() OwnersMany {
-	out := make(OwnersMany, len(om))
-
-	for o, qty := range om {
-		out[o] = qty
-	}
-
-	return out
-}
-
-func (oo OwnersOne) Serialise(w io.Writer) error {
-	return serialiseOne(oo, w)
 }
 
 func RandNumericId() (id uint32) {

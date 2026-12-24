@@ -8,19 +8,29 @@ import (
 	"time"
 )
 
-// Planner collects transfers and imports them in batches.
-type Planner struct {
-	ledger *ledger.Ledger
-	base uint64
-	seq int
-	batchIDs []ledger.TransferID
-	batchTFs []ledger.Transfer
-	batchSize int
-	prefix string
+type (
+	// Planner collects transfers and imports them in batches.
+	Planner struct {
+		ledger *ledger.Ledger
+		base uint64
+		seq int
+		batchIDs []ledger.TransferID
+		batchTFs []ledger.Transfer
+		batchSize int
+		prefix string
 
-	// Counts holds the number of transfers emitted per category.
-	Counts map[string]int
-}
+		// Counts holds the number of transfers emitted per category.
+		Counts map[string]int
+	}
+
+	// Result is the outcome of a successful Build.
+	Result struct {
+		Counts map[string]int
+		Path string
+		Total int
+		Verification []string
+	}
+)
 
 // New returns a planner for a ledger, batching its imports and naming transfer IDs after prefix.
 func New(l *ledger.Ledger, batchSize int, prefix string) *Planner {
@@ -68,28 +78,13 @@ func (p *Planner) Emit(category string, tf ledger.Transfer) error {
 	return nil
 }
 
-// Result is the outcome of a successful Build.
-type Result struct {
-	Counts map[string]int
-	Path string
-	Total int
-	Verification []string
-}
-
-// TempOut reserves a temporary ledger path for dry runs: it creates the
-// file so the name is free, then removes it again for the ledger to take.
-func TempOut(pattern string) (string, error) {
-	f, err := os.CreateTemp("", pattern)
-	if err != nil {
-		return "", err
+// Total returns the number of transfers emitted across every category.
+func (p *Planner) Total() (total int) {
+	for _, count := range p.Counts {
+		total += count
 	}
 
-	out := f.Name()
-
-	f.Close()
-	os.Remove(out)
-
-	return out, nil
+	return
 }
 
 // Build creates the ledger at out, emits transfers with emit, closes it,
@@ -108,17 +103,19 @@ func Build(out string, batchSize int, prefix string, emit func(*Planner) error, 
 
 	if planErr != nil {
 		os.Remove(out)
-
 		return Result{}, planErr
 	}
 
 	if closeErr != nil {
 		os.Remove(out)
-
 		return Result{}, closeErr
 	}
 
-	res := Result{Counts: p.Counts, Path: out, Total: p.Total()}
+	res := Result{
+		Counts: p.Counts,
+		Path: out,
+		Total: p.Total(),
+	}
 	res.Verification = verify(out)
 
 	if len(res.Verification) > 0 {
@@ -128,11 +125,18 @@ func Build(out string, batchSize int, prefix string, emit func(*Planner) error, 
 	return res, nil
 }
 
-// Total returns the number of transfers emitted across every category.
-func (p *Planner) Total() (total int) {
-	for _, count := range p.Counts {
-		total += count
+// TempOut reserves a temporary ledger path for dry runs: it creates the
+// file so the name is free, then removes it again for the ledger to take.
+func TempOut(pattern string) (string, error) {
+	f, err := os.CreateTemp("", pattern)
+	if err != nil {
+		return "", err
 	}
 
-	return
+	out := f.Name()
+
+	f.Close()
+	os.Remove(out)
+
+	return out, nil
 }

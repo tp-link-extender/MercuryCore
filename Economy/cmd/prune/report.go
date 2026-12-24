@@ -51,7 +51,6 @@ type (
 		Ledger ledgerReport `json:"ledger"`
 		Site siteReport `json:"site"`
 		Files fileReport `json:"files"`
-
 		pkgplanner.Outcome
 	}
 )

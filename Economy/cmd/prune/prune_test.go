@@ -72,8 +72,7 @@ func TestDeleteFilesRemovesVersionedThumbnails(t *testing.T) {
 		}
 	}
 
-	report := deleteFiles([]uint32{1}, filepath.Join(dir, "assets"), dir, false)
-	if len(report.Deleted) != 2 || len(report.Errors) != 0 {
+	if report := deleteFiles([]uint32{1}, filepath.Join(dir, "assets"), dir, false); len(report.Deleted) != 2 || len(report.Errors) != 0 {
 		t.Fatalf("expected 2 deleted files and no errors, got %+v", report)
 	}
 
@@ -222,6 +221,58 @@ func moveOne(t *testing.T, tl *testLedger, from, to ledger.Owner, item ledger.Ca
 			Owner: to,
 		},
 	})
+}
+
+func TestResolveUserOwnerFollowsSources(t *testing.T) {
+	tl := newTestLedger(t)
+	src := ledger.UnlimitedSource{
+		Id: 1,
+	}
+
+	mintOne(t, tl, "userA", src)
+
+	owner, ok := resolveUserOwner(tl.l, src)
+	if !ok || owner.Id != "userA" {
+		t.Fatalf("expected the user owner, got %v (%v)", owner, ok)
+	}
+
+	// A source owned by another source resolves through to the user at the end of the chain
+	inner := ledger.UnlimitedSource{
+		Id: 2,
+	}
+
+	mintOne(t, tl, "userA", inner)
+	moveOne(t, tl, ledger.User{
+		Id: "userA",
+	}, src, inner)
+
+	owner, ok = resolveUserOwner(tl.l, inner)
+
+	if !ok || owner.Id != "userA" {
+		t.Fatalf("expected the chained user owner, got %v (%v)", owner, ok)
+	}
+}
+
+func TestResolveUserOwnerRejectsCycles(t *testing.T) {
+	tl := newTestLedger(t)
+	a := ledger.UnlimitedSource{
+		Id: 1,
+	}
+	b := ledger.UnlimitedSource{
+		Id: 2,
+	}
+
+	mintOne(t, tl, "userA", a, b)
+	moveOne(t, tl, ledger.User{
+		Id: "userA",
+	}, a, b)
+	moveOne(t, tl, ledger.User{
+		Id: "userA",
+	}, b, a)
+
+	if owner, ok := resolveUserOwner(tl.l, a); ok {
+		t.Fatalf("expected a cycle to be rejected, got %v", owner)
+	}
 }
 
 func fixturePlan(t *testing.T) (*testLedger, []dbAsset, *prunePlan) {
@@ -430,8 +481,8 @@ func fixturePlan(t *testing.T) (*testLedger, []dbAsset, *prunePlan) {
 func TestPruneBuildsVerifiedLedger(t *testing.T) {
 	_, _, plan := fixturePlan(t)
 	out := filepath.Join(t.TempDir(), "pruned.db")
-
 	l, err := ledger.NewLedger(out)
+
 	if err != nil {
 		t.Fatalf("NewLedger: %v", err)
 	}
@@ -546,57 +597,5 @@ func TestPruneRemovesDatabasePackageChildren(t *testing.T) {
 
 	if _, ok := plan.removed[1002]; !ok {
 		t.Fatalf("expected database package child 1002 to be removed")
-	}
-}
-
-func TestResolveUserOwnerFollowsSources(t *testing.T) {
-	tl := newTestLedger(t)
-	src := ledger.UnlimitedSource{
-		Id: 1,
-	}
-
-	mintOne(t, tl, "userA", src)
-
-	owner, ok := resolveUserOwner(tl.l, src)
-	if !ok || owner.Id != "userA" {
-		t.Fatalf("expected the user owner, got %v (%v)", owner, ok)
-	}
-
-	// A source owned by another source resolves through to the user at the end of the chain
-	inner := ledger.UnlimitedSource{
-		Id: 2,
-	}
-
-	mintOne(t, tl, "userA", inner)
-	moveOne(t, tl, ledger.User{
-		Id: "userA",
-	}, src, inner)
-
-	owner, ok = resolveUserOwner(tl.l, inner)
-
-	if !ok || owner.Id != "userA" {
-		t.Fatalf("expected the chained user owner, got %v (%v)", owner, ok)
-	}
-}
-
-func TestResolveUserOwnerRejectsCycles(t *testing.T) {
-	tl := newTestLedger(t)
-	a := ledger.UnlimitedSource{
-		Id: 1,
-	}
-	b := ledger.UnlimitedSource{
-		Id: 2,
-	}
-
-	mintOne(t, tl, "userA", a, b)
-	moveOne(t, tl, ledger.User{
-		Id: "userA",
-	}, a, b)
-	moveOne(t, tl, ledger.User{
-		Id: "userA",
-	}, b, a)
-
-	if owner, ok := resolveUserOwner(tl.l, a); ok {
-		t.Fatalf("expected a cycle to be rejected, got %v", owner)
 	}
 }

@@ -15,6 +15,25 @@ type State struct {
 	lastTimestamp uint64
 }
 
+// duplicateMint reports whether t mints a one-per-owner item whose id already has an owner entry.
+// Two records with the same id would share an inventory and ownership index, so one could be sold twice or credited to the wrong owner.
+// Live transfers reject this; replaying existing history stays permissive, so a ledger written before the check still loads.
+func (s *State) duplicateMint(t Transfer) error {
+	for _, send := range t {
+		if send.Owner != nil {
+			continue
+		}
+
+		for item := range send.Items.One {
+			if _, exists := s.itemOwnersOne[item]; exists {
+				return fmt.Errorf("%w: %v", ErrDuplicateItemID, item)
+			}
+		}
+	}
+
+	return nil
+}
+
 func (s *State) getInventory(id Owner) *Items {
 	inv, ok := s.ownerItems[id]
 	if !ok {
@@ -181,6 +200,16 @@ func (s *State) isIssuedSource(src Source) bool {
 	return ok && len(*owners) > 0
 }
 
+// manyOf reads an owner's quantity without creating or cleaning an inventory entry, so validation never mutates the live state.
+func (s *State) manyOf(o Owner, i CanOwnMany) Quantity {
+	inv, ok := s.ownerItems[o]
+	if !ok {
+		return 0
+	}
+
+	return inv.Many[i]
+}
+
 func (s *State) ownsOne(o Owner, i CanOwnOne) bool {
 	inv, ok := s.ownerItems[o]
 	if !ok {
@@ -190,30 +219,6 @@ func (s *State) ownsOne(o Owner, i CanOwnOne) bool {
 	_, ok = inv.One[i]
 
 	return ok
-}
-
-// sourceOwnerOf returns the current owner of a source without mutating anything, for validation.
-func (s *State) sourceOwnerOf(src CanOwnOne) (Owner, bool) {
-	oo, ok := s.itemOwnersOne[src]
-	if !ok {
-		return nil, false
-	}
-
-	for o := range *oo {
-		return o, true
-	}
-
-	return nil, false
-}
-
-// manyOf reads an owner's quantity without creating or cleaning an inventory entry, so validation never mutates the live state.
-func (s *State) manyOf(o Owner, i CanOwnMany) Quantity {
-	inv, ok := s.ownerItems[o]
-	if !ok {
-		return 0
-	}
-
-	return inv.Many[i]
 }
 
 // packageContents returns everything a source will hand over to a buyer: the item it creates, the assets of every source it holds, and the contents of any package sources it holds, recursively. Cycles are guarded against so a package can't contain itself by way of a longer loop.
@@ -263,23 +268,35 @@ func (s *State) issuable(o Owner) ItemsOne {
 	return s.packageContents(src)
 }
 
-// duplicateMint reports whether t mints a one-per-owner item whose id already has an owner entry.
-// Two records with the same id would share an inventory and ownership index, so one could be sold twice or credited to the wrong owner.
-// Live transfers reject this; replaying existing history stays permissive, so a ledger written before the check still loads.
-func (s *State) duplicateMint(t Transfer) error {
-	for _, send := range t {
-		if send.Owner != nil {
-			continue
-		}
+// recordTimestamp notes the timestamp of an applied transfer. An imported or recovered ID can be older than the newest one.
+func (s *State) recordTimestamp(tid TransferID) {
+	s.lastTimestamp = max(s.lastTimestamp, tid.timestamp)
+}
 
-		for item := range send.Items.One {
-			if _, exists := s.itemOwnersOne[item]; exists {
-				return fmt.Errorf("%w: %v", ErrDuplicateItemID, item)
-			}
-		}
+// The snapshot methods below are read-only: they never create or clean entries, so callers can hold a read lock while using them.
+// They copy the maps so callers never see a map being mutated by a later transfer.
+
+func (s *State) snapshotInventory(id Owner) Items {
+	inv, ok := s.ownerItems[id]
+	if !ok {
+		return Items{}
 	}
 
-	return nil
+	return inv.cloneNonZero()
+}
+
+// sourceOwnerOf returns the current owner of a source without mutating anything, for validation.
+func (s *State) sourceOwnerOf(src CanOwnOne) (Owner, bool) {
+	oo, ok := s.itemOwnersOne[src]
+	if !ok {
+		return nil, false
+	}
+
+	for o := range *oo {
+		return o, true
+	}
+
+	return nil, false
 }
 
 func (s State) CanApply(t Transfer) error {
@@ -358,47 +375,6 @@ func (s State) CanApply(t Transfer) error {
 	return nil
 }
 
-// tryApply validates and applies a transfer.
-func (s *State) tryApply(tid TransferID, t Transfer) error {
-	if err := s.CanApply(t); err != nil {
-		return err
-	}
-
-	s.commit(tid, t)
-
-	return nil
-}
-
-// The snapshot methods below are read-only: they never create or clean entries, so callers can hold a read lock while using them.
-// They copy the maps so callers never see a map being mutated by a later transfer.
-
-func (s *State) snapshotInventory(id Owner) Items {
-	inv, ok := s.ownerItems[id]
-	if !ok {
-		return Items{}
-	}
-
-	return inv.cloneNonZero()
-}
-
-func (s *State) snapshotOwnersMany(i CanOwnMany) OwnersMany {
-	om, ok := s.itemOwnersMany[i]
-	if !ok {
-		return OwnersMany{}
-	}
-
-	return om.clone()
-}
-
-func (s *State) snapshotOwnersOne(i CanOwnOne) OwnersOne {
-	oo, ok := s.itemOwnersOne[i]
-	if !ok {
-		return OwnersOne{}
-	}
-
-	return oo.clone()
-}
-
 func (s *State) updateStipend(tid TransferID, t Transfer) {
 	for _, send := range t {
 		user, ok := send.Owner.(User)
@@ -412,11 +388,6 @@ func (s *State) updateStipend(tid TransferID, t Transfer) {
 	}
 }
 
-// recordTimestamp notes the timestamp of an applied transfer. An imported or recovered ID can be older than the newest one.
-func (s *State) recordTimestamp(tid TransferID) {
-	s.lastTimestamp = max(s.lastTimestamp, tid.timestamp)
-}
-
 // commit applies a validated transfer, along with what is remembered about its ID.
 func (s *State) commit(tid TransferID, t Transfer) {
 	if t.Stipend() {
@@ -425,6 +396,17 @@ func (s *State) commit(tid TransferID, t Transfer) {
 
 	s.recordTimestamp(tid)
 	s.ForceApply(t)
+}
+
+// tryApply validates and applies a transfer.
+func (s *State) tryApply(tid TransferID, t Transfer) error {
+	if err := s.CanApply(t); err != nil {
+		return err
+	}
+
+	s.commit(tid, t)
+
+	return nil
 }
 
 func makeState() State {
@@ -458,6 +440,24 @@ func (s *State) clone() State {
 	maps.Copy(out.userLastStipend, s.userLastStipend)
 
 	return out
+}
+
+func (s *State) snapshotOwnersMany(i CanOwnMany) OwnersMany {
+	om, ok := s.itemOwnersMany[i]
+	if !ok {
+		return OwnersMany{}
+	}
+
+	return om.clone()
+}
+
+func (s *State) snapshotOwnersOne(i CanOwnOne) OwnersOne {
+	oo, ok := s.itemOwnersOne[i]
+	if !ok {
+		return OwnersOne{}
+	}
+
+	return oo.clone()
 }
 
 // packageContentsHaveAsset reports whether a package hands over anything besides package items.

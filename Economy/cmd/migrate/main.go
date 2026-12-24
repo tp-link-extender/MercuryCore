@@ -35,7 +35,6 @@ type (
 		OutputLedger string `json:"outputLedger,omitempty"`
 		Counts map[string]int `json:"counts"`
 		Balances balanceReport `json:"balances"`
-
 		pkgplanner.Outcome
 	}
 )

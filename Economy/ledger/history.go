@@ -13,37 +13,6 @@ const ownerHistoryBucketName = "ownerHistory"
 
 var ownerHistoryBucketNameBytes = []byte(ownerHistoryBucketName)
 
-// ownerIndexPrefix returns the index key prefix for an owner: their
-// serialised item bytes, which sort before every transfer ID suffix.
-func ownerIndexPrefix(o Owner) []byte {
-	buf := &bytes.Buffer{}
-
-	SerialiseItem(o, buf)
-
-	return buf.Bytes()
-}
-
-// indexTransfer records a persisted transfer under each of its owners.
-func indexTransfer(tx *bolt.Tx, tid TransferID, t Transfer) error {
-	bucket, err := tx.CreateBucketIfNotExists(ownerHistoryBucketNameBytes)
-	if err != nil {
-		return fmt.Errorf("create owner history bucket: %w", err)
-	}
-
-	for _, s := range t {
-		if s.Owner == nil {
-			continue
-		}
-
-		key := append(ownerIndexPrefix(s.Owner), tid.Serialise()...)
-		if err := bucket.Put(key, []byte{1}); err != nil {
-			return fmt.Errorf("put owner history entry: %w", err)
-		}
-	}
-
-	return nil
-}
-
 func (l *Ledger) GetTransfer(tid TransferID) (t Transfer, err error) {
 	return t, l.db.View(func(tx *bolt.Tx) error {
 		bucket := tx.Bucket(bucketNameBytes)
@@ -108,6 +77,16 @@ func (l *Ledger) TransferHistory(n int) (twids []TransferWithID, err error) {
 	})
 }
 
+// ownerIndexPrefix returns the index key prefix for an owner: their
+// serialised item bytes, which sort before every transfer ID suffix.
+func ownerIndexPrefix(o Owner) []byte {
+	buf := &bytes.Buffer{}
+
+	SerialiseItem(o, buf)
+
+	return buf.Bytes()
+}
+
 func (l *Ledger) TransferHistoryOwner(n int, o Owner) (twids []TransferWithID, err error) {
 	if n <= 0 {
 		return nil, nil
@@ -118,6 +97,7 @@ func (l *Ledger) TransferHistoryOwner(n int, o Owner) (twids []TransferWithID, e
 	return twids, l.db.View(func(tx *bolt.Tx) error {
 		index := tx.Bucket(ownerHistoryBucketNameBytes)
 		bucket := tx.Bucket(bucketNameBytes)
+
 		if index == nil || bucket == nil {
 			return nil
 		}
@@ -127,6 +107,7 @@ func (l *Ledger) TransferHistoryOwner(n int, o Owner) (twids []TransferWithID, e
 		// backwards collecting the newest n entries.
 		seek := append(append([]byte{}, prefix...), bytes.Repeat([]byte{0xFF}, 512)...)
 		c := index.Cursor()
+
 		c.Seek(seek)
 
 		for len(twids) < n {
@@ -137,6 +118,7 @@ func (l *Ledger) TransferHistoryOwner(n int, o Owner) (twids []TransferWithID, e
 
 			tidBytes := k[len(prefix):]
 			v := bucket.Get(tidBytes)
+
 			if v == nil {
 				continue
 			}
@@ -151,6 +133,28 @@ func (l *Ledger) TransferHistoryOwner(n int, o Owner) (twids []TransferWithID, e
 
 		return nil
 	})
+}
+
+// indexTransfer records a persisted transfer under each of its owners.
+func indexTransfer(tx *bolt.Tx, tid TransferID, t Transfer) error {
+	bucket, err := tx.CreateBucketIfNotExists(ownerHistoryBucketNameBytes)
+	if err != nil {
+		return fmt.Errorf("create owner history bucket: %w", err)
+	}
+
+	for _, s := range t {
+		if s.Owner == nil {
+			continue
+		}
+
+		key := append(ownerIndexPrefix(s.Owner), tid.Serialise()...)
+
+		if err := bucket.Put(key, []byte{1}); err != nil {
+			return fmt.Errorf("put owner history entry: %w", err)
+		}
+	}
+
+	return nil
 }
 
 // backfillOwnerIndex builds the owner history index for ledgers written

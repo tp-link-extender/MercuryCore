@@ -21,6 +21,20 @@ func (b *body) fail(format string, args ...any) {
 	}
 }
 
+// purchaseKey reads the rest of the body as a purchase key.
+func (b *body) purchaseKey() string {
+	if b.err != nil {
+		return ""
+	}
+
+	key, err := io.ReadAll(b.r)
+	if err != nil || !purchaseKeyPattern.Match(key) {
+		b.fail("invalid purchase key")
+	}
+
+	return string(key)
+}
+
 // refused reports whether the body could not be read, answering the request if so.
 func (b *body) refused(w http.ResponseWriter) bool {
 	if b.err == nil {
@@ -32,50 +46,12 @@ func (b *body) refused(w http.ResponseWriter) bool {
 	return true
 }
 
-// itemTypeName is %T for type parameters: %T on a zero value prints <nil> when T is instantiated with an interface (nil interface = no dynamic type).
-func itemTypeName[T any]() string {
-	return reflect.TypeFor[T]().String()
-}
-
-// readItem reads an item which has to be a T.
-func readItem[T Item](b *body) (t T) {
-	if b.err != nil {
-		return
-	}
-
-	i, err := DeserialiseItem(b.r)
-	if err != nil {
-		b.fail("decode %s: %v", itemTypeName[T](), err)
-		return
-	}
-
-	t, ok := i.(T)
-	if !ok {
-		b.fail("item is not %s: %T", itemTypeName[T](), i)
-	}
-
-	return
-}
-
 func (b *body) uint32(label string) uint32 {
 	if b.err != nil {
 		return 0
 	}
 
 	n, err := DeserialiseUint32(b.r)
-	if err != nil {
-		b.fail("decode %s: %v", label, err)
-	}
-
-	return n
-}
-
-func (b *body) uint64(label string) uint64 {
-	if b.err != nil {
-		return 0
-	}
-
-	n, err := DeserialiseUint64(b.r)
 	if err != nil {
 		b.fail("decode %s: %v", label, err)
 	}
@@ -125,16 +101,40 @@ func (b *body) packageComponents() []PackageComponent {
 	return comps
 }
 
-// purchaseKey reads the rest of the body as a purchase key.
-func (b *body) purchaseKey() string {
+func (b *body) uint64(label string) uint64 {
 	if b.err != nil {
-		return ""
+		return 0
 	}
 
-	key, err := io.ReadAll(b.r)
-	if err != nil || !purchaseKeyPattern.Match(key) {
-		b.fail("invalid purchase key")
+	n, err := DeserialiseUint64(b.r)
+	if err != nil {
+		b.fail("decode %s: %v", label, err)
 	}
 
-	return string(key)
+	return n
+}
+
+// itemTypeName is %T for type parameters: %T on a zero value prints <nil> when T is instantiated with an interface (nil interface = no dynamic type).
+func itemTypeName[T any]() string {
+	return reflect.TypeFor[T]().String()
+}
+
+// readItem reads an item which has to be a T.
+func readItem[T Item](b *body) (t T) {
+	if b.err != nil {
+		return
+	}
+
+	i, err := DeserialiseItem(b.r)
+	if err != nil {
+		b.fail("decode %s: %v", itemTypeName[T](), err)
+		return
+	}
+
+	t, ok := i.(T)
+	if !ok {
+		b.fail("item is not %s: %T", itemTypeName[T](), i)
+	}
+
+	return
 }

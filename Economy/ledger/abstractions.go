@@ -18,10 +18,12 @@ type (
 	PackageComponent = CanOwnOne
 )
 
-// maxIdAttempts bounds the retries when a random numeric id collides with an existing source or place.
-const maxIdAttempts = 10
+const (
+	PlaceLimit = 5
 
-const PlaceLimit = 5
+	// maxIdAttempts bounds the retries when a random numeric id collides with an existing source or place.
+	maxIdAttempts = 10
+)
 
 var (
 	ErrStipendNotReady = errors.New("stipend not available yet")
@@ -37,8 +39,27 @@ var (
 	ErrUnsupportedPackageComponent = errors.New("package components must be unlimited asset sources or package sources")
 )
 
+func (e *Economy) BalanceWithStipend(u User) (Quantity, time.Time) {
+	e.ledger.mu.RLock()
+
+	defer e.ledger.mu.RUnlock()
+
+	balance := e.ledger.state.manyOf(u, e.defaultCurrency)
+	last, ok := e.ledger.state.userLastStipend[u]
+
+	if !ok {
+		return balance, time.Time{}
+	}
+
+	return balance, time.Unix(0, int64(last.timestamp)).Add(e.StipendTime)
+}
+
 func (e *Economy) Inventory(o Owner) Items {
 	return e.ledger.Inventory(o)
+}
+
+func (e *Economy) LimitedSources() ItemsOne {
+	return e.ledger.LimitedSources()
 }
 
 func (e *Economy) OwnersMany(i CanOwnMany) OwnersMany {
@@ -73,18 +94,6 @@ func (e *Economy) Balance(o Owner) Quantity {
 	return e.OwnsMany(o, e.defaultCurrency)
 }
 
-func (e *Economy) BalanceWithStipend(u User) (Quantity, time.Time) {
-	e.ledger.mu.RLock()
-	defer e.ledger.mu.RUnlock()
-
-	balance := e.ledger.state.manyOf(u, e.defaultCurrency)
-	last, ok := e.ledger.state.userLastStipend[u]
-	if !ok {
-		return balance, time.Time{}
-	}
-	return balance, time.Unix(0, int64(last.timestamp)).Add(e.StipendTime)
-}
-
 func (e *Economy) OwnsOne(o Owner, i CanOwnOne) bool {
 	return e.ledger.OwnsOne(o, i)
 }
@@ -98,10 +107,6 @@ func (e *Economy) PackageContents(src PackageSource) ItemsOne {
 // The Site uses this to keep bundle contents out of catalog and search listings.
 func (e *Economy) PackageItems() ItemsOne {
 	return e.ledger.PackageItems()
-}
-
-func (e *Economy) LimitedSources() ItemsOne {
-	return e.ledger.LimitedSources()
 }
 
 func (e *Economy) TransferHistory(n uint32) ([]TransferWithID, error) {

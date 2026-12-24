@@ -10,7 +10,9 @@ import (
 func mintedItems(qty Quantity) Items {
 	return Items{
 		Many: ItemsMany{
-			Currency{Id: 0}: qty,
+			Currency{
+				Id: 0,
+			}: qty,
 		},
 	}
 }
@@ -19,8 +21,12 @@ func mintedItems(qty Quantity) Items {
 // backfilled on open, and per-owner history stays correct afterwards.
 func TestOwnerHistoryBackfilledAfterIndexLoss(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "legacy.db")
-	alice := User{Id: "alice"}
-	bob := User{Id: "bob"}
+	alice := User{
+		Id: "alice",
+	}
+	bob := User{
+		Id: "bob",
+	}
 
 	l, err := NewLedger(path)
 	if err != nil {

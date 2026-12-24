@@ -167,6 +167,25 @@ func collectPrimaryRemoved(led *ledger.Ledger, dbAssets map[uint32]dbAsset, pack
 	return removed, len(children), nil
 }
 
+// missingAsset reports whether an item should be skipped: already removed, or missing from SurrealDB when orphans are dropped.
+func missingAsset(removed map[uint32]string, dbAssets map[uint32]dbAsset, id uint32, item ledger.NumericItem, dropOrphans bool) (bool, error) {
+	if _, drop := removed[id]; drop {
+		return true, nil
+	}
+
+	if _, known := dbAssets[id]; !known {
+		if !dropOrphans {
+			return false, fmt.Errorf("ledger item %v has no matching asset in SurrealDB (use --drop-orphans to drop it)", item)
+		}
+
+		removed[id] = "ledgerOrphan"
+
+		return true, nil
+	}
+
+	return false, nil
+}
+
 func (p *prunePlan) addBalance(currency uint32, user string, qty uint64) {
 	if qty == 0 {
 		return
@@ -193,25 +212,6 @@ func (p *prunePlan) removedIDs() []uint32 {
 	return ids
 }
 
-// missingAsset reports whether an item should be skipped: already removed, or missing from SurrealDB when orphans are dropped.
-func missingAsset(removed map[uint32]string, dbAssets map[uint32]dbAsset, id uint32, item ledger.NumericItem, dropOrphans bool) (bool, error) {
-	if _, drop := removed[id]; drop {
-		return true, nil
-	}
-
-	if _, known := dbAssets[id]; !known {
-		if !dropOrphans {
-			return false, fmt.Errorf("ledger item %v has no matching asset in SurrealDB (use --drop-orphans to drop it)", item)
-		}
-
-		removed[id] = "ledgerOrphan"
-
-		return true, nil
-	}
-
-	return false, nil
-}
-
 func (p *prunePlan) removedIDStrings() []string {
 	ids := p.removedIDs()
 	out := make([]string, len(ids))
@@ -221,35 +221,6 @@ func (p *prunePlan) removedIDStrings() []string {
 	}
 
 	return out
-}
-
-// sumMap adds every value in a map.
-func sumMap[K comparable](m map[K]uint64) (total uint64) {
-	for _, qty := range m {
-		total += qty
-	}
-
-	return
-}
-
-func (p *prunePlan) totalBalances() (total uint64) {
-	for _, users := range p.balances {
-		total += sumMap(users)
-	}
-
-	return
-}
-
-func (p *prunePlan) totalBurned() uint64 {
-	return sumMap(p.burnedCurrency)
-}
-
-func (p *prunePlan) totalMoved() uint64 {
-	return sumMap(p.movedCurrency)
-}
-
-func (p *prunePlan) totalPackageBurned() uint64 {
-	return sumMap(p.packageBurned)
 }
 
 func singleOwner(led *ledger.Ledger, source ledger.CanOwnOne) (ledger.Owner, bool) {
@@ -276,7 +247,7 @@ func resolveUserOwner(led *ledger.Ledger, owner ledger.Owner) (ledger.User, bool
 		switch current := owner.(type) {
 		case ledger.User:
 			return current, true
-		case ledger.UnlimitedSource, ledger.LimitedSource, ledger.PackageSource:
+		case ledger.LimitedSource, ledger.PackageSource, ledger.UnlimitedSource:
 			next, ok := singleOwner(led, owner.(ledger.CanOwnOne))
 			if !ok {
 				return ledger.User{}, false
@@ -347,6 +318,35 @@ func addSource(plan *prunePlan, id uint32, kind sourceKind, owners ledger.Owners
 
 func sortedUint32Keys[V any](m map[uint32]V) []uint32 {
 	return slices.Sorted(maps.Keys(m))
+}
+
+// sumMap adds every value in a map.
+func sumMap[K comparable](m map[K]uint64) (total uint64) {
+	for _, qty := range m {
+		total += qty
+	}
+
+	return
+}
+
+func (p *prunePlan) totalBalances() (total uint64) {
+	for _, users := range p.balances {
+		total += sumMap(users)
+	}
+
+	return
+}
+
+func (p *prunePlan) totalBurned() uint64 {
+	return sumMap(p.burnedCurrency)
+}
+
+func (p *prunePlan) totalMoved() uint64 {
+	return sumMap(p.movedCurrency)
+}
+
+func (p *prunePlan) totalPackageBurned() uint64 {
+	return sumMap(p.packageBurned)
 }
 
 func userOwners(owners ledger.OwnersOne) (map[string]struct{}, error) {
@@ -513,8 +513,9 @@ func buildPlan(led *ledger.Ledger, assets []dbAsset, packageChildren []dbPackage
 				case ledger.PackageSource:
 					plan.burnedCurrency[currency.Id] += uint64(qty)
 					plan.packageBurned[currency.Id] += uint64(qty)
-				case ledger.UnlimitedSource, ledger.LimitedSource:
+				case ledger.LimitedSource, ledger.UnlimitedSource:
 					source := owner.(ledger.Source)
+
 					if _, isRemoved := removed[source.ID()]; isRemoved {
 						plan.burnedCurrency[currency.Id] += uint64(qty)
 						continue

@@ -5,13 +5,6 @@ import (
 	"fmt"
 )
 
-// BuyPackage sells a package: the buyer pays once and receives the package plus everything inside it, in a single transfer.
-//
-// A component the buyer already owns is skipped rather than failing the whole bundle, so overlapping packages can both be bought.
-func (e *Economy) BuyPackage(u User, src PackageSource, price Quantity) (Package, TransferID, error) {
-	return e.buyPackage(u, src, price, nil)
-}
-
 func (e *Economy) buyPackage(u User, src PackageSource, price Quantity, retry *purchase) (p Package, tid TransferID, err error) {
 	p = src.Create()
 
@@ -59,6 +52,13 @@ func (e *Economy) buyPackage(u User, src PackageSource, price Quantity, retry *p
 	}
 
 	return p, tid, nil
+}
+
+// BuyPackage sells a package: the buyer pays once and receives the package plus everything inside it, in a single transfer.
+//
+// A component the buyer already owns is skipped rather than failing the whole bundle, so overlapping packages can both be bought.
+func (e *Economy) BuyPackage(u User, src PackageSource, price Quantity) (Package, TransferID, error) {
+	return e.buyPackage(u, src, price, nil)
 }
 
 // validatePackageComponents rejects components the contents walk can't hand over. It runs before anything is written, so a rejected component never costs the caller anything.

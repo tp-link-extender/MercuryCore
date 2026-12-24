@@ -31,11 +31,19 @@ func TestDuplicateMintedItemIDRejected(t *testing.T) {
 	}
 
 	duplicate := Transfer{
-		{Owner: second},
-		{Items: Items{One: ItemsOne{place: {}}}},
+		{
+			Owner: second,
+		},
+		{
+			Items: Items{
+				One: ItemsOne{
+					place: {},
+				},
+			},
+		},
 	}
-
 	err = l.Transfer(MakeTransferID(), duplicate)
+
 	if !errors.Is(err, ErrDuplicateItemID) {
 		t.Fatalf("expected ErrDuplicateItemID, got %v", err)
 	}

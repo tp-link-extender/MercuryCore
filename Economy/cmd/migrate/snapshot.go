@@ -86,72 +86,16 @@ type (
 
 const snapshotVersion = 2
 
-func readSnapshot(path string) (*legacySnapshot, error) {
-	data, err := os.ReadFile(path)
+// fill queries rows into a snapshot field, naming the table in any error.
+func fill[T any](c *sdb.Client, field *[]T, name, sql string) error {
+	rows, err := sdb.Query[T](c, sql, nil)
 	if err != nil {
-		return nil, err
+		return fmt.Errorf("query %s: %w", name, err)
 	}
 
-	var s legacySnapshot
+	*field = rows
 
-	if err := json.Unmarshal(data, &s); err != nil {
-		return nil, err
-	}
-
-	if s.Version != snapshotVersion {
-		return nil, fmt.Errorf("snapshot version %d is not supported; re-export with --export (expected version %d)", s.Version, snapshotVersion)
-	}
-
-	return &s, nil
-}
-
-// holy sorting taskmanager
-func sortSnapshot(s *legacySnapshot) {
-	sort.Strings(s.Users)
-	sort.Slice(s.Assets, func(i, j int) bool {
-		return s.Assets[i].ID < s.Assets[j].ID
-	})
-	sort.Slice(s.Creators, func(i, j int) bool {
-		if s.Creators[i].AssetID != s.Creators[j].AssetID {
-			return s.Creators[i].AssetID < s.Creators[j].AssetID
-		}
-
-		return s.Creators[i].UserID < s.Creators[j].UserID
-	})
-	sort.Slice(s.AssetOwners, func(i, j int) bool {
-		if s.AssetOwners[i].AssetID != s.AssetOwners[j].AssetID {
-			return s.AssetOwners[i].AssetID < s.AssetOwners[j].AssetID
-		}
-
-		return s.AssetOwners[i].UserID < s.AssetOwners[j].UserID
-	})
-	sort.Slice(s.PackageChildren, func(i, j int) bool {
-		if s.PackageChildren[i].PackageID != s.PackageChildren[j].PackageID {
-			return s.PackageChildren[i].PackageID < s.PackageChildren[j].PackageID
-		}
-
-		return s.PackageChildren[i].ChildID < s.PackageChildren[j].ChildID
-	})
-	sort.Slice(s.Places, func(i, j int) bool {
-		return s.Places[i].ID < s.Places[j].ID
-	})
-	sort.Slice(s.PlaceOwners, func(i, j int) bool {
-		if s.PlaceOwners[i].PlaceID != s.PlaceOwners[j].PlaceID {
-			return s.PlaceOwners[i].PlaceID < s.PlaceOwners[j].PlaceID
-		}
-
-		return s.PlaceOwners[i].UserID < s.PlaceOwners[j].UserID
-	})
-	sort.Slice(s.Groups, func(i, j int) bool {
-		return s.Groups[i].ID < s.Groups[j].ID
-	})
-	sort.Slice(s.GroupOwners, func(i, j int) bool {
-		if s.GroupOwners[i].GroupID != s.GroupOwners[j].GroupID {
-			return s.GroupOwners[i].GroupID < s.GroupOwners[j].GroupID
-		}
-
-		return s.GroupOwners[i].UserID < s.GroupOwners[j].UserID
-	})
+	return nil
 }
 
 func parseOldLedger(path string, s *legacySnapshot) error {
@@ -276,16 +220,72 @@ func parseOldLedger(path string, s *legacySnapshot) error {
 	return nil
 }
 
-// fill queries rows into a snapshot field, naming the table in any error.
-func fill[T any](c *sdb.Client, field *[]T, name, sql string) error {
-	rows, err := sdb.Query[T](c, sql, nil)
+func readSnapshot(path string) (*legacySnapshot, error) {
+	data, err := os.ReadFile(path)
 	if err != nil {
-		return fmt.Errorf("query %s: %w", name, err)
+		return nil, err
 	}
 
-	*field = rows
+	var s legacySnapshot
 
-	return nil
+	if err := json.Unmarshal(data, &s); err != nil {
+		return nil, err
+	}
+
+	if s.Version != snapshotVersion {
+		return nil, fmt.Errorf("snapshot version %d is not supported; re-export with --export (expected version %d)", s.Version, snapshotVersion)
+	}
+
+	return &s, nil
+}
+
+// holy sorting taskmanager
+func sortSnapshot(s *legacySnapshot) {
+	sort.Strings(s.Users)
+	sort.Slice(s.Assets, func(i, j int) bool {
+		return s.Assets[i].ID < s.Assets[j].ID
+	})
+	sort.Slice(s.Creators, func(i, j int) bool {
+		if s.Creators[i].AssetID != s.Creators[j].AssetID {
+			return s.Creators[i].AssetID < s.Creators[j].AssetID
+		}
+
+		return s.Creators[i].UserID < s.Creators[j].UserID
+	})
+	sort.Slice(s.AssetOwners, func(i, j int) bool {
+		if s.AssetOwners[i].AssetID != s.AssetOwners[j].AssetID {
+			return s.AssetOwners[i].AssetID < s.AssetOwners[j].AssetID
+		}
+
+		return s.AssetOwners[i].UserID < s.AssetOwners[j].UserID
+	})
+	sort.Slice(s.PackageChildren, func(i, j int) bool {
+		if s.PackageChildren[i].PackageID != s.PackageChildren[j].PackageID {
+			return s.PackageChildren[i].PackageID < s.PackageChildren[j].PackageID
+		}
+
+		return s.PackageChildren[i].ChildID < s.PackageChildren[j].ChildID
+	})
+	sort.Slice(s.Places, func(i, j int) bool {
+		return s.Places[i].ID < s.Places[j].ID
+	})
+	sort.Slice(s.PlaceOwners, func(i, j int) bool {
+		if s.PlaceOwners[i].PlaceID != s.PlaceOwners[j].PlaceID {
+			return s.PlaceOwners[i].PlaceID < s.PlaceOwners[j].PlaceID
+		}
+
+		return s.PlaceOwners[i].UserID < s.PlaceOwners[j].UserID
+	})
+	sort.Slice(s.Groups, func(i, j int) bool {
+		return s.Groups[i].ID < s.Groups[j].ID
+	})
+	sort.Slice(s.GroupOwners, func(i, j int) bool {
+		if s.GroupOwners[i].GroupID != s.GroupOwners[j].GroupID {
+			return s.GroupOwners[i].GroupID < s.GroupOwners[j].GroupID
+		}
+
+		return s.GroupOwners[i].UserID < s.GroupOwners[j].UserID
+	})
 }
 
 func exportSnapshot(c *sdb.Client, oldLedger string) (*legacySnapshot, error) {

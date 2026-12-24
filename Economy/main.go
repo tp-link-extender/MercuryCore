@@ -42,20 +42,10 @@ const (
 
 // Keys shipped in example files, which must never be accepted as real keys
 var placeholderKeys = map[string]struct{}{
-	"password": {},
 	"change-me": {},
 	"change-me-to-a-long-random-key": {},
+	"password": {},
 	"replace-me-with-a-long-random-key": {},
-}
-
-// usableKey reports whether a configured key is long enough and isn't an example value.
-func usableKey(key string) bool {
-	// checked first, as some entries are long enough to pass the length check
-	if _, placeholder := placeholderKeys[key]; placeholder {
-		return false
-	}
-
-	return len(key) >= minKeyLength
 }
 
 func (w *CustomResponseWriter) WriteHeader(code int) {
@@ -146,7 +136,19 @@ func requireEconomyKey(key string, next http.Handler) http.Handler {
 	})
 }
 
+// usableKey reports whether a configured key is long enough and isn't an example value.
+func usableKey(key string) bool {
+	// checked first, as some entries are long enough to pass the length check
+	if _, placeholder := placeholderKeys[key]; placeholder {
+		return false
+	}
+
+	return len(key) >= minKeyLength
+}
+
 func main() {
+	const clothingUploadPrice = 10
+
 	dbPath := flag.String("db", "mydb.db", "path to the ledger database")
 	addr := flag.String("addr", "127.0.0.1:2009", "address to listen on")
 
@@ -173,7 +175,6 @@ func main() {
 	logLine("Database opened successfully")
 	fmt.Println()
 
-	const clothingUploadPrice = 10
 	e := NewEconomy(l, 10, 10, 100, clothingUploadPrice, 10, 10, time.Hour*12)
 
 	if history, err := e.TransferHistory(10); err == nil {
@@ -192,6 +193,7 @@ func main() {
 	logLine(c.InGreen(fmt.Sprintf("~ Economy service is up on %s (ledger %s) ~", *addr, *dbPath))) // 03/Jan/2009 Chancellor on brink of second bailout for banks
 
 	// Explicit timeouts stop a client holding connections open, which the default server allows
+
 	server := &http.Server{
 		Addr: *addr,
 		Handler: requireEconomyKey(key, loggingHandler(http.DefaultServeMux)),

@@ -86,18 +86,6 @@ func printSummary(rep *report, o options) {
 	}
 }
 
-func sortedInts(set map[int]struct{}) []int {
-	out := make([]int, 0, len(set))
-
-	for n := range set {
-		out = append(out, n)
-	}
-
-	sort.Ints(out)
-
-	return out
-}
-
 func run(o options, removeTypes map[int]struct{}, rep *report) error {
 	client, err := o.surreal.Connect(o.surrealTimeout)
 	if err != nil {
@@ -229,8 +217,8 @@ func run(o options, removeTypes map[int]struct{}, rep *report) error {
 
 	removedIDs := plan.removedIDs()
 	removedIDStrings := plan.removedIDStrings()
-
 	commentIDs, err := loadCommentIDs(client, removedIDs, removedIDStrings)
+
 	if err != nil {
 		return rep.Fail(err)
 	}
@@ -253,8 +241,8 @@ func run(o options, removeTypes map[int]struct{}, rep *report) error {
 	}
 
 	rep.Site.Committed = true
-
 	after, err := siteCounts(client, tables, removedIDs, removedIDStrings, commentIDs, plan.orphanImages)
+
 	if err != nil {
 		return rep.Fail(err)
 	}
@@ -274,6 +262,18 @@ func run(o options, removeTypes map[int]struct{}, rep *report) error {
 	}
 
 	return nil
+}
+
+func sortedInts(set map[int]struct{}) []int {
+	out := make([]int, 0, len(set))
+
+	for n := range set {
+		out = append(out, n)
+	}
+
+	sort.Ints(out)
+
+	return out
 }
 
 func main() {

@@ -124,7 +124,6 @@ func TestBuyFreeUnlimitedAsset(t *testing.T) {
 
 func newFreeEconomy(t *testing.T) *Economy {
 	t.Helper()
-
 	return NewEconomy(newTestLedger(t), 0, 0, 0, 0, 0, 10, time.Hour*12)
 }
 
@@ -133,8 +132,8 @@ func TestZeroPriceCreations(t *testing.T) {
 
 	e := newFreeEconomy(t)
 	user := User{"user"}
-
 	unlimited, _, err := e.CreateUnlimitedSource(user)
+
 	if err != nil {
 		t.Fatalf("CreateUnlimitedSource: %v", err)
 	}

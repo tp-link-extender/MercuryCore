@@ -9,16 +9,28 @@ import (
 )
 
 const (
-	purchaseKey = "0b0f1d5e-3c57-4b0e-9d0c-6f6f0a4f7a11"
 	otherPurchaseKey = "0b0f1d5e-3c57-4b0e-9d0c-6f6f0a4f7a12"
+	purchaseKey = "0b0f1d5e-3c57-4b0e-9d0c-6f6f0a4f7a11"
 )
+
+func expectPurchased(t *testing.T, e *Economy, buyer User, src LimitedSource, copies, balance Quantity) {
+	t.Helper()
+
+	if got := e.OwnsMany(buyer, src.Create()); got != copies {
+		t.Fatalf("expected %d copies, got %d", copies, got)
+	}
+
+	if got := e.Balance(buyer); got != balance {
+		t.Fatalf("expected a balance of %d, got %d", balance, got)
+	}
+}
 
 func purchaseTest(t *testing.T) (name string, l *Ledger, e *Economy, buyer User, src LimitedSource) {
 	t.Helper()
 
 	name = t.TempDir() + "/ledger.db"
-
 	l, err := NewLedger(name)
+
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -34,70 +46,12 @@ func purchaseTest(t *testing.T) (name string, l *Ledger, e *Economy, buyer User,
 	fund(t, e, buyer, creator)
 
 	src, _, err = e.CreateLimitedSource(creator, 5)
+
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	return name, l, e, buyer, src
-}
-
-func expectPurchased(t *testing.T, e *Economy, buyer User, src LimitedSource, copies, balance Quantity) {
-	t.Helper()
-
-	if got := e.OwnsMany(buyer, src.Create()); got != copies {
-		t.Fatalf("expected %d copies, got %d", copies, got)
-	}
-
-	if got := e.Balance(buyer); got != balance {
-		t.Fatalf("expected a balance of %d, got %d", balance, got)
-	}
-}
-
-func TestPurchaseRetryChargesOnce(t *testing.T) {
-	name, l, e, buyer, src := purchaseTest(t)
-
-	first, err := e.Purchase(buyer, src, 30, 1, purchaseKey)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	// a later transfer must not stop the retry from finding the original
-	if _, _, err := e.CreateGroup(buyer); err != nil {
-		t.Fatal(err)
-	}
-
-	retry, err := e.Purchase(buyer, src, 30, 1, purchaseKey)
-	if err != nil || retry != first {
-		t.Fatalf("expected the retry to return %v, got %v: %v", first, retry, err)
-	}
-
-	expectPurchased(t, e, buyer, src, 1, 160)
-
-	// the key has to outlive a crash after the commit
-	if err := l.Close(); err != nil {
-		t.Fatal(err)
-	}
-
-	l, err = NewLedger(name)
-	if err != nil {
-		t.Fatalf("reopen: %v", err)
-	}
-
-	defer l.Close()
-
-	e = NewEconomy(l, 10, 10, 100, 10, 10, 10, time.Hour)
-
-	if retry, err := e.Purchase(buyer, src, 30, 1, purchaseKey); err != nil || retry != first {
-		t.Fatalf("expected the retry to return %v after reopening, got %v: %v", first, retry, err)
-	}
-
-	expectPurchased(t, e, buyer, src, 1, 160)
-
-	if _, err := e.Purchase(buyer, src, 30, 1, otherPurchaseKey); err != nil {
-		t.Fatal(err)
-	}
-
-	expectPurchased(t, e, buyer, src, 2, 130)
 }
 
 func TestConcurrentDuplicatePurchase(t *testing.T) {
@@ -166,26 +120,60 @@ func TestPurchaseKeyIsBoundToItsPurchase(t *testing.T) {
 	expectPurchased(t, e, other, src, 1, 160)
 }
 
-func TestRefusedPurchaseLeavesKeyUnused(t *testing.T) {
-	_, _, e, buyer, src := purchaseTest(t)
+func TestPurchaseRetryChargesOnce(t *testing.T) {
+	name, l, e, buyer, src := purchaseTest(t)
+	first, err := e.Purchase(buyer, src, 30, 1, purchaseKey)
 
-	if _, err := e.Purchase(buyer, src, 300, 1, purchaseKey); err == nil {
-		t.Fatal("expected an unaffordable purchase to fail")
+	if err != nil {
+		t.Fatal(err)
 	}
 
-	if _, err := e.Purchase(buyer, src, 30, 1, purchaseKey); err != nil {
-		t.Fatalf("expected the key to be usable after a refusal: %v", err)
+	// a later transfer must not stop the retry from finding the original
+	if _, _, err := e.CreateGroup(buyer); err != nil {
+		t.Fatal(err)
 	}
 
-	expectPurchased(t, e, buyer, src, 1, 170)
+	retry, err := e.Purchase(buyer, src, 30, 1, purchaseKey)
+	if err != nil || retry != first {
+		t.Fatalf("expected the retry to return %v, got %v: %v", first, retry, err)
+	}
+
+	expectPurchased(t, e, buyer, src, 1, 160)
+
+	// the key has to outlive a crash after the commit
+	if err := l.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	l, err = NewLedger(name)
+
+	if err != nil {
+		t.Fatalf("reopen: %v", err)
+	}
+
+	defer l.Close()
+
+	e = NewEconomy(l, 10, 10, 100, 10, 10, 10, time.Hour)
+
+	if retry, err := e.Purchase(buyer, src, 30, 1, purchaseKey); err != nil || retry != first {
+		t.Fatalf("expected the retry to return %v after reopening, got %v: %v", first, retry, err)
+	}
+
+	expectPurchased(t, e, buyer, src, 1, 160)
+
+	if _, err := e.Purchase(buyer, src, 30, 1, otherPurchaseKey); err != nil {
+		t.Fatal(err)
+	}
+
+	expectPurchased(t, e, buyer, src, 2, 130)
 }
 
 // Assets that can only be owned once would refuse the retry if the key were checked after ownership.
 func TestPurchaseRetryOfSingleItems(t *testing.T) {
 	_, _, e, buyer, _ := purchaseTest(t)
 	creator := User{"creator"}
-
 	src, _, err := e.CreateUnlimitedSource(creator)
+
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -217,4 +205,18 @@ func TestPurchaseRetryOfSingleItems(t *testing.T) {
 			t.Fatalf("expected ErrPurchaseQuantity, got %v", err)
 		}
 	}
+}
+
+func TestRefusedPurchaseLeavesKeyUnused(t *testing.T) {
+	_, _, e, buyer, src := purchaseTest(t)
+
+	if _, err := e.Purchase(buyer, src, 300, 1, purchaseKey); err == nil {
+		t.Fatal("expected an unaffordable purchase to fail")
+	}
+
+	if _, err := e.Purchase(buyer, src, 30, 1, purchaseKey); err != nil {
+		t.Fatalf("expected the key to be usable after a refusal: %v", err)
+	}
+
+	expectPurchased(t, e, buyer, src, 1, 170)
 }

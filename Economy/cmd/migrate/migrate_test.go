@@ -212,6 +212,58 @@ func fixtureSnapshot() *legacySnapshot {
 	}
 }
 
+// The old ledger is the only archive of its history, so --force must not replace it, whichever path it is given by.
+func TestForceKeepsInputs(t *testing.T) {
+	dir := t.TempDir()
+	oldLedger := filepath.Join(dir, "ledger")
+	input := filepath.Join(dir, "snapshot.json")
+	link := filepath.Join(dir, "link")
+
+	if err := os.WriteFile(oldLedger, []byte("history"), 0o600); err != nil {
+		t.Fatalf("write old ledger: %v", err)
+	}
+
+	if err := os.Link(oldLedger, link); err != nil {
+		t.Fatalf("link: %v", err)
+	}
+
+	s := fixtureSnapshot()
+	s.OldLedger = oldLedger
+
+	if err := pkgplanner.WriteJSON(input, s); err != nil {
+		t.Fatalf("write snapshot: %v", err)
+	}
+
+	for _, out := range []string{oldLedger, link, input} {
+		before, err := os.ReadFile(out)
+		if err != nil {
+			t.Fatalf("read %s: %v", out, err)
+		}
+
+		rep := &report{
+			Counts: make(map[string]int),
+		}
+
+		if err := runMigrate(options{
+			input: input,
+			out: out,
+			force: true,
+			batchSize: 10,
+		}, rep); err == nil {
+			t.Errorf("expected --out %s to be refused", out)
+		}
+
+		after, err := os.ReadFile(out)
+		if err != nil {
+			t.Fatalf("%s is gone: %v", out, err)
+		}
+
+		if string(after) != string(before) {
+			t.Fatalf("%s was replaced", out)
+		}
+	}
+}
+
 func TestMigrationFixture(t *testing.T) {
 	s := fixtureSnapshot()
 	data := buildMigrationData(s, "", false)
@@ -221,8 +273,8 @@ func TestMigrationFixture(t *testing.T) {
 	}
 
 	path := filepath.Join(t.TempDir(), "migrated.db")
-
 	l, err := ledger.NewLedger(path)
+
 	if err != nil {
 		t.Fatalf("NewLedger: %v", err)
 	}
@@ -376,52 +428,5 @@ func TestMigrationSkipsPackageOrphans(t *testing.T) {
 
 	if found < 2 {
 		t.Fatalf("expected missing package and asset warnings, got %v", data.warnings)
-	}
-}
-
-// The old ledger is the only archive of its history, so --force must not replace it, whichever path it is given by.
-func TestForceKeepsInputs(t *testing.T) {
-	dir := t.TempDir()
-	oldLedger := filepath.Join(dir, "ledger")
-	input := filepath.Join(dir, "snapshot.json")
-	link := filepath.Join(dir, "link")
-
-	if err := os.WriteFile(oldLedger, []byte("history"), 0o600); err != nil {
-		t.Fatalf("write old ledger: %v", err)
-	}
-
-	if err := os.Link(oldLedger, link); err != nil {
-		t.Fatalf("link: %v", err)
-	}
-
-	s := fixtureSnapshot()
-	s.OldLedger = oldLedger
-
-	if err := pkgplanner.WriteJSON(input, s); err != nil {
-		t.Fatalf("write snapshot: %v", err)
-	}
-
-	for _, out := range []string{oldLedger, link, input} {
-		before, err := os.ReadFile(out)
-		if err != nil {
-			t.Fatalf("read %s: %v", out, err)
-		}
-
-		rep := &report{
-			Counts: make(map[string]int),
-		}
-
-		if err := runMigrate(options{input: input, out: out, force: true, batchSize: 10}, rep); err == nil {
-			t.Errorf("expected --out %s to be refused", out)
-		}
-
-		after, err := os.ReadFile(out)
-		if err != nil {
-			t.Fatalf("%s is gone: %v", out, err)
-		}
-
-		if string(after) != string(before) {
-			t.Fatalf("%s was replaced", out)
-		}
 	}
 }

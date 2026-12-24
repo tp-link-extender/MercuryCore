@@ -28,6 +28,26 @@ const (
 	MaxStringIDBytes = 255
 )
 
+func DeserialiseItemsMany(r io.Reader) (ItemsMany, error) {
+	return deserialiseMany[CanOwnMany](r, "ItemsMany", "item")
+}
+
+func DeserialiseItemsOne(r io.Reader) (ItemsOne, error) {
+	return deserialiseOne[CanOwnOne](r, "ItemsOne", "item")
+}
+
+func DeserialiseItems(r io.Reader) (is Items, err error) {
+	if is.One, err = DeserialiseItemsOne(r); err != nil {
+		return Items{}, fmt.Errorf("decode ItemsOne: %w", err)
+	}
+
+	if is.Many, err = DeserialiseItemsMany(r); err != nil {
+		return Items{}, fmt.Errorf("decode ItemsMany: %w", err)
+	}
+
+	return
+}
+
 func DeserialiseUint32(r io.Reader) (uint32, error) {
 	n, err := readUint32(r)
 	if err != nil {
@@ -120,6 +140,10 @@ func (im ItemsMany) Equal(other ItemsMany) bool {
 	return true
 }
 
+func (im ItemsMany) Serialise(w io.Writer) error {
+	return serialiseMany(im, w)
+}
+
 func (im ItemsMany) clone() ItemsMany {
 	if im == nil {
 		return nil
@@ -190,6 +214,22 @@ func (io ItemsOne) Has(i CanOwnOne) bool {
 	return ok
 }
 
+func (io ItemsOne) Serialise(w io.Writer) error {
+	return serialiseOne(io, w)
+}
+
+func (is Items) Serialise(w io.Writer) error {
+	if err := is.One.Serialise(w); err != nil {
+		return fmt.Errorf("serialise ItemsOne: %w", err)
+	}
+
+	if err := is.Many.Serialise(w); err != nil {
+		return fmt.Errorf("serialise ItemsMany: %w", err)
+	}
+
+	return nil
+}
+
 func (io ItemsOne) clone() ItemsOne {
 	if len(io) == 0 {
 		return nil
@@ -250,44 +290,4 @@ func SerialiseItem(i Item, w io.Writer) bool {
 	}
 
 	return true
-}
-
-func (im ItemsMany) Serialise(w io.Writer) error {
-	return serialiseMany(im, w)
-}
-
-func (io ItemsOne) Serialise(w io.Writer) error {
-	return serialiseOne(io, w)
-}
-
-func (is Items) Serialise(w io.Writer) error {
-	if err := is.One.Serialise(w); err != nil {
-		return fmt.Errorf("serialise ItemsOne: %w", err)
-	}
-
-	if err := is.Many.Serialise(w); err != nil {
-		return fmt.Errorf("serialise ItemsMany: %w", err)
-	}
-
-	return nil
-}
-
-func DeserialiseItemsMany(r io.Reader) (ItemsMany, error) {
-	return deserialiseMany[CanOwnMany](r, "ItemsMany", "item")
-}
-
-func DeserialiseItemsOne(r io.Reader) (ItemsOne, error) {
-	return deserialiseOne[CanOwnOne](r, "ItemsOne", "item")
-}
-
-func DeserialiseItems(r io.Reader) (is Items, err error) {
-	if is.One, err = DeserialiseItemsOne(r); err != nil {
-		return Items{}, fmt.Errorf("decode ItemsOne: %w", err)
-	}
-
-	if is.Many, err = DeserialiseItemsMany(r); err != nil {
-		return Items{}, fmt.Errorf("decode ItemsMany: %w", err)
-	}
-
-	return
 }

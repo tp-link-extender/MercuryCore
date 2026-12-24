@@ -69,9 +69,9 @@ func TestCollectionLengthLimits(t *testing.T) {
 
 // A collection over the limit can be written yet never read back, so a transfer holding one would leave the ledger unable to open.
 func TestOversizedTransferRejected(t *testing.T) {
+	comps := make([]PackageComponent, 0, MaxCollectionEntries)
 	creator := User{"creator"}
 	sources := make(ItemsOne, MaxCollectionEntries)
-	comps := make([]PackageComponent, 0, MaxCollectionEntries)
 
 	for i := range uint32(MaxCollectionEntries) {
 		src := UnlimitedSource{i + 1}
@@ -80,15 +80,24 @@ func TestOversizedTransferRejected(t *testing.T) {
 	}
 
 	name := t.TempDir() + "/ledger.db"
-
 	l, err := NewLedger(name)
+
 	if err != nil {
 		t.Fatalf("create ledger: %v", err)
 	}
 
 	e := NewEconomy(l, 10, 10, 100, 10, 10, 10, time.Hour)
 
-	if err := l.Transfer(MakeTransferID(), Transfer{{Owner: creator}, {Items: Items{One: sources}}}); err != nil {
+	if err := l.Transfer(MakeTransferID(), Transfer{
+		{
+			Owner: creator,
+		},
+		{
+			Items: Items{
+				One: sources,
+			},
+		},
+	}); err != nil {
 		t.Fatalf("Transfer: %v", err)
 	}
 
@@ -107,6 +116,7 @@ func TestOversizedTransferRejected(t *testing.T) {
 	}
 
 	l, err = NewLedger(name)
+
 	if err != nil {
 		t.Fatalf("reopen: %v", err)
 	}

@@ -7,111 +7,6 @@ import (
 	"time"
 )
 
-func (e *Economy) BuyLimitedAsset(u User, src LimitedSource, priceEach, qty Quantity) (LimitedAsset, TransferID, error) {
-	return e.buyLimitedAsset(u, src, priceEach, qty, nil)
-}
-
-func (e *Economy) buyLimitedAsset(u User, src LimitedSource, priceEach, qty Quantity, p *purchase) (a LimitedAsset, tid TransferID, err error) {
-	a = src.Create()
-
-	// A wrapped total would charge far less than the real price
-	hi, total := bits.Mul64(uint64(priceEach), uint64(qty))
-	if hi != 0 {
-		return a, tid, ErrPriceOverflow
-	}
-
-	tf := Transfer{
-		{
-			Owner: u,
-			Items: Items{
-				Many: currencyItems(e.defaultCurrency, Quantity(total)),
-			},
-		},
-		{
-			Owner: src,
-			Items: Items{
-				Many: ItemsMany{
-					a: qty,
-				},
-			},
-		},
-	}
-
-	if tid, err = e.ledger.transferPurchase(p, func(*State) (Transfer, error) {
-		return tf, nil
-	}); err != nil {
-		return a, tid, fmt.Errorf("buy limited asset transfer %v: %w", tid, err)
-	}
-
-	return a, tid, nil
-}
-
-func (e *Economy) BuyUnlimitedAsset(u User, src UnlimitedSource, price Quantity) (UnlimitedAsset, TransferID, error) {
-	return e.buyUnlimitedAsset(u, src, price, nil)
-}
-
-func (e *Economy) buyUnlimitedAsset(u User, src UnlimitedSource, price Quantity, p *purchase) (a UnlimitedAsset, tid TransferID, err error) {
-	a = src.Create()
-
-	tf := Transfer{
-		{
-			Owner: u,
-			Items: Items{
-				Many: currencyItems(e.defaultCurrency, price),
-			},
-		},
-		{
-			Owner: src,
-			Items: Items{
-				One: ItemsOne{
-					a: {},
-				},
-			},
-		},
-	}
-
-	if tid, err = e.ledger.transferPurchase(p, func(s *State) (Transfer, error) {
-		// Owning the source is how creators are represented, so checking the source here would stop them from ever buying their own asset. The thing that can only be owned once is the asset.
-		if s.ownsOne(u, a) {
-			return Transfer{}, fmt.Errorf("user %v already owns unlimited asset %v", u, a)
-		}
-
-		return tf, nil
-	}); err != nil {
-		return a, tid, fmt.Errorf("buy unlimited asset transfer %v: %w", tid, err)
-	}
-
-	return a, tid, nil
-}
-
-// createAt charges for an item whose ID the Site chose, so its records can be prepared before the charge.
-func (e *Economy) createAt(u User, item CanOwnOne, price Quantity) (TransferID, error) {
-	return e.ledger.transferNew(Transfer{
-		{Owner: u, Items: Items{Many: currencyItems(e.defaultCurrency, price)}},
-		{Items: Items{One: ItemsOne{item: {}}}},
-	})
-}
-
-// CreateGroupAt charges for a group whose record the Site has already prepared.
-func (e *Economy) CreateGroupAt(u User, g Group) (TransferID, error) {
-	return e.createAt(u, g, e.GroupPrice)
-}
-
-// CreateUnlimitedSourceAt charges for a source whose asset the Site has already prepared.
-func (e *Economy) CreateUnlimitedSourceAt(u User, src UnlimitedSource) (TransferID, error) {
-	return e.createAt(u, src, e.UnlimitedSourcePrice)
-}
-
-func (e *Economy) CreateGroup(u User) (g Group, tid TransferID, err error) {
-	g = RandGroup()
-
-	if tid, err = e.CreateGroupAt(u, g); err != nil {
-		return g, tid, fmt.Errorf("create group transfer %v: %w", tid, err)
-	}
-
-	return g, tid, nil
-}
-
 // CreateLimitedSource mints a limited source and stocks it with qty of the asset it creates.
 // The source has to go to the user while its stock has to go to the source, which needs two transfers. They are applied as one batch, so a failure in either leaves neither the charge nor the source behind.
 func (e *Economy) CreateLimitedSource(u User, qty Quantity) (src LimitedSource, tid TransferID, err error) {
@@ -166,62 +61,6 @@ func (e *Economy) CreateLimitedSource(u User, qty Quantity) (src LimitedSource, 
 	}
 
 	return src, tid, fmt.Errorf("create limited source transfers: no unused id found after %d attempts: %w", maxIdAttempts, err)
-}
-
-func (s *State) placesOf(u User) ItemsOne {
-	places := make(ItemsOne)
-	for item := range s.inventoryOne(u) {
-		if place, ok := item.(Place); ok {
-			places[place] = struct{}{}
-		}
-	}
-	return places
-}
-
-func (e *Economy) PlaceInventory(u User) ItemsOne {
-	e.ledger.mu.RLock()
-	defer e.ledger.mu.RUnlock()
-	return e.ledger.state.placesOf(u)
-}
-
-func (e *Economy) createPlaceAt(u User, p Place, unlimited bool) (TransferID, error) {
-	tf := Transfer{
-		{Owner: u, Items: Items{Many: currencyItems(e.defaultCurrency, e.PlacePrice)}},
-		{Items: Items{One: ItemsOne{p: {}}}},
-	}
-	return e.ledger.transferWithCheck(tf, func(s *State) error {
-		if !unlimited && len(s.placesOf(u)) >= PlaceLimit {
-			return ErrPlaceLimit
-		}
-		return nil
-	})
-}
-
-// CreatePlaceAt charges for a place whose file and metadata the Site has already prepared.
-func (e *Economy) CreatePlaceAt(u User, p Place) (TransferID, error) {
-	return e.createPlaceAt(u, p, false)
-}
-
-// CreatePlaceAtUnlimited is reserved for users whose administrator status the Site has verified.
-func (e *Economy) CreatePlaceAtUnlimited(u User, p Place) (TransferID, error) {
-	return e.createPlaceAt(u, p, true)
-}
-
-func (e *Economy) CreatePlace(u User) (p Place, tid TransferID, err error) {
-	// Numeric ids are 9 digits, so a collision with an existing place is possible; retry rather than sharing the id, which would merge both places' ownership
-	for range maxIdAttempts {
-		p = RandPlace()
-		tid, err = e.CreatePlaceAt(u, p)
-		if err == nil {
-			return p, tid, nil
-		}
-
-		if !errors.Is(err, ErrDuplicateItemID) {
-			return p, tid, fmt.Errorf("create place transfer %v: %w", tid, err)
-		}
-	}
-
-	return p, tid, fmt.Errorf("create place transfer %v: no unused id found after %d attempts: %w", tid, maxIdAttempts, err)
 }
 
 func (e *Economy) MintCurrency(u User, qty Quantity) (tid TransferID, err error) {
@@ -298,6 +137,121 @@ func (e *Economy) Stipend(user User) (tid TransferID, err error) {
 	return tid, nil
 }
 
+func (e *Economy) buyLimitedAsset(u User, src LimitedSource, priceEach, qty Quantity, p *purchase) (a LimitedAsset, tid TransferID, err error) {
+	a = src.Create()
+
+	// A wrapped total would charge far less than the real price
+	hi, total := bits.Mul64(uint64(priceEach), uint64(qty))
+	if hi != 0 {
+		return a, tid, ErrPriceOverflow
+	}
+
+	tf := Transfer{
+		{
+			Owner: u,
+			Items: Items{
+				Many: currencyItems(e.defaultCurrency, Quantity(total)),
+			},
+		},
+		{
+			Owner: src,
+			Items: Items{
+				Many: ItemsMany{
+					a: qty,
+				},
+			},
+		},
+	}
+
+	if tid, err = e.ledger.transferPurchase(p, func(*State) (Transfer, error) {
+		return tf, nil
+	}); err != nil {
+		return a, tid, fmt.Errorf("buy limited asset transfer %v: %w", tid, err)
+	}
+
+	return a, tid, nil
+}
+
+func (e *Economy) BuyLimitedAsset(u User, src LimitedSource, priceEach, qty Quantity) (LimitedAsset, TransferID, error) {
+	return e.buyLimitedAsset(u, src, priceEach, qty, nil)
+}
+
+func (e *Economy) buyUnlimitedAsset(u User, src UnlimitedSource, price Quantity, p *purchase) (a UnlimitedAsset, tid TransferID, err error) {
+	a = src.Create()
+	tf := Transfer{
+		{
+			Owner: u,
+			Items: Items{
+				Many: currencyItems(e.defaultCurrency, price),
+			},
+		},
+		{
+			Owner: src,
+			Items: Items{
+				One: ItemsOne{
+					a: {},
+				},
+			},
+		},
+	}
+
+	if tid, err = e.ledger.transferPurchase(p, func(s *State) (Transfer, error) {
+		// Owning the source is how creators are represented, so checking the source here would stop them from ever buying their own asset. The thing that can only be owned once is the asset.
+		if s.ownsOne(u, a) {
+			return Transfer{}, fmt.Errorf("user %v already owns unlimited asset %v", u, a)
+		}
+
+		return tf, nil
+	}); err != nil {
+		return a, tid, fmt.Errorf("buy unlimited asset transfer %v: %w", tid, err)
+	}
+
+	return a, tid, nil
+}
+
+func (e *Economy) BuyUnlimitedAsset(u User, src UnlimitedSource, price Quantity) (UnlimitedAsset, TransferID, error) {
+	return e.buyUnlimitedAsset(u, src, price, nil)
+}
+
+// createAt charges for an item whose ID the Site chose, so its records can be prepared before the charge.
+func (e *Economy) createAt(u User, item CanOwnOne, price Quantity) (TransferID, error) {
+	return e.ledger.transferNew(Transfer{
+		{
+			Owner: u,
+			Items: Items{
+				Many: currencyItems(e.defaultCurrency, price),
+			},
+		},
+		{
+			Items: Items{
+				One: ItemsOne{
+					item: {},
+				},
+			},
+		},
+	})
+}
+
+// CreateGroupAt charges for a group whose record the Site has already prepared.
+func (e *Economy) CreateGroupAt(u User, g Group) (TransferID, error) {
+	return e.createAt(u, g, e.GroupPrice)
+}
+
+func (e *Economy) CreateGroup(u User) (g Group, tid TransferID, err error) {
+	g = RandGroup()
+
+	if tid, err = e.CreateGroupAt(u, g); err != nil {
+		return g, tid, fmt.Errorf("create group transfer %v: %w", tid, err)
+	}
+
+	return g, tid, nil
+}
+
+// CreateUnlimitedSourceAt charges for a source whose asset the Site has already prepared.
+func (e *Economy) CreateUnlimitedSourceAt(u User, src UnlimitedSource) (TransferID, error) {
+	return e.createAt(u, src, e.UnlimitedSourcePrice)
+}
+
 // createUnlimitedSourceWithPrice mints an unlimited source with apply and charges price for it. A zero price is free, since currencyItems returns no currency entry at zero.
 func (e *Economy) createUnlimitedSourceWithPrice(u User, price Quantity, apply func(Transfer) (TransferID, error)) (src UnlimitedSource, tid TransferID, err error) {
 	// Numeric ids are 9 digits, so a collision with an existing source is possible; retry rather than sharing the id, which would let both owners issue the same asset
@@ -318,6 +272,7 @@ func (e *Economy) createUnlimitedSourceWithPrice(u User, price Quantity, apply f
 				},
 			},
 		}
+
 		tid, err = apply(tf)
 		if err == nil {
 			return src, tid, nil
@@ -331,6 +286,33 @@ func (e *Economy) createUnlimitedSourceWithPrice(u User, price Quantity, apply f
 	return src, tid, fmt.Errorf("create unlimited source transfer %v: no unused id found after %d attempts: %w", tid, maxIdAttempts, err)
 }
 
+// CreateModelSource recovers the original free source if the Site missed the transfer acknowledgement.
+func (e *Economy) CreateModelSource(u User, started uint64, publication string) (UnlimitedSource, error) {
+	tid := NewTransferID(started, "model-"+publication)
+	src, _, err := e.createUnlimitedSourceWithPrice(u, 0, func(tf Transfer) (TransferID, error) {
+		return tid, e.ledger.Transfer(tid, tf)
+	})
+
+	if !errors.Is(err, ErrDuplicateTransferID) {
+		return src, err
+	}
+
+	tf, err := e.ledger.GetTransfer(tid)
+	if err != nil {
+		return UnlimitedSource{}, err
+	}
+
+	if tf[0].Owner == u && len(tf[1].Items.One) == 1 {
+		for item := range tf[1].Items.One {
+			if original, ok := item.(UnlimitedSource); ok && e.OwnsOne(u, original) {
+				return original, nil
+			}
+		}
+	}
+
+	return UnlimitedSource{}, ErrDuplicateTransferID
+}
+
 func (e *Economy) CreateUnlimitedSource(u User) (src UnlimitedSource, tid TransferID, err error) {
 	return e.createUnlimitedSourceWithPrice(u, e.UnlimitedSourcePrice, e.ledger.transferNew)
 }
@@ -340,26 +322,76 @@ func (e *Economy) CreateUnlimitedSourceFree(u User) (src UnlimitedSource, tid Tr
 	return e.createUnlimitedSourceWithPrice(u, 0, e.ledger.transferNew)
 }
 
-// CreateModelSource recovers the original free source if the Site missed the transfer acknowledgement.
-func (e *Economy) CreateModelSource(u User, started uint64, publication string) (UnlimitedSource, error) {
-	tid := NewTransferID(started, "model-"+publication)
-	src, _, err := e.createUnlimitedSourceWithPrice(u, 0, func(tf Transfer) (TransferID, error) {
-		return tid, e.ledger.Transfer(tid, tf)
-	})
-	if !errors.Is(err, ErrDuplicateTransferID) {
-		return src, err
-	}
+func (s *State) placesOf(u User) ItemsOne {
+	places := make(ItemsOne)
 
-	tf, err := e.ledger.GetTransfer(tid)
-	if err != nil {
-		return UnlimitedSource{}, err
-	}
-	if tf[0].Owner == u && len(tf[1].Items.One) == 1 {
-		for item := range tf[1].Items.One {
-			if original, ok := item.(UnlimitedSource); ok && e.OwnsOne(u, original) {
-				return original, nil
-			}
+	for item := range s.inventoryOne(u) {
+		if place, ok := item.(Place); ok {
+			places[place] = struct{}{}
 		}
 	}
-	return UnlimitedSource{}, ErrDuplicateTransferID
+
+	return places
+}
+
+func (e *Economy) PlaceInventory(u User) ItemsOne {
+	e.ledger.mu.RLock()
+
+	defer e.ledger.mu.RUnlock()
+
+	return e.ledger.state.placesOf(u)
+}
+
+func (e *Economy) createPlaceAt(u User, p Place, unlimited bool) (TransferID, error) {
+	tf := Transfer{
+		{
+			Owner: u,
+			Items: Items{
+				Many: currencyItems(e.defaultCurrency, e.PlacePrice),
+			},
+		},
+		{
+			Items: Items{
+				One: ItemsOne{
+					p: {},
+				},
+			},
+		},
+	}
+
+	return e.ledger.transferWithCheck(tf, func(s *State) error {
+		if !unlimited && len(s.placesOf(u)) >= PlaceLimit {
+			return ErrPlaceLimit
+		}
+
+		return nil
+	})
+}
+
+// CreatePlaceAt charges for a place whose file and metadata the Site has already prepared.
+func (e *Economy) CreatePlaceAt(u User, p Place) (TransferID, error) {
+	return e.createPlaceAt(u, p, false)
+}
+
+func (e *Economy) CreatePlace(u User) (p Place, tid TransferID, err error) {
+	// Numeric ids are 9 digits, so a collision with an existing place is possible; retry rather than sharing the id, which would merge both places' ownership
+	for range maxIdAttempts {
+		p = RandPlace()
+
+		tid, err = e.CreatePlaceAt(u, p)
+		if err == nil {
+			return p, tid, nil
+		}
+
+		if !errors.Is(err, ErrDuplicateItemID) {
+			return p, tid, fmt.Errorf("create place transfer %v: %w", tid, err)
+		}
+	}
+
+	return p, tid, fmt.Errorf("create place transfer %v: no unused id found after %d attempts: %w", tid, maxIdAttempts, err)
+}
+
+// CreatePlaceAtUnlimited is reserved for users whose administrator status the Site has verified.
+func (e *Economy) CreatePlaceAtUnlimited(u User, p Place) (TransferID, error) {
+	return e.createPlaceAt(u, p, true)
 }

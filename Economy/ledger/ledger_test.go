@@ -11,210 +11,6 @@ import (
 	"time"
 )
 
-func TestAbstractions1(t *testing.T) {
-	_, e := newTestEconomy(t)
-	user := User{"testuser"}
-
-	if _, err := e.MintCurrency(user, 100); err != nil {
-		t.Fatalf("MintCurrency: %v", err)
-	}
-
-	if e.Balance(user) != 100 {
-		t.Fatalf("expected balance 100, got %d", e.Balance(user))
-	}
-
-	place, _, err := e.CreatePlace(user)
-	if err != nil {
-		t.Fatalf("CreatePlace: %v", err)
-	}
-
-	if e.Balance(user) != 90 {
-		t.Fatalf("expected balance 90, got %d", e.Balance(user))
-	}
-
-	if !e.OwnsOne(user, place) {
-		t.Fatalf("expected user to own place %v", place)
-	}
-
-	placeOwners := e.OwnersOne(place)
-	if len(placeOwners) != 1 {
-		t.Fatalf("expected 1 owner of place %v, got %d", place, len(placeOwners))
-	}
-
-	if _, ok := placeOwners[user]; !ok {
-		t.Fatalf("expected user to be owner of place %v", place)
-	}
-
-	group, _, err := e.CreateGroup(user)
-	if err != nil {
-		t.Fatalf("CreateGroup: %v", err)
-	}
-
-	if e.Balance(user) != 80 {
-		t.Fatalf("expected balance 80, got %d", e.Balance(user))
-	}
-
-	if !e.OwnsOne(user, group) {
-		t.Fatalf("expected user to own group %v", group)
-	}
-
-	groupOwners := e.OwnersOne(group)
-	if len(groupOwners) != 1 {
-		t.Fatalf("expected 1 owner of group %v, got %d", group, len(groupOwners))
-	}
-
-	if _, ok := groupOwners[user]; !ok {
-		t.Fatalf("expected user to be owner of group %v", group)
-	}
-}
-
-func TestAbstractions2(t *testing.T) {
-	const price1 = 15
-
-	_, e := newTestEconomy(t)
-	users := [3]User{{"user0"}, {"user1"}, {"user2"}}
-
-	for _, user := range users {
-		if _, err := e.MintCurrency(user, 100); err != nil {
-			t.Fatalf("MintCurrency: %v", err)
-		}
-	}
-
-	source, _, err := e.CreateUnlimitedSource(users[0])
-	if err != nil {
-		t.Fatalf("CreateUnlimitedSource: %v", err)
-	}
-
-	if !e.OwnsOne(users[0], source) {
-		t.Fatalf("expected user 0 to own source %v", source)
-	}
-
-	sourceOwners := e.OwnersOne(source)
-	if len(sourceOwners) != 1 {
-		t.Fatalf("expected 1 owner of source %v, got %d", source, len(sourceOwners))
-	}
-
-	if _, ok := sourceOwners[users[0]]; !ok {
-		t.Fatalf("expected user 0 to be owner of source %v", source)
-	}
-
-	if e.Balance(users[0]) != 90 {
-		t.Fatalf("expected user 0 balance 90, got %d", e.Balance(users[0]))
-	}
-
-	asset, _, err := e.BuyUnlimitedAsset(users[1], source, price1)
-	if err != nil {
-		t.Fatalf("BuyUnlimitedAsset: %v", err)
-	}
-
-	if !e.OwnsOne(users[1], asset) {
-		t.Fatalf("expected user 1 to own asset %v", asset)
-	}
-
-	assetOwners := e.OwnersOne(asset)
-	if len(assetOwners) != 1 {
-		t.Fatalf("expected 1 owner of asset %v, got %d", asset, len(assetOwners))
-	}
-
-	if _, ok := assetOwners[users[1]]; !ok {
-		t.Fatalf("expected user 1 to be owner of asset %v", asset)
-	}
-
-	if e.Balance(users[1]) != 85 {
-		t.Fatalf("expected user 1 balance 85, got %d", e.Balance(users[1]))
-	}
-
-	if e.Balance(users[0]) != 105 {
-		t.Fatalf("expected user 0 balance 105, got %d", e.Balance(users[0]))
-	}
-
-	if e.Balance(source) != 0 {
-		t.Fatalf("expected source balance 0, got %d", e.Balance(source))
-	}
-
-	history, err := e.TransferHistory(10)
-	if err != nil {
-		t.Fatalf("TransferHistoryOwner: %v", err)
-	}
-
-	if len(history) != 5 {
-		fmt.Printf("history: %v\n", history)
-		t.Fatalf("expected transfer history length 5, got %d", len(history))
-	}
-
-	history0, err := e.TransferHistoryOwner(10, users[0])
-	if err != nil {
-		t.Fatalf("TransferHistoryOwner: %v", err)
-	}
-
-	if len(history0) != 2 {
-		fmt.Printf("history0: %v\n", history0)
-		t.Fatalf("expected transfer history length 2, got %d", len(history0))
-	}
-
-	history1, err := e.TransferHistoryOwner(10, users[1])
-	if err != nil {
-		t.Fatalf("TransferHistoryOwner: %v", err)
-	}
-
-	if len(history1) != 2 {
-		fmt.Printf("history1: %v\n", history1)
-		t.Fatalf("expected transfer history length 2, got %d", len(history1))
-	}
-
-	history2, err := e.TransferHistoryOwner(10, users[2])
-	if err != nil {
-		t.Fatalf("TransferHistoryOwner: %v", err)
-	}
-
-	if len(history2) != 1 {
-		fmt.Printf("history2: %v\n", history2)
-		t.Fatalf("expected transfer history length 1, got %d", len(history2))
-	}
-}
-
-func TestAbstractions3(t *testing.T) {
-	_, e := newTestEconomy(t)
-	user := User{"testuser3"}
-
-	sid, err := e.Stipend(user)
-	if err != nil {
-		t.Fatalf("Stipend: %v", err)
-	}
-
-	if _, err := e.Stipend(user); err != ErrStipendNotReady {
-		t.Fatalf("expected ErrStipendNotReady, got %v", err)
-	}
-
-	if e.Balance(user) != 10 {
-		t.Fatalf("expected balance 10, got %d", e.Balance(user))
-	}
-
-	history1, err := e.TransferHistoryOwner(2, user)
-	if err != nil {
-		t.Fatalf("TransferHistoryOwner: %v", err)
-	}
-
-	if len(history1) != 1 {
-		t.Fatalf("expected transfer history length 1, got %d", len(history1))
-	}
-
-	if history1[0].ID != sid {
-		t.Fatalf("expected transfer ID %v, got %v", sid, history1[0].ID)
-	}
-
-	user2 := User{"testuser4"}
-
-	history2, err := e.TransferHistoryOwner(2, user2)
-	if err != nil {
-		t.Fatalf("TransferHistoryOwner: %v", err)
-	}
-
-	if len(history2) != 0 {
-		t.Fatalf("expected transfer history length 0, got %d", len(history2))
-	}
-}
-
 func TestEncItemsOne(t *testing.T) {
 	const expLen = 13
 
@@ -263,40 +59,6 @@ func TestEncTransferID(t *testing.T) {
 	}
 }
 
-func TestGetTransfer(t *testing.T) {
-	l := newTestLedger(t)
-
-	currency5 := Currency{5}
-	user6 := User{"user6"}
-	tf := Transfer{
-		{
-			Owner: user6,
-		},
-		{
-			Items: Items{
-				Many: ItemsMany{
-					currency5: 100,
-				},
-			},
-		},
-	}
-	tid := MakeTransferID()
-
-	if err := l.Transfer(tid, tf); err != nil {
-		t.Fatalf("transfer: %v", err)
-	}
-
-	// i love titanfall 2
-	tf2, err := l.GetTransfer(tid)
-	if err != nil {
-		t.Fatalf("GetTransfer: %v", err)
-	}
-
-	if !tf2.Equal(tf) {
-		t.Fatalf("expected transfer %v, got %v", tf, tf2)
-	}
-}
-
 func TestReopen(t *testing.T) {
 	const qty = 100
 
@@ -337,106 +99,6 @@ func TestReopen(t *testing.T) {
 		}
 
 		l.Close()
-	}
-}
-
-// A stipend that would wrap the balance must be refused.
-func TestStipendOverflowRejected(t *testing.T) {
-	l := newTestLedger(t)
-
-	// no cooldown, so only the overflow check can reject the stipend
-	e := NewEconomy(l, 10, 10, 100, 10, 10, 10, 0)
-	user := User{"stipend-overflow-user"}
-
-	if _, err := e.MintCurrency(user, ^Quantity(0)-5); err != nil {
-		t.Fatalf("MintCurrency: %v", err)
-	}
-
-	if _, err := e.Stipend(user); !errors.Is(err, ErrBalanceOverflow) {
-		t.Fatalf("expected ErrBalanceOverflow, got %v", err)
-	}
-
-	if got, want := e.Balance(user), ^Quantity(0)-5; got != want {
-		t.Fatalf("expected the balance to be unchanged at %d, got %d", want, got)
-	}
-}
-
-func TestTransferHistory(t *testing.T) {
-	l := newTestLedger(t)
-
-	currency4 := Currency{4}
-	user5 := User{"user5"}
-	tf := Transfer{
-		{
-			Owner: user5,
-		},
-		{
-			Items: Items{
-				Many: ItemsMany{
-					currency4: 100,
-				},
-			},
-		},
-	}
-
-	if err := l.Transfer(MakeTransferID(), tf); err != nil {
-		t.Fatalf("transfer: %v", err)
-	}
-
-	history, err := l.TransferHistory(1)
-	if err != nil {
-		t.Fatalf("TransferHistory: %v", err)
-	}
-
-	if len(history) != 1 {
-		t.Fatalf("expected transfer history length 1, got %d", len(history))
-	}
-
-	if !history[0].Transfer.Equal(tf) {
-		t.Fatalf("expected transfer %v, got %v", tf, history[0])
-	}
-}
-
-func TestTransferHistoryUser(t *testing.T) {
-	l := newTestLedger(t)
-
-	currency4 := Currency{4}
-	user5 := User{"user5"}
-	tf := Transfer{
-		{
-			Owner: user5,
-		},
-		{
-			Items: Items{
-				Many: ItemsMany{
-					currency4: 100,
-				},
-			},
-		},
-	}
-
-	if err := l.Transfer(MakeTransferID(), tf); err != nil {
-		t.Fatalf("transfer: %v", err)
-	}
-
-	history1, err := l.TransferHistoryOwner(1, user5)
-	if err != nil {
-		t.Fatalf("TransferHistoryOwner: %v", err)
-	}
-
-	if len(history1) != 1 {
-		t.Fatalf("expected transfer history length 1, got %d", len(history1))
-	}
-
-	user6 := User{"user6"}
-
-	history2, err := l.TransferHistoryOwner(1, user6)
-	if err != nil {
-		t.Fatalf("TransferHistoryOwner: %v", err)
-	}
-
-	if len(history2) != 0 {
-		t.Fatalf("expected transfer history length 0, got %d", len(history2))
 	}
 }
 
@@ -749,9 +411,29 @@ func mintTest(l *Ledger, t *testing.T, currency Currency, user User) TransferID 
 	return tid
 }
 
+// openTestLedger opens the ledger at name, which can be one that an earlier part of the test closed.
+func openTestLedger(t *testing.T, name string) *Ledger {
+	t.Helper()
+
+	l, err := NewLedger(name)
+	if err != nil {
+		t.Fatalf("open ledger: %v", err)
+	}
+
+	t.Cleanup(func() {
+		l.Close()
+	})
+
+	return l
+}
+
+func newTestLedger(t *testing.T) *Ledger {
+	t.Helper()
+	return openTestLedger(t, filepath.Join(t.TempDir(), "ledger.db"))
+}
+
 func TestCreateGroup(t *testing.T) {
 	l := newTestLedger(t)
-
 	currency2 := Currency{2}
 	user3 := User{"user3"}
 
@@ -761,7 +443,6 @@ func TestCreateGroup(t *testing.T) {
 
 func TestCreatePlace(t *testing.T) {
 	l := newTestLedger(t)
-
 	currency2 := Currency{2}
 	user3 := User{"user3"}
 
@@ -771,7 +452,6 @@ func TestCreatePlace(t *testing.T) {
 
 func TestCreateSource(t *testing.T) {
 	l := newTestLedger(t)
-
 	currency1 := Currency{1}
 	user2 := User{"user2"}
 
@@ -780,6 +460,39 @@ func TestCreateSource(t *testing.T) {
 	src := createSourceTest(l, t, user2, currency1)
 
 	buyAssetTest(l, t, user2, currency1, src)
+}
+
+func TestGetTransfer(t *testing.T) {
+	l := newTestLedger(t)
+	currency5 := Currency{5}
+	user6 := User{"user6"}
+	tf := Transfer{
+		{
+			Owner: user6,
+		},
+		{
+			Items: Items{
+				Many: ItemsMany{
+					currency5: 100,
+				},
+			},
+		},
+	}
+	tid := MakeTransferID()
+
+	if err := l.Transfer(tid, tf); err != nil {
+		t.Fatalf("transfer: %v", err)
+	}
+
+	// i love titanfall 2
+	tf2, err := l.GetTransfer(tid)
+	if err != nil {
+		t.Fatalf("GetTransfer: %v", err)
+	}
+
+	if !tf2.Equal(tf) {
+		t.Fatalf("expected transfer %v, got %v", tf, tf2)
+	}
 }
 
 func TestMint(t *testing.T) {
@@ -810,31 +523,170 @@ func TestStipend(t *testing.T) {
 	}
 }
 
-// openTestLedger opens the ledger at name, which can be one that an earlier part of the test closed.
-func openTestLedger(t *testing.T, name string) *Ledger {
-	t.Helper()
+// A stipend that would wrap the balance must be refused.
+func TestStipendOverflowRejected(t *testing.T) {
+	l := newTestLedger(t)
 
-	l, err := NewLedger(name)
-	if err != nil {
-		t.Fatalf("open ledger: %v", err)
+	// no cooldown, so only the overflow check can reject the stipend
+	e := NewEconomy(l, 10, 10, 100, 10, 10, 10, 0)
+	user := User{"stipend-overflow-user"}
+
+	if _, err := e.MintCurrency(user, ^Quantity(0)-5); err != nil {
+		t.Fatalf("MintCurrency: %v", err)
 	}
 
-	t.Cleanup(func() {
-		l.Close()
-	})
+	if _, err := e.Stipend(user); !errors.Is(err, ErrBalanceOverflow) {
+		t.Fatalf("expected ErrBalanceOverflow, got %v", err)
+	}
 
-	return l
+	if got, want := e.Balance(user), ^Quantity(0)-5; got != want {
+		t.Fatalf("expected the balance to be unchanged at %d, got %d", want, got)
+	}
 }
 
-func newTestLedger(t *testing.T) *Ledger {
-	t.Helper()
+func TestTransferHistory(t *testing.T) {
+	l := newTestLedger(t)
+	currency4 := Currency{4}
+	user5 := User{"user5"}
+	tf := Transfer{
+		{
+			Owner: user5,
+		},
+		{
+			Items: Items{
+				Many: ItemsMany{
+					currency4: 100,
+				},
+			},
+		},
+	}
 
-	return openTestLedger(t, filepath.Join(t.TempDir(), "ledger.db"))
+	if err := l.Transfer(MakeTransferID(), tf); err != nil {
+		t.Fatalf("transfer: %v", err)
+	}
+
+	history, err := l.TransferHistory(1)
+	if err != nil {
+		t.Fatalf("TransferHistory: %v", err)
+	}
+
+	if len(history) != 1 {
+		t.Fatalf("expected transfer history length 1, got %d", len(history))
+	}
+
+	if !history[0].Transfer.Equal(tf) {
+		t.Fatalf("expected transfer %v, got %v", tf, history[0])
+	}
+}
+
+func TestTransferHistoryUser(t *testing.T) {
+	l := newTestLedger(t)
+	currency4 := Currency{4}
+	user5 := User{"user5"}
+	tf := Transfer{
+		{
+			Owner: user5,
+		},
+		{
+			Items: Items{
+				Many: ItemsMany{
+					currency4: 100,
+				},
+			},
+		},
+	}
+
+	if err := l.Transfer(MakeTransferID(), tf); err != nil {
+		t.Fatalf("transfer: %v", err)
+	}
+
+	history1, err := l.TransferHistoryOwner(1, user5)
+	if err != nil {
+		t.Fatalf("TransferHistoryOwner: %v", err)
+	}
+
+	if len(history1) != 1 {
+		t.Fatalf("expected transfer history length 1, got %d", len(history1))
+	}
+
+	user6 := User{"user6"}
+	history2, err := l.TransferHistoryOwner(1, user6)
+
+	if err != nil {
+		t.Fatalf("TransferHistoryOwner: %v", err)
+	}
+
+	if len(history2) != 0 {
+		t.Fatalf("expected transfer history length 0, got %d", len(history2))
+	}
 }
 
 // usualEconomy sells from a ledger at the usual test prices.
 func usualEconomy(l *Ledger) *Economy {
 	return NewEconomy(l, 10, 10, 100, 10, 10, 10, time.Hour*12)
+}
+
+// stock has to survive a restart, since it arrives via a mint that replay has to accept
+func TestLimitedStockSurvivesReopen(t *testing.T) {
+	const stock = 7
+
+	name := filepath.Join(t.TempDir(), "ledger.db")
+	l := openTestLedger(t, name)
+	e := usualEconomy(l)
+	creator := User{"creator"}
+
+	fund(t, e, creator)
+
+	src, _, err := e.CreateLimitedSource(creator, stock)
+	if err != nil {
+		t.Fatalf("CreateLimitedSource: %v", err)
+	}
+
+	if err := l.Close(); err != nil {
+		t.Fatalf("close ledger: %v", err)
+	}
+
+	reopenedEconomy := usualEconomy(openTestLedger(t, name))
+	if !reopenedEconomy.OwnsOne(creator, src) {
+		t.Fatalf("expected creator to still own %v", src)
+	}
+
+	if got := reopenedEconomy.OwnersMany(src.Create())[src]; got != stock {
+		t.Fatalf("expected source to still be stocked with %d, got %d", stock, got)
+	}
+}
+
+// the bundle has to survive a restart, since contents are reconstructed by replay
+func TestPackageSurvivesReopen(t *testing.T) {
+	name := filepath.Join(t.TempDir(), "ledger.db")
+	l := openTestLedger(t, name)
+	e := usualEconomy(l)
+	buyer := User{"buyer"}
+	creator := User{"creator"}
+
+	fund(t, e, creator, buyer)
+
+	pkgSrc, comps := createPackageFixture(t, e, creator, 2)
+
+	if err := l.Close(); err != nil {
+		t.Fatalf("close ledger: %v", err)
+	}
+
+	re := usualEconomy(openTestLedger(t, name))
+	if !re.OwnsOne(creator, pkgSrc) {
+		t.Fatalf("expected creator to still own %v after reopen", pkgSrc)
+	}
+
+	for _, c := range comps {
+		if !re.OwnsOne(pkgSrc, c) {
+			t.Fatalf("expected %v to still hold %v after reopen", pkgSrc, c)
+		}
+	}
+
+	// and it can still be sold
+	if _, _, err := re.BuyPackage(buyer, pkgSrc, 30); err != nil {
+		t.Fatalf("expected to still be able to sell the package after reopen, got %v", err)
+	}
 }
 
 // newTestEconomy spins up a throwaway ledger with the usual test prices.
@@ -844,6 +696,210 @@ func newTestEconomy(t *testing.T) (*Ledger, *Economy) {
 	l := newTestLedger(t)
 
 	return l, usualEconomy(l)
+}
+
+func TestAbstractions1(t *testing.T) {
+	_, e := newTestEconomy(t)
+	user := User{"testuser"}
+
+	if _, err := e.MintCurrency(user, 100); err != nil {
+		t.Fatalf("MintCurrency: %v", err)
+	}
+
+	if e.Balance(user) != 100 {
+		t.Fatalf("expected balance 100, got %d", e.Balance(user))
+	}
+
+	place, _, err := e.CreatePlace(user)
+	if err != nil {
+		t.Fatalf("CreatePlace: %v", err)
+	}
+
+	if e.Balance(user) != 90 {
+		t.Fatalf("expected balance 90, got %d", e.Balance(user))
+	}
+
+	if !e.OwnsOne(user, place) {
+		t.Fatalf("expected user to own place %v", place)
+	}
+
+	placeOwners := e.OwnersOne(place)
+	if len(placeOwners) != 1 {
+		t.Fatalf("expected 1 owner of place %v, got %d", place, len(placeOwners))
+	}
+
+	if _, ok := placeOwners[user]; !ok {
+		t.Fatalf("expected user to be owner of place %v", place)
+	}
+
+	group, _, err := e.CreateGroup(user)
+	if err != nil {
+		t.Fatalf("CreateGroup: %v", err)
+	}
+
+	if e.Balance(user) != 80 {
+		t.Fatalf("expected balance 80, got %d", e.Balance(user))
+	}
+
+	if !e.OwnsOne(user, group) {
+		t.Fatalf("expected user to own group %v", group)
+	}
+
+	groupOwners := e.OwnersOne(group)
+	if len(groupOwners) != 1 {
+		t.Fatalf("expected 1 owner of group %v, got %d", group, len(groupOwners))
+	}
+
+	if _, ok := groupOwners[user]; !ok {
+		t.Fatalf("expected user to be owner of group %v", group)
+	}
+}
+
+func TestAbstractions2(t *testing.T) {
+	const price1 = 15
+
+	_, e := newTestEconomy(t)
+	users := [3]User{{"user0"}, {"user1"}, {"user2"}}
+
+	for _, user := range users {
+		if _, err := e.MintCurrency(user, 100); err != nil {
+			t.Fatalf("MintCurrency: %v", err)
+		}
+	}
+
+	source, _, err := e.CreateUnlimitedSource(users[0])
+	if err != nil {
+		t.Fatalf("CreateUnlimitedSource: %v", err)
+	}
+
+	if !e.OwnsOne(users[0], source) {
+		t.Fatalf("expected user 0 to own source %v", source)
+	}
+
+	sourceOwners := e.OwnersOne(source)
+	if len(sourceOwners) != 1 {
+		t.Fatalf("expected 1 owner of source %v, got %d", source, len(sourceOwners))
+	}
+
+	if _, ok := sourceOwners[users[0]]; !ok {
+		t.Fatalf("expected user 0 to be owner of source %v", source)
+	}
+
+	if e.Balance(users[0]) != 90 {
+		t.Fatalf("expected user 0 balance 90, got %d", e.Balance(users[0]))
+	}
+
+	asset, _, err := e.BuyUnlimitedAsset(users[1], source, price1)
+	if err != nil {
+		t.Fatalf("BuyUnlimitedAsset: %v", err)
+	}
+
+	if !e.OwnsOne(users[1], asset) {
+		t.Fatalf("expected user 1 to own asset %v", asset)
+	}
+
+	assetOwners := e.OwnersOne(asset)
+	if len(assetOwners) != 1 {
+		t.Fatalf("expected 1 owner of asset %v, got %d", asset, len(assetOwners))
+	}
+
+	if _, ok := assetOwners[users[1]]; !ok {
+		t.Fatalf("expected user 1 to be owner of asset %v", asset)
+	}
+
+	if e.Balance(users[1]) != 85 {
+		t.Fatalf("expected user 1 balance 85, got %d", e.Balance(users[1]))
+	}
+
+	if e.Balance(users[0]) != 105 {
+		t.Fatalf("expected user 0 balance 105, got %d", e.Balance(users[0]))
+	}
+
+	if e.Balance(source) != 0 {
+		t.Fatalf("expected source balance 0, got %d", e.Balance(source))
+	}
+
+	history, err := e.TransferHistory(10)
+	if err != nil {
+		t.Fatalf("TransferHistoryOwner: %v", err)
+	}
+
+	if len(history) != 5 {
+		fmt.Printf("history: %v\n", history)
+		t.Fatalf("expected transfer history length 5, got %d", len(history))
+	}
+
+	history0, err := e.TransferHistoryOwner(10, users[0])
+	if err != nil {
+		t.Fatalf("TransferHistoryOwner: %v", err)
+	}
+
+	if len(history0) != 2 {
+		fmt.Printf("history0: %v\n", history0)
+		t.Fatalf("expected transfer history length 2, got %d", len(history0))
+	}
+
+	history1, err := e.TransferHistoryOwner(10, users[1])
+	if err != nil {
+		t.Fatalf("TransferHistoryOwner: %v", err)
+	}
+
+	if len(history1) != 2 {
+		fmt.Printf("history1: %v\n", history1)
+		t.Fatalf("expected transfer history length 2, got %d", len(history1))
+	}
+
+	history2, err := e.TransferHistoryOwner(10, users[2])
+	if err != nil {
+		t.Fatalf("TransferHistoryOwner: %v", err)
+	}
+
+	if len(history2) != 1 {
+		fmt.Printf("history2: %v\n", history2)
+		t.Fatalf("expected transfer history length 1, got %d", len(history2))
+	}
+}
+
+func TestAbstractions3(t *testing.T) {
+	_, e := newTestEconomy(t)
+	user := User{"testuser3"}
+	sid, err := e.Stipend(user)
+
+	if err != nil {
+		t.Fatalf("Stipend: %v", err)
+	}
+
+	if _, err := e.Stipend(user); err != ErrStipendNotReady {
+		t.Fatalf("expected ErrStipendNotReady, got %v", err)
+	}
+
+	if e.Balance(user) != 10 {
+		t.Fatalf("expected balance 10, got %d", e.Balance(user))
+	}
+
+	history1, err := e.TransferHistoryOwner(2, user)
+	if err != nil {
+		t.Fatalf("TransferHistoryOwner: %v", err)
+	}
+
+	if len(history1) != 1 {
+		t.Fatalf("expected transfer history length 1, got %d", len(history1))
+	}
+
+	if history1[0].ID != sid {
+		t.Fatalf("expected transfer ID %v, got %v", sid, history1[0].ID)
+	}
+
+	user2 := User{"testuser4"}
+	history2, err := e.TransferHistoryOwner(2, user2)
+
+	if err != nil {
+		t.Fatalf("TransferHistoryOwner: %v", err)
+	}
+
+	if len(history2) != 0 {
+		t.Fatalf("expected transfer history length 0, got %d", len(history2))
+	}
 }
 
 // the rejection has to survive AddPackageComponents too, which is reachable on its own
@@ -1044,8 +1100,8 @@ func TestBuyPackage(t *testing.T) {
 	fund(t, e, creator, buyer)
 
 	pkgSrc, comps := createPackageFixture(t, e, creator, 3)
-
 	pkg, _, err := e.BuyPackage(buyer, pkgSrc, price)
+
 	if err != nil {
 		t.Fatalf("BuyPackage: %v", err)
 	}
@@ -1173,8 +1229,8 @@ func TestBuyPackageSkipsOwnedComponents(t *testing.T) {
 func TestCreateLimitedSourceFailureIsClean(t *testing.T) {
 	_, e := newTestEconomy(t)
 	broke := User{"broke"}
-
 	src, _, err := e.CreateLimitedSource(broke, 1000)
+
 	if err == nil {
 		t.Fatalf("expected CreateLimitedSource to fail for a user with no currency")
 	}
@@ -1196,8 +1252,8 @@ func TestCreateLimitedSourceFailureStrandsNoStock(t *testing.T) {
 
 	// no currency at all, so the handover can't possibly be paid for
 	broke := User{"broke"}
-
 	src, _, err := e.CreateLimitedSource(broke, stock)
+
 	if err == nil {
 		t.Fatalf("expected CreateLimitedSource to fail for a user with no currency")
 	}
@@ -1555,36 +1611,6 @@ func TestDuplicateTransferIDRejected(t *testing.T) {
 	}
 }
 
-// stock has to survive a restart, since it arrives via a mint that replay has to accept
-func TestLimitedStockSurvivesReopen(t *testing.T) {
-	const stock = 7
-
-	name := filepath.Join(t.TempDir(), "ledger.db")
-	l := openTestLedger(t, name)
-	e := usualEconomy(l)
-	creator := User{"creator"}
-
-	fund(t, e, creator)
-
-	src, _, err := e.CreateLimitedSource(creator, stock)
-	if err != nil {
-		t.Fatalf("CreateLimitedSource: %v", err)
-	}
-
-	if err := l.Close(); err != nil {
-		t.Fatalf("close ledger: %v", err)
-	}
-
-	reopenedEconomy := usualEconomy(openTestLedger(t, name))
-	if !reopenedEconomy.OwnsOne(creator, src) {
-		t.Fatalf("expected creator to still own %v", src)
-	}
-
-	if got := reopenedEconomy.OwnersMany(src.Create())[src]; got != stock {
-		t.Fatalf("expected source to still be stocked with %d, got %d", stock, got)
-	}
-}
-
 // A mint that would wrap the balance must be refused.
 func TestMintCurrencyOverflowRejected(t *testing.T) {
 	_, e := newTestEconomy(t)
@@ -1600,42 +1626,6 @@ func TestMintCurrencyOverflowRejected(t *testing.T) {
 
 	if got, want := e.Balance(user), ^Quantity(0)-5; got != want {
 		t.Fatalf("expected the balance to be unchanged at %d, got %d", want, got)
-	}
-}
-
-// A transfer that would wrap the recipient's balance must be refused, leaving both balances unchanged.
-func TestTransferOverflowRejected(t *testing.T) {
-	l, e := newTestEconomy(t)
-	rich := User{"overflow-recipient"}
-	sender := User{"overflow-sender"}
-
-	if _, err := e.MintCurrency(rich, ^Quantity(0)-5); err != nil {
-		t.Fatalf("MintCurrency rich: %v", err)
-	}
-
-	fund(t, e, sender)
-
-	currency := Currency{}
-	tf := Transfer{
-		{
-			Owner: sender,
-			Items: Items{Many: ItemsMany{currency: 10}},
-		},
-		{
-			Owner: rich,
-		},
-	}
-
-	if err := l.Transfer(MakeTransferID(), tf); err == nil {
-		t.Fatalf("expected the overflowing transfer to be refused")
-	}
-
-	if got := e.Balance(rich); got != ^Quantity(0)-5 {
-		t.Fatalf("recipient balance changed to %d", got)
-	}
-
-	if got := e.Balance(sender); got != 200 {
-		t.Fatalf("sender balance changed to %d", got)
 	}
 }
 
@@ -1824,39 +1814,6 @@ func TestPackageSourceRejectsLimitedComponentInList(t *testing.T) {
 	}
 }
 
-// the bundle has to survive a restart, since contents are reconstructed by replay
-func TestPackageSurvivesReopen(t *testing.T) {
-	name := filepath.Join(t.TempDir(), "ledger.db")
-	l := openTestLedger(t, name)
-	e := usualEconomy(l)
-	buyer := User{"buyer"}
-	creator := User{"creator"}
-
-	fund(t, e, creator, buyer)
-
-	pkgSrc, comps := createPackageFixture(t, e, creator, 2)
-
-	if err := l.Close(); err != nil {
-		t.Fatalf("close ledger: %v", err)
-	}
-
-	re := usualEconomy(openTestLedger(t, name))
-	if !re.OwnsOne(creator, pkgSrc) {
-		t.Fatalf("expected creator to still own %v after reopen", pkgSrc)
-	}
-
-	for _, c := range comps {
-		if !re.OwnsOne(pkgSrc, c) {
-			t.Fatalf("expected %v to still hold %v after reopen", pkgSrc, c)
-		}
-	}
-
-	// and it can still be sold
-	if _, _, err := re.BuyPackage(buyer, pkgSrc, 30); err != nil {
-		t.Fatalf("expected to still be able to sell the package after reopen, got %v", err)
-	}
-}
-
 // entitlement comes from holding the source, so a source can't issue an asset it has no claim to
 func TestSourceCannotIssueUnheldSourceAsset(t *testing.T) {
 	l, e := newTestEconomy(t)
@@ -2002,6 +1959,46 @@ func TestSourceReissuesOwnAsset(t *testing.T) {
 		if e.OwnsOne(creator, asset) {
 			t.Fatalf("expected creator not to own %v", asset)
 		}
+	}
+}
+
+// A transfer that would wrap the recipient's balance must be refused, leaving both balances unchanged.
+func TestTransferOverflowRejected(t *testing.T) {
+	l, e := newTestEconomy(t)
+	rich := User{"overflow-recipient"}
+	sender := User{"overflow-sender"}
+
+	if _, err := e.MintCurrency(rich, ^Quantity(0)-5); err != nil {
+		t.Fatalf("MintCurrency rich: %v", err)
+	}
+
+	fund(t, e, sender)
+
+	currency := Currency{}
+	tf := Transfer{
+		{
+			Owner: sender,
+			Items: Items{
+				Many: ItemsMany{
+					currency: 10,
+				},
+			},
+		},
+		{
+			Owner: rich,
+		},
+	}
+
+	if err := l.Transfer(MakeTransferID(), tf); err == nil {
+		t.Fatalf("expected the overflowing transfer to be refused")
+	}
+
+	if got := e.Balance(rich); got != ^Quantity(0)-5 {
+		t.Fatalf("recipient balance changed to %d", got)
+	}
+
+	if got := e.Balance(sender); got != 200 {
+		t.Fatalf("sender balance changed to %d", got)
 	}
 }
 

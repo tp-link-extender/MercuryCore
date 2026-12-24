@@ -9,8 +9,8 @@ import (
 // Transfers are replayed in ID order when a ledger is opened. If the clock steps back, a transfer that spends currency must still be replayed after the one that provided it, or the ledger can never be opened again.
 func TestReopenAfterClockStepsBack(t *testing.T) {
 	name := t.TempDir() + "/ledger.db"
-
 	l, err := NewLedger(name)
+
 	if err != nil {
 		t.Fatalf("create ledger: %v", err)
 	}
@@ -19,15 +19,23 @@ func TestReopenAfterClockStepsBack(t *testing.T) {
 	ahead := uint64(time.Now().Add(time.Hour).UnixNano())
 
 	if err := l.Transfer(NewTransferID(ahead, "ahead"), Transfer{
-		{Owner: u},
-		{Items: Items{Many: ItemsMany{Currency{}: 100}}},
+		{
+			Owner: u,
+		},
+		{
+			Items: Items{
+				Many: ItemsMany{
+					Currency{}: 100,
+				},
+			},
+		},
 	}); err != nil {
 		t.Fatalf("Transfer: %v", err)
 	}
 
 	e := NewEconomy(l, 10, 10, 10, 10, 10, 10, time.Hour)
-
 	place, _, err := e.CreatePlace(u)
+
 	if err != nil {
 		t.Fatalf("CreatePlace: %v", err)
 	}
@@ -44,6 +52,7 @@ func TestReopenAfterClockStepsBack(t *testing.T) {
 	// The order has to hold across a restart too, before any new transfer has been made
 	for range 2 {
 		l, err = NewLedger(name)
+
 		if err != nil {
 			t.Fatalf("reopen ledger: %v", err)
 		}
