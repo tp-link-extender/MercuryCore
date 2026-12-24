@@ -15,9 +15,9 @@ permissions:
     contents: read
 
 jobs:
-    # Fork pull requests run with a read-only token, on the PR merge commit
+    # Pull requests from forks and Dependabot run with a read-only token, on the PR merge commit. Dependabot's install new dependency versions that nobody has reviewed yet, and those must not run beside a token that can push.
     lint:
-        if: ${{ github.actor != 'github-actions[bot]' && !(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}
+        if: ${{ github.actor != 'github-actions[bot]' && !(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]') }}
         runs-on: ubuntu-latest
         timeout-minutes: 10
         env:
@@ -55,7 +55,7 @@ jobs:
 
     # Same-repository pull requests get fixes applied and pushed back to the branch, which needs a write token
     fix:
-        if: ${{ github.actor != 'github-actions[bot]' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+        if: ${{ github.actor != 'github-actions[bot]' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' }}
         runs-on: ubuntu-latest
         timeout-minutes: 10
         permissions:
