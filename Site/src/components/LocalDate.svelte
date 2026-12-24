@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from "svelte"
 	import type { ClassValue } from "svelte/elements"
-	import { formatLocalDate } from "#lib/formatLocalDate.ts"
+	import { formatDate, formatDateTime } from "#lib/i18n.ts"
 
 	const {
 		date,
@@ -18,10 +18,12 @@
 		mounted = true
 	})
 	const value = $derived(new Date(date))
-	// Keep the initial text independent of the server's locale and time zone.
-	const text = $derived(mounted
-		? formatLocalDate(value, withTime)
-		: withTime ? value.toLocaleString("en-GB", { timeZone: "UTC" }) : "")
+	// The server's time zone isn't the visitor's, so it renders times in UTC and leaves dates until mounted
+	const text = $derived.by(() => {
+		if (withTime)
+			return formatDateTime(value, undefined, mounted ? undefined : "UTC")
+		return mounted ? formatDate(value) : ""
+	})
 </script>
 
 <time datetime={value.toISOString()} class={class_}>{text}</time>

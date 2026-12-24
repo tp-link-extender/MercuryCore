@@ -7,11 +7,13 @@ export const localeNames: { [_: string]: string } = Object.freeze({
 /** Formats a date and time for the active locale, using a stable format rather than each runtime's default. */
 export function formatDateTime(
 	value: Date | string | number,
-	locale: Locale = getLocale()
+	locale: Locale = getLocale(),
+	timeZone?: string
 ): string {
 	return new Intl.DateTimeFormat(locale, {
 		dateStyle: "medium",
 		timeStyle: "short",
+		timeZone,
 	}).format(new Date(value))
 }
 
