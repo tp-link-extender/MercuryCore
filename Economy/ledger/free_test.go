@@ -125,16 +125,7 @@ func TestBuyFreeUnlimitedAsset(t *testing.T) {
 func newFreeEconomy(t *testing.T) *Economy {
 	t.Helper()
 
-	l, err := NewLedger(t.TempDir() + "/free.db")
-	if err != nil {
-		t.Fatalf("create ledger: %v", err)
-	}
-
-	t.Cleanup(func() {
-		l.Close()
-	})
-
-	return NewEconomy(l, 0, 0, 0, 0, 0, 10, time.Hour*12)
+	return NewEconomy(newTestLedger(t), 0, 0, 0, 0, 0, 10, time.Hour*12)
 }
 
 func TestZeroPriceCreations(t *testing.T) {

@@ -8,7 +8,7 @@ import (
 
 // Two attempts to put the same component sources into different packages must not both succeed or both charge.
 func TestConcurrentCreatePackageSourceSameComponentsIsAtomic(t *testing.T) {
-	e := newConcurrentEconomy(t)
+	_, e := newTestEconomy(t)
 	creator := User{"creator"}
 
 	if _, err := e.MintCurrency(creator, 200); err != nil {
@@ -93,7 +93,7 @@ func TestConcurrentCreatePackageSourceSameComponentsIsAtomic(t *testing.T) {
 
 // Source creation is two transfers, so concurrent attempts must not leave a charged source without its stock.
 func TestConcurrentLimitedSourceCreationIsAtomic(t *testing.T) {
-	e := newConcurrentEconomy(t)
+	_, e := newTestEconomy(t)
 	creator := User{"creator"}
 
 	const price = 100

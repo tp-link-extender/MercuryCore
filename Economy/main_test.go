@@ -8,7 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -66,14 +66,6 @@ func post(t *testing.T, srv *httptest.Server, route string, body *bytes.Buffer) 
 	return res
 }
 
-func putNumeric(i NumericItem, w *bytes.Buffer) {
-	b := make([]byte, 5)
-	b[0] = byte(i.Type())
-
-	binary.BigEndian.PutUint32(b[1:], i.ID())
-	w.Write(b)
-}
-
 func putUint32(w *bytes.Buffer, v uint32) {
 	b := make([]byte, 4)
 
@@ -96,45 +88,16 @@ func registerRoutesMux(l *Ledger, e *Economy) *http.ServeMux {
 	return mux
 }
 
-// serialiseItem mirrors SerialiseItem in the ledger package, which isn't exported. numeric items are a type byte plus a big-endian uint32; string items are a type byte, a length byte, then the raw id
-func serialiseItem(i Item, w *bytes.Buffer) {
-	switch i := i.(type) {
-	case Currency:
-		putNumeric(i, w)
-	case UnlimitedSource:
-		putNumeric(i, w)
-	case LimitedSource:
-		putNumeric(i, w)
-	case PackageSource:
-		putNumeric(i, w)
-	case User:
-		id := i.ID()
-		b := make([]byte, 2+len(id))
-		b[0] = byte(i.Type())
-		b[1] = byte(len(id))
-
-		copy(b[2:], id)
-		w.Write(b)
-	default:
-		panic("serialiseItem: unhandled item type")
-	}
-}
-
 func testServer(t *testing.T) (*httptest.Server, *Economy) {
 	t.Helper()
 
-	name := os.TempDir() + "/economy_main_test.db"
-
-	os.Remove(name)
-
-	l, err := NewLedger(name)
+	l, err := NewLedger(filepath.Join(t.TempDir(), "ledger.db"))
 	if err != nil {
 		t.Fatalf("create ledger: %v", err)
 	}
 
 	t.Cleanup(func() {
 		l.Close()
-		os.Remove(name)
 	})
 
 	e := NewEconomy(l, 10, 10, 100, 10, 10, 10, time.Hour*12)
@@ -215,8 +178,8 @@ func TestCreatePlaceAt(t *testing.T) {
 	check := func(u User, place Place, want int) {
 		t.Helper()
 		body := &bytes.Buffer{}
-		serialiseItem(u, body)
-		putNumeric(place, body)
+		SerialiseItem(u, body)
+		SerialiseItem(place, body)
 		res := post(t, srv, "createPlaceAt", body)
 		res.Body.Close()
 		if res.StatusCode != want {
@@ -344,8 +307,8 @@ func TestPlaceCreationLimit(t *testing.T) {
 	}
 	bodyFor := func(id uint32) *bytes.Buffer {
 		body := &bytes.Buffer{}
-		serialiseItem(user, body)
-		putNumeric(NewPlace(id), body)
+		SerialiseItem(user, body)
+		SerialiseItem(NewPlace(id), body)
 		return body
 	}
 	create := func(route string, id uint32) int {
@@ -400,7 +363,7 @@ func TestPlaceCreationLimit(t *testing.T) {
 		t.Fatal("expected charges only for successful creations")
 	}
 	body := &bytes.Buffer{}
-	serialiseItem(user, body)
+	SerialiseItem(user, body)
 	res := post(t, srv, "placeInventory", body)
 	defer res.Body.Close()
 	if res.Header.Get("X-Place-Limit") != strconv.Itoa(PlaceLimit) {
@@ -437,8 +400,8 @@ func TestBuyFreeAssetOverHTTP(t *testing.T) {
 	before := e.Balance(creator)
 	body := &bytes.Buffer{}
 
-	serialiseItem(buyer, body)
-	serialiseItem(src, body)
+	SerialiseItem(buyer, body)
+	SerialiseItem(src, body)
 	putUint64(body, 0)
 
 	res := post(t, srv, "buyUnlimitedAsset", body)
@@ -501,8 +464,8 @@ func TestBuyLimitedAssetOverHTTP(t *testing.T) {
 
 	body := &bytes.Buffer{}
 
-	serialiseItem(buyer, body)
-	serialiseItem(src, body)
+	SerialiseItem(buyer, body)
+	SerialiseItem(src, body)
 	putUint64(body, 10)
 	putUint64(body, 3)
 
@@ -551,8 +514,8 @@ func TestBuyUnlimitedAssetOverHTTP(t *testing.T) {
 
 	body := &bytes.Buffer{}
 
-	serialiseItem(buyer, body)
-	serialiseItem(src, body)
+	SerialiseItem(buyer, body)
+	SerialiseItem(src, body)
 	putUint64(body, 25)
 
 	res := post(t, srv, "buyUnlimitedAsset", body)
@@ -614,8 +577,8 @@ func TestConcurrentBuyLimitedAssetOverHTTP(t *testing.T) {
 
 		body := &bytes.Buffer{}
 
-		serialiseItem(buyer, body)
-		serialiseItem(src, body)
+		SerialiseItem(buyer, body)
+		SerialiseItem(src, body)
 		putUint64(body, 10)
 		putUint64(body, 1)
 
@@ -710,11 +673,11 @@ func TestCreatePackageSourceFreeOverHTTP(t *testing.T) {
 
 	body := &bytes.Buffer{}
 
-	serialiseItem(staff, body)
+	SerialiseItem(staff, body)
 	putUint32(body, uint32(len(comps)))
 
 	for _, c := range comps {
-		serialiseItem(c, body)
+		SerialiseItem(c, body)
 	}
 
 	res := post(t, srv, "createPackageSourceFree", body)
@@ -762,9 +725,9 @@ func TestCreatePackageSourceRejectsLimitedOverHTTP(t *testing.T) {
 
 	body := &bytes.Buffer{}
 
-	serialiseItem(creator, body)
+	SerialiseItem(creator, body)
 	putUint32(body, 1)
-	serialiseItem(limited, body)
+	SerialiseItem(limited, body)
 
 	res := post(t, srv, "createPackageSource", body)
 
@@ -794,7 +757,7 @@ func TestCreateUnlimitedSourceFreeOverHTTP(t *testing.T) {
 		Id: "staff",
 	}
 
-	serialiseItem(staff, body)
+	SerialiseItem(staff, body)
 
 	res := post(t, srv, "createUnlimitedSourceFree", body)
 
@@ -831,7 +794,7 @@ func TestRetryModelPublication(t *testing.T) {
 	tid := NewTransferID(uint64(time.Now().UnixNano()), "efcbb24b-49c2-4762-bf89-fee68453f45c")
 	request := func(u User, status int) []byte {
 		body := &bytes.Buffer{}
-		serialiseItem(u, body)
+		SerialiseItem(u, body)
 		body.Write(tid.Serialise())
 		res := post(t, srv, "createModelSource", body)
 		defer res.Body.Close()
@@ -966,7 +929,7 @@ func TestPackageComponentCountLimit(t *testing.T) {
 
 	body := &bytes.Buffer{}
 
-	serialiseItem(User{
+	SerialiseItem(User{
 		Id: "someone",
 	}, body)
 	putUint32(body, uint32(MaxCollectionEntries)+1)
@@ -1009,11 +972,11 @@ func TestPackageContentsOverHTTP(t *testing.T) {
 
 	body := &bytes.Buffer{}
 
-	serialiseItem(creator, body)
+	SerialiseItem(creator, body)
 	putUint32(body, uint32(len(sources)))
 
 	for _, c := range comps {
-		serialiseItem(c, body)
+		SerialiseItem(c, body)
 	}
 
 	res := post(t, srv, "createPackageSource", body)
@@ -1027,7 +990,7 @@ func TestPackageContentsOverHTTP(t *testing.T) {
 
 	body = &bytes.Buffer{}
 
-	serialiseItem(pkgSrc, body)
+	SerialiseItem(pkgSrc, body)
 
 	res = post(t, srv, "packageContents", body)
 
@@ -1115,11 +1078,11 @@ func TestPackageOverHTTP(t *testing.T) {
 	// create the package source over HTTP
 	body := &bytes.Buffer{}
 
-	serialiseItem(creator, body)
+	SerialiseItem(creator, body)
 	putUint32(body, uint32(len(comps)))
 
 	for _, c := range comps {
-		serialiseItem(c, body)
+		SerialiseItem(c, body)
 	}
 
 	res := post(t, srv, "createPackageSource", body)
@@ -1150,8 +1113,8 @@ func TestPackageOverHTTP(t *testing.T) {
 	// buy it over HTTP
 	body = &bytes.Buffer{}
 
-	serialiseItem(buyer, body)
-	serialiseItem(pkgSrc, body)
+	SerialiseItem(buyer, body)
+	SerialiseItem(pkgSrc, body)
 	putUint64(body, 35)
 
 	res2 := post(t, srv, "buyPackage", body)
@@ -1186,7 +1149,7 @@ func TestRegisterRoutesDispatchesIndependently(t *testing.T) {
 	// balance takes a User and writes a decimal; ownsOne takes two items and writes a byte if both routed to the same handler these would disagree
 	body := &bytes.Buffer{}
 
-	serialiseItem(User{
+	SerialiseItem(User{
 		Id: "someone",
 	}, body)
 	putUint64(body, 0) // a stray uint64 so a mis-dispatch shows up as a decode error
@@ -1216,7 +1179,7 @@ func TestBalanceIncludesNextStipendTime(t *testing.T) {
 
 	readBalance := func() (string, int64) {
 		body := &bytes.Buffer{}
-		serialiseItem(u, body)
+		SerialiseItem(u, body)
 		res := post(t, srv, "balance", body)
 		defer res.Body.Close()
 		if res.StatusCode != http.StatusOK {
@@ -1281,7 +1244,7 @@ func TestReadItemRejectsMalformedBody(t *testing.T) {
 func TestReadItemRejectsWrongType(t *testing.T) {
 	var buf bytes.Buffer
 
-	serialiseItem(Currency{Id: 1}, &buf)
+	SerialiseItem(Currency{Id: 1}, &buf)
 
 	rec := httptest.NewRecorder()
 	b := &body{r: &buf}

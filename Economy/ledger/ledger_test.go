@@ -5,27 +5,14 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 )
 
 func TestAbstractions1(t *testing.T) {
-	name := os.TempDir() + "/ledger_test.db"
-
-	os.Remove(name)
-
-	defer os.Remove(name)
-
-	l, err := NewLedger(name)
-	if err != nil {
-		t.Fatalf("create ledger: %v", err)
-	}
-
-	defer l.Close()
-
-	e := NewEconomy(l, 10, 10, 100, 10, 10, 10, time.Hour*12)
+	_, e := newTestEconomy(t)
 	user := User{"testuser"}
 
 	if _, err := e.MintCurrency(user, 100); err != nil {
@@ -84,20 +71,7 @@ func TestAbstractions1(t *testing.T) {
 func TestAbstractions2(t *testing.T) {
 	const price1 = 15
 
-	name := os.TempDir() + "/ledger_test.db"
-
-	os.Remove(name)
-
-	defer os.Remove(name)
-
-	l, err := NewLedger(name)
-	if err != nil {
-		t.Fatalf("create ledger: %v", err)
-	}
-
-	defer l.Close()
-
-	e := NewEconomy(l, 10, 10, 100, 10, 10, 10, time.Hour*12)
+	_, e := newTestEconomy(t)
 	users := [3]User{{"user0"}, {"user1"}, {"user2"}}
 
 	for _, user := range users {
@@ -200,20 +174,7 @@ func TestAbstractions2(t *testing.T) {
 }
 
 func TestAbstractions3(t *testing.T) {
-	name := os.TempDir() + "/ledger_test.db"
-
-	os.Remove(name)
-
-	defer os.Remove(name)
-
-	l, err := NewLedger(name)
-	if err != nil {
-		t.Fatalf("create ledger: %v", err)
-	}
-
-	defer l.Close()
-
-	e := NewEconomy(l, 10, 10, 100, 10, 10, 10, time.Hour*12)
+	_, e := newTestEconomy(t)
 	user := User{"testuser3"}
 
 	sid, err := e.Stipend(user)
@@ -303,19 +264,7 @@ func TestEncTransferID(t *testing.T) {
 }
 
 func TestGetTransfer(t *testing.T) {
-	// create temp file
-	name := os.TempDir() + "/ledger_test.db"
-
-	os.Remove(name)
-
-	defer os.Remove(name)
-
-	l, err := NewLedger(name)
-	if err != nil {
-		t.Fatalf("create ledger: %v", err)
-	}
-
-	defer l.Close()
+	l := newTestLedger(t)
 
 	currency5 := Currency{5}
 	user6 := User{"user6"}
@@ -351,12 +300,7 @@ func TestGetTransfer(t *testing.T) {
 func TestReopen(t *testing.T) {
 	const qty = 100
 
-	name := os.TempDir() + "/ledger_test.db"
-
-	os.Remove(name)
-
-	defer os.Remove(name)
-
+	name := filepath.Join(t.TempDir(), "ledger.db")
 	currency3 := Currency{3}
 	user4 := User{"user4"}
 
@@ -398,18 +342,7 @@ func TestReopen(t *testing.T) {
 
 // A stipend that would wrap the balance must be refused.
 func TestStipendOverflowRejected(t *testing.T) {
-	name := os.TempDir() + "/ledger_test.db"
-
-	os.Remove(name)
-
-	defer os.Remove(name)
-
-	l, err := NewLedger(name)
-	if err != nil {
-		t.Fatalf("create ledger: %v", err)
-	}
-
-	defer l.Close()
+	l := newTestLedger(t)
 
 	// no cooldown, so only the overflow check can reject the stipend
 	e := NewEconomy(l, 10, 10, 100, 10, 10, 10, 0)
@@ -429,19 +362,7 @@ func TestStipendOverflowRejected(t *testing.T) {
 }
 
 func TestTransferHistory(t *testing.T) {
-	// create temp file
-	name := os.TempDir() + "/ledger_test.db"
-
-	os.Remove(name)
-
-	defer os.Remove(name)
-
-	l, err := NewLedger(name)
-	if err != nil {
-		t.Fatalf("create ledger: %v", err)
-	}
-
-	defer l.Close()
+	l := newTestLedger(t)
 
 	currency4 := Currency{4}
 	user5 := User{"user5"}
@@ -477,19 +398,7 @@ func TestTransferHistory(t *testing.T) {
 }
 
 func TestTransferHistoryUser(t *testing.T) {
-	// create temp file
-	name := os.TempDir() + "/ledger_test.db"
-
-	os.Remove(name)
-
-	defer os.Remove(name)
-
-	l, err := NewLedger(name)
-	if err != nil {
-		t.Fatalf("create ledger: %v", err)
-	}
-
-	defer l.Close()
+	l := newTestLedger(t)
 
 	currency4 := Currency{4}
 	user5 := User{"user5"}
@@ -841,18 +750,7 @@ func mintTest(l *Ledger, t *testing.T, currency Currency, user User) TransferID 
 }
 
 func TestCreateGroup(t *testing.T) {
-	name := os.TempDir() + "/ledger_test.db"
-
-	os.Remove(name)
-
-	defer os.Remove(name)
-
-	l, err := NewLedger(name)
-	if err != nil {
-		t.Fatalf("create ledger: %v", err)
-	}
-
-	defer l.Close()
+	l := newTestLedger(t)
 
 	currency2 := Currency{2}
 	user3 := User{"user3"}
@@ -862,18 +760,7 @@ func TestCreateGroup(t *testing.T) {
 }
 
 func TestCreatePlace(t *testing.T) {
-	name := os.TempDir() + "/ledger_test.db"
-
-	os.Remove(name)
-
-	defer os.Remove(name)
-
-	l, err := NewLedger(name)
-	if err != nil {
-		t.Fatalf("create ledger: %v", err)
-	}
-
-	defer l.Close()
+	l := newTestLedger(t)
 
 	currency2 := Currency{2}
 	user3 := User{"user3"}
@@ -883,18 +770,7 @@ func TestCreatePlace(t *testing.T) {
 }
 
 func TestCreateSource(t *testing.T) {
-	name := os.TempDir() + "/ledger_test.db"
-
-	os.Remove(name)
-
-	defer os.Remove(name)
-
-	l, err := NewLedger(name)
-	if err != nil {
-		t.Fatalf("create ledger: %v", err)
-	}
-
-	defer l.Close()
+	l := newTestLedger(t)
 
 	currency1 := Currency{1}
 	user2 := User{"user2"}
@@ -907,19 +783,7 @@ func TestCreateSource(t *testing.T) {
 }
 
 func TestMint(t *testing.T) {
-	// create temp file
-	name := os.TempDir() + "/ledger_test.db"
-
-	os.Remove(name)
-
-	defer os.Remove(name)
-
-	l, err := NewLedger(name)
-	if err != nil {
-		t.Fatalf("create ledger: %v", err)
-	}
-
-	defer l.Close()
+	l := newTestLedger(t)
 
 	// let there be rocks
 	currency := Currency{0}
@@ -929,19 +793,7 @@ func TestMint(t *testing.T) {
 }
 
 func TestStipend(t *testing.T) {
-	// create temp file
-	name := os.TempDir() + "/ledger_test.db"
-
-	os.Remove(name)
-
-	defer os.Remove(name)
-
-	l, err := NewLedger(name)
-	if err != nil {
-		t.Fatalf("create ledger: %v", err)
-	}
-
-	defer l.Close()
+	l := newTestLedger(t)
 
 	// let there be rocks
 	currency := Currency{0}
@@ -958,25 +810,40 @@ func TestStipend(t *testing.T) {
 	}
 }
 
-// newTestEconomy spins up a throwaway ledger with the usual test prices.
-func newTestEconomy(t *testing.T) (*Ledger, *Economy) {
+// openTestLedger opens the ledger at name, which can be one that an earlier part of the test closed.
+func openTestLedger(t *testing.T, name string) *Ledger {
 	t.Helper()
-
-	name := os.TempDir() + "/ledger_test.db"
-
-	os.Remove(name)
 
 	l, err := NewLedger(name)
 	if err != nil {
-		t.Fatalf("create ledger: %v", err)
+		t.Fatalf("open ledger: %v", err)
 	}
 
 	t.Cleanup(func() {
 		l.Close()
-		os.Remove(name)
 	})
 
-	return l, NewEconomy(l, 10, 10, 100, 10, 10, 10, time.Hour*12)
+	return l
+}
+
+func newTestLedger(t *testing.T) *Ledger {
+	t.Helper()
+
+	return openTestLedger(t, filepath.Join(t.TempDir(), "ledger.db"))
+}
+
+// usualEconomy sells from a ledger at the usual test prices.
+func usualEconomy(l *Ledger) *Economy {
+	return NewEconomy(l, 10, 10, 100, 10, 10, 10, time.Hour*12)
+}
+
+// newTestEconomy spins up a throwaway ledger with the usual test prices.
+func newTestEconomy(t *testing.T) (*Ledger, *Economy) {
+	t.Helper()
+
+	l := newTestLedger(t)
+
+	return l, usualEconomy(l)
 }
 
 // the rejection has to survive AddPackageComponents too, which is reachable on its own
@@ -1692,7 +1559,9 @@ func TestDuplicateTransferIDRejected(t *testing.T) {
 func TestLimitedStockSurvivesReopen(t *testing.T) {
 	const stock = 7
 
-	l, e := newTestEconomy(t)
+	name := filepath.Join(t.TempDir(), "ledger.db")
+	l := openTestLedger(t, name)
+	e := usualEconomy(l)
 	creator := User{"creator"}
 
 	fund(t, e, creator)
@@ -1706,16 +1575,7 @@ func TestLimitedStockSurvivesReopen(t *testing.T) {
 		t.Fatalf("close ledger: %v", err)
 	}
 
-	name := os.TempDir() + "/ledger_test.db"
-
-	reopened, err := NewLedger(name)
-	if err != nil {
-		t.Fatalf("reopen ledger: %v", err)
-	}
-
-	defer reopened.Close()
-
-	reopenedEconomy := NewEconomy(reopened, 10, 10, 100, 10, 10, 10, time.Hour*12)
+	reopenedEconomy := usualEconomy(openTestLedger(t, name))
 	if !reopenedEconomy.OwnsOne(creator, src) {
 		t.Fatalf("expected creator to still own %v", src)
 	}
@@ -1966,7 +1826,9 @@ func TestPackageSourceRejectsLimitedComponentInList(t *testing.T) {
 
 // the bundle has to survive a restart, since contents are reconstructed by replay
 func TestPackageSurvivesReopen(t *testing.T) {
-	l, e := newTestEconomy(t)
+	name := filepath.Join(t.TempDir(), "ledger.db")
+	l := openTestLedger(t, name)
+	e := usualEconomy(l)
 	buyer := User{"buyer"}
 	creator := User{"creator"}
 
@@ -1978,16 +1840,7 @@ func TestPackageSurvivesReopen(t *testing.T) {
 		t.Fatalf("close ledger: %v", err)
 	}
 
-	name := os.TempDir() + "/ledger_test.db"
-
-	reopened, err := NewLedger(name)
-	if err != nil {
-		t.Fatalf("reopen ledger: %v", err)
-	}
-
-	defer reopened.Close()
-
-	re := NewEconomy(reopened, 10, 10, 100, 10, 10, 10, time.Hour*12)
+	re := usualEconomy(openTestLedger(t, name))
 	if !re.OwnsOne(creator, pkgSrc) {
 		t.Fatalf("expected creator to still own %v after reopen", pkgSrc)
 	}

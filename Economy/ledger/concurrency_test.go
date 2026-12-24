@@ -6,23 +6,7 @@ import (
 	"fmt"
 	"sync"
 	"testing"
-	"time"
 )
-
-func newConcurrentEconomy(t *testing.T) *Economy {
-	t.Helper()
-
-	l, err := NewLedger(t.TempDir() + "/ledger.db")
-	if err != nil {
-		t.Fatalf("create ledger: %v", err)
-	}
-
-	t.Cleanup(func() {
-		l.Close()
-	})
-
-	return NewEconomy(l, 10, 10, 100, 10, 10, 10, time.Hour*12)
-}
 
 // Concurrent buyers must not all validate against the same stock, and reads must not race with the transfer applying.
 func TestConcurrentLimitedPurchasesDoNotOversell(t *testing.T) {
@@ -31,7 +15,7 @@ func TestConcurrentLimitedPurchasesDoNotOversell(t *testing.T) {
 		buyers = 20
 	)
 
-	e := newConcurrentEconomy(t)
+	_, e := newTestEconomy(t)
 	creator := User{"creator"}
 
 	if _, err := e.MintCurrency(creator, 200); err != nil {
@@ -129,7 +113,7 @@ func TestConcurrentLimitedPurchasesDoNotOversell(t *testing.T) {
 func TestConcurrentPackagePurchases(t *testing.T) {
 	const buyers = 10
 
-	e := newConcurrentEconomy(t)
+	_, e := newTestEconomy(t)
 	creator := User{"creator"}
 
 	if _, err := e.MintCurrency(creator, 200); err != nil {
@@ -231,7 +215,7 @@ func TestConcurrentPackagePurchases(t *testing.T) {
 func TestConcurrentStipendsOnlyMintOnce(t *testing.T) {
 	const requests = 20
 
-	e := newConcurrentEconomy(t)
+	_, e := newTestEconomy(t)
 	results := make(chan error, requests)
 	start := make(chan struct{})
 	user := User{"stipend-user"}
