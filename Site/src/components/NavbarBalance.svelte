@@ -88,4 +88,13 @@
 	.stipend-tooltip > span {
 		color: inherit;
 	}
+
+	/* On phones the balance sits by the screen edge, and a centred tooltip would widen the page even while hidden */
+	@media (max-width: 767px) {
+		.tooltip > .stipend-tooltip {
+			left: auto;
+			right: 0;
+			transform: none;
+		}
+	}
 </style>
