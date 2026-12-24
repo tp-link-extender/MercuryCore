@@ -2,6 +2,18 @@
 # https://docs.docker.com/compose/
 
 services:
+    # One-shot: Docker creates missing volume directories as root, which the Database and the Economy, both running as user 65532, can't write to. Only touches a directory that is still empty, so existing data keeps its owner.
+    data-setup:
+        # What the Economy's image is based on. Not built here, as podman-compose doesn't build services that are only started as dependencies
+        image: docker.io/library/debian:bookworm-slim
+        user: root
+        network_mode: none
+        entrypoint: ["find", "/data/economy", "/data/surreal", "-maxdepth", "0", "-user", "root", "-empty", "-exec", "chown", "65532:65532", "{}", "+"]
+        restart: "no"
+        volumes:
+            - ./data/economy:/data/economy
+            - ./data/surreal:/data/surreal
+
     database:
         # not :nightly because doing that once caused failures when graph linking
         # and also caused errors with query parameters (twice)
@@ -20,6 +32,9 @@ services:
             # :8000 (all interfaces) is needed for the Site container to reach it over the compose network; the host port stays loopback-only
             - --bind=0.0.0.0:8000
             - surrealkv://database
+        depends_on:
+            data-setup:
+                condition: service_completed_successfully
 
     # One-shot: defines the namespace, database and the Site's user, and changes root's password from the old default. Safe to run again.
     database-setup:
@@ -42,6 +57,9 @@ services:
         restart: unless-stopped
         volumes:
             - ./data/economy:/data/economy
+        depends_on:
+            data-setup:
+                condition: service_completed_successfully
 
     site:
         build: .
