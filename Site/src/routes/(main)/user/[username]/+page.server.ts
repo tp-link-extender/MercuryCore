@@ -25,7 +25,7 @@ export async function load({ fetch: f, locals, params }: PageServerLoadEvent) {
 	const placeIds = owned.filter(i => i instanceof Place).map(i => i.ID)
 	const groupIds = owned.filter(i => i instanceof EconGroup).map(i => i.ID)
 
-	const places = await ownedPlacesOf(placeIds)
+	const places = await ownedPlacesOf(placeIds, user.id === userExists.id)
 	const groupsOwned = await ownedGroupsOf(groupIds, user.permissionLevel >= 3)
 
 	return { ...userExists, groupsOwned, places }

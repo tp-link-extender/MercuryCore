@@ -9,12 +9,12 @@ SELECT
 	) AS playerCount,
 	count(<-likes) AS likeCount,
 	count(<-dislikes) AS dislikeCount
-FROM place WHERE fn::filterGames($this)
+FROM place WHERE !deleted AND (!privateServer OR id IN $owned)
 ORDER BY playerCount DESC, serverPing DESC
 LIMIT 50 START ($page - 1) * 50;
 
 fn::clampPages(
-	count(SELECT 1 FROM place WHERE fn::filterGames($this)),
+	count(SELECT 1 FROM place WHERE !deleted AND (!privateServer OR id IN $owned)),
 	50
 );
 

@@ -254,11 +254,12 @@ export const issueRuntimeTicket = (id: number): Promise<string | undefined> =>
  * @returns The places on the page, and how many pages there are.
  */
 export async function gamesPage(
-	page: number
+	page: number,
+	ownedIds: number[]
 ): Promise<{ pages: number; places: GamePlace[] }> {
 	const [rows, pages] = await dbQuery<[PlaceIconRow<GamePlace>[], number]>(
 		gamesQuery,
-		{ page }
+		{ owned: ownedIds.map(id => Record("place", id)), page }
 	)
 	return { pages, places: await withPlaceIconVersions(rows) }
 }
@@ -308,10 +309,13 @@ export async function pingServer(ticket: string): Promise<void> {
  * Finds the places with these ids, with their players and likes.
  * @returns The places that exist.
  */
-export async function ownedPlacesOf(ids: number[]): Promise<OwnedPlace[]> {
+export async function ownedPlacesOf(
+	ids: number[],
+	isOwnProfile: boolean
+): Promise<OwnedPlace[]> {
 	const [rows] = await dbQuery<PlaceIconRow<OwnedPlace>[][]>(
 		ownedPlacesQuery,
-		{ ids: ids.map(id => Record("place", id)) }
+		{ ids: ids.map(id => Record("place", id)), isOwnProfile }
 	)
 	return withPlaceIconVersions(rows)
 }
