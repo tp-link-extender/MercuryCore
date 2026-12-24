@@ -237,6 +237,9 @@ export async function reuploadSaved(
 	await dbQuery(reuploadSavedQuery, { asset, review })
 }
 
+/** Audio, meshes, scripts and models, whose files are identified by their hash. */
+type VersionedAssetType = 3 | 4 | 5 | 10
+
 interface VersionedReupload {
 	asset: RecordId<"asset">
 	expectedVisibility: string
@@ -248,7 +251,7 @@ interface VersionedReupload {
 /** Commits a new version and its moderation state only if the asset is still the one that was checked. */
 export async function recordVersionedReupload(
 	args: VersionedReupload & {
-		assetType: 3 | 4 | 5 | 10
+		assetType: VersionedAssetType
 		expectedName: string
 		version: string
 		expectedVersion?: string
@@ -264,7 +267,7 @@ export async function recordVersionedReupload(
 /** Restores the previous metadata when a staged replacement failed to publish. */
 export async function restoreVersionedReupload(args: {
 	asset: RecordId<"asset">
-	assetType: 3 | 4 | 5 | 10
+	assetType: VersionedAssetType
 	expectedVersion: string
 	expectedVisibility: string
 	version?: string
@@ -383,7 +386,7 @@ async function createSingleAsset(
 /** Creates a versioned asset with no linked texture. */
 export const createVersionedAsset = (
 	args: SingleAsset & {
-		assetType: 3 | 4 | 5 | 10
+		assetType: VersionedAssetType
 		version: string
 	}
 ): Promise<boolean> => createSingleAsset(args)
