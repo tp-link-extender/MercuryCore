@@ -2,6 +2,7 @@
 	// Link to a place used on Games page.
 
 	import fade from "#lib/fade.ts"
+	import { m } from "#lib/paraglide/messages.js"
 	import { encode } from "#lib/urlName.ts"
 
 	const {
@@ -55,7 +56,7 @@
 			<div class="flex justify-between px-3">
 				<span>
 					<fa fa-thumbs-up class="opacity-75"></fa>
-					{percentage === undefined ? "No votes yet" : `${percentage}%`}
+					{percentage === undefined ? m.place_no_votes() : `${percentage}%`}
 				</span>
 				<span>
 					<fa fa-user class="opacity-75"></fa>

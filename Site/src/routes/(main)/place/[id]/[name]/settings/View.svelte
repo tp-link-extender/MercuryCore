@@ -2,6 +2,7 @@
 	import Form from "#components/forms/Form.svelte"
 	import Input from "#components/forms/Input.svelte"
 	import Textarea from "#components/forms/Textarea.svelte"
+	import { formatNumber } from "#lib/i18n.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { failureOf, successOf } from "#lib/validate.ts"
 	import { thumbnailForm, viewForm } from "./settings.remote.js"
@@ -20,16 +21,16 @@
 <Form
 	formData={viewFormFor}
 	enctype="multipart/form-data"
-	submit=" <fa fa-save></fa> Save changes">
+	submit=" <fa fa-save></fa> {m.place_save_changes()}">
 	<Input
 		formData={viewFormFor}
 		name="name"
-		label="Name"
+		label={m.place_name_field()}
 		defaultValue={data.name} />
 	<Input
 		formData={viewFormFor}
 		name="icon"
-		label="Place icon"
+		label={m.place_icon_label()}
 		type="file"
 		accept="image/*" />
 
@@ -65,8 +66,8 @@
 	<Textarea
 		formData={viewFormFor}
 		name="description"
-		label="Description"
+		label={m.studio_description()}
 		defaultValue={data.description ?? undefined}
-		placeholder="Up to 1,000 characters"
+		placeholder={m.develop_asset_description_placeholder({ maxLength: formatNumber(1000) })}
 		rows={3} />
 </Form>

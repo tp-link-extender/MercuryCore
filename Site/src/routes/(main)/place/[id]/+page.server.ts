@@ -1,5 +1,6 @@
 import { error, redirect } from "@sveltejs/kit"
 import { Place as EconPlace } from "economy/types"
+import { m } from "#lib/paraglide/messages.js"
 import { assetRegex } from "#lib/paramTests.ts"
 import { authorise } from "#lib/server/auth.ts"
 import { placeSummaryOf } from "#lib/server/db/places.ts"
@@ -11,7 +12,7 @@ import type { PageServerLoadEvent } from "./$types"
 
 export async function load({ fetch: f, locals, params }: PageServerLoadEvent) {
 	const { user } = await authorise(locals)
-	if (!assetRegex.test(params.id)) error(404, "Place not found")
+	if (!assetRegex.test(params.id)) error(404, m.place_not_found())
 	const place = await placeSummaryOf(Number(params.id))
 
 	if (place) {
@@ -26,5 +27,5 @@ export async function load({ fetch: f, locals, params }: PageServerLoadEvent) {
 			redirect(302, `/place/${params.id}/${encode(place.name)}`)
 	}
 
-	error(404, "Place not found")
+	error(404, m.place_not_found())
 }

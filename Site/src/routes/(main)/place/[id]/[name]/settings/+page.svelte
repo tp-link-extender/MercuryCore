@@ -5,6 +5,7 @@
 	import Tab from "#components/Tab.svelte"
 	import TabData from "#components/TabData.ts"
 	import TabNav from "#components/TabNav.svelte"
+	import { m } from "#lib/paraglide/messages.js"
 	import DataForm from "./Data.svelte"
 	import NetworkForm from "./Network.svelte"
 	import PrivacyForm from "./Privacy.svelte"
@@ -24,42 +25,41 @@
 	)
 </script>
 
-<Head name={data.siteName} title="{data.name} Settings" />
+<Head name={data.siteName} title={m.place_settings_title({ name: data.name })} />
 
 <!--
 	Pretty chuffed with this way of organising forms, makes it way easier to have multiple forms on a page without them messing each other up.
  -->
 <div class="ctnr light-text">
 	<div class="pb-4">
-		<h1>Configure {data.name}</h1>
+		<h1>{m.place_configure({ name: data.name })}</h1>
 		<a href="/place/{data.id}/{data.slug}" class="no-underline">
 			<fa fa-caret-left></fa>
-			Back to place
+			{m.place_back()}
 		</a>
 	</div>
 
 	<TabNav bind:tabData />
 	<Tab bind:tabData>
-		<h2 class="text-xl">Server view</h2>
+		<h2 class="text-xl">{m.place_server_view()}</h2>
 		<p class="grey-text pb-6">
-			Change the title and description of your server.
+			{m.place_server_view_help()}
 		</p>
 		<ViewForm {data} />
 	</Tab>
 
 	<Tab bind:tabData>
-		<h2 class="text-xl">Network</h2>
+		<h2 class="text-xl">{m.place_network()}</h2>
 		<p class="grey-text pb-6">
-			Change the network configurations of your server.
+			{m.place_network_help()}
 		</p>
 		<NetworkForm {data} />
 	</Tab>
 
 	<Tab bind:tabData>
-		<h2 class="text-xl">Privacy</h2>
+		<h2 class="text-xl">{m.place_privacy()}</h2>
 		<p class="grey-text pb-6">
-			Enable private server to make your game only accessible to those
-			with the link.
+			{m.place_privacy_help()}
 		</p>
 		<PrivatelinkForm {data} />
 		{#key data.privateTicket}
@@ -68,9 +68,9 @@
 	</Tab>
 
 	<Tab bind:tabData>
-		<h2 class="text-xl">Data</h2>
+		<h2 class="text-xl">{m.place_data()}</h2>
 		<p class="grey-text pb-6">
-			Configure place data saved to {data.siteName}.
+			{m.place_data_help({ siteName: data.siteName })}
 		</p>
 		<DataForm {data} />
 	</Tab>

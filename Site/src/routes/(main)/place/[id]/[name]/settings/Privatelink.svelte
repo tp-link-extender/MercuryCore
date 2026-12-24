@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onDestroy } from "svelte"
 	import fade from "#lib/fade.ts"
+	import { m } from "#lib/paraglide/messages.js"
 	import { successOf } from "#lib/validate.ts"
 	import { privatelinkForm } from "./settings.remote.js"
 
@@ -52,7 +53,7 @@
 <form {...privatelinkFormFor}>
 	<fieldset class="flex flex-wrap pb-2">
 		<label for="privateLink" class="w-full md:w-1/4">
-			Private server link
+			{m.place_private_link()}
 		</label>
 		<div class="w-full md:w-3/4">
 			<div class="input-group">
@@ -61,7 +62,7 @@
 					type="button"
 					onclick={copyLink}
 					class="btn btn-tertiary border-[--accent2] border-l-0"
-					aria-label="Copy link to clipboard">
+					aria-label={m.place_copy_link()}>
 					<fa fa-copy></fa>
 				</button>
 				<button
@@ -70,9 +71,9 @@
 						: 'secondary'}">
 					<fa fa-rotate></fa>
 					{#if privatelinkFormFor.pending > 0}
-						Working...
+						{m.common_working()}
 					{:else}
-						{successOf(privatelinkFormFor.result) || "Regenerate"}
+						{successOf(privatelinkFormFor.result) || m.place_regenerate()}
 					{/if}
 				</button>
 			</div>
@@ -81,21 +82,19 @@
 					id="copiedSuccess"
 					transition:fade
 					class="block text-yellow-500">
-					Successfully copied link to clipboard
+					{m.place_link_copied()}
 				</small>
 			{:else if copyStatus === "failed"}
 				<small
 					id="copiedFailed"
 					transition:fade
 					class="block text-red-500">
-					Could not copy the link. Select it and copy it manually.
+					{m.place_link_copy_failed()}
 				</small>
 			{/if}
 
 			<small class="formhelp">
-				This private server link will allow users to join your server.
-				Your server (if private) cannot be accessed by other players
-				without this link.
+				{m.place_private_link_help()}
 			</small>
 		</div>
 	</fieldset>

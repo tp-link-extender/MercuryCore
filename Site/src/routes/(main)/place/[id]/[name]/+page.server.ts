@@ -1,6 +1,7 @@
 import { error, redirect } from "@sveltejs/kit"
 import { Place as EconPlace } from "economy/types"
 import { launcherPlatform } from "#lib/launcher.ts"
+import { m } from "#lib/paraglide/messages.js"
 import { assetRegex } from "#lib/paramTests.ts"
 import { authorise } from "#lib/server/auth.ts"
 import config from "#lib/server/config.ts"
@@ -20,12 +21,12 @@ export async function load({
 	request,
 	url,
 }: PageServerLoadEvent) {
-	if (!assetRegex.test(params.id)) error(404, "Place not found")
+	if (!assetRegex.test(params.id)) error(404, m.place_not_found())
 	const { user } = await authorise(locals)
 	const privateTicket = url.searchParams.get("privateServer")
 	const id = Number(params.id)
 	const found = await placePageOf(id, Record("user", user.id))
-	if (!found) error(404, "Place not found")
+	if (!found) error(404, m.place_not_found())
 
 	const owner = await itemOwner(f, new EconPlace(id))
 	if (!owner.ok) error(500, economyConnFailed)
@@ -34,7 +35,7 @@ export async function load({
 	const isOwner = place.ownerUser?.id === user.id
 	const hasTicket = ticketMatches(privateTicket, place)
 	if (!isOwner && place.privateServer && !hasTicket)
-		error(404, "Place not found")
+		error(404, m.place_not_found())
 
 	// Non-owners only get back the ticket they came with, so seeing a place while it's public doesn't give access once it's private
 	if (!isOwner)

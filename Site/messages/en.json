@@ -754,5 +754,111 @@
 	"asset_invalid_body_colour": "Invalid body colour",
 	"asset_user_not_found": "User not found",
 	"asset_current_balance": "Current balance",
-	"asset_recent_transactions": "Your recent transactions"
+	"asset_recent_transactions": "Your recent transactions",
+	"place_not_found": "Place not found",
+	"place_view_forbidden": "You do not have permission to view this page.",
+	"place_update_forbidden": "You do not have permission to update this page.",
+	"place_file_not_found": "Place file not found",
+	"place_server_start_failed": "Failed to start dedicated server",
+	"place_server_close_forbidden": "You do not have permission to close this server.",
+	"place_server_close_failed": "Failed to close dedicated server",
+	"place_server_closed": "Server closed",
+	"place_server_list": "Server list",
+	"place_currently_playing": "{count}/{max} currently playing",
+	"place_join_server": "Join server",
+	"place_close_server": "Close server",
+	"place_no_players": "No one is playing right now",
+	"place_no_server": "No server is running",
+	"place_like_count": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
+			"match": {
+				"countPlural=one": "{count} like",
+				"countPlural=*": "{count} likes"
+			}
+		}
+	],
+	"place_dislike_count": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
+			"match": {
+				"countPlural=one": "{count} dislike",
+				"countPlural=*": "{count} dislikes"
+			}
+		}
+	],
+	"place_created": "Created",
+	"place_updated": "Updated",
+	"place_server_limit": "Server limit",
+	"place_now_playing": "Now playing",
+	"place_launch_failed": "Failed to start the server for \"{name}\". Please try again later.",
+	"place_launch_not_installed": "Install the {siteName} client and start playing now!",
+	"place_launch_ready": "The server for \"{name}\" is ready! Launching the game...",
+	"place_launch_starting": "Starting server for \"{name}\"... This may take a minute.",
+	"place_launch_success": "\"{name}\" is ready to play! Have fun!",
+	"place_launch_waiting": "Get ready to join \"{name}\" by {owner}!",
+	"place_settings_label": "Place settings",
+	"place_by": "by",
+	"place_unknown_owner": "Unknown owner",
+	"place_online": "Online",
+	"place_offline": "Offline",
+	"place_play_button_alt": "Play button icon",
+	"place_likes": "Likes",
+	"place_dislikes": "Dislikes",
+	"place_download_launcher": "Download launcher",
+	"place_client_version_invalid": "must be a valid client version",
+	"place_name_required": "Place must have a name",
+	"place_description_required": "Place must have a description",
+	"place_view_saved": "View settings updated successfully!",
+	"place_network_saved": "Network settings updated successfully!",
+	"place_privacy_saved": "Privacy settings updated successfully!",
+	"place_link_regenerated": "Regenerated!",
+	"place_file_required": "You must upload a place file",
+	"place_file_too_large": "File must be less than 100 MB in size",
+	"place_file_save_failed": "Failed to save place file",
+	"place_file_invalid": "File must be a Roblox place file (XML or binary)",
+	"place_data_saved": "Place data updated successfully!",
+	"place_save_changes": "Save changes",
+	"place_file_label": "Place file",
+	"place_client_version": "Client version",
+	"place_private_server": "Private server",
+	"place_name_field": "Name",
+	"place_icon_label": "Place icon",
+	"place_settings_title": "{name} Settings",
+	"place_configure": "Configure {name}",
+	"place_back": "Back to place",
+	"place_server_view": "Server view",
+	"place_server_view_help": "Change the title and description of your server.",
+	"place_network": "Network",
+	"place_network_help": "Change the network configurations of your server.",
+	"place_privacy": "Privacy",
+	"place_privacy_help": "Enable private server to make your game only accessible to those with the link.",
+	"place_data": "Data",
+	"place_data_help": "Configure place data saved to {siteName}.",
+	"place_private_link": "Private server link",
+	"place_copy_link": "Copy link to clipboard",
+	"place_regenerate": "Regenerate",
+	"place_link_copied": "Successfully copied link to clipboard",
+	"place_link_copy_failed": "Could not copy the link. Select it and copy it manually.",
+	"place_private_link_help": "This private server link will allow users to join your server. Your server (if private) cannot be accessed by other players without this link.",
+	"place_create_title": "Create a place",
+	"place_create_submit": "Create",
+	"place_name_label": "Place name",
+	"place_player_limit_placeholder": "1-100 players",
+	"place_discover": "Discover",
+	"place_no_games": "No games yet.",
+	"place_be_first": "Be the first to create one!",
+	"place_no_votes": "No votes yet"
 }

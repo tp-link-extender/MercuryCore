@@ -1,5 +1,6 @@
 <script lang="ts">
 	import User from "#components/User.svelte"
+	import { m } from "#lib/paraglide/messages.js"
 	import { successOf } from "#lib/validate.ts"
 	import type { PageData } from "./$types"
 	import { closeForm } from "./play.remote"
@@ -23,20 +24,20 @@
 	const closeFormFor = $derived(closeForm.for(id))
 </script>
 
-<h4>Server list</h4>
+<h4>{m.place_server_list()}</h4>
 <div class="card p-4 flex flex-row">
 	<div class="w-1/6">
 		<div class="pb-2">
-			{players.length}/{maxPlayers} currently playing
+			{m.place_currently_playing({ count: players.length, max: maxPlayers })}
 		</div>
 		<button onclick={onJoin} id="join" class="btn btn-sm btn-primary">
 			<fa fa-play class="pr-2"></fa>
-			Join server
+			{m.place_join_server()}
 		</button>
 		{#if canClose}
 			<form {...closeFormFor} class="pt-2">
 				<button id="close" class="btn btn-sm btn-red-secondary">
-					Close server
+					{m.place_close_server()}
 				</button>
 			</form>
 			{#if successOf(closeFormFor.result)}
@@ -51,7 +52,7 @@
 			<User user={player} size="4.5rem" bg="darker" />
 		{:else}
 			<p class="grey-text">
-				{online ? "No one is playing right now" : "No server is running"}
+				{online ? m.place_no_players() : m.place_no_server()}
 			</p>
 		{/each}
 	</div>

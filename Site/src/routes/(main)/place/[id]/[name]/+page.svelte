@@ -33,17 +33,17 @@
 			: 0
 	)
 	const likeLabel = $derived(
-		`${votes.likeCount} like${votes.likeCount === 1 ? "" : "s"}`
+		m.place_like_count({ count: votes.likeCount })
 	)
 	const dislikeLabel = $derived(
-		`${votes.dislikeCount} dislike${votes.dislikeCount === 1 ? "" : "s"}`
+		m.place_dislike_count({ count: votes.dislikeCount })
 	)
 
 	const statistics = $derived([
-		{ date: place.created, title: "Created" },
-		{ date: place.updated, title: "Updated" },
-		{ title: "Server limit", value: place.maxPlayers },
-		{ title: "Now playing", value: place.players.length }
+		{ date: place.created, title: m.place_created() },
+		{ date: place.updated, title: m.place_updated() },
+		{ title: m.place_server_limit(), value: place.maxPlayers },
+		{ title: m.place_now_playing(), value: place.players.length }
 	])
 
 	// The launcher for the visitor's platform. Anything without a launcher gets the Windows one, as before
@@ -62,18 +62,18 @@
 
 	const launcherMessages: { [_ in LauncherState]: (name: string) => string } =
 		Object.freeze({
-			fail: name =>
-				`Failed to start the server for "${name}". Please try again later.`,
+			fail: name => m.place_launch_failed({ name }),
 			full: name => m.place_full({ name }),
 			"not installed": () =>
-				`Install the ${data.siteName} client and start playing now!`,
-			ready: name =>
-				`The server for "${name}" is ready! Launching the game...`,
-			starting: name =>
-				`Starting server for "${name}"... This may take a minute.`,
-			success: name => `"${name}" is ready to play! Have fun!`,
+				m.place_launch_not_installed({ siteName: data.siteName }),
+			ready: name => m.place_launch_ready({ name }),
+			starting: name => m.place_launch_starting({ name }),
+			success: name => m.place_launch_success({ name }),
 			waiting: name =>
-				`Get ready to join "${name}" by ${place.ownerUser?.username}!`,
+				m.place_launch_waiting({
+					name,
+					owner: String(place.ownerUser?.username),
+				}),
 		})
 	const launcherMessage = $derived(
 		launcherMessages[launcher.current](place.name)
@@ -102,7 +102,7 @@
 					{#if place.ownerUser?.id === user.id || user.permissionLevel >= 4}
 						<div>
 							<a
-								aria-label="Place settings"
+								aria-label={m.place_settings_label()}
 								href="/place/{place.id}/{data.slug}/settings"
 								class="btn btn-sm btn-secondary">
 								<fa fa-sliders></fa>
@@ -111,7 +111,7 @@
 					{/if}
 				</div>
 				<span class="flex py-2">
-					<b class="pr-2">by</b>
+					<b class="pr-2">{m.place_by()}</b>
 					{#if place.ownerUser}
 						<User
 							user={place.ownerUser}
@@ -120,14 +120,14 @@
 							full
 							thin />
 					{:else}
-						<i>Unknown owner</i>
+						<i>{m.place_unknown_owner()}</i>
 					{/if}
 				</span>
 				<small
 					class="text-white rounded-2 {online
 						? 'bg-emerald-600'
 						: 'bg-red-500'} p-2 py-1">
-					{online ? "Online" : "Offline"}
+					{online ? m.place_online() : m.place_offline()}
 				</small>
 				<small
 					class="text-white rounded-2 bg-purple-600 p-2 py-1">
@@ -150,7 +150,7 @@
 					popovertarget="ready">
 					<img
 						src="/place/join.svg"
-						alt="Play button icon"
+						alt={m.place_play_button_alt()}
 						class="h-8" />
 				</button>
 
@@ -176,7 +176,9 @@
 								"submit",
 								votes.likes ? "unlike" : "like"
 							)}
-							aria-label={votes.likes ? "Unlike" : "Like"}
+							aria-label={votes.likes
+								? m.comment_unlike()
+								: m.comment_like()}
 							class="btn p-0 px-1 text-emerald-500">
 							<fa
 								fa-thumbs-up
@@ -191,8 +193,8 @@
 								votes.dislikes ? "undislike" : "dislike"
 							)}
 							aria-label={votes.dislikes
-								? "Undislike"
-								: "Dislike"}
+								? m.comment_undislike()
+								: m.comment_dislike()}
 							class="btn p-0 px-1 text-red-500">
 							<fa
 								fa-thumbs-down
@@ -206,7 +208,7 @@
 						<div
 							class="bg-emerald-500 transition-width-300"
 							role="progressbar"
-							aria-label="Likes"
+							aria-label={m.place_likes()}
 							style="width: {likePct}%"
 							aria-valuenow={votes.likeCount}
 							aria-valuemin={0}
@@ -215,7 +217,7 @@
 						<div
 							class="bg-red-500 transition-width-300"
 							role="progressbar"
-							aria-label="Dislikes"
+							aria-label={m.place_dislikes()}
 							style="width: {100 - likePct}%"
 							aria-valuenow={votes.dislikeCount}
 							aria-valuemin={0}
@@ -275,7 +277,7 @@
 			<img
 				in:fade={{ duration: 500 }}
 				src="/assets/icon"
-				alt="{data.siteName} logo"
+				alt={m.nav_logo_alt({ siteName: data.siteName })}
 				class="absolute"
 				width="128"
 				height="128" />
@@ -288,7 +290,7 @@
 				class="btn btn-primary"
 				href="https://setup.{data.domain}/{launcherFile}">
 				<fa fa-download class="pr-2"></fa>
-				Download launcher
+				{m.place_download_launcher()}
 			</a>
 		{/if}
 	</div>

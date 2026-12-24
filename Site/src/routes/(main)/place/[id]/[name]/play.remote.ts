@@ -2,6 +2,7 @@ import fs from "node:fs"
 import { error } from "@sveltejs/kit"
 import { type } from "arktype"
 import { Place as EconPlace } from "economy/types"
+import { m } from "#lib/paraglide/messages.js"
 import { authorise } from "#lib/server/auth.ts"
 import { placeFull } from "#lib/server/db/places.ts"
 import { startPlaying } from "#lib/server/db/playing.ts"
@@ -58,7 +59,7 @@ export const start = command(playSchema, async ({ id, privateTicket }) => {
 
 	// check for existence of a place file
 	const placeFile = `../data/places/${placeId}`
-	if (!fs.existsSync(placeFile)) error(404, "Place file not found")
+	if (!fs.existsSync(placeFile)) error(404, m.place_file_not_found())
 
 	// Share an actual start for this place with other players requesting it
 	let request = pendingStarts.get(placeId)
@@ -97,7 +98,7 @@ export const start = command(playSchema, async ({ id, privateTicket }) => {
 		placeId,
 		res.msg
 	)
-	error(500, "Failed to start dedicated server")
+	error(500, m.place_server_start_failed())
 })
 
 export const closeForm: ClientForm<typeof closeSchema.inferIn> = form(
@@ -111,8 +112,7 @@ export const closeForm: ClientForm<typeof closeSchema.inferIn> = form(
 		if (user.permissionLevel < 4) {
 			const owns = await ownsItem(f, user.id, new EconPlace(placeId))
 			if (!owns.ok) error(500, economyConnFailed)
-			if (!owns.value)
-				error(403, "You do not have permission to close this server.")
+			if (!owns.value) error(403, m.place_server_close_forbidden())
 		}
 
 		const res = await closeGameserver(f, placeId)
@@ -122,8 +122,8 @@ export const closeForm: ClientForm<typeof closeSchema.inferIn> = form(
 				placeId,
 				res.msg
 			)
-			error(500, "Failed to close dedicated server")
+			error(500, m.place_server_close_failed())
 		}
-		return { success: "Server closed" }
+		return { success: m.place_server_closed() }
 	}
 )

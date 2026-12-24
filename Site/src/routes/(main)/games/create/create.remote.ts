@@ -13,7 +13,7 @@ import clientVersions from "./clientVersions"
 
 const schema = type({
 	clientVersion: type.enumerated(...clientVersions).configure({
-		problem: "must be a valid client version",
+		problem: () => m.place_client_version_invalid(),
 	}),
 	description: "string <= 1000",
 	maxPlayers: maxPlayersTest.default(10),
@@ -31,10 +31,10 @@ export const formData: ClientForm<typeof schema.infer> = form(
 		const { user } = await authorise(locals)
 
 		const nname = name.trim()
-		if (!nname) return issues.name("Place must have a name")
+		if (!nname) return issues.name(m.place_name_required())
 		const ndescription = description.trim()
 		if (!ndescription)
-			return issues.description("Place must have a description")
+			return issues.description(m.place_description_required())
 
 		const { issue, limit } = await placeAvailability(f, user)
 		if (issue) return issues(issue)

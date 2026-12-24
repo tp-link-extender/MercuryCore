@@ -37,7 +37,7 @@ const networkSchema = type({
 	clientVersion: type
 		.enumerated(...clientVersions)
 		.pipe.try(Number)
-		.configure({ problem: "must be a valid client version" }),
+		.configure({ problem: () => m.place_client_version_invalid() }),
 	id: idTest,
 	maxPlayers: maxPlayersTest,
 })
@@ -54,7 +54,7 @@ const dataSchema = type({
 })
 
 const editablePlace = (id: string): ReturnType<typeof ownedPlace> =>
-	ownedPlace(id, "You do not have permission to update this page.")
+	ownedPlace(id, m.place_update_forbidden())
 
 const uploadLimit = (
 	issues: Issues,
@@ -76,7 +76,7 @@ export const viewForm: ClientForm<typeof viewSchema.inferIn> = form(
 
 		// An empty name would leave the place with no page URL to open
 		const nname = name.trim()
-		if (!nname) invalid(issues.name("Place must have a name"))
+		if (!nname) invalid(issues.name(m.place_name_required()))
 		if (icon && icon.size > 1e6) invalid(issues.icon(m.place_icon_size()))
 
 		// Every changed description is kept in the place's history, so changes can't be unlimited
@@ -143,7 +143,7 @@ export const viewForm: ClientForm<typeof viewSchema.inferIn> = form(
 			success:
 				preview && !autoApproveAssets(user.permissionLevel)
 					? m.place_thumbnail_pending()
-					: "View settings updated successfully!",
+					: m.place_view_saved(),
 		}
 	}
 )
@@ -161,7 +161,7 @@ export const networkForm: ClientForm<typeof networkSchema.inferIn> = form(
 		// Restart with the updated client version and player limit on the next launch.
 		await closeAfterPlaceUpdate(getRequestEvent().fetch, placeId)
 
-		return { success: "Network settings updated successfully!" }
+		return { success: m.place_network_saved() }
 	}
 )
 
@@ -171,7 +171,7 @@ export const privacyForm: ClientForm<typeof privacySchema.inferIn> = form(
 		const { placeId } = await editablePlace(id)
 
 		await setPlacePrivacy(placeId, Boolean(privateServer))
-		return { success: "Privacy settings updated successfully!" }
+		return { success: m.place_privacy_saved() }
 	}
 )
 
@@ -181,7 +181,7 @@ export const privatelinkForm: ClientForm<typeof ticketSchema.inferIn> = form(
 		const { placeId } = await editablePlace(id)
 
 		await regeneratePrivateTicket(placeId)
-		return { success: "Regenerated!" }
+		return { success: m.place_link_regenerated() }
 	}
 )
 
@@ -194,22 +194,17 @@ export const dataForm: ClientForm<typeof dataSchema.inferIn> = form(
 		const limit = uploadLimit(issues, "placeUpload", user.id)
 		if (limit) invalid(limit)
 
-		if (file.size === 0)
-			invalid(issues.file("You must upload a place file"))
-		if (file.size > 100e6)
-			invalid(issues.file("File must be less than 100 MB in size"))
+		if (file.size === 0) invalid(issues.file(m.place_file_required()))
+		if (file.size > 100e6) invalid(issues.file(m.place_file_too_large()))
 		let published: boolean
 		try {
 			published = await publishPlace(f, placeId, file)
 		} catch (err) {
 			console.error(err)
-			invalid(issues.file("Failed to save place file"))
+			invalid(issues.file(m.place_file_save_failed()))
 		}
-		if (!published)
-			invalid(
-				issues.file("File must be a Roblox place file (XML or binary)")
-			)
-		return { success: "Place data updated successfully!" }
+		if (!published) invalid(issues.file(m.place_file_invalid()))
+		return { success: m.place_data_saved() }
 	}
 )
 
