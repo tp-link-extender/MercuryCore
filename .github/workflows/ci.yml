@@ -88,10 +88,10 @@ jobs:
                 working-directory: Economy
         steps:
             - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-            # The Go version comes from go.mod, the same one the Economy Dockerfile builds against.
+            # The same version as go.mod and the Economy Dockerfile. It is named here because setup-go can't read a release candidate from go.mod.
             - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
               with:
-                  go-version-file: Economy/go.mod
+                  go-version: 1.28.0-rc.1
                   cache-dependency-path: Economy/go.sum
 
             - run: go vet ./...

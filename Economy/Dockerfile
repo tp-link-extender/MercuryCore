@@ -1,4 +1,4 @@
-FROM golang:1.27.5 AS build
+FROM golang:1.28rc1 AS build
 
 WORKDIR /economy
 
