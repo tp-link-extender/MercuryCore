@@ -8,6 +8,11 @@
 	import { formData } from "./login.remote.js"
 
 	const { data } = $props()
+
+	// A failed submit keeps the username, but clears the password on purpose. A successful one redirects, so it needs no reset.
+	formData.enhance(async ({ fields, submit }) => {
+		if (!(await submit())) fields._password.set("")
+	})
 </script>
 
 <Head

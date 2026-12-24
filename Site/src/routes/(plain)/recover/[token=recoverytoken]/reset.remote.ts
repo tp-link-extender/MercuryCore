@@ -1,4 +1,4 @@
-import { redirect } from "@sveltejs/kit"
+import { invalid, redirect } from "@sveltejs/kit"
 import { type } from "arktype"
 import { m } from "#lib/paraglide/messages.js"
 import { cookieName, cookieOptions } from "#lib/server/auth.ts"
@@ -25,14 +25,14 @@ export const formData: ClientForm<typeof schema.infer> = form(
 		const { cookies, getClientAddress } = getRequestEvent()
 
 		const limit = ratelimitRemote(issues, "reset", getClientAddress, 60, 5)
-		if (limit) return limit
+		if (limit) invalid(limit)
 
 		if (_npassword !== _cnpassword)
-			return issues._cnpassword(m.recover_reset_mismatch())
+			invalid(issues._cnpassword(m.recover_reset_mismatch()))
 
 		// Use up the token before hashing the password, so requests without a valid token can't make the server do expensive work
 		const user = await consumeRecoveryToken(hashToken(token))
-		if (!user) return issues(m.recover_reset_invalid_token())
+		if (!user) invalid(issues(m.recover_reset_invalid_token()))
 
 		const hashedPassword = await hashPassword(_npassword)
 		await resetPassword(user, hashedPassword)

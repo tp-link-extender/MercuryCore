@@ -1,4 +1,4 @@
-import { redirect } from "@sveltejs/kit"
+import { invalid, redirect } from "@sveltejs/kit"
 import { m } from "#lib/paraglide/messages.js"
 import {
 	isLocale,
@@ -25,11 +25,11 @@ export const formData: ClientForm<typeof schema.infer> = form(
 			{ _password, username },
 			getClientAddress
 		)
-		if (user === "limited") return issues(tooManyRequests)
-		if (user === "invalid") return issues(m.login_invalid())
+		if (user === "limited") invalid(issues(tooManyRequests))
+		if (user === "invalid") invalid(issues(m.login_invalid()))
 
 		const token = await createSession(user.id, user.hashedPassword)
-		if (!token) return issues(m.login_invalid())
+		if (!token) invalid(issues(m.login_invalid()))
 
 		cookies.set(cookieName, token, cookieOptions)
 		if (isLocale(user.locale))

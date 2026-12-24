@@ -118,11 +118,11 @@ export const sessionForm: ClientForm<typeof sessionSchema.infer> = form(
 			300,
 			10
 		)
-		if (limit) return limit
+		if (limit) invalid(limit)
 
 		const hashedPassword = await passwordHashOf(user.id)
 		if (!(await verifyPassword(_password, hashedPassword)))
-			return issues._password("Incorrect password")
+			invalid(issues._password("Incorrect password"))
 
 		await invalidateAllSessions(user.id)
 		cookies.delete(cookieName, { path: "/" })

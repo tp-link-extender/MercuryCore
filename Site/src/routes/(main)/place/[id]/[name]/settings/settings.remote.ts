@@ -1,3 +1,4 @@
+import { invalid } from "@sveltejs/kit"
 import { type } from "arktype"
 import sharp from "sharp"
 import { m } from "#lib/paraglide/messages.js"
@@ -75,8 +76,8 @@ export const viewForm: ClientForm<typeof viewSchema.inferIn> = form(
 
 		// An empty name would leave the place with no page URL to open
 		const nname = name.trim()
-		if (!nname) return issues.name("Place must have a name")
-		if (icon && icon.size > 1e6) return issues.icon(m.place_icon_size())
+		if (!nname) invalid(issues.name("Place must have a name"))
+		if (icon && icon.size > 1e6) invalid(issues.icon(m.place_icon_size()))
 
 		// Every changed description is kept in the place's history, so changes can't be unlimited
 		const viewLimit = ratelimitRemoteKey(
@@ -86,14 +87,14 @@ export const viewForm: ClientForm<typeof viewSchema.inferIn> = form(
 			600,
 			30
 		)
-		if (viewLimit) return viewLimit
+		if (viewLimit) invalid(viewLimit)
 
 		if (thumbnail && thumbnail.size > 20e6)
-			return issues.thumbnail(m.place_thumbnail_size())
+			invalid(issues.thumbnail(m.place_thumbnail_size()))
 		// Encoding an icon can take several seconds
 		if (icon?.size || thumbnail?.size) {
 			const limit = uploadLimit(issues, "placeImageUpload", user.id)
-			if (limit) return limit
+			if (limit) invalid(limit)
 		}
 
 		let preview: Uint8Array | undefined
@@ -101,7 +102,7 @@ export const viewForm: ClientForm<typeof viewSchema.inferIn> = form(
 			try {
 				preview = await preparePlaceThumbnail(thumbnail)
 			} catch {
-				return issues.thumbnail(m.place_thumbnail_invalid())
+				invalid(issues.thumbnail(m.place_thumbnail_invalid()))
 			}
 
 		let iconImage: Uint8Array | undefined
@@ -112,13 +113,14 @@ export const viewForm: ClientForm<typeof viewSchema.inferIn> = form(
 					.avif({ effort: 6 })
 					.toBuffer()
 			} catch {
-				return issues.icon(m.place_icon_invalid())
+				invalid(issues.icon(m.place_icon_invalid()))
 			}
 
 		const filteredName = filter(nname)
 		const filteredDescription = filter(description || "")
+		let saved: Awaited<ReturnType<typeof savePlaceImages>> | undefined
 		try {
-			const saved = await savePlaceImages(
+			saved = await savePlaceImages(
 				placeId,
 				{ icon: iconImage, thumbnail: preview },
 				version =>
@@ -133,11 +135,10 @@ export const viewForm: ClientForm<typeof viewSchema.inferIn> = form(
 						}
 					)
 			)
-			if (!saved) return issues(m.place_view_save_failed())
 		} catch (err) {
 			console.error("Failed to save place view settings", placeId, err)
-			return issues(m.place_view_save_failed())
 		}
+		if (!saved) invalid(issues(m.place_view_save_failed()))
 		return {
 			success:
 				preview && !autoApproveAssets(user.permissionLevel)
@@ -191,20 +192,23 @@ export const dataForm: ClientForm<typeof dataSchema.inferIn> = form(
 
 		const { fetch: f } = getRequestEvent()
 		const limit = uploadLimit(issues, "placeUpload", user.id)
-		if (limit) return limit
+		if (limit) invalid(limit)
 
-		if (file.size === 0) return issues.file("You must upload a place file")
+		if (file.size === 0)
+			invalid(issues.file("You must upload a place file"))
 		if (file.size > 100e6)
-			return issues.file("File must be less than 100MB in size")
+			invalid(issues.file("File must be less than 100MB in size"))
+		let published: boolean
 		try {
-			if (!(await publishPlace(f, placeId, file)))
-				return issues.file(
-					"File must be a Roblox place file (XML or binary)"
-				)
+			published = await publishPlace(f, placeId, file)
 		} catch (err) {
 			console.error(err)
-			return issues.file("Failed to save place file")
+			invalid(issues.file("Failed to save place file"))
 		}
+		if (!published)
+			invalid(
+				issues.file("File must be a Roblox place file (XML or binary)")
+			)
 		return { success: "Place data updated successfully!" }
 	}
 )
@@ -217,13 +221,13 @@ export const thumbnailForm: ClientForm<typeof ticketSchema.inferIn> = form(
 			m.place_thumbnail_forbidden()
 		)
 		const limit = ratelimitRemoteKey(issues, "placeThumbnail", user.id, 30)
-		if (limit) return limit
+		if (limit) invalid(limit)
 		try {
 			await requestRender(getRequestEvent().fetch, "Place", placeId)
 			return { success: m.place_thumbnail_queued() }
 		} catch (err) {
 			console.error("Failed to rerender place thumbnail", placeId, err)
-			return issues(m.place_thumbnail_failed())
+			invalid(issues(m.place_thumbnail_failed()))
 		}
 	}
 )

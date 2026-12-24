@@ -1,3 +1,4 @@
+import { invalid } from "@sveltejs/kit"
 import { type } from "arktype"
 import { m } from "#lib/paraglide/messages.js"
 import { getLocale, isLocale, type Locale } from "#lib/paraglide/runtime.js"
@@ -48,7 +49,7 @@ export const formData: ClientForm<typeof schema.infer> = form(
 		const { getClientAddress } = getRequestEvent()
 
 		const limit = ratelimitRemote(issues, "recover", getClientAddress, 30)
-		if (limit) return limit
+		if (limit) invalid(limit)
 
 		// Per address, so rotating addresses can't flood one mailbox
 		const emailLimit = ratelimitRemoteKey(
@@ -58,7 +59,7 @@ export const formData: ClientForm<typeof schema.infer> = form(
 			3600,
 			5
 		)
-		if (emailLimit) return emailLimit
+		if (emailLimit) invalid(emailLimit)
 
 		const token = createToken()
 
