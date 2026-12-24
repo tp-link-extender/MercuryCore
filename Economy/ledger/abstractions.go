@@ -48,7 +48,7 @@ func (e *Economy) BalanceWithStipend(u User) (Quantity, time.Time) {
 	last, ok := e.ledger.state.userLastStipend[u]
 
 	if !ok {
-		return balance, time.Time{}
+		return balance, {}
 	}
 
 	return balance, time.Unix(0, int64(last.timestamp)).Add(e.StipendTime)
@@ -118,7 +118,7 @@ func (e *Economy) TransferHistoryOwner(n uint32, o Owner) ([]TransferWithID, err
 }
 
 func NewEconomy(ledger *Ledger, placePrice, groupPrice, limitedSourcePrice, unlimitedSourcePrice, packageSourcePrice, stipendAmount Quantity, stipendTime time.Duration) *Economy {
-	return &Economy{
+	return {
 		ledger: ledger,
 		// default 0 currency
 		PlacePrice: placePrice,
@@ -137,7 +137,7 @@ func currencyItems(currency Currency, qty Quantity) ItemsMany {
 		return nil
 	}
 
-	return ItemsMany{
+	return {
 		currency: qty,
 	}
 }

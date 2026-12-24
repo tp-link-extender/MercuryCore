@@ -94,11 +94,11 @@ func DeserialiseSend(r io.Reader) (Send, error) {
 
 func DeserialiseTransfer(r io.Reader) (t Transfer, err error) {
 	if t[0], err = DeserialiseSend(r); err != nil {
-		return Transfer{}, fmt.Errorf("decode Send[0]: %w", err)
+		return {}, fmt.Errorf("decode Send[0]: %w", err)
 	}
 
 	if t[1], err = DeserialiseSend(r); err != nil {
-		return Transfer{}, fmt.Errorf("decode Send[1]: %w", err)
+		return {}, fmt.Errorf("decode Send[1]: %w", err)
 	}
 
 	return
@@ -106,7 +106,7 @@ func DeserialiseTransfer(r io.Reader) (t Transfer, err error) {
 
 func DeserialiseTransferID(data []byte) (t TransferID, err error) {
 	if len(data) < 8 {
-		return TransferID{}, ErrInvalidTransferID
+		return {}, ErrInvalidTransferID
 	}
 
 	t.timestamp = binary.BigEndian.Uint64(data[:8])
@@ -117,7 +117,7 @@ func DeserialiseTransferID(data []byte) (t TransferID, err error) {
 
 // NewTransferID builds a TransferID with an exact timestamp and ID, for deterministic imports.
 func NewTransferID(timestamp uint64, id string) TransferID {
-	return TransferID{
+	return {
 		timestamp: timestamp,
 		id: id,
 	}
@@ -125,7 +125,7 @@ func NewTransferID(timestamp uint64, id string) TransferID {
 
 func (om *OwnersMany) Add(o Owner, qty Quantity) {
 	if *om == nil {
-		*om = OwnersMany{
+		*om = {
 			o: qty,
 		}
 
@@ -150,14 +150,14 @@ func (om OwnersMany) clone() OwnersMany {
 
 func (oo *OwnersOne) Add(o Owner) {
 	if *oo == nil {
-		*oo = OwnersOne{
-			o: struct{}{},
+		*oo = {
+			o: {},
 		}
 
 		return
 	}
 
-	(*oo)[o] = struct{}{}
+	(*oo)[o] = {}
 }
 
 func (oo OwnersOne) Serialise(w io.Writer) error {
@@ -169,7 +169,7 @@ func (oo OwnersOne) clone() OwnersOne {
 	out := make(OwnersOne, len(oo))
 
 	for o := range oo {
-		out[o] = struct{}{}
+		out[o] = {}
 	}
 
 	return out
@@ -186,7 +186,7 @@ func RandStringId() (id string) {
 }
 
 func MakeTransferID() TransferID {
-	return TransferID{
+	return {
 		timestamp: uint64(time.Now().UnixNano()),
 		id: RandStringId(),
 	}
@@ -217,7 +217,7 @@ func (t Transfer) String() string {
 }
 
 func (t Transfer) Swap() Transfer {
-	return Transfer{t[1], t[0]}
+	return {t[1], t[0]}
 }
 
 func (t Transfer) isSale() bool {
@@ -294,7 +294,7 @@ func (s Send) Serialise(w io.Writer) error {
 func (t TransferWithID) Serialise(w io.Writer) error {
 	idBytes := t.ID.Serialise()
 
-	w.Write([]byte{byte(len(idBytes))})
+	w.Write({byte(len(idBytes))})
 	w.Write(idBytes)
 
 	return t.Transfer.Serialise(w)

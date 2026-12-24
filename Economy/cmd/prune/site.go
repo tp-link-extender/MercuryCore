@@ -51,7 +51,7 @@ func cleanupSQL(tables map[string]bool) string {
 }
 
 func applySite(c *sdb.Client, tables map[string]bool, removedIDs []uint32, removedIDStrings, commentIDs []string, orphanIDs []uint32) error {
-	return sdb.Exec(c, cleanupSQL(tables), map[string]any{
+	return sdb.Exec(c, cleanupSQL(tables), {
 		"commentIds": commentIDs,
 		"orphanIds": orphanIDs,
 		"removedIdStrings": removedIDStrings,
@@ -95,7 +95,7 @@ func loadOrphanImages(c *sdb.Client, tables map[string]bool, primary []uint32) (
 	keptSet := make(map[uint32]struct{}, len(kept))
 
 	for _, id := range kept {
-		keptSet[id] = struct{}{}
+		keptSet[id] = {}
 	}
 
 	seen := make(map[uint32]struct{}, len(candidates))
@@ -110,7 +110,7 @@ func loadOrphanImages(c *sdb.Client, tables map[string]bool, primary []uint32) (
 			continue
 		}
 
-		seen[id] = struct{}{}
+		seen[id] = {}
 		orphans = append(orphans, id)
 	}
 
@@ -299,7 +299,7 @@ func deleteFiles(ids []uint32, assetsDir, thumbnailsDir string, dryRun bool) (re
 			continue
 		}
 
-		seen[id] = struct{}{}
+		seen[id] = {}
 
 		for _, path := range append([]string{
 			filepath.Join(assetsDir, fmt.Sprintf("%d", id)),

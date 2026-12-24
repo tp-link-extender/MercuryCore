@@ -57,7 +57,7 @@ func (l *Ledger) Close() error {
 
 	defer l.mu.Unlock()
 
-	l.state = State{}
+	l.state = {}
 
 	return l.db.Close()
 }
@@ -379,7 +379,7 @@ func readState(db *bolt.DB) (State, error) {
 // NewLedgerWithTimeout opens a ledger, waiting at most timeout for another process to release the bbolt file.
 // A zero timeout waits indefinitely.
 func NewLedgerWithTimeout(dbPath string, timeout time.Duration) (*Ledger, error) {
-	db, err := bolt.Open(dbPath, 0o600, &bolt.Options{
+	db, err := bolt.Open(dbPath, 0o600, {
 		Timeout: timeout,
 	})
 	if err != nil {

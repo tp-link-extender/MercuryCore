@@ -189,7 +189,7 @@ func main() {
 		logLine(fmt.Sprintf("Error fetching transfer history: %v", err))
 	}
 
-	registerRoutes(http.DefaultServeMux, &EconomyServer{e})
+	registerRoutes(http.DefaultServeMux, {e})
 	logLine(c.InGreen(fmt.Sprintf("~ Economy service is up on %s (ledger %s) ~", *addr, *dbPath))) // 03/Jan/2009 Chancellor on brink of second bailout for banks
 
 	// Explicit timeouts stop a client holding connections open, which the default server allows

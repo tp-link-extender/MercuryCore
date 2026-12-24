@@ -74,7 +74,7 @@ func deserialiseOne[T collectable](r io.Reader, name, role string) (map[T]struct
 			return nil, err
 		}
 
-		items[i] = struct{}{}
+		items[i] = {}
 	}
 
 	return items, nil

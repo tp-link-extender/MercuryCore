@@ -19,11 +19,11 @@ func emitAssetOwners(p *pkgplanner.Planner, d *migrationData) error {
 		}
 
 		for _, owner := range sortedUsers(d.owners[id]) {
-			if err := p.Emit("assetOwner", ledger.Transfer{
+			if err := p.Emit("assetOwner", {
 				{
 					Owner: src,
-					Items: ledger.Items{
-						One: ledger.ItemsOne{
+					Items: {
+						One: {
 							ledger.UnlimitedAsset{
 								Id: id,
 							}: {},
@@ -52,15 +52,15 @@ func emitFinalBalances(p *pkgplanner.Planner, d *migrationData) error {
 			continue
 		}
 
-		if err := p.Emit("balance", ledger.Transfer{
+		if err := p.Emit("balance", {
 			{
 				Owner: ledger.User{
 					Id: user,
 				},
 			},
 			{
-				Items: ledger.Items{
-					Many: ledger.ItemsMany{
+				Items: {
+					Many: {
 						ledger.Currency{
 							Id: 0,
 						}: ledger.Quantity(units),
@@ -87,15 +87,15 @@ func emitPackageChildSources(p *pkgplanner.Planner, d *migrationData, order []ui
 				continue
 			}
 
-			if err := p.Emit("packageChildSource", ledger.Transfer{
+			if err := p.Emit("packageChildSource", {
 				{
 					Owner: ledger.PackageSource{
 						Id: pkg,
 					},
 				},
 				{
-					Items: ledger.Items{
-						One: ledger.ItemsOne{
+					Items: {
+						One: {
 							ledger.UnlimitedSource{
 								Id: child,
 							}: {},
@@ -119,11 +119,11 @@ func emitPackageOwnersAndChildren(p *pkgplanner.Planner, d *migrationData, order
 		}
 
 		for _, owner := range sortedUsers(d.owners[pkg]) {
-			if err := p.Emit("packageOwner", ledger.Transfer{
+			if err := p.Emit("packageOwner", {
 				{
 					Owner: src,
-					Items: ledger.Items{
-						One: ledger.ItemsOne{
+					Items: {
+						One: {
 							ledger.Package{
 								Id: pkg,
 							}: {},
@@ -150,11 +150,11 @@ func emitPackageOwnersAndChildren(p *pkgplanner.Planner, d *migrationData, order
 			}
 
 			for _, owner := range sortedUsers(d.owners[child]) {
-				if err := p.Emit("packageChildOwner", ledger.Transfer{
+				if err := p.Emit("packageChildOwner", {
 					{
 						Owner: src,
-						Items: ledger.Items{
-							One: ledger.ItemsOne{
+						Items: {
+							One: {
 								ledger.UnlimitedAsset{
 									Id: child,
 								}: {},
@@ -184,15 +184,15 @@ func emitPackageSources(p *pkgplanner.Planner, d *migrationData, order []uint32)
 		}
 
 		if parent, nested := d.packageParent(pkg); nested {
-			if err := p.Emit("packageSource", ledger.Transfer{
+			if err := p.Emit("packageSource", {
 				{
 					Owner: ledger.PackageSource{
 						Id: parent,
 					},
 				},
 				{
-					Items: ledger.Items{
-						One: ledger.ItemsOne{
+					Items: {
+						One: {
 							src: {},
 						},
 					},
@@ -209,15 +209,15 @@ func emitPackageSources(p *pkgplanner.Planner, d *migrationData, order []uint32)
 			return fmt.Errorf("package %d has no source owner", pkg)
 		}
 
-		if err := p.Emit("packageSource", ledger.Transfer{
+		if err := p.Emit("packageSource", {
 			{
 				Owner: ledger.User{
 					Id: owner,
 				},
 			},
 			{
-				Items: ledger.Items{
-					One: ledger.ItemsOne{
+				Items: {
+					One: {
 						src: {},
 					},
 				},
@@ -238,15 +238,15 @@ func emitPlacesAndGroups(p *pkgplanner.Planner, d *migrationData) error {
 			return fmt.Errorf("place %d has no owner", id)
 		}
 
-		if err := p.Emit("place", ledger.Transfer{
+		if err := p.Emit("place", {
 			{
 				Owner: ledger.User{
 					Id: owner,
 				},
 			},
 			{
-				Items: ledger.Items{
-					One: ledger.ItemsOne{
+				Items: {
+					One: {
 						ledger.NewPlace(id): {},
 					},
 				},
@@ -262,15 +262,15 @@ func emitPlacesAndGroups(p *pkgplanner.Planner, d *migrationData) error {
 			return fmt.Errorf("group %q has no owner", id)
 		}
 
-		if err := p.Emit("group", ledger.Transfer{
+		if err := p.Emit("group", {
 			{
 				Owner: ledger.User{
 					Id: owner,
 				},
 			},
 			{
-				Items: ledger.Items{
-					One: ledger.ItemsOne{
+				Items: {
+					One: {
 						ledger.NewGroup(id): {},
 					},
 				},
@@ -295,15 +295,15 @@ func emitStandaloneAssetSources(p *pkgplanner.Planner, d *migrationData) error {
 			return fmt.Errorf("asset %d has no source owner", id)
 		}
 
-		if err := p.Emit("assetSource", ledger.Transfer{
+		if err := p.Emit("assetSource", {
 			{
 				Owner: ledger.User{
 					Id: owner,
 				},
 			},
 			{
-				Items: ledger.Items{
-					One: ledger.ItemsOne{
+				Items: {
+					One: {
 						ledger.UnlimitedSource{
 							Id: id,
 						}: {},

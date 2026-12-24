@@ -48,7 +48,7 @@ func TestDeleteFiles(t *testing.T) {
 		}
 	}
 
-	report := deleteFiles([]uint32{1, 2, 3}, assets, thumbs, false)
+	report := deleteFiles({1, 2, 3}, assets, thumbs, false)
 	if len(report.Deleted) != 3 {
 		t.Fatalf("expected 3 deleted files, got %v", report.Deleted)
 	}
@@ -72,7 +72,7 @@ func TestDeleteFilesRemovesVersionedThumbnails(t *testing.T) {
 		}
 	}
 
-	if report := deleteFiles([]uint32{1}, filepath.Join(dir, "assets"), dir, false); len(report.Deleted) != 2 || len(report.Errors) != 0 {
+	if report := deleteFiles({1}, filepath.Join(dir, "assets"), dir, false); len(report.Deleted) != 2 || len(report.Errors) != 0 {
 		t.Fatalf("expected 2 deleted files and no errors, got %+v", report)
 	}
 
@@ -95,7 +95,7 @@ func newTestLedger(t *testing.T) *testLedger {
 		l.Close()
 	})
 
-	return &testLedger{
+	return {
 		l: l,
 	}
 }
@@ -117,10 +117,10 @@ func (tl *testLedger) apply(t *testing.T, tfs ...ledger.Transfer) {
 
 func mintCurrency(t *testing.T, tl *testLedger, user string, qty ledger.Quantity) {
 	t.Helper()
-	tl.apply(t, ledger.Transfer{
+	tl.apply(t, {
 		{
-			Items: ledger.Items{
-				Many: ledger.ItemsMany{
+			Items: {
+				Many: {
 					ledger.Currency{
 						Id: 0,
 					}: qty,
@@ -141,17 +141,17 @@ func mintOne(t *testing.T, tl *testLedger, user string, items ...ledger.CanOwnOn
 	one := make(ledger.ItemsOne, len(items))
 
 	for _, item := range items {
-		one[item] = struct{}{}
+		one[item] = {}
 	}
 
-	tl.apply(t, ledger.Transfer{
+	tl.apply(t, {
 		{
 			Owner: ledger.User{
 				Id: user,
 			},
 		},
 		{
-			Items: ledger.Items{
+			Items: {
 				One: one,
 			},
 		},
@@ -191,11 +191,11 @@ func TestPruneDropsLedgerOrphans(t *testing.T) {
 
 func moveMany(t *testing.T, tl *testLedger, from, to ledger.Owner, item ledger.CanOwnMany, qty ledger.Quantity) {
 	t.Helper()
-	tl.apply(t, ledger.Transfer{
+	tl.apply(t, {
 		{
 			Owner: from,
-			Items: ledger.Items{
-				Many: ledger.ItemsMany{
+			Items: {
+				Many: {
 					item: qty,
 				},
 			},
@@ -208,11 +208,11 @@ func moveMany(t *testing.T, tl *testLedger, from, to ledger.Owner, item ledger.C
 
 func moveOne(t *testing.T, tl *testLedger, from, to ledger.Owner, item ledger.CanOwnOne) {
 	t.Helper()
-	tl.apply(t, ledger.Transfer{
+	tl.apply(t, {
 		{
 			Owner: from,
-			Items: ledger.Items{
-				One: ledger.ItemsOne{
+			Items: {
+				One: {
 					item: {},
 				},
 			},
@@ -344,13 +344,13 @@ func fixturePlan(t *testing.T) (*testLedger, []dbAsset, *prunePlan) {
 	})
 
 	// Package contents are sources held by the package source.
-	tl.apply(t, ledger.Transfer{
+	tl.apply(t, {
 		{
 			Owner: ledger.User{
 				Id: userA,
 			},
-			Items: ledger.Items{
-				One: ledger.ItemsOne{
+			Items: {
+				One: {
 					ledger.UnlimitedSource{
 						Id: packageChild,
 					}: {},
@@ -382,10 +382,10 @@ func fixturePlan(t *testing.T) (*testLedger, []dbAsset, *prunePlan) {
 		Id: packageChild,
 	})
 	// Currency held directly by the package source is burned with it.
-	tl.apply(t, ledger.Transfer{
+	tl.apply(t, {
 		{
-			Items: ledger.Items{
-				Many: ledger.ItemsMany{
+			Items: {
+				Many: {
 					ledger.Currency{
 						Id: 0,
 					}: 5,
@@ -400,10 +400,10 @@ func fixturePlan(t *testing.T) (*testLedger, []dbAsset, *prunePlan) {
 	})
 
 	// Limited stock: two left, one sold.
-	tl.apply(t, ledger.Transfer{
+	tl.apply(t, {
 		{
-			Items: ledger.Items{
-				Many: ledger.ItemsMany{
+			Items: {
+				Many: {
 					ledger.LimitedAsset{
 						Id: limited,
 					}: 3,
@@ -469,7 +469,7 @@ func fixturePlan(t *testing.T) (*testLedger, []dbAsset, *prunePlan) {
 	removeTypes := map[int]struct{}{8: {}, 18: {}, 19: {}, 32: {}}
 
 	plan, err := buildPlan(tl.l, assets, nil, removeTypes, false, func([]uint32) ([]uint32, error) {
-		return []uint32{imageAsset}, nil
+		return {imageAsset}, nil
 	})
 	if err != nil {
 		t.Fatalf("buildPlan: %v", err)
@@ -481,8 +481,8 @@ func fixturePlan(t *testing.T) (*testLedger, []dbAsset, *prunePlan) {
 func TestPruneBuildsVerifiedLedger(t *testing.T) {
 	_, _, plan := fixturePlan(t)
 	out := filepath.Join(t.TempDir(), "pruned.db")
-	l, err := ledger.NewLedger(out)
 
+	l, err := ledger.NewLedger(out)
 	if err != nil {
 		t.Fatalf("NewLedger: %v", err)
 	}
@@ -585,7 +585,7 @@ func TestPruneRemovesDatabasePackageChildren(t *testing.T) {
 	tl, assets, _ := fixturePlan(t)
 	removeTypes := map[int]struct{}{8: {}, 18: {}, 19: {}, 32: {}}
 
-	plan, err := buildPlan(tl.l, assets, []dbPackageChild{
+	plan, err := buildPlan(tl.l, assets, {
 		{
 			PackageID: 3000,
 			ChildID: 1002,

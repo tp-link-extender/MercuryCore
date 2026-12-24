@@ -29,8 +29,8 @@ func purchaseTest(t *testing.T) (name string, l *Ledger, e *Economy, buyer User,
 	t.Helper()
 
 	name = t.TempDir() + "/ledger.db"
-	l, err := NewLedger(name)
 
+	l, err := NewLedger(name)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -46,7 +46,6 @@ func purchaseTest(t *testing.T) (name string, l *Ledger, e *Economy, buyer User,
 	fund(t, e, buyer, creator)
 
 	src, _, err = e.CreateLimitedSource(creator, 5)
-
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -122,8 +121,8 @@ func TestPurchaseKeyIsBoundToItsPurchase(t *testing.T) {
 
 func TestPurchaseRetryChargesOnce(t *testing.T) {
 	name, l, e, buyer, src := purchaseTest(t)
-	first, err := e.Purchase(buyer, src, 30, 1, purchaseKey)
 
+	first, err := e.Purchase(buyer, src, 30, 1, purchaseKey)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -146,7 +145,6 @@ func TestPurchaseRetryChargesOnce(t *testing.T) {
 	}
 
 	l, err = NewLedger(name)
-
 	if err != nil {
 		t.Fatalf("reopen: %v", err)
 	}
@@ -172,8 +170,8 @@ func TestPurchaseRetryChargesOnce(t *testing.T) {
 func TestPurchaseRetryOfSingleItems(t *testing.T) {
 	_, _, e, buyer, _ := purchaseTest(t)
 	creator := User{"creator"}
-	src, _, err := e.CreateUnlimitedSource(creator)
 
+	src, _, err := e.CreateUnlimitedSource(creator)
 	if err != nil {
 		t.Fatal(err)
 	}

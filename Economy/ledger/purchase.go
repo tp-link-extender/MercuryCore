@@ -33,7 +33,7 @@ func newPurchase(u User, src Source, priceEach, qty Quantity, key string) *purch
 	binary.Write(request, binary.BigEndian, uint64(priceEach))
 	binary.Write(request, binary.BigEndian, uint64(qty))
 
-	return &purchase{
+	return {
 		key: append(ownerIndexPrefix(u), key...),
 		request: request.Bytes(),
 	}
@@ -107,7 +107,7 @@ func (l *Ledger) transferPurchase(p *purchase, prepare func(*State) (Transfer, e
 
 	t, err := prepare(&l.state)
 	if err != nil {
-		return TransferID{}, err
+		return {}, err
 	}
 
 	tid := l.nextTransferID()

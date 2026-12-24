@@ -53,7 +53,7 @@ func parseTypes(value string) (map[int]struct{}, error) {
 			return nil, fmt.Errorf("invalid asset type %q: %w", part, err)
 		}
 
-		out[n] = struct{}{}
+		out[n] = {}
 	}
 
 	if len(out) == 0 {
@@ -217,8 +217,8 @@ func run(o options, removeTypes map[int]struct{}, rep *report) error {
 
 	removedIDs := plan.removedIDs()
 	removedIDStrings := plan.removedIDStrings()
-	commentIDs, err := loadCommentIDs(client, removedIDs, removedIDStrings)
 
+	commentIDs, err := loadCommentIDs(client, removedIDs, removedIDStrings)
 	if err != nil {
 		return rep.Fail(err)
 	}
@@ -241,8 +241,8 @@ func run(o options, removeTypes map[int]struct{}, rep *report) error {
 	}
 
 	rep.Site.Committed = true
-	after, err := siteCounts(client, tables, removedIDs, removedIDStrings, commentIDs, plan.orphanImages)
 
+	after, err := siteCounts(client, tables, removedIDs, removedIDStrings, commentIDs, plan.orphanImages)
 	if err != nil {
 		return rep.Fail(err)
 	}
@@ -302,7 +302,7 @@ func main() {
 		fail(err)
 	}
 
-	removeTypes[32] = struct{}{}
+	removeTypes[32] = {}
 
 	if o.skipLedger && o.skipSite {
 		fail(fmt.Errorf("--skip-ledger and --skip-site leave nothing to do"))
@@ -347,7 +347,7 @@ func main() {
 		LedgerPath: o.db,
 		RemoveTypes: sortedInts(removeTypes),
 		Counts: make(map[string]int),
-		Ledger: ledgerReport{
+		Ledger: {
 			Counts: make(map[string]int),
 		},
 	}

@@ -132,8 +132,8 @@ func TestZeroPriceCreations(t *testing.T) {
 
 	e := newFreeEconomy(t)
 	user := User{"user"}
-	unlimited, _, err := e.CreateUnlimitedSource(user)
 
+	unlimited, _, err := e.CreateUnlimitedSource(user)
 	if err != nil {
 		t.Fatalf("CreateUnlimitedSource: %v", err)
 	}

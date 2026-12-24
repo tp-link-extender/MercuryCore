@@ -80,8 +80,8 @@ func TestOversizedTransferRejected(t *testing.T) {
 	}
 
 	name := t.TempDir() + "/ledger.db"
-	l, err := NewLedger(name)
 
+	l, err := NewLedger(name)
 	if err != nil {
 		t.Fatalf("create ledger: %v", err)
 	}
@@ -116,7 +116,6 @@ func TestOversizedTransferRejected(t *testing.T) {
 	}
 
 	l, err = NewLedger(name)
-
 	if err != nil {
 		t.Fatalf("reopen: %v", err)
 	}

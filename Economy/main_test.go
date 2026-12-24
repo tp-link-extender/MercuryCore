@@ -98,7 +98,7 @@ func createdSrc(t *testing.T, body io.Reader) PackageSource {
 		t.Fatalf("expected a 5 byte source id, got %d bytes", buf.Len())
 	}
 
-	return PackageSource{
+	return {
 		Id: binary.BigEndian.Uint32(buf.Bytes()[1:5]),
 	}
 }
@@ -151,7 +151,7 @@ func putUint64(w *bytes.Buffer, v uint64) {
 func registerRoutesMux(l *Ledger, e *Economy) *http.ServeMux {
 	mux := http.NewServeMux()
 
-	registerRoutes(mux, &EconomyServer{e})
+	registerRoutes(mux, {e})
 
 	return mux
 }
@@ -1177,7 +1177,7 @@ func TestPlaceCreationLimit(t *testing.T) {
 		go func() {
 			res, err := srv.Client().Do(req)
 			if err != nil {
-				results <- result{
+				results <- {
 					id: id,
 					err: err,
 				}
@@ -1187,7 +1187,7 @@ func TestPlaceCreationLimit(t *testing.T) {
 
 			res.Body.Close()
 
-			results <- result{
+			results <- {
 				id: id,
 				status: res.StatusCode,
 			}
@@ -1373,7 +1373,7 @@ func TestRetryModelPublication(t *testing.T) {
 		t.Fatal("retry must return the same owned source")
 	}
 
-	request(User{
+	request({
 		Id: "other",
 	}, http.StatusBadRequest)
 }

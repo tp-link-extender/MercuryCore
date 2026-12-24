@@ -21,10 +21,10 @@ func applyPlan(p *pkgplanner.Planner, plan *prunePlan) error {
 				continue
 			}
 
-			if err := p.Emit("balance", ledger.Transfer{
+			if err := p.Emit("balance", {
 				{
-					Items: ledger.Items{
-						Many: ledger.ItemsMany{
+					Items: {
+						Many: {
 							ledger.Currency{
 								Id: currency,
 							}: ledger.Quantity(qty),
@@ -43,15 +43,15 @@ func applyPlan(p *pkgplanner.Planner, plan *prunePlan) error {
 	}
 
 	for _, id := range sortedUint32Keys(plan.places) {
-		if err := p.Emit("place", ledger.Transfer{
+		if err := p.Emit("place", {
 			{
 				Owner: ledger.User{
 					Id: plan.places[id],
 				},
 			},
 			{
-				Items: ledger.Items{
-					One: ledger.ItemsOne{
+				Items: {
+					One: {
 						ledger.NewPlace(id): {},
 					},
 				},
@@ -62,15 +62,15 @@ func applyPlan(p *pkgplanner.Planner, plan *prunePlan) error {
 	}
 
 	for _, id := range sortedStringKeys(plan.groups) {
-		if err := p.Emit("group", ledger.Transfer{
+		if err := p.Emit("group", {
 			{
 				Owner: ledger.User{
 					Id: plan.groups[id],
 				},
 			},
 			{
-				Items: ledger.Items{
-					One: ledger.ItemsOne{
+				Items: {
+					One: {
 						ledger.NewGroup(id): {},
 					},
 				},
@@ -83,15 +83,15 @@ func applyPlan(p *pkgplanner.Planner, plan *prunePlan) error {
 	for _, id := range sortedUint32Keys(plan.sources) {
 		switch source := plan.sources[id]; source.Kind {
 		case sourceUnlimited:
-			if err := p.Emit("unlimitedSource", ledger.Transfer{
+			if err := p.Emit("unlimitedSource", {
 				{
 					Owner: ledger.User{
 						Id: source.Owner,
 					},
 				},
 				{
-					Items: ledger.Items{
-						One: ledger.ItemsOne{
+					Items: {
+						One: {
 							ledger.UnlimitedSource{
 								Id: id,
 							}: {},
@@ -106,15 +106,15 @@ func applyPlan(p *pkgplanner.Planner, plan *prunePlan) error {
 				Id: id,
 			}
 
-			if err := p.Emit("limitedSource", ledger.Transfer{
+			if err := p.Emit("limitedSource", {
 				{
 					Owner: ledger.User{
 						Id: source.Owner,
 					},
 				},
 				{
-					Items: ledger.Items{
-						One: ledger.ItemsOne{
+					Items: {
+						One: {
 							limitedSource: {},
 						},
 					},
@@ -130,10 +130,10 @@ func applyPlan(p *pkgplanner.Planner, plan *prunePlan) error {
 			}
 
 			if total > 0 {
-				if err := p.Emit("limitedStock", ledger.Transfer{
+				if err := p.Emit("limitedStock", {
 					{
-						Items: ledger.Items{
-							Many: ledger.ItemsMany{
+						Items: {
+							Many: {
 								ledger.LimitedAsset{
 									Id: id,
 								}: ledger.Quantity(total),
@@ -152,13 +152,13 @@ func applyPlan(p *pkgplanner.Planner, plan *prunePlan) error {
 
 	for _, id := range sortedUint32Keys(plan.itemsOne) {
 		for _, user := range sortedStringKeys(plan.itemsOne[id]) {
-			if err := p.Emit("unlimitedItem", ledger.Transfer{
+			if err := p.Emit("unlimitedItem", {
 				{
 					Owner: ledger.UnlimitedSource{
 						Id: id,
 					},
-					Items: ledger.Items{
-						One: ledger.ItemsOne{
+					Items: {
+						One: {
 							ledger.UnlimitedAsset{
 								Id: id,
 							}: {},
@@ -183,13 +183,13 @@ func applyPlan(p *pkgplanner.Planner, plan *prunePlan) error {
 				continue
 			}
 
-			if err := p.Emit("limitedItem", ledger.Transfer{
+			if err := p.Emit("limitedItem", {
 				{
 					Owner: ledger.LimitedSource{
 						Id: id,
 					},
-					Items: ledger.Items{
-						Many: ledger.ItemsMany{
+					Items: {
+						Many: {
 							ledger.LimitedAsset{
 								Id: id,
 							}: ledger.Quantity(qty),

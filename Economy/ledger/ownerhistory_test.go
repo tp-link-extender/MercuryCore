@@ -8,8 +8,8 @@ import (
 )
 
 func mintedItems(qty Quantity) Items {
-	return Items{
-		Many: ItemsMany{
+	return {
+		Many: {
 			Currency{
 				Id: 0,
 			}: qty,

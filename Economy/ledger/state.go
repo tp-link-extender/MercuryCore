@@ -37,7 +37,7 @@ func (s *State) duplicateMint(t Transfer) error {
 func (s *State) getInventory(id Owner) *Items {
 	inv, ok := s.ownerItems[id]
 	if !ok {
-		inv = &Items{}
+		inv = {}
 		s.ownerItems[id] = inv
 
 		return inv
@@ -57,7 +57,7 @@ func (s *State) getInventory(id Owner) *Items {
 func (s *State) getOwnersMany(i CanOwnMany) *OwnersMany {
 	om, ok := s.itemOwnersMany[i]
 	if !ok {
-		om = &OwnersMany{}
+		om = {}
 		s.itemOwnersMany[i] = om
 	}
 
@@ -67,7 +67,7 @@ func (s *State) getOwnersMany(i CanOwnMany) *OwnersMany {
 func (s *State) getOwnersOne(i CanOwnOne) *OwnersOne {
 	oo, ok := s.itemOwnersOne[i]
 	if !ok {
-		oo = &OwnersOne{}
+		oo = {}
 		s.itemOwnersOne[i] = oo
 	}
 
@@ -167,7 +167,7 @@ func (s *State) collectPackageContents(src Source, into ItemsOne, seen map[Sourc
 		return
 	}
 
-	seen[src] = struct{}{}
+	seen[src] = {}
 
 	// a source always hands over the item it creates
 	switch src := src.(type) {
@@ -279,7 +279,7 @@ func (s *State) recordTimestamp(tid TransferID) {
 func (s *State) snapshotInventory(id Owner) Items {
 	inv, ok := s.ownerItems[id]
 	if !ok {
-		return Items{}
+		return {}
 	}
 
 	return inv.cloneNonZero()
@@ -410,7 +410,7 @@ func (s *State) tryApply(tid TransferID, t Transfer) error {
 }
 
 func makeState() State {
-	return State{
+	return {
 		ownerItems: make(map[Owner]*Items),
 		itemOwnersOne: make(map[CanOwnOne]*OwnersOne),
 		itemOwnersMany: make(map[CanOwnMany]*OwnersMany),
@@ -445,7 +445,7 @@ func (s *State) clone() State {
 func (s *State) snapshotOwnersMany(i CanOwnMany) OwnersMany {
 	om, ok := s.itemOwnersMany[i]
 	if !ok {
-		return OwnersMany{}
+		return {}
 	}
 
 	return om.clone()
@@ -454,7 +454,7 @@ func (s *State) snapshotOwnersMany(i CanOwnMany) OwnersMany {
 func (s *State) snapshotOwnersOne(i CanOwnOne) OwnersOne {
 	oo, ok := s.itemOwnersOne[i]
 	if !ok {
-		return OwnersOne{}
+		return {}
 	}
 
 	return oo.clone()

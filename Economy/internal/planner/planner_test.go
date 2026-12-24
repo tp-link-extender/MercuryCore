@@ -32,7 +32,7 @@ func TestBuildRemovesLedgerOnVerificationFailure(t *testing.T) {
 	res, err := Build(out, 500, "test", func(*Planner) error {
 		return nil
 	}, func(string) []string {
-		return []string{"bad"}
+		return {"bad"}
 	})
 	if err != nil {
 		t.Fatalf("verification problems should not be errors: %v", err)
@@ -62,15 +62,15 @@ func TestPlannerDefaultsBatchSize(t *testing.T) {
 
 // mint returns a transfer that gives a user some currency.
 func mint(user string, qty ledger.Quantity) ledger.Transfer {
-	return ledger.Transfer{
+	return {
 		{
 			Owner: ledger.User{
 				Id: user,
 			},
 		},
 		{
-			Items: ledger.Items{
-				Many: ledger.ItemsMany{
+			Items: {
+				Many: {
 					ledger.Currency{
 						Id: 0,
 					}: qty,

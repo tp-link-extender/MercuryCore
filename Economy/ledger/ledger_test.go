@@ -610,8 +610,8 @@ func TestTransferHistoryUser(t *testing.T) {
 	}
 
 	user6 := User{"user6"}
-	history2, err := l.TransferHistoryOwner(1, user6)
 
+	history2, err := l.TransferHistoryOwner(1, user6)
 	if err != nil {
 		t.Fatalf("TransferHistoryOwner: %v", err)
 	}
@@ -863,8 +863,8 @@ func TestAbstractions2(t *testing.T) {
 func TestAbstractions3(t *testing.T) {
 	_, e := newTestEconomy(t)
 	user := User{"testuser3"}
-	sid, err := e.Stipend(user)
 
+	sid, err := e.Stipend(user)
 	if err != nil {
 		t.Fatalf("Stipend: %v", err)
 	}
@@ -891,8 +891,8 @@ func TestAbstractions3(t *testing.T) {
 	}
 
 	user2 := User{"testuser4"}
-	history2, err := e.TransferHistoryOwner(2, user2)
 
+	history2, err := e.TransferHistoryOwner(2, user2)
 	if err != nil {
 		t.Fatalf("TransferHistoryOwner: %v", err)
 	}
@@ -1100,8 +1100,8 @@ func TestBuyPackage(t *testing.T) {
 	fund(t, e, creator, buyer)
 
 	pkgSrc, comps := createPackageFixture(t, e, creator, 3)
-	pkg, _, err := e.BuyPackage(buyer, pkgSrc, price)
 
+	pkg, _, err := e.BuyPackage(buyer, pkgSrc, price)
 	if err != nil {
 		t.Fatalf("BuyPackage: %v", err)
 	}
@@ -1229,8 +1229,8 @@ func TestBuyPackageSkipsOwnedComponents(t *testing.T) {
 func TestCreateLimitedSourceFailureIsClean(t *testing.T) {
 	_, e := newTestEconomy(t)
 	broke := User{"broke"}
-	src, _, err := e.CreateLimitedSource(broke, 1000)
 
+	src, _, err := e.CreateLimitedSource(broke, 1000)
 	if err == nil {
 		t.Fatalf("expected CreateLimitedSource to fail for a user with no currency")
 	}
@@ -1252,8 +1252,8 @@ func TestCreateLimitedSourceFailureStrandsNoStock(t *testing.T) {
 
 	// no currency at all, so the handover can't possibly be paid for
 	broke := User{"broke"}
-	src, _, err := e.CreateLimitedSource(broke, stock)
 
+	src, _, err := e.CreateLimitedSource(broke, stock)
 	if err == nil {
 		t.Fatalf("expected CreateLimitedSource to fail for a user with no currency")
 	}

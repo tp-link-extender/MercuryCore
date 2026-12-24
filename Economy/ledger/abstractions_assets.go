@@ -20,13 +20,13 @@ func (e *Economy) CreateLimitedSource(u User, qty Quantity) (src LimitedSource, 
 		handover := Transfer{
 			{
 				Owner: u,
-				Items: Items{
+				Items: {
 					Many: currencyItems(e.defaultCurrency, e.LimitedSourcePrice),
 				},
 			},
 			{
-				Items: Items{
-					One: ItemsOne{
+				Items: {
+					One: {
 						src: {},
 					},
 				},
@@ -34,15 +34,15 @@ func (e *Economy) CreateLimitedSource(u User, qty Quantity) (src LimitedSource, 
 		}
 		stock := Transfer{
 			{
-				Items: Items{
-					Many: ItemsMany{
+				Items: {
+					Many: {
 						src.Create(): qty,
 					},
 				},
 			},
 			{
 				Owner: src,
-				Items: Items{},
+				Items: {},
 			},
 		}
 
@@ -69,7 +69,7 @@ func (e *Economy) MintCurrency(u User, qty Quantity) (tid TransferID, err error)
 			Owner: u,
 		},
 		{
-			Items: Items{
+			Items: {
 				Many: currencyItems(e.defaultCurrency, qty),
 			},
 		},
@@ -100,7 +100,7 @@ func (e *Economy) Stipend(user User) (tid TransferID, err error) {
 			Owner: user,
 		},
 		{
-			Items: Items{
+			Items: {
 				Many: currencyItems(e.defaultCurrency, e.StipendAmount),
 			},
 		},
@@ -149,14 +149,14 @@ func (e *Economy) buyLimitedAsset(u User, src LimitedSource, priceEach, qty Quan
 	tf := Transfer{
 		{
 			Owner: u,
-			Items: Items{
+			Items: {
 				Many: currencyItems(e.defaultCurrency, Quantity(total)),
 			},
 		},
 		{
 			Owner: src,
-			Items: Items{
-				Many: ItemsMany{
+			Items: {
+				Many: {
 					a: qty,
 				},
 			},
@@ -181,14 +181,14 @@ func (e *Economy) buyUnlimitedAsset(u User, src UnlimitedSource, price Quantity,
 	tf := Transfer{
 		{
 			Owner: u,
-			Items: Items{
+			Items: {
 				Many: currencyItems(e.defaultCurrency, price),
 			},
 		},
 		{
 			Owner: src,
-			Items: Items{
-				One: ItemsOne{
+			Items: {
+				One: {
 					a: {},
 				},
 			},
@@ -198,7 +198,7 @@ func (e *Economy) buyUnlimitedAsset(u User, src UnlimitedSource, price Quantity,
 	if tid, err = e.ledger.transferPurchase(p, func(s *State) (Transfer, error) {
 		// Owning the source is how creators are represented, so checking the source here would stop them from ever buying their own asset. The thing that can only be owned once is the asset.
 		if s.ownsOne(u, a) {
-			return Transfer{}, fmt.Errorf("user %v already owns unlimited asset %v", u, a)
+			return {}, fmt.Errorf("user %v already owns unlimited asset %v", u, a)
 		}
 
 		return tf, nil
@@ -215,16 +215,16 @@ func (e *Economy) BuyUnlimitedAsset(u User, src UnlimitedSource, price Quantity)
 
 // createAt charges for an item whose ID the Site chose, so its records can be prepared before the charge.
 func (e *Economy) createAt(u User, item CanOwnOne, price Quantity) (TransferID, error) {
-	return e.ledger.transferNew(Transfer{
+	return e.ledger.transferNew({
 		{
 			Owner: u,
-			Items: Items{
+			Items: {
 				Many: currencyItems(e.defaultCurrency, price),
 			},
 		},
 		{
-			Items: Items{
-				One: ItemsOne{
+			Items: {
+				One: {
 					item: {},
 				},
 			},
@@ -260,13 +260,13 @@ func (e *Economy) createUnlimitedSourceWithPrice(u User, price Quantity, apply f
 		tf := Transfer{
 			{
 				Owner: u,
-				Items: Items{
+				Items: {
 					Many: currencyItems(e.defaultCurrency, price),
 				},
 			},
 			{
-				Items: Items{
-					One: ItemsOne{
+				Items: {
+					One: {
 						src: {},
 					},
 				},
@@ -299,7 +299,7 @@ func (e *Economy) CreateModelSource(u User, started uint64, publication string) 
 
 	tf, err := e.ledger.GetTransfer(tid)
 	if err != nil {
-		return UnlimitedSource{}, err
+		return {}, err
 	}
 
 	if tf[0].Owner == u && len(tf[1].Items.One) == 1 {
@@ -310,7 +310,7 @@ func (e *Economy) CreateModelSource(u User, started uint64, publication string) 
 		}
 	}
 
-	return UnlimitedSource{}, ErrDuplicateTransferID
+	return {}, ErrDuplicateTransferID
 }
 
 func (e *Economy) CreateUnlimitedSource(u User) (src UnlimitedSource, tid TransferID, err error) {
@@ -327,7 +327,7 @@ func (s *State) placesOf(u User) ItemsOne {
 
 	for item := range s.inventoryOne(u) {
 		if place, ok := item.(Place); ok {
-			places[place] = struct{}{}
+			places[place] = {}
 		}
 	}
 
@@ -346,13 +346,13 @@ func (e *Economy) createPlaceAt(u User, p Place, unlimited bool) (TransferID, er
 	tf := Transfer{
 		{
 			Owner: u,
-			Items: Items{
+			Items: {
 				Many: currencyItems(e.defaultCurrency, e.PlacePrice),
 			},
 		},
 		{
-			Items: Items{
-				One: ItemsOne{
+			Items: {
+				One: {
 					p: {},
 				},
 			},

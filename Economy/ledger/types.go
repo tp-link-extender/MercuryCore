@@ -254,12 +254,12 @@ func (LimitedSource) Type() Type {
 
 // NewGroup builds a Group with an exact ID, for importing existing database-backed groups.
 func NewGroup(id string) Group {
-	return Group{id}
+	return {id}
 }
 
 // NewPlace builds a Place with an exact ID, for importing existing database-backed places.
 func NewPlace(id uint32) Place {
-	return Place{id}
+	return {id}
 }
 
 func (Package) CanOwnOne() {}
@@ -320,23 +320,23 @@ func (Place) Type() Type {
 }
 
 func RandGroup() Group {
-	return Group{RandStringId()}
+	return {RandStringId()}
 }
 
 func RandLimitedSource() LimitedSource {
-	return LimitedSource{RandNumericId()}
+	return {RandNumericId()}
 }
 
 func RandPackageSource() PackageSource {
-	return PackageSource{RandNumericId()}
+	return {RandNumericId()}
 }
 
 func RandPlace() Place {
-	return Place{RandNumericId()}
+	return {RandNumericId()}
 }
 
 func RandUnlimitedSource() UnlimitedSource {
-	return UnlimitedSource{RandNumericId()}
+	return {RandNumericId()}
 }
 
 func (UnlimitedAsset) CanOwnOne() {}

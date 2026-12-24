@@ -10,7 +10,7 @@ func verifyLedger(path string, d *migrationData) []string {
 
 	l, err := ledger.NewLedger(path)
 	if err != nil {
-		return []string{fmt.Sprintf("reopen ledger: %v", err)}
+		return {fmt.Sprintf("reopen ledger: %v", err)}
 	}
 
 	defer l.Close()

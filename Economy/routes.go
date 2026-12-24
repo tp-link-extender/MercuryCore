@@ -146,7 +146,7 @@ func (e *EconomyServer) ownsOneRoute(w http.ResponseWriter, b *body) {
 		return
 	}
 
-	w.Write([]byte{b2i(e.OwnsOne(o, coo))})
+	w.Write({b2i(e.OwnsOne(o, coo))})
 }
 
 // fail writes a formatted error response.

@@ -8,8 +8,8 @@ func TestIssuableOnlyCoversUnlimitedAssets(t *testing.T) {
 	s := makeState()
 	held := UnlimitedSource{42}
 	holder := UnlimitedSource{7}
-	s.ownerItems[holder] = &Items{
-		One: ItemsOne{
+	s.ownerItems[holder] = {
+		One: {
 			held: {},
 		},
 	}
@@ -33,8 +33,8 @@ func TestIssuableOnlyCoversUnlimitedAssets(t *testing.T) {
 func TestPackageSourceCanIssue(t *testing.T) {
 	s := makeState()
 	pkgSrc := PackageSource{5}
-	s.ownerItems[pkgSrc] = &Items{
-		One: ItemsOne{
+	s.ownerItems[pkgSrc] = {
+		One: {
 			UnlimitedSource{42}: {},
 			UnlimitedSource{43}: {},
 		},
@@ -62,8 +62,8 @@ func TestPackageSourceCanIssueNestedPackage(t *testing.T) {
 	s := makeState()
 	inner := PackageSource{6}
 	outer := PackageSource{5}
-	s.ownerItems[outer] = &Items{
-		One: ItemsOne{
+	s.ownerItems[outer] = {
+		One: {
 			inner: {},
 		},
 	}
@@ -93,41 +93,41 @@ func TestForceApplyDeliversManyToBuyerOnSale(t *testing.T) {
 	asset := src.Create()
 	buyer := User{"buyer"}
 	creator := User{"creator"}
-	s.ownerItems[creator] = &Items{
-		One: ItemsOne{
+	s.ownerItems[creator] = {
+		One: {
 			src: {},
 		},
 	}
-	s.ownerItems[src] = &Items{
-		Many: ItemsMany{
+	s.ownerItems[src] = {
+		Many: {
 			asset: 5,
 		},
 	}
-	s.ownerItems[buyer] = &Items{
-		Many: ItemsMany{
+	s.ownerItems[buyer] = {
+		Many: {
 			currency: 100,
 		},
 	}
-	s.itemOwnersOne[src] = &OwnersOne{
+	s.itemOwnersOne[src] = {
 		creator: {},
 	}
-	s.itemOwnersMany[asset] = &OwnersMany{
+	s.itemOwnersMany[asset] = {
 		src: 5,
 	}
 
-	apply(t, &s, Transfer{
+	apply(t, &s, {
 		{
 			Owner: buyer,
-			Items: Items{
-				Many: ItemsMany{
+			Items: {
+				Many: {
 					currency: 30,
 				},
 			},
 		},
 		{
 			Owner: src,
-			Items: Items{
-				Many: ItemsMany{
+			Items: {
+				Many: {
 					asset: 3,
 				},
 			},
@@ -170,24 +170,24 @@ func TestForceApplyManyNonSale(t *testing.T) {
 	currency := Currency{0}
 	receiver := User{"receiver"}
 	sender := User{"sender"}
-	s.ownerItems[sender] = &Items{
-		Many: ItemsMany{
+	s.ownerItems[sender] = {
+		Many: {
 			currency: 100,
 		},
 	}
 
-	apply(t, &s, Transfer{
+	apply(t, &s, {
 		{
 			Owner: sender,
-			Items: Items{
-				Many: ItemsMany{
+			Items: {
+				Many: {
 					currency: 40,
 				},
 			},
 		},
 		{
 			Owner: receiver,
-			Items: Items{},
+			Items: {},
 		},
 	})
 
@@ -208,38 +208,38 @@ func TestForceApplySaleCurrencyGoesToSourceOwner(t *testing.T) {
 	asset := src.Create()
 	buyer := User{"buyer"}
 	creator := User{"creator"}
-	s.ownerItems[creator] = &Items{
-		One: ItemsOne{
+	s.ownerItems[creator] = {
+		One: {
 			src: {},
 		},
 	}
-	s.ownerItems[src] = &Items{
-		Many: ItemsMany{
+	s.ownerItems[src] = {
+		Many: {
 			asset: 5,
 		},
 	}
-	s.ownerItems[buyer] = &Items{
-		Many: ItemsMany{
+	s.ownerItems[buyer] = {
+		Many: {
 			currency: 100,
 		},
 	}
-	s.itemOwnersOne[src] = &OwnersOne{
+	s.itemOwnersOne[src] = {
 		creator: {},
 	}
 
-	apply(t, &s, Transfer{
+	apply(t, &s, {
 		{
 			Owner: buyer,
-			Items: Items{
-				Many: ItemsMany{
+			Items: {
+				Many: {
 					currency: 30,
 				},
 			},
 		},
 		{
 			Owner: src,
-			Items: Items{
-				Many: ItemsMany{
+			Items: {
+				Many: {
 					asset: 3,
 				},
 			},
@@ -261,25 +261,25 @@ func TestForceApplySaleCurrencyReachesUser(t *testing.T) {
 	buyer := User{"buyer"}
 	currency := Currency{0}
 	src := UnlimitedSource{2}
-	s.ownerItems[src] = &Items{
-		Many: ItemsMany{
+	s.ownerItems[src] = {
+		Many: {
 			currency: 50,
 		},
 	}
-	s.ownerItems[buyer] = &Items{}
+	s.ownerItems[buyer] = {}
 
-	apply(t, &s, Transfer{
+	apply(t, &s, {
 		{
 			Owner: src,
-			Items: Items{
-				Many: ItemsMany{
+			Items: {
+				Many: {
 					currency: 20,
 				},
 			},
 		},
 		{
 			Owner: buyer,
-			Items: Items{},
+			Items: {},
 		},
 	})
 

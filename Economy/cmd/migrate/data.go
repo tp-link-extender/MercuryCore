@@ -197,7 +197,7 @@ func (d *migrationData) detectConflicts() {
 		users := make(map[string]struct{}, len(creators))
 
 		for _, c := range creators {
-			users[c.UserID] = struct{}{}
+			users[c.UserID] = {}
 		}
 
 		if len(users) > 1 {

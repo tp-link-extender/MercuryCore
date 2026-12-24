@@ -12,7 +12,7 @@ func (e *Economy) buyPackage(u User, src PackageSource, price Quantity, retry *p
 	tid, err = e.ledger.transferPurchase(retry, func(s *State) (Transfer, error) {
 		contents := s.packageContents(src)
 		if !packageContentsHaveAsset(contents) {
-			return Transfer{}, ErrEmptyPackage
+			return {}, ErrEmptyPackage
 		}
 
 		// the package itself, plus every component the buyer doesn't already have
@@ -28,16 +28,16 @@ func (e *Economy) buyPackage(u User, src PackageSource, price Quantity, retry *p
 			issued.Add(item)
 		}
 
-		return Transfer{
+		return {
 			{
 				Owner: u,
-				Items: Items{
+				Items: {
 					Many: currencyItems(e.defaultCurrency, price),
 				},
 			},
 			{
 				Owner: src,
-				Items: Items{
+				Items: {
 					One: issued,
 				},
 			},
@@ -45,7 +45,7 @@ func (e *Economy) buyPackage(u User, src PackageSource, price Quantity, retry *p
 	})
 	if err != nil {
 		if errors.Is(err, ErrEmptyPackage) {
-			return p, TransferID{}, ErrEmptyPackage
+			return p, {}, ErrEmptyPackage
 		}
 
 		return p, tid, fmt.Errorf("buy package transfer %v: %w", tid, err)
@@ -105,28 +105,28 @@ func (e *Economy) AddPackageComponents(u User, src PackageSource, comps []Packag
 		}
 	}
 
-	tid, err := e.ledger.transferNew(Transfer{
+	tid, err := e.ledger.transferNew({
 		{
 			Owner: u,
-			Items: Items{
+			Items: {
 				One: items,
 			},
 		},
 		{
 			Owner: src,
-			Items: Items{},
+			Items: {},
 		},
 	})
 	if err != nil {
 		return nil, fmt.Errorf("add package components transfer %v: %w", tid, err)
 	}
 
-	return []TransferID{tid}, nil
+	return {tid}, nil
 }
 
 // AddPackageComponent nests one package inside another, by moving its source into the outer one.
 func (e *Economy) AddPackageComponent(u User, src, inner PackageSource) ([]TransferID, error) {
-	return e.AddPackageComponents(u, src, []PackageComponent{inner})
+	return e.AddPackageComponents(u, src, {inner})
 }
 
 // createPackageSourceWithPrice mints a package source and charges price for it. A zero price is free, since currencyItems returns no currency entry at zero.
@@ -146,13 +146,13 @@ func (e *Economy) createPackageSourceWithPrice(u User, comps []PackageComponent,
 		handover := Transfer{
 			{
 				Owner: u,
-				Items: Items{
+				Items: {
 					Many: currencyItems(e.defaultCurrency, price),
 				},
 			},
 			{
-				Items: Items{
-					One: ItemsOne{
+				Items: {
+					One: {
 						src: {},
 					},
 				},
@@ -161,13 +161,13 @@ func (e *Economy) createPackageSourceWithPrice(u User, comps []PackageComponent,
 		components := Transfer{
 			{
 				Owner: u,
-				Items: Items{
+				Items: {
 					One: items,
 				},
 			},
 			{
 				Owner: src,
-				Items: Items{},
+				Items: {},
 			},
 		}
 

@@ -38,11 +38,11 @@ func DeserialiseItemsOne(r io.Reader) (ItemsOne, error) {
 
 func DeserialiseItems(r io.Reader) (is Items, err error) {
 	if is.One, err = DeserialiseItemsOne(r); err != nil {
-		return Items{}, fmt.Errorf("decode ItemsOne: %w", err)
+		return {}, fmt.Errorf("decode ItemsOne: %w", err)
 	}
 
 	if is.Many, err = DeserialiseItemsMany(r); err != nil {
-		return Items{}, fmt.Errorf("decode ItemsMany: %w", err)
+		return {}, fmt.Errorf("decode ItemsMany: %w", err)
 	}
 
 	return
@@ -116,7 +116,7 @@ func (is Items) String() string {
 
 func (im *ItemsMany) Add(i CanOwnMany, qty Quantity) {
 	if *im == nil {
-		*im = ItemsMany{
+		*im = {
 			i: qty,
 		}
 
@@ -180,14 +180,14 @@ func (im ItemsMany) cloneNonZero() ItemsMany {
 
 func (io *ItemsOne) Add(i CanOwnOne) {
 	if *io == nil {
-		*io = ItemsOne{
-			i: struct{}{},
+		*io = {
+			i: {},
 		}
 
 		return
 	}
 
-	(*io)[i] = struct{}{}
+	(*io)[i] = {}
 }
 
 func (io ItemsOne) Equal(other ItemsOne) bool {
@@ -238,14 +238,14 @@ func (io ItemsOne) clone() ItemsOne {
 	out := make(ItemsOne, len(io))
 
 	for i := range io {
-		out[i] = struct{}{}
+		out[i] = {}
 	}
 
 	return out
 }
 
 func (is Items) clone() Items {
-	return Items{
+	return {
 		One: is.One.clone(),
 		Many: is.Many.clone(),
 	}
@@ -253,7 +253,7 @@ func (is Items) clone() Items {
 
 // cloneNonZero copies an inventory, dropping zero quantities the same way getInventory used to.
 func (is Items) cloneNonZero() Items {
-	return Items{
+	return {
 		One: is.One.clone(),
 		Many: is.Many.cloneNonZero(),
 	}
@@ -280,7 +280,7 @@ func SerialiseString(i StringItem, w io.Writer) {
 
 func SerialiseItem(i Item, w io.Writer) bool {
 	if i == nil {
-		w.Write([]byte{byte(TypeNil)})
+		w.Write({byte(TypeNil)})
 	} else if ni, ok := i.(NumericItem); ok {
 		SerialiseNumeric(ni, w)
 	} else if si, ok := i.(StringItem); ok {

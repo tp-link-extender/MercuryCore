@@ -38,7 +38,7 @@ func New(l *ledger.Ledger, batchSize int, prefix string) *Planner {
 		batchSize = 500
 	}
 
-	return &Planner{
+	return {
 		ledger: l,
 		base: uint64(time.Now().UnixNano()),
 		batchSize: batchSize,
@@ -94,7 +94,7 @@ func (p *Planner) Total() (total int) {
 func Build(out string, batchSize int, prefix string, emit func(*Planner) error, verify func(string) []string) (Result, error) {
 	l, err := ledger.NewLedger(out)
 	if err != nil {
-		return Result{}, fmt.Errorf("create ledger: %w", err)
+		return {}, fmt.Errorf("create ledger: %w", err)
 	}
 
 	p := New(l, batchSize, prefix)
@@ -103,12 +103,12 @@ func Build(out string, batchSize int, prefix string, emit func(*Planner) error, 
 
 	if planErr != nil {
 		os.Remove(out)
-		return Result{}, planErr
+		return {}, planErr
 	}
 
 	if closeErr != nil {
 		os.Remove(out)
-		return Result{}, closeErr
+		return {}, closeErr
 	}
 
 	res := Result{

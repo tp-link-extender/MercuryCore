@@ -93,11 +93,11 @@ func containsError(errors []string, want string) bool {
 }
 
 func fixtureSnapshot() *legacySnapshot {
-	return &legacySnapshot{
+	return {
 		Version: 2,
 		OldLedger: "testdata/old-ledger",
-		Users: []string{"userA", "userB"},
-		Assets: []legacyAsset{
+		Users: {"userA", "userB"},
+		Assets: {
 			{
 				ID: 1,
 				Type: 8,
@@ -124,7 +124,7 @@ func fixtureSnapshot() *legacySnapshot {
 				Name: "Nested Child",
 			},
 		},
-		Creators: []legacyCreator{
+		Creators: {
 			{
 				AssetID: 1,
 				UserID: "userA",
@@ -146,7 +146,7 @@ func fixtureSnapshot() *legacySnapshot {
 				UserID: "userA",
 			},
 		},
-		AssetOwners: []legacyAssetOwner{
+		AssetOwners: {
 			{
 				AssetID: 1,
 				UserID: "userB",
@@ -168,7 +168,7 @@ func fixtureSnapshot() *legacySnapshot {
 				UserID: "userB",
 			},
 		},
-		PackageChildren: []legacyPackageChild{
+		PackageChildren: {
 			{
 				PackageID: 2,
 				ChildID: 3,
@@ -182,25 +182,25 @@ func fixtureSnapshot() *legacySnapshot {
 				ChildID: 5,
 			},
 		},
-		Places: []legacyPlace{
+		Places: {
 			{
 				ID: 10,
 				Name: "Place",
 			},
 		},
-		PlaceOwners: []legacyPlaceOwner{
+		PlaceOwners: {
 			{
 				PlaceID: 10,
 				UserID: "userA",
 			},
 		},
-		Groups: []legacyGroup{
+		Groups: {
 			{
 				ID: "group1",
 				Name: "Group",
 			},
 		},
-		GroupOwners: []legacyGroupOwner{
+		GroupOwners: {
 			{
 				GroupID: "group1",
 				UserID: "userA",
@@ -208,7 +208,7 @@ func fixtureSnapshot() *legacySnapshot {
 		},
 		BalancesMicro: map[string]uint64{"userA": 50_000_000, "userB": 2_500_000},
 		DustMicro: map[string]uint64{"userB": 500_000},
-		LastStipends: map[string]uint64{},
+		LastStipends: {},
 	}
 }
 
@@ -244,7 +244,7 @@ func TestForceKeepsInputs(t *testing.T) {
 			Counts: make(map[string]int),
 		}
 
-		if err := runMigrate(options{
+		if err := runMigrate({
 			input: input,
 			out: out,
 			force: true,
@@ -273,8 +273,8 @@ func TestMigrationFixture(t *testing.T) {
 	}
 
 	path := filepath.Join(t.TempDir(), "migrated.db")
-	l, err := ledger.NewLedger(path)
 
+	l, err := ledger.NewLedger(path)
 	if err != nil {
 		t.Fatalf("NewLedger: %v", err)
 	}
@@ -296,7 +296,7 @@ func TestMigrationFixture(t *testing.T) {
 
 func TestMigrationRejectsMissingUser(t *testing.T) {
 	s := fixtureSnapshot()
-	s.Users = []string{"userA"}
+	s.Users = {"userA"}
 	data := buildMigrationData(s, "", false)
 
 	if len(data.errors) == 0 {
@@ -318,7 +318,7 @@ func TestMigrationRejectsMissingUser(t *testing.T) {
 
 func TestMigrationRejectsMultiplePackageParents(t *testing.T) {
 	s := fixtureSnapshot()
-	s.PackageChildren = append(s.PackageChildren, legacyPackageChild{
+	s.PackageChildren = append(s.PackageChildren, {
 		PackageID: 4,
 		ChildID: 3,
 	})
@@ -344,7 +344,7 @@ func TestMigrationRejectsMultiplePackageParents(t *testing.T) {
 func TestMigrationRejectsMultipleSourceOwners(t *testing.T) {
 	t.Run("creator", func(t *testing.T) {
 		s := fixtureSnapshot()
-		s.Creators = append(s.Creators, legacyCreator{
+		s.Creators = append(s.Creators, {
 			AssetID: 1,
 			UserID: "userB",
 		})
@@ -355,7 +355,7 @@ func TestMigrationRejectsMultipleSourceOwners(t *testing.T) {
 	})
 	t.Run("place", func(t *testing.T) {
 		s := fixtureSnapshot()
-		s.PlaceOwners = append(s.PlaceOwners, legacyPlaceOwner{
+		s.PlaceOwners = append(s.PlaceOwners, {
 			PlaceID: 10,
 			UserID: "userB",
 		})
@@ -366,7 +366,7 @@ func TestMigrationRejectsMultipleSourceOwners(t *testing.T) {
 	})
 	t.Run("group", func(t *testing.T) {
 		s := fixtureSnapshot()
-		s.GroupOwners = append(s.GroupOwners, legacyGroupOwner{
+		s.GroupOwners = append(s.GroupOwners, {
 			GroupID: "group1",
 			UserID: "userB",
 		})
@@ -387,7 +387,7 @@ func TestMigrationRejectsUnknownFallbackUser(t *testing.T) {
 
 func TestMigrationSkipsMissingUser(t *testing.T) {
 	s := fixtureSnapshot()
-	s.Users = []string{"userA"}
+	s.Users = {"userA"}
 	data := buildMigrationData(s, "", true)
 
 	if len(data.errors) > 0 {
@@ -405,10 +405,10 @@ func TestMigrationSkipsMissingUser(t *testing.T) {
 
 func TestMigrationSkipsPackageOrphans(t *testing.T) {
 	s := fixtureSnapshot()
-	s.PackageChildren = append(s.PackageChildren, legacyPackageChild{
+	s.PackageChildren = append(s.PackageChildren, {
 		PackageID: 999,
 		ChildID: 3,
-	}, legacyPackageChild{
+	}, {
 		PackageID: 2,
 		ChildID: 999,
 	})

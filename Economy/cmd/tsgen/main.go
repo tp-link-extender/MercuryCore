@@ -95,7 +95,7 @@ func iotaBlock(gen *ast.GenDecl) ([]constant, error) {
 			return nil, fmt.Errorf("%s must take its value from implicit iota", name)
 		}
 
-		consts = append(consts, constant{
+		consts = append(consts, {
 			name: name,
 			value: i,
 		})
@@ -256,27 +256,27 @@ func stringFormat(fn *ast.FuncDecl, idType string) (string, error) {
 
 func describe(name string, ms map[string]*ast.FuncDecl, values map[string]int) (kind, error) {
 	if ms["ID"] == nil || ms["String"] == nil {
-		return kind{}, fmt.Errorf("%s needs both ID and String methods", name)
+		return {}, fmt.Errorf("%s needs both ID and String methods", name)
 	}
 
 	typeName, err := returnedIdent(ms["Type"])
 	if err != nil {
-		return kind{}, fmt.Errorf("%s.Type: %w", name, err)
+		return {}, fmt.Errorf("%s.Type: %w", name, err)
 	}
 
 	typeByte, ok := values[typeName]
 	if !ok {
-		return kind{}, fmt.Errorf("%s.Type returns %s, which is not a Type constant", name, typeName)
+		return {}, fmt.Errorf("%s.Type returns %s, which is not a Type constant", name, typeName)
 	}
 
 	idType, err := idKind(ms["ID"])
 	if err != nil {
-		return kind{}, fmt.Errorf("%s.ID: %w", name, err)
+		return {}, fmt.Errorf("%s.ID: %w", name, err)
 	}
 
 	format, err := stringFormat(ms["String"], idType)
 	if err != nil {
-		return kind{}, fmt.Errorf("%s.String: %w", name, err)
+		return {}, fmt.Errorf("%s.String: %w", name, err)
 	}
 
 	k := kind{
@@ -296,7 +296,7 @@ func describe(name string, ms map[string]*ast.FuncDecl, values map[string]int) (
 	if ms["Create"] != nil {
 		k.create, err = createdType(ms["Create"])
 		if err != nil {
-			return kind{}, fmt.Errorf("%s.Create: %w", name, err)
+			return {}, fmt.Errorf("%s.Create: %w", name, err)
 		}
 	}
 

@@ -40,15 +40,15 @@ func (l *Ledger) GetTransfer(tid TransferID) (t Transfer, err error) {
 func decodeTransfer(k, v []byte) (TransferWithID, error) {
 	t, err := DeserialiseTransfer(bytes.NewReader(v))
 	if err != nil {
-		return TransferWithID{}, fmt.Errorf("decode transfer: %w", err)
+		return {}, fmt.Errorf("decode transfer: %w", err)
 	}
 
 	id, err := DeserialiseTransferID(k)
 	if err != nil {
-		return TransferWithID{}, fmt.Errorf("decode transfer ID: %w", err)
+		return {}, fmt.Errorf("decode transfer ID: %w", err)
 	}
 
-	return TransferWithID{
+	return {
 		ID: id,
 		Transfer: t,
 	}, nil
@@ -105,7 +105,7 @@ func (l *Ledger) TransferHistoryOwner(n int, o Owner) (twids []TransferWithID, e
 		// Seek past the end of this owner's key range (transfer IDs are at
 		// most 8+255 bytes, so 512 bytes of 0xFF clears them), then walk
 		// backwards collecting the newest n entries.
-		seek := append(append([]byte{}, prefix...), bytes.Repeat([]byte{0xFF}, 512)...)
+		seek := append(append([]byte{}, prefix...), bytes.Repeat({0xFF}, 512)...)
 		c := index.Cursor()
 
 		c.Seek(seek)
@@ -149,7 +149,7 @@ func indexTransfer(tx *bolt.Tx, tid TransferID, t Transfer) error {
 
 		key := append(ownerIndexPrefix(s.Owner), tid.Serialise()...)
 
-		if err := bucket.Put(key, []byte{1}); err != nil {
+		if err := bucket.Put(key, {1}); err != nil {
 			return fmt.Errorf("put owner history entry: %w", err)
 		}
 	}

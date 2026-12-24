@@ -62,7 +62,7 @@ func collectPrimaryRemoved(led *ledger.Ledger, dbAssets map[uint32]dbAsset, pack
 	for _, pc := range packageChildren {
 		removed[pc.PackageID] = "package"
 		removed[pc.ChildID] = "packageChild"
-		children[pc.ChildID] = struct{}{}
+		children[pc.ChildID] = {}
 	}
 
 	oneItems := led.AllOneItems()
@@ -71,7 +71,7 @@ func collectPrimaryRemoved(led *ledger.Ledger, dbAssets map[uint32]dbAsset, pack
 	for item := range oneItems {
 		switch item := item.(type) {
 		case ledger.PackageSource:
-			packageSources[item.Id] = struct{}{}
+			packageSources[item.Id] = {}
 			removed[item.Id] = "package"
 		case ledger.Package:
 			removed[item.Id] = "package"
@@ -80,13 +80,13 @@ func collectPrimaryRemoved(led *ledger.Ledger, dbAssets map[uint32]dbAsset, pack
 
 	for id, asset := range dbAssets {
 		if asset.Type == 32 {
-			packageSources[id] = struct{}{}
+			packageSources[id] = {}
 			removed[id] = "package"
 		}
 	}
 
 	for _, pc := range packageChildren {
-		packageSources[pc.PackageID] = struct{}{}
+		packageSources[pc.PackageID] = {}
 	}
 
 	seen := make(map[uint32]struct{})
@@ -98,7 +98,7 @@ func collectPrimaryRemoved(led *ledger.Ledger, dbAssets map[uint32]dbAsset, pack
 			return nil
 		}
 
-		seen[id] = struct{}{}
+		seen[id] = {}
 		removed[id] = "package"
 		inv := led.Inventory(ledger.PackageSource{
 			Id: id,
@@ -107,20 +107,20 @@ func collectPrimaryRemoved(led *ledger.Ledger, dbAssets map[uint32]dbAsset, pack
 		for item := range inv.One {
 			switch item := item.(type) {
 			case ledger.PackageSource:
-				packageSources[item.Id] = struct{}{}
+				packageSources[item.Id] = {}
 
 				if err := walk(item.Id); err != nil {
 					return err
 				}
 			case ledger.UnlimitedSource:
 				removed[item.Id] = "packageChild"
-				children[item.Id] = struct{}{}
+				children[item.Id] = {}
 			case ledger.LimitedSource:
 				removed[item.Id] = "packageChild"
-				children[item.Id] = struct{}{}
+				children[item.Id] = {}
 			case ledger.Package:
 				removed[item.Id] = "packageChild"
-				children[item.Id] = struct{}{}
+				children[item.Id] = {}
 			default:
 				return fmt.Errorf("package source %d holds unexpected item %v", id, item)
 			}
@@ -152,9 +152,9 @@ func collectPrimaryRemoved(led *ledger.Ledger, dbAssets map[uint32]dbAsset, pack
 				continue
 			}
 
-			packageSources[ps.Id] = struct{}{}
+			packageSources[ps.Id] = {}
 			removed[source.ID()] = "packageChild"
-			children[source.ID()] = struct{}{}
+			children[source.ID()] = {}
 		}
 	}
 
@@ -239,10 +239,10 @@ func singleOwner(led *ledger.Ledger, source ledger.CanOwnOne) (ledger.Owner, boo
 func resolveUserOwner(led *ledger.Ledger, owner ledger.Owner) (ledger.User, bool) {
 	for seen := make(map[ledger.Owner]struct{}); ; {
 		if _, ok := seen[owner]; ok {
-			return ledger.User{}, false
+			return {}, false
 		}
 
-		seen[owner] = struct{}{}
+		seen[owner] = {}
 
 		switch current := owner.(type) {
 		case ledger.User:
@@ -250,12 +250,12 @@ func resolveUserOwner(led *ledger.Ledger, owner ledger.Owner) (ledger.User, bool
 		case ledger.LimitedSource, ledger.PackageSource, ledger.UnlimitedSource:
 			next, ok := singleOwner(led, owner.(ledger.CanOwnOne))
 			if !ok {
-				return ledger.User{}, false
+				return {}, false
 			}
 
 			owner = next
 		default:
-			return ledger.User{}, false
+			return {}, false
 		}
 	}
 }
@@ -307,7 +307,7 @@ func addSource(plan *prunePlan, id uint32, kind sourceKind, owners ledger.Owners
 		return fmt.Errorf("asset %d source has no user owner", id)
 	}
 
-	plan.sources[id] = sourcePlan{
+	plan.sources[id] = {
 		ID: id,
 		Kind: kind,
 		Owner: owner,
@@ -358,7 +358,7 @@ func userOwners(owners ledger.OwnersOne) (map[string]struct{}, error) {
 			return nil, fmt.Errorf("is owned by %T, not a user", owner)
 		}
 
-		out[user.Id] = struct{}{}
+		out[user.Id] = {}
 	}
 
 	return out, nil

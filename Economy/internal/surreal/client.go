@@ -21,13 +21,13 @@ type Client struct {
 // Auth returns the sign-in details for user. root signs in at root level; any other user is a database user, which only exists in namespace/database.
 func Auth(namespace, database, user, pass string) surrealdb.Auth {
 	if user == "root" {
-		return surrealdb.Auth{
+		return {
 			Username: user,
 			Password: pass,
 		}
 	}
 
-	return surrealdb.Auth{
+	return {
 		Namespace: namespace,
 		Database: database,
 		Username: user,
@@ -117,7 +117,7 @@ func NewWithTimeout(endpoint, namespace, database, user, pass string, timeout ti
 		return nil, fmt.Errorf("sign in to surreal: %w", err)
 	}
 
-	return &Client{
+	return {
 		ctx: ctx,
 		db: db,
 	}, nil
