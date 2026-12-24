@@ -1,3 +1,7 @@
+<script lang="ts">
+	import { m } from "#lib/paraglide/messages.js"
+</script>
+
 <div class="relative lg:(transform translate-x--10vw)">
 	<div class="transform translate-x-7vw">
 		<img
@@ -5,7 +9,7 @@
 			class="absolute w-5/6 lg:w-full"
 			src="/about_assets/library2.png"
 			loading="lazy"
-			alt="Screenshot of Mercury library usage" />
+			alt={m.public_about_library_alt()} />
 	</div>
 	<div class="transform translate-y-15vh">
 		<img
@@ -13,7 +17,7 @@
 			class="absolute w-5/6 lg:w-full"
 			src="/about_assets/library1.png"
 			loading="lazy"
-			alt="Screenshot of Mercury library usage" />
+			alt={m.public_about_library_alt()} />
 	</div>
 </div>
 

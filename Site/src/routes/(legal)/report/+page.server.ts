@@ -1,4 +1,5 @@
 import { error, redirect } from "@sveltejs/kit"
+import { m } from "#lib/paraglide/messages.js"
 import { reportPath } from "#lib/reportUrl.ts"
 import { authorise } from "#lib/server/auth.ts"
 import { reporteeOf } from "#lib/server/db/moderation.ts"
@@ -13,10 +14,10 @@ export async function load({ locals, url }: PageServerLoadEvent) {
 	if (!reportee || !rawReportUrl) redirect(302, "/home")
 
 	const reportedUrl = reportPath(rawReportUrl)
-	if (!reportedUrl) error(400, "Invalid report URL")
+	if (!reportedUrl) error(400, m.public_report_invalid_url())
 
 	const reporteeUser = await reporteeOf(reportee)
-	if (!reporteeUser) error(400, "Invalid user")
+	if (!reporteeUser) error(400, m.public_report_invalid_user())
 
 	return {
 		reportee,

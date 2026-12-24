@@ -11,11 +11,11 @@
 	const [primary, ...alternates] = $derived(downloadOrder[data.platform])
 </script>
 
-<Head name={data.siteName} title="Download" />
+<Head name={data.siteName} title={m.footer_download()} />
 
 <div class="download light-text relative isolate flex items-center justify-center px-5">
 	<Horizon />
-	<h1 class="sr-only">Download the {data.siteName} client</h1>
+	<h1 class="sr-only">{m.public_download_heading({ siteName: data.siteName })}</h1>
 	<div class="actions grid w-full max-w-80 gap-3">
 		<div class="relative h-32 sm:h-36 -translate-y-6" aria-hidden="true">
 			<div class="absolute inset-x-0 -inset-y-1/4">

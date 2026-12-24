@@ -15,7 +15,7 @@ const schema = type({
 	_npassword: "16 <= string <= 6969",
 	// 32 random bytes in base64url, matching the route matcher; anything else never reaches the hash
 	token: type(/^[\w-]{43}$/).configure({
-		problem: "must be a valid recovery token",
+		problem: () => m.public_recovery_token_invalid(),
 	}),
 })
 

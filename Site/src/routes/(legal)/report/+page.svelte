@@ -3,37 +3,44 @@
 	import Select from "#components/forms/Select.svelte"
 	import Textarea from "#components/forms/Textarea.svelte"
 	import Head from "#components/Head.svelte"
+	import { formatNumber } from "#lib/i18n.ts"
+	import { m } from "#lib/paraglide/messages.js"
 	import { formData } from "./report.remote.js"
 	import reports from "./reports"
 
 	const { data } = $props()
 
 	const isPlace = $derived(data.url.startsWith("/place/"))
-	const subject = $derived(isPlace ? "this place" : data.reportee)
 </script>
 
 <Head
 	name={data.siteName}
-	title={isPlace ? "Report place" : `Report ${data.reportee}`} />
+	title={isPlace
+		? m.public_report_title_place()
+		: m.public_report_title_user({ username: data.reportee })} />
 
-<h1 class="ctnr">Report</h1>
+<h1 class="ctnr">{m.public_report_heading()}</h1>
 
 <div class="ctnr pt-12 light-text">
 	<h2 class="text-xl pb-6">
-		Tell us how you think {subject} is breaking the rules.
+		{isPlace
+			? m.public_report_intro_place()
+			: m.public_report_intro_user({ username: data.reportee })}
 	</h2>
 
-	<Form {formData} submit="<fa fa-flag></fa> Submit">
+	<Form {formData} submit="<fa fa-flag></fa> {m.common_submit()}">
 		<Select
 			{formData}
 			options={reports}
 			name="category"
-			label="Report category" />
+			label={m.public_report_category()} />
 		<Textarea
 			{formData}
 			name="note"
-			label="Further information"
-			placeholder="Up to 1,000 characters"
+			label={m.public_report_note()}
+			placeholder={m.develop_asset_description_placeholder({
+				maxLength: formatNumber(1000)
+			})}
 			rows={5} />
 	</Form>
 </div>

@@ -15,7 +15,7 @@ const schema = type({
 	email: type("string <= 254")
 		.and(type(/^[^\s@]+@[^\s@]+$/))
 		.configure({
-			problem: "must be a valid RFC-5321 email address",
+			problem: () => m.public_email_invalid(),
 		}),
 })
 

@@ -21,7 +21,7 @@ import { usernameTest } from "#lib/typeTests.ts"
 import type { ClientForm } from "#lib/validate.ts"
 import { form, getRequestEvent } from "$app/server"
 
-const emailProblem = "must be a valid RFC-5321 email address"
+const emailProblem = (): string => m.public_email_invalid()
 
 const schemaInitial = type({
 	_cpassword: "16 <= string <= 6969",
@@ -140,7 +140,7 @@ export const register: ClientForm<typeof schema.infer> = form(
 				invalid(issues.username(m.register_username_taken()))
 			// The database is stricter about addresses than the schema, for example about "a..b@example.com"
 			if (err.message.includes("for field `email`"))
-				invalid(issues.email(emailProblem))
+				invalid(issues.email(emailProblem()))
 			throw err
 		}
 		if (!user) {

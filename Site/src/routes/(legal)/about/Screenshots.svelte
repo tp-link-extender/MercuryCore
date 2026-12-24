@@ -1,3 +1,7 @@
+<script lang="ts">
+	import { m } from "#lib/paraglide/messages.js"
+</script>
+
 <div class="relative">
 	<div>
 		<img
@@ -5,7 +9,7 @@
 			class="absolute w-5/6 lg:w-full"
 			src="/about_assets/screenshot1.png"
 			loading="lazy"
-			alt="Screenshot of Mercury games page" />
+			alt={m.public_about_games_alt()} />
 	</div>
 	<div class="transform translate-x-7vw translate-y-16vh">
 		<img
@@ -13,7 +17,7 @@
 			class="absolute w-5/6 lg:w-full"
 			src="/about_assets/screenshot2.png"
 			loading="lazy"
-			alt="Screenshot of Mercury catalog page" />
+			alt={m.public_about_catalog_alt()} />
 	</div>
 	<div class="transform translate-x-14vw translate-y--16vh">
 		<img
@@ -21,7 +25,7 @@
 			class="absolute w-5/6 lg:w-full"
 			src="/about_assets/screenshot3.png"
 			loading="lazy"
-			alt="Screenshot of Mercury profile page" />
+			alt={m.public_about_profile_alt()} />
 	</div>
 </div>
 

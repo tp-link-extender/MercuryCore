@@ -1,4 +1,5 @@
 import { error, redirect } from "@sveltejs/kit"
+import { m } from "#lib/paraglide/messages.js"
 import { authorise } from "#lib/server/auth.ts"
 import { unmoderate } from "#lib/server/db/moderation.ts"
 import { ratelimited, tooManyRequests } from "#lib/server/ratelimit.ts"
@@ -14,9 +15,9 @@ export const reactivateForm = form(async () => {
 
 	const userModeration = await getModeration(user.id)
 	if (new Date(userModeration.timeEnds).getTime() > Date.now())
-		error(400, "Your moderation action has not yet ended")
+		error(400, m.public_moderation_not_ended())
 	if (userModeration.type === "Termination")
-		error(400, "You cannot reactivate your account")
+		error(400, m.public_moderation_cannot_reactivate())
 
 	await unmoderate(user.id)
 
