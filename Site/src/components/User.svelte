@@ -128,6 +128,8 @@
 	/* sus */
 	:global(a):hover .pfp {
 		background: var(--hover) !important;
+		/* a shadow rather than a border, so nothing moves. The hover background can match what is behind it */
+		box-shadow: 0 0 0 1px var(--grey-text);
 	}
 
 	img,
