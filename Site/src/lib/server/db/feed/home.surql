@@ -29,6 +29,11 @@ SELECT
 	0 AS replies,
 	visibility,
 	fn::currentContent($this.content) AS currentContent
-FROM comment WHERE type = ["status"]
-ORDER BY pinned DESC, created DESC
-LIMIT 40;
+FROM (
+	# The newest posts are found by their ids first, as SurrealDB otherwise computes the author of every status before sorting them
+	SELECT VALUE id FROM (
+		SELECT id, pinned, created FROM comment WHERE type = ["status"]
+		ORDER BY pinned DESC, created DESC
+		LIMIT 40
+	)
+);
