@@ -13,7 +13,10 @@
 	<div class="flex pb-6">
 		<h1 class="w-1/2">
 			<span class="pr-6">Groups</span>
-			<a href="/groups/create" class="btn btn-primary">Create</a>
+			<a href="/groups/create" class="btn btn-primary">
+				<fa fa-plus class="pr-2" aria-hidden="true"></fa>
+				Create
+			</a>
 		</h1>
 	</div>
 
