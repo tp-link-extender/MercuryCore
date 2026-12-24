@@ -1,5 +1,5 @@
 import fs from "node:fs"
-import { error } from "@sveltejs/kit"
+import { error, invalid } from "@sveltejs/kit"
 import { type } from "arktype"
 import { m } from "#lib/paraglide/messages.js"
 import { autoApproveAssets } from "#lib/permissionLevels.ts"
@@ -83,7 +83,7 @@ export const settingsForm: ClientForm<typeof schema.infer> = form(
 			const listing = await assetListing(f, assetId, asset.type)
 			if (!listing.ok) error(500, economyConnFailed)
 			if (listing.value.inPackage)
-				return issues.forSale(m.catalog_package_item_for_sale())
+				invalid(issues.forSale(m.catalog_package_item_for_sale()))
 		}
 
 		const review = !autoApproveAssets(user.permissionLevel)
@@ -110,26 +110,26 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 	async ({ asset: file, id }, issues) => {
 		const { fetch: f, getClientAddress } = getRequestEvent()
 
-		if (file.size === 0) return issues.asset(m.catalog_upload_required())
+		if (file.size === 0) invalid(issues.asset(m.catalog_upload_required()))
 		const { asset, assetId, user } = await editableAsset(id, {
 			forbidden: "You do not have permission to edit this asset",
 			minLevel: 4,
 		})
 		const sizeProblem = uploadSizeProblem(asset.type, file.size)
-		if (sizeProblem) return issues.asset(sizeProblem)
+		if (sizeProblem) invalid(issues.asset(sizeProblem))
 
 		// packages are collections of assets and don't have a file of their own to replace
 		if (asset.type === 32)
-			return issues.asset("Packages cannot be reuploaded")
+			invalid(issues.asset("Packages cannot be reuploaded"))
 
 		// A texture is not in the review queue, so it can only be replaced through its item, which is
 		if (asset.type === 1 && user.permissionLevel < 3)
-			return issues.asset(m.catalog_reupload_texture())
+			invalid(issues.asset(m.catalog_reupload_texture()))
 
 		// a moderated asset can't be taken out of moderation by its owner reuploading it
 		const allowModerated = user.permissionLevel >= 4
 		if (asset.visibility === "Moderated" && !allowModerated)
-			return issues.asset(m.catalog_reupload_moderated())
+			invalid(issues.asset(m.catalog_reupload_moderated()))
 
 		// limited before reading and validating the file, so invalid-image spam still counts
 		if (user.permissionLevel < 3) {
@@ -139,7 +139,7 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 				getClientAddress,
 				30
 			)
-			if (limit) return limit
+			if (limit) invalid(limit)
 		}
 
 		let buf: ArrayBuffer
@@ -147,7 +147,7 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 			buf = await file.arrayBuffer()
 		} catch (err) {
 			console.error(err)
-			return issues.asset(m.catalog_upload_failed())
+			invalid(issues.asset(m.catalog_upload_failed()))
 		}
 
 		const autoApprove = autoApproveAssets(user.permissionLevel)
@@ -159,10 +159,11 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 		const assetType = asset.type
 		if (isVersionedUploadType(assetType)) {
 			const prepared = await prepareVersionedUpload(assetType, file, buf)
-			if (!prepared.ok) return issues.asset(prepared.problem)
+			if (!prepared.ok) invalid(issues.asset(prepared.problem))
 			const visibility = autoApprove ? "Visible" : "Pending"
+			let replaced: boolean
 			try {
-				const replaced = await replaceVersionedUpload(
+				replaced = await replaceVersionedUpload(
 					f,
 					assetId,
 					asset,
@@ -171,12 +172,12 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 					upload,
 					visibility
 				)
-				if (!replaced)
-					return issues.asset(versionedReuploadChanged(assetType))
 			} catch (err) {
 				console.error("Asset reupload failed", err)
-				return issues.asset(versionedUploadFailed(assetType))
+				invalid(issues.asset(versionedUploadFailed(assetType)))
 			}
+			if (!replaced)
+				invalid(issues.asset(versionedReuploadChanged(assetType)))
 			return {
 				success: autoApprove
 					? m.catalog_reupload_approved()
@@ -190,7 +191,7 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 			buf,
 			user.permissionLevel
 		)
-		if (problem) return issues.asset(problem)
+		if (problem) invalid(issues.asset(problem))
 
 		// Encoded first, as a broken image must not send the item back to review
 		let images: Awaited<ReturnType<typeof itemImages>>
@@ -198,7 +199,7 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 			images = await itemImages(assetType, file, buf)
 		} catch (err) {
 			console.error(err)
-			return issues.asset(m.catalog_upload_failed())
+			invalid(issues.asset(m.catalog_upload_failed()))
 		}
 
 		// Hide unreviewed content before replacing files at their live paths.
@@ -210,7 +211,7 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 				visibility: "Pending",
 			}))
 		)
-			return issues.asset(m.catalog_reupload_moderated())
+			invalid(issues.asset(m.catalog_reupload_moderated()))
 
 		// Staff uploads (hats, gear, models etc.) are raw files with no linked image asset
 		const jobs = images
@@ -226,7 +227,7 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 
 		// A failed save can still have replaced one of the files
 		await reuploadSaved(upload.asset, !autoApprove)
-		if (!saved) return issues.asset(m.catalog_upload_failed())
+		if (!saved) invalid(issues.asset(m.catalog_upload_failed()))
 
 		// A failed replacement must never approve the previous file.
 		if (
@@ -237,7 +238,7 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 				visibility: "Visible",
 			}))
 		)
-			return issues.asset(m.catalog_reupload_moderated())
+			invalid(issues.asset(m.catalog_reupload_moderated()))
 
 		if ([11, 12].includes(asset.type))
 			try {

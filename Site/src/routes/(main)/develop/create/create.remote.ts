@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto"
 import fs from "node:fs"
-import { redirect } from "@sveltejs/kit"
+import { invalid, redirect } from "@sveltejs/kit"
 import { type } from "arktype"
 import {
 	balance,
@@ -59,10 +59,10 @@ export const formData: ClientForm<typeof schema.infer> = form(
 		const { user } = await authorise(locals)
 
 		if (!canCreateAssetType(assetType, user.permissionLevel))
-			return issues.type(m.develop_asset_type_forbidden())
+			invalid(issues.type(m.develop_asset_type_forbidden()))
 		const assetTypeId = typeToNumber[assetType]
 		const sizeProblem = uploadSizeProblem(assetTypeId, asset.size)
-		if (sizeProblem) return issues.asset(sizeProblem)
+		if (sizeProblem) invalid(issues.asset(sizeProblem))
 
 		if (user.permissionLevel < 3) {
 			const limit = ratelimitRemote(
@@ -71,7 +71,7 @@ export const formData: ClientForm<typeof schema.infer> = form(
 				getClientAddress,
 				30
 			)
-			if (limit) return limit
+			if (limit) invalid(limit)
 		}
 
 		// Read the upload into memory before creating any Economy sources
@@ -80,7 +80,7 @@ export const formData: ClientForm<typeof schema.infer> = form(
 			buf = await asset.arrayBuffer()
 		} catch (e) {
 			console.error(e)
-			return issues.asset(m.catalog_upload_failed())
+			invalid(issues.asset(m.catalog_upload_failed()))
 		}
 
 		const u = new User(user.id)
@@ -96,7 +96,7 @@ export const formData: ClientForm<typeof schema.infer> = form(
 				asset,
 				buf
 			)
-			if (!prepared.ok) return issues.asset(prepared.problem)
+			if (!prepared.ok) invalid(issues.asset(prepared.problem))
 
 			let createdId: number | undefined
 			try {
@@ -120,7 +120,7 @@ export const formData: ClientForm<typeof schema.infer> = form(
 				console.error(`${assetType} upload failed`, error)
 			}
 			if (createdId === undefined)
-				return issues.asset(versionedUploadFailed(assetTypeId))
+				invalid(issues.asset(versionedUploadFailed(assetTypeId)))
 			redirect(302, `/catalog/${createdId}/${encode(filteredName)}`)
 		}
 
@@ -129,10 +129,10 @@ export const formData: ClientForm<typeof schema.infer> = form(
 			images = await itemImages(assetTypeId, asset, buf)
 		} catch (e) {
 			console.error(e)
-			return issues.asset(m.catalog_upload_failed())
+			invalid(issues.asset(m.catalog_upload_failed()))
 		}
 		if (!images || !isGraphicType(assetType))
-			return issues.type(m.develop_asset_type_forbidden())
+			invalid(issues.type(m.develop_asset_type_forbidden()))
 		const { texture, thumb } = images
 
 		const paid = user.permissionLevel < 3 && isClothing(assetType)
@@ -140,13 +140,13 @@ export const formData: ClientForm<typeof schema.infer> = form(
 			// Avoid creating an unused texture source when the creator cannot afford the garment.
 			const [funds, fees] = await Promise.all([balance(f, u), prices(f)])
 			if (!funds.ok || !fees.ok)
-				return issues(m.economy_balance_unavailable())
+				invalid(issues(m.economy_balance_unavailable()))
 			if (funds.value < fees.value.unlimitedSourcePrice)
-				return issues(m.develop_clothing_insufficient_funds())
+				invalid(issues(m.develop_clothing_insufficient_funds()))
 		}
 
 		const createdImageAsset = await createUnlimitedSourceFree(f, u)
-		if (!createdImageAsset.ok) return issues(m.catalog_upload_failed())
+		if (!createdImageAsset.ok) invalid(issues(m.catalog_upload_failed()))
 
 		const imageAssetId = createdImageAsset.value.ID
 		let id: number
@@ -154,7 +154,7 @@ export const formData: ClientForm<typeof schema.infer> = form(
 		if (paid) id = randomInt(100_000_000, 1_000_000_000)
 		else {
 			const created = await createUnlimitedSourceFree(f, u)
-			if (!created.ok) return issues(m.catalog_upload_failed())
+			if (!created.ok) invalid(issues(m.catalog_upload_failed()))
 			id = created.value.ID
 		}
 
@@ -173,7 +173,7 @@ export const formData: ClientForm<typeof schema.infer> = form(
 		} catch (e) {
 			console.error(e)
 		}
-		if (!stored) return issues("Failed to create asset")
+		if (!stored) invalid(issues("Failed to create asset"))
 
 		let outcome: Outcome
 		try {
@@ -202,12 +202,12 @@ export const formData: ClientForm<typeof schema.infer> = form(
 		} catch (e) {
 			console.error("Saving asset files failed")
 			console.error(e)
-			return issues("Failed to save asset files")
+			invalid(issues("Failed to save asset files"))
 		}
-		if (outcome === "rejected") return issues(m.catalog_upload_failed())
+		if (outcome === "rejected") invalid(issues(m.catalog_upload_failed()))
 		if (outcome === "unknown") {
 			console.error("Clothing payment not confirmed", id)
-			return issues(m.economy_creation_unconfirmed())
+			invalid(issues(m.economy_creation_unconfirmed()))
 		}
 
 		// A render request is best effort, as the asset is already usable without it

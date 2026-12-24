@@ -1,4 +1,4 @@
-import { error } from "@sveltejs/kit"
+import { error, invalid } from "@sveltejs/kit"
 import { type } from "arktype"
 import { m } from "#lib/paraglide/messages.js"
 import { meshRerenderAllowed, readMeshFile } from "#lib/server/assetDelivery.ts"
@@ -26,15 +26,18 @@ const commentSchema = type({
 
 export const commentForm: ClientForm<typeof commentSchema.infer> = form(
 	commentSchema,
-	async ({ content: unfiltered, id: assetId }, issues) => {
+	async (
+		{ content: unfiltered, id: assetId },
+		issues
+	): Promise<undefined> => {
 		const { fetch: f, locals, getClientAddress } = getRequestEvent()
 		const { user } = await authorise(locals)
 
 		const content = unfiltered.trim()
-		if (!content) return issues.content("Comment must have content")
+		if (!content) invalid(issues.content("Comment must have content"))
 
 		const limit = ratelimitRemote(issues, "comment", getClientAddress, 5)
-		if (limit) return limit
+		if (limit) invalid(limit)
 
 		const id = Number(assetId)
 		const assetKind = await assetType(id)
