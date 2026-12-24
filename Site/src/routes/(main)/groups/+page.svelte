@@ -39,6 +39,6 @@
 		grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
 		column-gap: 0.7rem;
 		row-gap: 0.7rem;
-		place-items: center;
+		place-items: center start;
 	}
 </style>

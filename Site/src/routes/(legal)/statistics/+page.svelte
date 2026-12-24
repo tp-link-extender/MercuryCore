@@ -16,7 +16,7 @@
 
 <Head name={data.siteName} title="Statistics" />
 
-<h1 class="text-center">Statistics</h1>
+<h1 class="ctnr max-w-200">Statistics</h1>
 
 <div class="ctnr pt-8 max-w-200 text-xl text-white">
 	<h2 class="pb-2">Total number of:</h2>

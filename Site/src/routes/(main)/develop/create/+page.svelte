@@ -21,7 +21,7 @@
 
 <Head name={data.siteName} title={m.develop_create_title()} />
 
-<div class="text-center">
+<div class="ctnr max-w-200">
 	<h1>{m.develop_create_title()}</h1>
 	<a href="/develop" class="no-underline accent-text">
 		<fa fa-caret-left></fa>

@@ -30,9 +30,9 @@
 
 <Head name={data.siteName} title={m.nav_create()} />
 
-<h1 class="text-center pb-8">{m.nav_create()}</h1>
+<h1 class="ctnr pb-8">{m.nav_create()}</h1>
 
-<SidebarShell bind:tabData balanced={false} syncUrl class="max-w-331">
+<SidebarShell bind:tabData balanced={false} syncUrl class="max-w-300">
 	<Tab bind:tabData class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 min-w-0">
 		<AdminLink
 			href="/games/create"

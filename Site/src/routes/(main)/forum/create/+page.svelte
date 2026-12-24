@@ -9,7 +9,7 @@
 
 <Head name={data.siteName} title="Create a post in {data.categoryName}" />
 
-<div class="text-center">
+<div class="ctnr max-w-200">
 	<h1>Create a post in {data.categoryName}</h1>
 	<a href="/forum/{encodeURIComponent(data.categoryName)}" class="no-underline accent-text">
 		<fa fa-caret-left></fa>

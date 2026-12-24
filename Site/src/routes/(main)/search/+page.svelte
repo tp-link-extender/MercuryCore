@@ -19,7 +19,7 @@
 
 <Head name={data.siteName} title={pageTitle} />
 
-<h1 class="text-center">
+<h1 class="ctnr max-w-full">
 	{#if data.query}
 		Search for "{data.query}" in {searchCategoryLabels[data.category]}
 	{:else}

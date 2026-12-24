@@ -97,7 +97,7 @@
 
 <Head name={data.siteName} title="Notifications" />
 
-<h1 class="text-center">Notifications ({data.unreadNotificationCount})</h1>
+<h1 class="ctnr max-w-200">Notifications ({data.unreadNotificationCount})</h1>
 
 <div class="ctnr max-w-200 flex flex-col gap-4 pt-8">
 	<div class="flex flex-wrap items-center justify-between gap-2 p-2">

@@ -92,9 +92,9 @@
 <Head name={data.siteName} {title} />
 
 <div class="ctnr catalog light-text">
-	<h1 class="text-center pb-8">{title}</h1>
+	<h1 class="pb-8">{title}</h1>
 	<header class="grid sm:grid-cols-[1fr_1.05fr] items-center gap-3 pb-2">
-		<h2 class="text-[2em] font-light leading-[1.2]">{tabData.currentTab}</h2>
+		<h2 class="text-xl">{tabData.currentTab}</h2>
 		<form role="search" onsubmit={event => {
 			event.preventDefault()
 			update()

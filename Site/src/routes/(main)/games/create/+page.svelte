@@ -12,7 +12,7 @@
 
 <Head name={data.siteName} title="Create a place" />
 
-<h1 class="text-center">Create a place</h1>
+<h1 class="ctnr max-w-200">Create a place</h1>
 
 {#if data.creationIssue}
 	<p role="alert" class="ctnr pt-12 max-w-200 text-red-500">{data.creationIssue}</p>

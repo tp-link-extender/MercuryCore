@@ -31,30 +31,32 @@
 
 <Head name={data.siteName} title="Inventory" />
 
-<h1 class="text-center pb-4">Inventory</h1>
+<h1 class="ctnr pb-8">Inventory</h1>
 
-<SidebarShell bind:tabData space syncUrl>
-	{#if assets.length > 0}
-		<div
-			class="grid gap-4 grid-cols-2 xl:grid-cols-6 md:grid-cols-4 sm:grid-cols-3">
-			{#each assets as asset, num (asset.id)}
-				<Asset
-					{asset}
-					{num}
-					total={assets.length}
-					symbol={data.currencySymbol} />
-			{/each}
-		</div>
-	{:else}
-		<h2 class="pt-12 text-center">
-			You don't have any {tabData.currentTab} yet.
-		</h2>
-		{#if Object.hasOwn(catalogTabTypes, tabData.currentTab)}
-			<h3 class="pt-4 text-center">
-				Head to the
-				<a href="/catalog?tab={tabData.currentTab}">Catalog</a>
-				to get some!
-			</h3>
+<SidebarShell bind:tabData balanced={false} syncUrl class="max-w-300">
+	<div class="w-full min-w-0">
+		{#if assets.length > 0}
+			<div
+				class="grid gap-4 grid-cols-2 xl:grid-cols-6 md:grid-cols-4 sm:grid-cols-3">
+				{#each assets as asset, num (asset.id)}
+					<Asset
+						{asset}
+						{num}
+						total={assets.length}
+						symbol={data.currencySymbol} />
+				{/each}
+			</div>
+		{:else}
+			<h2 class="pt-12 text-center">
+				You don't have any {tabData.currentTab} yet.
+			</h2>
+			{#if Object.hasOwn(catalogTabTypes, tabData.currentTab)}
+				<h3 class="pt-4 text-center">
+					Head to the
+					<a href="/catalog?tab={tabData.currentTab}">Catalog</a>
+					to get some!
+				</h3>
+			{/if}
 		{/if}
-	{/if}
+	</div>
 </SidebarShell>

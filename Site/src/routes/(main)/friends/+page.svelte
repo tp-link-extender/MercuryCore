@@ -42,7 +42,7 @@
 
 <Head name={data.siteName} title="Friends" />
 
-<h1 class="text-center">Friends</h1>
+<h1 class="ctnr">Friends</h1>
 
 <nav aria-label="Friends" class="ctnr pt-4" data-sveltekit-reset="false">
 	<TabNav bind:tabData hrefForTab={tabHref} compact justify class="<sm:[&>li]:min-w-1/2">
@@ -76,7 +76,7 @@
 			</div>
 		</div>
 		{#if data.users.length > 0}
-			<div class="pt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 justify-items-center">
+			<div class="pt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 justify-items-start">
 				{#each data.users as user, num (user.username)}
 					{#snippet requestActions()}
 						<form {...acceptForm.for(user.username)} class="flex flex-1">

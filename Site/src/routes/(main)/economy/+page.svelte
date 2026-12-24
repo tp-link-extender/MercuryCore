@@ -9,7 +9,7 @@
 
 <Head name={data.siteName} title="Economy" />
 
-<h1 class="text-center">Economy</h1>
+<h1 class="ctnr">Economy</h1>
 
 <div class="ctnr pt-12 flex flex-col gap-4">
 	<!-- Top section -->

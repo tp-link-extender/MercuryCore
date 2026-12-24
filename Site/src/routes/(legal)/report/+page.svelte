@@ -16,7 +16,7 @@
 	name={data.siteName}
 	title={isPlace ? "Report place" : `Report ${data.reportee}`} />
 
-<h1 class="text-center">Report</h1>
+<h1 class="ctnr max-w-180">Report</h1>
 
 <div class="ctnr pt-12 max-w-180 light-text">
 	<h2 class="text-xl pb-6">

@@ -23,7 +23,7 @@
 
 <Head name={data.siteName} {title} />
 
-<div class="text-center">
+<div class="ctnr max-w-full">
 	<h1>{title} ({data.count})</h1>
 	<a href="/user/{data.username}" class="no-underline accent-text">
 		<fa fa-caret-left></fa>
@@ -31,7 +31,7 @@
 	</a>
 </div>
 
-<div class="ctnr pt-12 grid">
+<div class="ctnr users pt-12 grid">
 	{#each data.users as user, num}
 		<UserCard {user} {num} total={data.users.length} />
 	{/each}
@@ -42,13 +42,13 @@
 {/if}
 
 <style>
-	.ctnr {
+	.users {
 		max-width: 100%;
 		font-size: 0.9rem;
 
 		grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
 		column-gap: 1rem;
 		row-gap: 1rem;
-		place-items: center;
+		place-items: center start;
 	}
 </style>

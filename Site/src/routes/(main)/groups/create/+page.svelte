@@ -9,7 +9,7 @@
 
 <Head name={data.siteName} title="Create a group" />
 
-<h1 class="text-center">Create a group</h1>
+<h1 class="ctnr max-w-200">Create a group</h1>
 
 <Form
 	{formData}

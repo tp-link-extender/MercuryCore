@@ -12,7 +12,7 @@
 <div class="ctnr">
 	<h1 class="pb-12">Games</h1>
 	{#if data.places.length > 0}
-		<div class="flex flex-wrap gap-4 justify-center">
+		<div class="flex flex-wrap gap-4">
 			{#each data.places as place, num (place.id)}
 				<PlaceCard {place} {num} total={data.places.length} />
 			{/each}
