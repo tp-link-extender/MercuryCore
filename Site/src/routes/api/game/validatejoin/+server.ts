@@ -1,9 +1,6 @@
-import { bearerMatches } from "#lib/server/bearer.ts"
-import constantTimeEqual from "#lib/server/constantTimeEqual.ts"
-import { placeAccess } from "#lib/server/db/places.ts"
 import { consumeJoinSession, joinSessionOf } from "#lib/server/db/playing.ts"
+import { fromGameserver } from "#lib/server/gameserverAuth.ts"
 import { numericUserId } from "#lib/server/numericUserId.ts"
-import { ORBITER_KEY } from "$app/env/private"
 import type { RequestEvent } from "./$types"
 
 const ticketRegex = /^[A-Za-z0-9_-]{1,64}$/
@@ -34,15 +31,7 @@ export async function GET({ request, url }: RequestEvent) {
 	)
 		return no(400)
 
-	const fromOrbiter = bearerMatches(request, ORBITER_KEY, "ORBITER_KEY")
-	if (!fromOrbiter) {
-		const serverTicket = url.searchParams.get("serverTicket")
-		if (!serverTicket) return no(403)
-
-		const access = await placeAccess(placeId)
-		if (!access || !constantTimeEqual(serverTicket, access.runtimeTicket))
-			return no(403)
-	}
+	if (!(await fromGameserver(request, url, placeId))) return no(403)
 
 	const session = await joinSessionOf(ticket)
 	if (
