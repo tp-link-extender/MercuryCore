@@ -214,11 +214,9 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 
 		// Staff uploads (hats, gear, models etc.) are raw files with no linked image asset
 		const jobs = images
-			? [
-					images.texture(asset.imageAssetId ?? assetId),
-					images.thumb?.(assetId),
-				]
+			? [images.texture(asset.imageAssetId ?? assetId)]
 			: [Bun.write(`../data/assets/${assetId}`, buf)]
+		if (images?.thumb) jobs.push(images.thumb(assetId))
 		let saved = true
 		for (const job of await Promise.allSettled(jobs)) {
 			if (job.status === "fulfilled") continue
