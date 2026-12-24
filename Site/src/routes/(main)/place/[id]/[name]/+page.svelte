@@ -1,4 +1,5 @@
 <script lang="ts">
+	
 	import { onDestroy, untrack } from "svelte"
 	import EllipsisMenu from "#components/EllipsisMenu.svelte"
 	import Head from "#components/Head.svelte"
@@ -8,6 +9,7 @@
 	import TabNav from "#components/TabNav.svelte"
 	import Time from "#components/Time.svelte"
 	import User from "#components/User.svelte"
+import VersionBadge from "#components/VersionBadge.svelte"
 	import fade from "#lib/fade.ts"
 	import { launcherFiles } from "#lib/launcher.ts"
 	import { type Likeable, likePercentage, vote } from "#lib/like2.ts"
@@ -130,10 +132,7 @@
 						: 'bg-red-500'} p-2 py-1">
 					{online ? m.place_online() : m.place_offline()}
 				</small>
-				<small
-					class="text-white rounded-2 bg-purple-600 p-2 py-1">
-					{place.clientVersion}
-				</small>
+				<VersionBadge version={place.clientVersion} />
 				<span class="float-end">
 					<EllipsisMenu>
 						<ul class="p-2 rounded-3">

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import VersionBadge from "#components/VersionBadge.svelte"
 	// Link to a place used on Games page.
 
 	import fade from "#lib/fade.ts"
@@ -46,7 +47,7 @@
 					loading="lazy"
 					alt={place.name}
 					class="relative z-[1] w-full" />
-				<small class="absolute bottom-2 left-2 z-10 text-white text-xs rounded-2 bg-purple-600 p-2 py-1">{place.clientVersion}</small>
+				<VersionBadge version={place.clientVersion} class="absolute bottom-2 left-2 z-10 text-xs" />
 			</div>
 		</div>
 		<div class="w-1/2 flex flex-col justify-between py-2">
