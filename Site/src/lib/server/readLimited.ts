@@ -7,6 +7,11 @@ export class TooLargeError extends Error {
 	}
 }
 
+// Not waited for, as Bun never finishes cancelling the body of a request that wraps another one, which every request from the adapter does
+function cancel(stream: { cancel: () => Promise<void> } | null): void {
+	stream?.cancel().catch(() => {})
+}
+
 /**
  * Reads the body of a request or response, stopping as soon as it passes `limit` bytes instead of buffering all of it.
  * @throws TooLargeError if the body (or its Content-Length) is over the limit.
@@ -17,7 +22,7 @@ export async function readLimited(
 ): Promise<Uint8Array<ArrayBuffer>> {
 	const length = Number(res.headers.get("Content-Length"))
 	if (length > limit) {
-		await res.body?.cancel()
+		cancel(res.body)
 		throw new TooLargeError(limit)
 	}
 	if (!res.body) return new Uint8Array()
@@ -31,7 +36,7 @@ export async function readLimited(
 		if (done) break
 		size += value.byteLength
 		if (size > limit) {
-			await reader.cancel()
+			cancel(reader)
 			throw new TooLargeError(limit)
 		}
 		chunks.push(value)

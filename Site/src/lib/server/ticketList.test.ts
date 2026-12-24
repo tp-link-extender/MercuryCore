@@ -43,3 +43,23 @@ test("stops reading a body that is too long", async () => {
 	expect(await read(endless)).toBeNull()
 	expect(sent).toBeLessThan(32_768)
 })
+
+test("answers a request that is too long, as the adapter passes it on", async () => {
+	const server = Bun.serve({
+		// Bun never finishes cancelling the body of a request that wraps another one
+		fetch: async request =>
+			Response.json(await readTickets(new Request(request))),
+		hostname: "127.0.0.1",
+		port: 0,
+	})
+	try {
+		const res = await fetch(server.url, {
+			body: " ".repeat(1_000_000),
+			method: "POST",
+			signal: AbortSignal.timeout(2000),
+		})
+		expect(await res.json()).toBeNull()
+	} finally {
+		await server.stop(true)
+	}
+})
