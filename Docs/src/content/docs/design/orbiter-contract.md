@@ -63,7 +63,7 @@ Error responses are JSON `{"error": "<message>"}` with one of these statuses:
 - `400`: bad id or body
 - `401`: missing or wrong bearer
 - `404`: unknown gameserver or render
-- `409`: the place shares a port with another gameserver which is running or starting, is still closing, or was closed while it was starting
+- `409`: the place shares a port with another gameserver which is running or starting, is still closing, or was closed while it was starting, or the Orbiter is shutting down
 - `413`: body too large
 - `500`: the Orbiter failed to do the work
 

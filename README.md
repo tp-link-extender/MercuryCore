@@ -84,7 +84,7 @@ Instructions:
 -   Clone the repository to your server and navigate to the **Site** directory
 -   Run `caddy start` to start the Caddy reverse proxy server
     -   You can also run `caddy reload` to reload the configuration file without restarting the server.
-    -   If you are using Caddy with multiple configuration files, import the Caddyfile in the repository's root directory into a Caddyfile somewhere else, and run `caddy start` and `caddy reload` from there.
+    -   If you are using Caddy with multiple configuration files, import the Caddyfile at **Site/Caddyfile** into a Caddyfile somewhere else, and run `caddy start` and `caddy reload` from there.
 -   Copy the **Site/.env.example** file to **Site/.env** and modify it to set up the environment variables, including `DATABASE_PASSWORD` and `DATABASE_ROOT_PASSWORD` (generate each with `openssl rand -hex 32`)
 -   If using containers, copy the **.env.example** file in the repository root to **.env** and set `ECONOMY_KEY` and `ORBITER_KEY` (at least 16 characters each), `DATABASE_ROOT_PASSWORD`, and `DATABASE_PASSWORD`
 -   Run `docker compose up -d database database-setup economy` to start the Database and Economy services and set up the Site's database user
