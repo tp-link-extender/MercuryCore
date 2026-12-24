@@ -90,6 +90,14 @@
 	let gbTotal = $derived(totalmem / 1e3 ** 3)
 </script>
 
+{#snippet assetCount(icon: string, count: number, one: string, many: string, state: string)}
+	<div>
+		<fa class="{icon} pr-2"></fa>
+		<b>{count} {count === 1 ? "asset" : "assets"}</b>
+		{count === 1 ? one : many} {state}
+	</div>
+{/snippet}
+
 <Head name={data.siteName} title="Admin" />
 
 <div class="ctnr 2xl:p-0 max-w-340">
@@ -159,36 +167,10 @@
 						<fa fa-file class="pr-2"></fa>
 						Assets
 					</h3>
-					<div>
-						<fa fa-file-circle-minus class="text-yellow-500 pr-2">
-						</fa>
-						<b>
-							{assets.pending} {assets.pending === 1 ? "asset" : "assets"}
-						</b>
-						{assets.pending === 1 ? "is" : "are"} currently pending
-					</div>
-					<div>
-						<fa fa-file-circle-check class="text-emerald-600 pr-2">
-						</fa>
-						<b>
-							{assets.approved} {assets.approved === 1 ? "asset" : "assets"}
-						</b>
-						{assets.approved === 1 ? "has" : "have"} been approved
-					</div>
-					<div>
-						<fa fa-file-circle-xmark class="text-red-500 pr-2"></fa>
-						<b>
-							{assets.denied} {assets.denied === 1 ? "asset" : "assets"}
-						</b>
-						{assets.denied === 1 ? "has" : "have"} been denied
-					</div>
-					<div>
-						<fa fa-folder-closed class="text-cyan-500 pr-2"></fa>
-						<b>
-							{assets.total} {assets.total === 1 ? "asset" : "assets"}
-						</b>
-						in total
-					</div>
+					{@render assetCount("fa-file-circle-minus text-yellow-500", assets.pending, "is", "are", "currently pending")}
+					{@render assetCount("fa-file-circle-check text-emerald-600", assets.approved, "has", "have", "been approved")}
+					{@render assetCount("fa-file-circle-xmark text-red-500", assets.denied, "has", "have", "been denied")}
+					{@render assetCount("fa-folder-closed text-cyan-500", assets.total, "", "", "in total")}
 				</div>
 			</div>
 		</div>

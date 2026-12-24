@@ -26,6 +26,14 @@
 	)
 </script>
 
+{#snippet renderCount(icon: string, count: number, state: string)}
+	<div>
+		<fa class="{icon} pr-1"></fa>
+		<b>{count} {count === 1 ? "render" : "renders"}</b>
+		{state}
+	</div>
+{/snippet}
+
 <AdminHeading siteName={data.siteName} title="Render queue" />
 
 <SidebarShell bind:tabData class="max-w-280">
@@ -39,30 +47,9 @@
 					</b>
 				</small>
 
-				<div>
-					<fa fa-image class="text-emerald-600 pr-1"></fa>
-					<b>
-						{data.counts.completed}
-						{data.counts.completed === 1 ? "render" : "renders"}
-					</b>
-					Completed
-				</div>
-				<div>
-					<fa fa-bars-progress class="text-yellow-500 pr-1"></fa>
-					<b>
-						{data.counts.pending}
-						{data.counts.pending === 1 ? "render" : "renders"}
-					</b>
-					Pending
-				</div>
-				<div>
-					<fa fa-image-slash class="text-red-500 pr-1"></fa>
-					<b>
-						{data.counts.failed}
-						{data.counts.failed === 1 ? "render" : "renders"}
-					</b>
-					Failed
-				</div>
+				{@render renderCount("fa-image text-emerald-600", data.counts.completed, "Completed")}
+				{@render renderCount("fa-bars-progress text-yellow-500", data.counts.pending, "Pending")}
+				{@render renderCount("fa-image-slash text-red-500", data.counts.failed, "Failed")}
 			</div>
 			<div class="card light-text p-4">
 				<h2 class="text-xl">Currently Rendering</h2>
