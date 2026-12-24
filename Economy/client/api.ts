@@ -121,6 +121,10 @@ const postParse = async <T>(
 const resReader = async (res: Response): Promise<BufReader> =>
 	new BufReader(Buf.from(await res.arrayBuffer()))
 
+/** Parses a response body holding items which are all owned one at a time. */
+const parseItemsOne = async (res: Response): Promise<ItemsOne> =>
+	Items.Deserialise(await resReader(res)).One
+
 /** Parses a response body holding a single 0/1 byte. */
 const parseByteBool = async (res: Response): Promise<boolean> => {
 	const bytes = new Uint8Array(await res.arrayBuffer())
@@ -248,7 +252,7 @@ export type Prices = {
 }
 
 export const prices = (f: Fetch): ReturnValue<Prices> =>
-	postParse(f, "prices", Buf.from(new ArrayBuffer(0)), async res => {
+	postParse(f, "prices", Buf.alloc(0), async res => {
 		const r = await resReader(res)
 		return {
 			placePrice: r.readUint64(),
@@ -439,7 +443,7 @@ export const purchase = async (
 				SerialiseItem(src),
 				SerialiseUint64(priceEach),
 				SerialiseUint64(qty),
-				Buf.from(new TextEncoder().encode(purchaseId).buffer),
+				new Buf(new TextEncoder().encode(purchaseId)),
 			])
 		)
 	).outcome
@@ -448,13 +452,12 @@ const serialisePackageComponents = (
 	u: User,
 	comps: (UnlimitedSource | PackageSource)[]
 ): Buf => {
-	const count = Buf.alloc(4)
-	count.writeUInt32BE(comps.length, 0)
-
-	const parts: Buf[] = [SerialiseItem(u), count]
-	for (const component of comps) parts.push(SerialiseItem(component))
-
-	return Buf.concat(parts)
+	const items = comps.map(SerialiseItem)
+	return Buf.concat([
+		SerialiseItem(u),
+		SerialiseUint32(items.length),
+		...items,
+	])
 }
 
 /**
@@ -492,25 +495,23 @@ export const packageContents = (
 	f: Fetch,
 	src: PackageSource
 ): ReturnValue<ItemsOne> =>
-	postParse(f, "packageContents", SerialiseItem(src), async res =>
-		Items.Deserialise(await resReader(res)).One
-	)
+	postParse(f, "packageContents", SerialiseItem(src), parseItemsOne)
 
 /** Returns every asset that sits inside some package. Used to keep bundle contents out of catalog and search listings. */
 export const packageItems = (f: Fetch): ReturnValue<ItemsOne> =>
 	postParse(
 		f,
 		"packageItems",
-		Buf.from(new ArrayBuffer(0)),
-		async res => Items.Deserialise(await resReader(res)).One
+		Buf.alloc(0),
+		parseItemsOne
 	)
 
 export const limitedSources = (f: Fetch): ReturnValue<ItemsOne> =>
 	postParse(
 		f,
 		"limitedSources",
-		Buf.from(new ArrayBuffer(0)),
-		async res => Items.Deserialise(await resReader(res)).One
+		Buf.alloc(0),
+		parseItemsOne
 	)
 
 async function getHistory(
