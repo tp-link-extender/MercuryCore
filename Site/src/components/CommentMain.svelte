@@ -1,12 +1,12 @@
 <script lang="ts">
 	import Comment, { type UserType } from "#components/Comment.svelte"
 	import CommentActionsMenu from "#components/CommentActionsMenu.svelte"
+	import FormIssues from "#components/forms/FormIssues.svelte"
 	import type { Comment as CommentType } from "#lib/comment.ts"
 	import { replyForm } from "#lib/commentActions.remote.ts"
 	import { formatDateTime } from "#lib/i18n.ts"
 	import type { LikeForm } from "#lib/like2.ts"
 	import { m } from "#lib/paraglide/messages.js"
-	import { plainIssues } from "#lib/validate.ts"
 	import CommentLike from "./CommentLike.svelte"
 
 	let {
@@ -103,9 +103,7 @@
 						placeholder={m.comment_placeholder()}
 						rows="4">
 					</textarea>
-					{#each plainIssues(replyFormFor.fields.allIssues()) as issue}
-						<p role="alert" class="text-red-500">{issue.message}</p>
-					{/each}
+					<FormIssues formData={replyFormFor} />
 					<div class="flex gap-3">
 						<button class="btn btn-secondary">
 							<fa fa-message class="pr-2"></fa>

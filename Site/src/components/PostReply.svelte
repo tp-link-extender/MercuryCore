@@ -1,13 +1,12 @@
 <script lang="ts" generics="T extends RemoteFormInput">
+	import FormIssues from "#components/forms/FormIssues.svelte"
 	import { m } from "#lib/paraglide/messages.js"
-	import { plainIssues } from "#lib/validate.ts"
 	import type { RemoteForm } from "$app/server"
 
 	// Typed without a fixed output, so that forms returning nothing and forms returning a result both fit
 	const { formData }: { formData: Omit<RemoteForm<T, unknown>, "for"> } =
 		$props()
 
-	let issues = $derived(plainIssues(formData.fields.allIssues()))
 	const contentId = $props.id()
 	let pending = $derived(formData.pending > 0)
 </script>
@@ -29,7 +28,5 @@
 			{/if}
 		</button>
 	</fieldset>
-	{#each issues as issue}
-		<p class="pb-4 text-red-500">{issue.message}</p>
-	{/each}
+	<FormIssues {formData} class="pb-4" />
 </form>

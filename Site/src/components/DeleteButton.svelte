@@ -1,23 +1,20 @@
 <script lang="ts">
-	
-	import { deleteForm } from "#lib/commentActions.remote.ts"
-import { m } from "#lib/paraglide/messages.js"
+	import type { deleteForm } from "#lib/commentActions.remote.ts"
+	import { m } from "#lib/paraglide/messages.js"
 
 	const {
-		id,
+		formData,
 		moderate = false
 	}: {
-		id: string
+		formData: ReturnType<typeof deleteForm.for>
 		moderate?: boolean
 	} = $props()
-
-	const deleteFormFor = $derived(deleteForm.for(id))
 </script>
 
 <li class="rounded-2">
-	<form {...deleteFormFor} class="inline">
+	<form {...formData} class="inline">
 		<input
-			{...deleteFormFor.fields.action.as(
+			{...formData.fields.action.as(
 				"hidden",
 				moderate ? "remove" : "delete"
 			)} />

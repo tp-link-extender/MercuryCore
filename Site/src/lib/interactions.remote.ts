@@ -50,7 +50,7 @@ export const followForm = form(schema, async ({ id: username }, issues) => {
 
 	// Following, unfollowing and following again sends a new notification each time
 	const limit = ratelimitRemoteKey(issues, "follow", user.id, 600, 30)
-	if (limit) return limit
+	if (limit) invalid(limit)
 
 	await follow(pair, {
 		note: `${user.username} is now following you!`,
@@ -72,7 +72,7 @@ export const requestForm = form(schema, async ({ id: username }, issues) => {
 	const { user, pair } = await getInteractData(username)
 
 	const limit = ratelimitRemoteKey(issues, "friendRequest", user.id, 600, 30)
-	if (limit) return limit
+	if (limit) invalid(limit)
 
 	// Make sure users are not already friends
 	if (await alreadyFriends(pair)) error(400, "Already friends")

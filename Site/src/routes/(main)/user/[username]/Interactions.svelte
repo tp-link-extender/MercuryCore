@@ -1,4 +1,5 @@
 <script lang="ts">
+	import FormIssues from "#components/forms/FormIssues.svelte"
 	import fade from "#lib/fade.ts"
 	import {
 		acceptForm,
@@ -27,7 +28,7 @@
 	)
 </script>
 
-<div class="flex gap-2">
+<div class="flex flex-wrap justify-end gap-2">
 	<form
 		{...friendForm}
 		in:fade
@@ -67,4 +68,6 @@
 			{/if}
 		</button>
 	</form>
+	<FormIssues formData={friendForm} class="w-full text-end" />
+	<FormIssues formData={followFormFor} class="w-full text-end" />
 </div>

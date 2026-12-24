@@ -2,6 +2,7 @@
 	import Accordion from "#components/Accordion.svelte"
 	import AccordionItem from "#components/AccordionItem.svelte"
 	import EllipsisMenu from "#components/EllipsisMenu.svelte"
+	import FormIssues from "#components/forms/FormIssues.svelte"
 	import Head from "#components/Head.svelte"
 	import ReportButton from "#components/ReportButton.svelte"
 	import User from "#components/User.svelte"
@@ -10,7 +11,6 @@
 	import { rerenderForm } from "#lib/interactions.remote.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import permissionLevels from "#lib/permissionLevels.ts"
-	import { plainIssues } from "#lib/validate.ts"
 	import Interactions from "./Interactions.svelte"
 	import ProfilePlace from "./ProfilePlace.svelte"
 
@@ -237,9 +237,7 @@
 								<fa fa-arrows-rotate></fa>
 								Rerender
 							</button>
-							{#each plainIssues(rerenderFormFor.fields.allIssues()) as issue}
-								<p class="text-red-500 pt-2">{issue.message}</p>
-							{/each}
+							<FormIssues formData={rerenderFormFor} class="pt-2" />
 						</form>
 					{/if}
 				</div>

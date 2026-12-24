@@ -1,24 +1,21 @@
 <script lang="ts">
-	
-	import { pinForm } from "#lib/commentActions.remote.ts"
-import { m } from "#lib/paraglide/messages.js"
+	import type { pinForm } from "#lib/commentActions.remote.ts"
+	import { m } from "#lib/paraglide/messages.js"
 
 	const {
-		id,
+		formData,
 		pinned = false
 	}: {
-		id: string
+		formData: ReturnType<typeof pinForm.for>
 		pinned?: boolean
 	} = $props()
-
-	const pinFormFor = $derived(pinForm.for(id))
 </script>
 
 <li class="rounded-2">
 	<!-- pinned must not change on submit: the hidden input would update before the form is read, and send the opposite value -->
-	<form {...pinFormFor} class="inline">
+	<form {...formData} class="inline">
 		<input
-			{...pinFormFor.fields.set.as("hidden", pinned ? "false" : "true")} />
+			{...formData.fields.set.as("hidden", pinned ? "false" : "true")} />
 		<button
 			class={[
 				"btn pl-4 pr-2",

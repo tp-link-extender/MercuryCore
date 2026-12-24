@@ -69,7 +69,7 @@ export const pinForm = form(pinSchema, async ({ id, set }, issues) => {
 	await authorise(locals, 4)
 
 	const limit = ratelimitRemote(issues, "pin", getClientAddress, 1)
-	if (limit) return limit
+	if (limit) invalid(limit)
 
 	const ok = await setPinned(id, set === "true")
 	if (!ok) error(404, "Comment not found")
@@ -87,7 +87,7 @@ export const deleteForm = form(deleteSchema, async ({ action, id }, issues) => {
 	const { user } = await authorise(locals, moderate ? 4 : 1)
 
 	const limit = ratelimitRemote(issues, "delete", getClientAddress, 5)
-	if (limit) return limit
+	if (limit) invalid(limit)
 
 	const removed = await removeComment(id, Record("user", user.id), moderate)
 	if (!removed) error(404, "Comment not found or already deleted")
