@@ -1,4 +1,3 @@
-import fs from "node:fs"
 import { invalid, redirect } from "@sveltejs/kit"
 import { type } from "arktype"
 import { createPackageSourceFree, createUnlimitedSourceFree } from "economy/api"
@@ -18,6 +17,7 @@ import {
 	publishNewStagedAssets,
 	type StagedAsset,
 	stageAsset,
+	withStagedAsset,
 } from "#lib/server/stagedAssetFile.ts"
 import {
 	createVersionedUpload,
@@ -148,31 +148,30 @@ export const formData: ClientForm<typeof schema.inferIn> = form(
 			invalid(issues.asset("Face assets must be in XML format"))
 
 		// The route is staff-only, so creation is free; the Economy has no permission model of its own. A failure after this point leaves the source owned by the user, with no way to refund it yet: a refund route in the Economy is the proper fix.
-		const created = await createUnlimitedSourceFree(f, u)
-		if (!created.ok) invalid(issues("Failed to create asset source"))
-
-		const id = created.value.ID
-
-		let stored = false
+		let id: number | undefined
 		try {
-			stored = await createStaffAsset({
-				assetType,
-				description: description && filter(description),
-				id,
-				name: filter(name),
-				price,
+			// The file is saved before the asset is recorded, as the asset is visible and on sale at once
+			id = await withStagedAsset(buf, async staged => {
+				const created = await createUnlimitedSourceFree(f, u)
+				if (!created.ok) return
+				const { ID } = created.value
+				const stored = await publishNewStagedAssets(
+					[{ id: ID, staged }],
+					() =>
+						createStaffAsset({
+							assetType,
+							description: description && filter(description),
+							id: ID,
+							name: filter(name),
+							price,
+						})
+				)
+				if (stored) return ID
 			})
 		} catch (e) {
-			console.error(e)
+			console.error("Staff asset upload failed", e)
 		}
-		if (!stored) invalid(issues("Failed to create asset"))
-
-		try {
-			await Bun.write(`../data/assets/${id}`, buf)
-		} catch (e) {
-			console.error(e)
-			invalid(issues("Failed to save the asset"))
-		}
+		if (id === undefined) invalid(issues("Failed to create asset"))
 
 		// hats are rendered as models, clothing as clothing, and body parts as close-ups of the part, like the manual rerender button does
 		const renderType = renderTypeOf(assetType, false)
@@ -308,9 +307,6 @@ async function publishPackage(
 	f: typeof globalThis.fetch,
 	fail: (message: string) => never
 ): Promise<never> {
-	if (!fs.existsSync("../data/assets")) fs.mkdirSync("../data/assets")
-	if (!fs.existsSync("../data/thumbnails")) fs.mkdirSync("../data/thumbnails")
-
 	// Asset ids come from the Economy service, so a package's contents are owned there and can only ever be sold as part of the bundle. Every child needs its own unlimited source, and the package needs a package source holding all of them.
 	// The route is staff-only, so creation is free; the Economy has no permission model of its own. A failure after this point leaves the sources owned by the user, with no way to refund them yet: a refund route in the Economy is the proper fix.
 	const u = new EconUser(user.id)
