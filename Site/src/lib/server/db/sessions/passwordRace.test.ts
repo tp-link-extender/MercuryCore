@@ -1,14 +1,7 @@
 import { expect, test } from "bun:test"
-import { readFileSync } from "node:fs"
-import { join } from "node:path"
-import { runQueries, surreal } from "../testDatabase.ts"
+import { runQueries, sqlIn, surreal } from "../testDatabase.ts"
 
-// The test shell takes the query as a single line, so comments have to go
-const sql = (name: string): string =>
-	readFileSync(join(import.meta.dir, `${name}.surql`), "utf8").replaceAll(
-		/#[^\n]*/g,
-		""
-	)
+const sql = sqlIn(import.meta.dir)
 
 const setup = `
 	DEFINE TABLE user SCHEMALESS;

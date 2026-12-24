@@ -1,13 +1,7 @@
 import { expect, test } from "bun:test"
-import { readFileSync } from "node:fs"
-import { join } from "node:path"
-import { runQueries, surreal } from "../testDatabase.ts"
+import { runQueries, sqlIn, surreal } from "../testDatabase.ts"
 
-const sql = (name: string): string =>
-	readFileSync(join(import.meta.dir, `${name}.surql`), "utf8").replaceAll(
-		/#.*$/gm,
-		""
-	)
+const sql = sqlIn(import.meta.dir)
 
 const init = sql("../../init")
 const table = init.indexOf("DEFINE TABLE OVERWRITE playing ")

@@ -1,8 +1,20 @@
-import { mkdtempSync, rmSync } from "node:fs"
+import { mkdtempSync, readFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
 export const surreal = process.env.SURREAL_BIN || Bun.which("surreal")
+
+/**
+ * Makes a function that reads the .surql files in a directory by name, such as `sql("claim")` or `sql("../../init")`.
+ * The test shell takes the query as a single line, so comments are removed.
+ */
+export const sqlIn =
+	(directory: string) =>
+	(name: string): string =>
+		readFileSync(join(directory, `${name}.surql`), "utf8").replaceAll(
+			/#[^\n]*/g,
+			""
+		)
 
 // The SQL shell saves history in its working directory.
 export function runQueries(query: string): unknown[] {

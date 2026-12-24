@@ -1,13 +1,7 @@
 import { expect, test } from "bun:test"
-import { readFileSync } from "node:fs"
-import { join } from "node:path"
-import { runQueries, surreal } from "../testDatabase.ts"
+import { runQueries, sqlIn, surreal } from "../testDatabase.ts"
 
-// The test shell takes the query as a single line, so comments have to go
-const validate = readFileSync(
-	join(import.meta.dir, "validate.surql"),
-	"utf8"
-).replaceAll(/#[^\n]*/g, "")
+const validate = sqlIn(import.meta.dir)("validate")
 
 /** Validates a session of the given age and time left, and gives the result with the days left afterwards. */
 const validated = (age: string, left: string): unknown => {
