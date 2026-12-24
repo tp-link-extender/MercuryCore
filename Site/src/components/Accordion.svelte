@@ -23,14 +23,8 @@
 		() => new AccordionState({ disabled, id, multiple })
 	)
 	setAccordionContext(accordion)
-
-	let rootEl = $state<HTMLElement | null>(null)
-
-	$effect(() => {
-		accordion.rootEl = rootEl
-	})
 </script>
 
-<div bind:this={rootEl} {id} data-accordion-root="" {...rest}>
+<div bind:this={accordion.rootEl} {id} data-accordion-root="" {...rest}>
 	{@render children()}
 </div>
