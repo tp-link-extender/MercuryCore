@@ -148,10 +148,14 @@
 					{/if}
 				</label>
 			{/if}
-			<div class="ml-auto flex flex-wrap items-center gap-3">
+			<!-- Both sets of actions share a grid cell, so one can fade out where the other fades in -->
+			<div class="ml-auto grid items-center justify-items-end">
 				{#if selectedItems.length > 0}
 					<form
 						id="mark-selected-notifications"
+						class="col-start-1 row-start-1"
+						in:fade={{ duration: motion(150), delay: motion(100) }}
+						out:fade={{ duration: motion(100) }}
 						method="POST"
 						action={notificationUrl(data, "markSelected")}
 						{@attach fromAction(enhance)}>
@@ -174,24 +178,29 @@
 						</div>
 					</form>
 				{:else}
-					<span class="grey-text text-sm tabular-nums <sm:hidden" aria-live="polite">{rangeLabel}</span>
-					<div class="md:hidden">
-						<span id="sort-label-compact" class="sr-only">{m.account_sort_by()}</span>
-						<SortSelect
-							id="sort-compact"
-							labelledby="sort-label-compact"
-							class="w-auto py-1.5 pl-3 pr-9"
-							oldestFirst={data.oldestFirst}
-							view={data.view} />
+					<div
+						class="col-start-1 row-start-1 flex flex-wrap items-center justify-end gap-3"
+						in:fade={{ duration: motion(150), delay: motion(100) }}
+						out:fade={{ duration: motion(100) }}>
+						<span class="grey-text text-sm tabular-nums <sm:hidden" aria-live="polite">{rangeLabel}</span>
+						<div class="md:hidden">
+							<span id="sort-label-compact" class="sr-only">{m.account_sort_by()}</span>
+							<SortSelect
+								id="sort-compact"
+								labelledby="sort-label-compact"
+								class="w-auto py-1.5 pl-3 pr-9"
+								oldestFirst={data.oldestFirst}
+								view={data.view} />
+						</div>
+						<form
+							method="POST"
+							action={notificationUrl(data, "markAll")}
+							{@attach fromAction(enhance)}>
+							<button type="submit" class="btn btn-sm btn-secondary" disabled={data.unreadNotificationCount === 0}>
+								{m.account_mark_all_read()}
+							</button>
+						</form>
 					</div>
-					<form
-						method="POST"
-						action={notificationUrl(data, "markAll")}
-						{@attach fromAction(enhance)}>
-						<button type="submit" class="btn btn-sm btn-secondary" disabled={data.unreadNotificationCount === 0}>
-							{m.account_mark_all_read()}
-						</button>
-					</form>
 				{/if}
 			</div>
 		</div>
