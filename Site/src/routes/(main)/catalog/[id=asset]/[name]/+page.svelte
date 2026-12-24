@@ -100,7 +100,7 @@
 				</div>
 			</div>
 			<div class="flex">
-				<strong class="pr-2">by:</strong>
+				<strong class="pr-2">by</strong>
 
 				{#if data.owner}
 					<User
