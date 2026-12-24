@@ -6,7 +6,7 @@ import { consumeRecoveryToken, resetPassword } from "#lib/server/db/accounts.ts"
 import { createSession } from "#lib/server/db/sessions.ts"
 import { hashPassword } from "#lib/server/password.ts"
 import { ratelimitRemote } from "#lib/server/ratelimit.ts"
-import { hashRecoveryToken } from "#lib/server/recoveryToken.ts"
+import { hashToken } from "#lib/server/token.ts"
 import type { ClientForm } from "#lib/validate.ts"
 import { form, getRequestEvent } from "$app/server"
 
@@ -31,7 +31,7 @@ export const formData: ClientForm<typeof schema.infer> = form(
 			return issues._cnpassword(m.recover_reset_mismatch())
 
 		// Use up the token before hashing the password, so requests without a valid token can't make the server do expensive work
-		const user = await consumeRecoveryToken(hashRecoveryToken(token))
+		const user = await consumeRecoveryToken(hashToken(token))
 		if (!user) return issues(m.recover_reset_invalid_token())
 
 		const hashedPassword = await hashPassword(_npassword)

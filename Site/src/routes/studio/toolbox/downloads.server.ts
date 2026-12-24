@@ -1,7 +1,4 @@
-import {
-	createSessionToken,
-	hashSessionToken,
-} from "#lib/server/sessionToken.ts"
+import { createToken, hashToken } from "#lib/server/token.ts"
 
 interface Download {
 	data: Uint8Array<ArrayBuffer>
@@ -36,8 +33,8 @@ export function issueDownload(
 
 	if (pending.size >= 128 || bytes + data.byteLength > 64 * 1024 * 1024)
 		return
-	const ticket = createSessionToken()
-	pending.set(hashSessionToken(ticket), {
+	const ticket = createToken()
+	pending.set(hashToken(ticket), {
 		data,
 		expires: now + 45_000,
 		userId,
@@ -51,7 +48,7 @@ export function takeDownload(
 	now = Date.now()
 ): Uint8Array<ArrayBuffer> | undefined {
 	if (!/^[\w-]{43}$/.test(ticket)) return
-	const key = hashSessionToken(ticket)
+	const key = hashToken(ticket)
 	const entry = pending.get(key)
 	if (!entry) return
 	remove(key, entry)

@@ -1,9 +1,6 @@
 import { dbQuery, txValue } from "#lib/server/db/query.ts"
-import {
-	createSessionToken,
-	hashSessionToken,
-} from "#lib/server/sessionToken.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
+import { createToken, hashToken } from "#lib/server/token.ts"
 import createQuery from "./sessions/create.surql"
 import deleteQuery from "./sessions/delete.surql"
 import deleteUserQuery from "./sessions/deleteUser.surql"
@@ -27,12 +24,12 @@ export async function createSession(
 	hashedPassword: string,
 	previousToken: string | null = null
 ): Promise<string | undefined> {
-	const token = createSessionToken()
+	const token = createToken()
 	const results = await dbQuery<boolean[]>(createQuery, {
-		hash: hashSessionToken(token),
+		hash: hashToken(token),
 		hashedPassword,
 		previous: previousToken
-			? Record("session", hashSessionToken(previousToken))
+			? Record("session", hashToken(previousToken))
 			: null,
 		user,
 	})
@@ -48,7 +45,7 @@ export async function validateSession(
 ): Promise<SessionValidationResult> {
 	// The second-to-last statement's result (before COMMIT) is the session and user
 	const results = await dbQuery<SessionValidationResult[]>(validateQuery, {
-		sess: Record("session", hashSessionToken(token)),
+		sess: Record("session", hashToken(token)),
 	})
 	const res = txValue(results)
 	if (!res?.session || !res.user) return noSession
@@ -58,7 +55,7 @@ export async function validateSession(
 
 export async function invalidateSession(token: string): Promise<void> {
 	await dbQuery(deleteQuery, {
-		sess: Record("session", hashSessionToken(token)),
+		sess: Record("session", hashToken(token)),
 	})
 }
 

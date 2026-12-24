@@ -1,6 +1,6 @@
 import { dbQuery, dbQueryOne, txValue } from "#lib/server/db/query.ts"
-import { hashSessionToken } from "#lib/server/sessionToken.ts"
 import { Record } from "#lib/server/surreal.ts"
+import { hashToken } from "#lib/server/token.ts"
 import completeQuery from "./renders/complete.surql"
 import countsQuery from "./renders/counts.surql"
 import createQuery from "./renders/create.surql"
@@ -97,9 +97,7 @@ export async function createRender(
 		)
 	const results = await dbQuery<(string | false)[]>(createQuery, {
 		automatic,
-		downloadHash: downloadTicket
-			? hashSessionToken(downloadTicket)
-			: undefined,
+		downloadHash: downloadTicket ? hashToken(downloadTicket) : undefined,
 		fileVersion: fileVersion ?? null,
 		relativeId,
 		renderType,

@@ -5,7 +5,7 @@ import constantTimeEqual from "#lib/server/constantTimeEqual.ts"
 import { placeAccess } from "#lib/server/db/places.ts"
 import { renderDownloadHash } from "#lib/server/db/renders.ts"
 import { economyConnFailed, ownsItem } from "#lib/server/economy.ts"
-import { hashSessionToken } from "#lib/server/sessionToken.ts"
+import { hashToken } from "#lib/server/token.ts"
 import { ORBITER_KEY } from "$app/env/private"
 
 /** Checks whether a request may download the raw place file. */
@@ -34,7 +34,7 @@ export async function authorisePlaceDownload(
 		render &&
 		downloadTicket &&
 		constantTimeEqual(
-			hashSessionToken(downloadTicket),
+			hashToken(downloadTicket),
 			await renderDownloadHash(render, id)
 		)
 	)

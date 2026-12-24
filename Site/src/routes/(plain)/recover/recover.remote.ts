@@ -5,10 +5,7 @@ import config from "#lib/server/config.ts"
 import { issueRecoveryToken } from "#lib/server/db/accounts.ts"
 import { sendEmail } from "#lib/server/email.ts"
 import { ratelimitRemote, ratelimitRemoteKey } from "#lib/server/ratelimit.ts"
-import {
-	createRecoveryToken,
-	hashRecoveryToken,
-} from "#lib/server/recoveryToken.ts"
+import { createToken, hashToken } from "#lib/server/token.ts"
 import type { ClientForm } from "#lib/validate.ts"
 import { form, getRequestEvent } from "$app/server"
 
@@ -63,9 +60,9 @@ export const formData: ClientForm<typeof schema.infer> = form(
 		)
 		if (emailLimit) return emailLimit
 
-		const token = createRecoveryToken()
+		const token = createToken()
 
-		const user = await issueRecoveryToken(email, hashRecoveryToken(token))
+		const user = await issueRecoveryToken(email, hashToken(token))
 
 		const requestLocale = getLocale()
 		// Not awaited, so the response time doesn't reveal whether an email address is registered

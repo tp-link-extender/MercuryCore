@@ -4,7 +4,7 @@
 import { defineParams } from "@sveltejs/kit/params"
 import { assetRegex, idRegex, intRegex } from "#lib/paramTests.ts"
 
-// 32 random bytes encoded as base64url, see lib/server/recoveryToken.ts
+// 32 random bytes encoded as base64url, see lib/server/token.ts
 const recoveryTokenRegex = /^[\w-]{43}$/
 const taskIdRegex = /^[\d\w]+$/
 const types = Object.freeze(["friends", "followers", "following"])

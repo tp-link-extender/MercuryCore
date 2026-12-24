@@ -1,5 +1,5 @@
 import { recoveryTokenValid } from "#lib/server/db/accounts.ts"
-import { hashRecoveryToken } from "#lib/server/recoveryToken.ts"
+import { hashToken } from "#lib/server/token.ts"
 import type { PageServerLoadEvent } from "./$types"
 
 // The token is in the URL, so keep it out of caches and Referer headers
@@ -12,7 +12,7 @@ const headers = Object.freeze({
 export async function load({ params, setHeaders }: PageServerLoadEvent) {
 	setHeaders(headers)
 
-	const valid = await recoveryTokenValid(hashRecoveryToken(params.token))
+	const valid = await recoveryTokenValid(hashToken(params.token))
 
 	return { token: params.token, valid }
 }

@@ -24,8 +24,8 @@ import {
 	readScriptFile,
 	scriptDeliveryAllowed,
 } from "#lib/server/scriptDelivery.ts"
-import { hashSessionToken } from "#lib/server/sessionToken.ts"
 import { isPublishingAsset } from "#lib/server/stagedAssetFile.ts"
+import { hashToken } from "#lib/server/token.ts"
 import type { RequestEvent } from "./$types"
 
 async function loadPrivilegedAsset(id: number) {
@@ -50,7 +50,7 @@ async function meshRenderAllowed(
 			idRegex.test(render) &&
 			ticket &&
 			constantTimeEqual(
-				hashSessionToken(ticket),
+				hashToken(ticket),
 				await meshRenderDownloadHash(render, id, version)
 			)
 	)
