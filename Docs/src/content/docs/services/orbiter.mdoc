@@ -30,6 +30,10 @@ All published places are hosted through the Orbiter. The Site asks the Orbiter t
 
 When a place is created, the Site copies **data/server/templates/2013/baseplate.rbxl** or **data/server/templates/2016/baseplate.rbxl** into **data/places**. Both templates must be available on the Site. A subsequent upload replaces only the owner's copy.
 
+### Server limits
+
+Each place has a server limit, which is set by its owner. When it is reached, further players are refused by the Site both when they press "Play" and when the gameserver checks their ticket. Moderators with a permission level of 4 or above can still join a full server.
+
 ### Studio testing
 
 Start Server uses **/game/gameserver**, **/game/host**, or **/game/host/2016** to run the current Studio place with place ID 0. Start Client uses **/game/join** or **/game/join/2016** without a ticket to connect to **localhost:53640** as Player1. These sessions have no published place credentials and do not report gameserver presence.
@@ -50,14 +54,18 @@ It is possible to disable the Studio 3D view by navigating to File > Settings (o
 
 ## Management
 
-The Orbiter service needs to know the status of the gameservers that it is managing, in order to ensure they are running smoothly, to take action if any issues arise, and to shut them down once they have completed. There are multiple ways this can be achieved:
+The Orbiter needs to know the status of the gameservers that it is managing, in order to ensure they are running smoothly, to take action if any issues arise, and to shut them down once they have completed. How this is done depends on the engine which hosts the place.
 
-- Sending HTTP requests from the gameserver to the Orbiter at regular intervals, indicating that the server is still running and healthy, and when the server is starting up and shutting down.
-- Checking whether the server process is unresponsive, as the Studio session does not respond while a place file is loading. This system was used in [Polygon's Gameserver Arbiter](https://github.com/ProjectPolygon/PolygonGSArbiter-foss/blob/eddfd8fb5ab7b3500a5e1130fa43d35d203c698f/PolygonGSArbiter/JobManager.cs#L103-L132) while starting a server.
-- Getting the window title of the Studio session, which changes to no longer include the place name once the place has been closed with `DataModel:Shutdown()`. This system was also used in [Polygon's Gameserver Arbiter](https://github.com/ProjectPolygon/PolygonGSArbiter-foss/blob/eddfd8fb5ab7b3500a5e1130fa43d35d203c698f/PolygonGSArbiter/JobManager.cs#L27-L33), which periodically checked the window title once the server is running.
-- Creating a loop to use lots of memory or CPU once the server shuts down, and relying on the Orbiter to detect that the memory or CPU usage is too high and terminate the server. In the absence of other methods, this does work, though it is possibly the least efficient solution.
-- Periodically attempting to start a network server on the same port as the gameserver &ndash; once the server fails to start, we know that the gameserver has started successfully. Once the gameserver shuts down, a server can successfully be started on that port again, indicating that the gameserver has stopped.
+### RCCService
 
-Since the Mercury Client and Studio currently do not support sending HTTP requests (either with HttpService methods, which are currently disabled, or through methods on the DataModel class, which are not accessible due to permissions issues or are also disabled), systems that send requests directly from the gameserver to the Orbiter cannot be used. APIs that check for server responsiveness and window title also do not work properly on operating systems other than Windows (processes always seem to be responsive, and window titles appear to be empty), so cannot be relied on for cross-platform support. Using a memory or CPU loop and detecting usage spikes was found to work reliably, though it is extremely inefficient.
+Gameservers hosted by RCCService send HTTP requests to the loopback listener of the Orbiter. A server is considered to be running once it sends `Ready`, and is closed if this does not happen within 120 seconds. It then sends `Heartbeat` about every 30 seconds, and is closed if nothing is received from it for 90 seconds. The statuses are listed in the [Orbiter contract](/design/orbiter-contract#loopback-listener-rcc-calls-the-orbiter).
 
-It may be possible to check for the network server status by connecting to the Studio session's port from the Orbiter. However, this may provide false positives due to the connection protocol being UDP-based, meaning that the connection may seem to be successful even if no response is received from the server or if the server is not running on that port. Further testing is required to determine whether this method is reliable enough to be used for server management. At the moment, the Orbiter attempts to start a server on the same port as the gameserver to check whether the gameserver is running or not. There are concerns that the server may not be able to start if the Orbiter is attempting to check the gameserver status at the same time as the gameserver is starting up, though in practice this does not seem to be an issue.
+### Studio
+
+The 2013 Studio does not support sending HTTP requests from a gameserver (either with HttpService methods, which are disabled, or through methods on the DataModel class, which are not accessible due to permissions issues or are also disabled). Instead, the Orbiter periodically attempts to open the UDP port of the gameserver. Once this fails, the gameserver has started successfully. Once the port can be opened again, the gameserver has stopped, and the Orbiter cleans up after it.
+
+Other methods were considered, though were found to be less suitable:
+
+- Checking whether the server process is unresponsive, as the Studio session does not respond while a place file is loading. This system was used in [Polygon's Gameserver Arbiter](https://github.com/ProjectPolygon/PolygonGSArbiter-foss/blob/eddfd8fb5ab7b3500a5e1130fa43d35d203c698f/PolygonGSArbiter/JobManager.cs#L103-L132) while starting a server. Processes always seem to be responsive on operating systems other than Windows.
+- Getting the window title of the Studio session, which changes to no longer include the place name once the place has been closed with `DataModel:Shutdown()`. This system was also used in [Polygon's Gameserver Arbiter](https://github.com/ProjectPolygon/PolygonGSArbiter-foss/blob/eddfd8fb5ab7b3500a5e1130fa43d35d203c698f/PolygonGSArbiter/JobManager.cs#L27-L33). Window titles appear to be empty on operating systems other than Windows.
+- Creating a loop to use lots of memory or CPU once the server shuts down, and relying on the Orbiter to detect the spike in usage. This was found to work reliably, though it is extremely inefficient.

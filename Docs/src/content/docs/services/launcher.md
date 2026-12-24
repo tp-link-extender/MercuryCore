@@ -11,6 +11,12 @@ With the modularity of the Mercury Suite, it is not required to use this impleme
 
 The Launcher can be configured by modifying the [**Config.fs**](https://github.com/tp-link-extender/MercuryLauncher/blob/main/Config.fs) file in the root of the repository. This includes options for the name of the Launcher, the domain name used for loading Setup packages and provided to the Client for communication with the Site, and the icon shown in the Launcher UI. Once this file is updated, the Launcher will need to be recompiled or republished for the changes to take effect.
 
+## Updating
+
+Each time the Launcher is run, the signed Setup manifest is requested, and the latest version of the Client is installed if it is not already present. The installed Launcher also compares itself with the manifest, and if they differ then the new Launcher is downloaded. The new Launcher is used from the next run onwards.
+
+The version of a Client comes from the contents of its files, so redeploying unchanged files does not cause them to be downloaded again.
+
 ## Building
 
 See the [Launcher setup](/guides/launchersetup) page for instructions on building the Launcher.

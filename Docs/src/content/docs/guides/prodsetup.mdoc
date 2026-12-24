@@ -39,10 +39,11 @@ If you wish to use containers instead of SurrealDB and Go, install the latest ve
 
 6. Run `caddy start` to start the Caddy reverse proxy server.
     - You can also run `caddy reload` to reload the configuration file without restarting the server.
-    - If you are using Caddy with multiple configuration files, import the Caddyfile in the repository's root directory into a Caddyfile somewhere else, and run `caddy start` and `caddy reload` from there.
+    - If you are using Caddy with multiple configuration files, import **Site/Caddyfile** into a Caddyfile somewhere else, and run `caddy start` and `caddy reload` from there.
 
 7. If using containers, copy the **.env.example** file in the root of the repository to **.env** and set `ECONOMY_KEY`, `ORBITER_KEY`, `DATABASE_ROOT_PASSWORD`, and `DATABASE_PASSWORD` (the same `DATABASE_PASSWORD` as in **Site/.env**), then run `docker compose up -d database database-setup economy` to start the Database and Economy services.
-    - To run the Site in a container as well, set `Database.AutoStart` and `Economy.AutoStart` to `false` and `Database.Domain` to `"database:8000"` in **mercury.core.ts**, then run `docker compose up -d` and skip the next step.
+    - The containers for these services run as user 65532. If the **data/surreal** and **data/economy** directories do not exist yet then they are created with the correct owner. If data is copied from another host, give both directories to that user with `sudo chown -R 65532:65532 data/surreal data/economy`.
+    - To run the Site in a container as well, set `Database.AutoStart` and `Economy.AutoStart` to `false` and `Database.Domain` to `"database:8000"` in **mercury.core.ts**, then run `docker compose up -d` and skip the next step. The container for the Site runs as user 1000, which needs to be able to write to the **data** directory.
 
 8. Run `bun ./build` (not to be confused with `bun build`) to start Mercury Core. This will start the Database and Economy services automatically if they are not already running.
 	{% aside type="tip" title="Running in the background" %}

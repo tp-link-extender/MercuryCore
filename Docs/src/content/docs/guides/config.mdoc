@@ -41,6 +41,10 @@ The symbol to use when displaying currency values across the Site. This is used 
 
 An array that contains the optional pages for the Site, with a string value for each name: `"Statistics"`, `"Groups"`, and `"Forum"`. If a page is removed from this array, it will not be accessible on the Site, returning a 404 Not Found error, and any links to it will be removed from the UI.
 
+#### AllowedMD5Hashes
+
+An array of MD5 hashes of the Client files which are allowed to join your revival, each written as 32 lowercase hexadecimal characters. The list is served at **/api/getallowedmd5hashes**.
+
 ### Database
 
 #### Database &ndash; AutoStart
