@@ -32,49 +32,52 @@ import { m } from "#lib/paraglide/messages.js"
 	const disabled = "opacity-50 pointer-events-none"
 </script>
 
-<nav class="flex justify-center gap-2 pt-6" aria-label={m.pagination_label()}>
-	{#if prevPage >= 1}
-		<a
-			href={getNewUrl(prevPage)}
-			class="btn btn-secondary"
-			aria-label={m.pagination_previous()}>
-			<fa fa-arrow-left></fa>
-		</a>
-	{:else}
-		<span
-			role="link"
-			aria-disabled="true"
-			aria-label={m.pagination_previous()}
-			class={["btn btn-secondary", disabled]}>
-			<fa fa-arrow-left></fa>
-		</span>
-	{/if}
-	{#each pages as p}
-		{#if p}
+<!-- A single page needs no controls, unless the URL points past it and a way back is needed -->
+{#if totalPages > 1 || currentPage > 1}
+	<nav class="flex justify-center gap-2 pt-6" aria-label={m.pagination_label()}>
+		{#if prevPage >= 1}
 			<a
-				href={getNewUrl(p)}
-				aria-current={p === currentPage ? "page" : undefined}
-				class="btn btn-tertiary {p === currentPage ? disabled : ''}">
-				{p}
+				href={getNewUrl(prevPage)}
+				class="btn btn-secondary"
+				aria-label={m.pagination_previous()}>
+				<fa fa-arrow-left></fa>
 			</a>
 		{:else}
-			<span>...</span>
+			<span
+				role="link"
+				aria-disabled="true"
+				aria-label={m.pagination_previous()}
+				class={["btn btn-secondary", disabled]}>
+				<fa fa-arrow-left></fa>
+			</span>
 		{/if}
-	{/each}
-	{#if nextPage <= totalPages}
-		<a
-			href={getNewUrl(nextPage)}
-			class="btn btn-secondary"
-			aria-label={m.pagination_next()}>
-			<fa fa-arrow-right></fa>
-		</a>
-	{:else}
-		<span
-			role="link"
-			aria-disabled="true"
-			aria-label={m.pagination_next()}
-			class={["btn btn-secondary", disabled]}>
-			<fa fa-arrow-right></fa>
-		</span>
-	{/if}
-</nav>
+		{#each pages as p}
+			{#if p}
+				<a
+					href={getNewUrl(p)}
+					aria-current={p === currentPage ? "page" : undefined}
+					class="btn btn-tertiary {p === currentPage ? disabled : ''}">
+					{p}
+				</a>
+			{:else}
+				<span>...</span>
+			{/if}
+		{/each}
+		{#if nextPage <= totalPages}
+			<a
+				href={getNewUrl(nextPage)}
+				class="btn btn-secondary"
+				aria-label={m.pagination_next()}>
+				<fa fa-arrow-right></fa>
+			</a>
+		{:else}
+			<span
+				role="link"
+				aria-disabled="true"
+				aria-label={m.pagination_next()}
+				class={["btn btn-secondary", disabled]}>
+				<fa fa-arrow-right></fa>
+			</span>
+		{/if}
+	</nav>
+{/if}
