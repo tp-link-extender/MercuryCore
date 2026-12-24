@@ -98,7 +98,9 @@
 	const allSelected = $derived(
 		selectedItems.length > 0 && selectedItems.length === data.notificationItems.length
 	)
-	const selectedStatus = $derived(selectedItems.some(notification => !notification.read) ? "read" : "unread")
+	// A mixed selection offers both
+	const canMarkRead = $derived(selectedItems.some(notification => !notification.read))
+	const canMarkUnread = $derived(selectedItems.some(notification => notification.read))
 
 	function selectAll(checked: boolean): void {
 		selected = checked ? data.notificationItems.map(notification => notification.id) : []
@@ -151,10 +153,18 @@
 						method="POST"
 						action={notificationUrl(data, "markSelected")}
 						{@attach fromAction(enhance)}>
-						<input type="hidden" name="status" value={selectedStatus} />
-						<button type="submit" class="btn btn-sm btn-primary">
-							{selectedStatus === "read" ? m.account_mark_selected_read() : m.account_mark_selected_unread()}
-						</button>
+						<div class="flex flex-wrap justify-end gap-2">
+							{#if canMarkRead}
+								<button type="submit" name="status" value="read" class="btn btn-sm btn-primary">
+									{m.account_mark_selected_read()}
+								</button>
+							{/if}
+							{#if canMarkUnread}
+								<button type="submit" name="status" value="unread" class={["btn btn-sm", canMarkRead ? "btn-secondary" : "btn-primary"]}>
+									{m.account_mark_selected_unread()}
+								</button>
+							{/if}
+						</div>
 					</form>
 				{:else}
 					<span class="grey-text text-sm tabular-nums <sm:hidden" aria-live="polite">{rangeLabel}</span>
