@@ -29,7 +29,7 @@
 </h1>
 
 <div class="ctnr grid items-start gap-8 lg:grid-cols-[20rem_minmax(0,1fr)]">
-	<div class="card bg-darker rounded-2 p-4">
+	<div class="card bg-darker rounded-2 p-4 lg:sticky lg:top-4">
 		<p>
 			{m.account_status_intro()}
 		</p>
@@ -47,7 +47,7 @@
 				placeholder={m.account_status_placeholder()} />
 		</Form>
 		{#if data.feed.length > 0}
-			<div class="flex flex-col gap-3 mt-3 overflow-y-auto max-h-50vh lg:max-h-160">
+			<div class="flex flex-col gap-3 mt-3 overflow-y-auto pr-2 max-h-80 lg:max-h-[calc(100vh-14rem)]">
 				{#each data.feed as status, num (status.id)}
 					<div
 						in:fade|global={{
@@ -66,10 +66,13 @@
 	</div>
 
 	<div class="flex min-w-0 flex-col gap-8">
-		{#if data.friends.length > 0}
-			<div>
-				<h2 class="pb-2">{m.nav_friends()}</h2>
-				<div class="flex overflow-x-auto gap-4">
+		<div>
+			<div class="flex items-baseline justify-between gap-4 pb-2">
+				<h2>{m.nav_friends()}</h2>
+				<a href="/friends">{m.account_see_all()}</a>
+			</div>
+			{#if data.friends.length > 0}
+				<div class="flex overflow-x-auto gap-4 pb-2">
 					{#each data.friends as friend, num}
 						<!-- Larger delay between fades for more items -->
 						<span
@@ -86,11 +89,16 @@
 						</span>
 					{/each}
 				</div>
+			{:else}
+				<h3 class="text-center py-6">{m.account_no_friends()}</h3>
+			{/if}
+		</div>
+		<div>
+			<div class="flex items-baseline justify-between gap-4 pb-2">
+				<h2>{m.account_resume_playing()}</h2>
+				<a href="/games">{m.account_browse_games()}</a>
 			</div>
-		{/if}
-		{#if data.places.length > 0}
-			<div>
-				<h2 class="pb-2">{m.account_resume_playing()}</h2>
+			{#if data.places.length > 0}
 				<div class="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-4">
 					{#each data.places as place, num}
 						<div>
@@ -98,7 +106,9 @@
 						</div>
 					{/each}
 				</div>
-			</div>
-		{/if}
+			{:else}
+				<h3 class="text-center py-6">{m.account_no_games_played()}</h3>
+			{/if}
+		</div>
 	</div>
 </div>
