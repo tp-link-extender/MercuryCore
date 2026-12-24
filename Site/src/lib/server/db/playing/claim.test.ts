@@ -15,7 +15,7 @@ const placeFull = init.slice(full, init.indexOf("\n};", full) + 3)
 const start = (user: string, place: string): string => `
 	LET $user = ${user};
 	LET $place = ${place};
-	${sql("../places/startPlaying")}
+	${sql("start")}
 	LET $playing = (SELECT VALUE id FROM playing WHERE valid AND in = $user)[0];
 `
 

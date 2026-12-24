@@ -21,7 +21,6 @@ import publicationQuery from "./places/publication.surql"
 import reviewThumbnailQuery from "./places/reviewThumbnail.surql"
 import serverTicketQuery from "./places/serverTicket.surql"
 import settingsQuery from "./places/settings.surql"
-import startPlayingQuery from "./places/startPlaying.surql"
 import studioQuery from "./places/studio.surql"
 import touchQuery from "./places/touch.surql"
 import updateSettingsQuery from "./places/updateSettings.surql"
@@ -171,21 +170,6 @@ export async function placeFull(
 ): Promise<boolean> {
 	const [full] = await dbQuery<[boolean]>(fullQuery, { place, user })
 	return full
-}
-
-/**
- * Starts a play session for a user, which deletes their other unclaimed tickets.
- * @returns The ticket the client joins with.
- */
-export async function startPlaying(
-	place: RecordId<"place">,
-	user: RecordId<"user">
-): Promise<string | undefined> {
-	const results = await dbQuery<string[][]>(startPlayingQuery, {
-		place,
-		user,
-	})
-	return txValue(results)?.at(0)
 }
 
 /** Finds the settings of a place. */

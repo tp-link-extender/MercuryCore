@@ -3,7 +3,8 @@ import { error } from "@sveltejs/kit"
 import { type } from "arktype"
 import { Place as EconPlace } from "economy/types"
 import { authorise } from "#lib/server/auth.ts"
-import { placeFull, startPlaying } from "#lib/server/db/places.ts"
+import { placeFull } from "#lib/server/db/places.ts"
+import { startPlaying } from "#lib/server/db/playing.ts"
 import {
 	economyConnFailed,
 	ownsItem,

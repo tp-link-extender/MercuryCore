@@ -1,9 +1,10 @@
 import { dbQuery, dbQueryOne, txValue } from "#lib/server/db/query.ts"
-import { Record } from "#lib/server/surreal.ts"
+import { Record, type RecordId } from "#lib/server/surreal.ts"
 import claimQuery from "./playing/claim.surql"
 import joinConsumeQuery from "./playing/joinConsume.surql"
 import joinInfoQuery from "./playing/joinInfo.surql"
 import pingQuery from "./playing/ping.surql"
+import startQuery from "./playing/start.surql"
 
 let lastSlotChange: Promise<unknown> = Promise.resolve()
 
@@ -23,6 +24,21 @@ export interface PlayingSession {
 		permissionLevel: number
 		username: string
 	}
+}
+
+/**
+ * Starts a play session for a user, which deletes their other unclaimed tickets.
+ * @returns The ticket the client joins with.
+ */
+export async function startPlaying(
+	place: RecordId<"place">,
+	user: RecordId<"user">
+): Promise<string | undefined> {
+	const results = await dbQuery<string[][]>(startQuery, {
+		place,
+		user,
+	})
+	return txValue(results)?.at(0)
 }
 
 /**
