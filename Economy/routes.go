@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"reflect"
 	"regexp"
 	"strconv"
 )
@@ -15,7 +14,7 @@ import (
 // routes are kept in step with the Route union in client/api.ts
 var routes = []struct {
 	path string
-	h func(*EconomyServer, http.ResponseWriter, *http.Request)
+	h func(*EconomyServer, http.ResponseWriter, *body)
 }{
 	{"ownsOne", (*EconomyServer).ownsOneRoute},
 	{"ownsMany", (*EconomyServer).ownsManyRoute},
@@ -60,20 +59,43 @@ func fail(w http.ResponseWriter, status int, format string, args ...any) {
 	http.Error(w, fmt.Sprintf(format, args...), status)
 }
 
-// readHistoryLimit reads how many transfers to return, refusing more than the service keeps.
-func readHistoryLimit(w http.ResponseWriter, r *http.Request) (uint32, bool) {
-	n, err := DeserialiseUint32(r.Body)
+// refuse answers a request which the ledger turned down. Refusals that the Site handles separately have a status of their own.
+func refuse(w http.ResponseWriter, action string, err error) {
+	switch {
+	case errors.Is(err, ErrPlaceLimit), errors.Is(err, ErrPurchaseKeyReused):
+		fail(w, http.StatusConflict, "%v", err)
+	case errors.Is(err, ErrStipendNotReady):
+		fail(w, http.StatusTooManyRequests, "%v", err) // we're not using 425
+	default:
+		fail(w, http.StatusBadRequest, "%s error: %v", action, err)
+	}
+}
+
+// acknowledge answers a request which has nothing to return, such as its transfer ID, as the Site has no use for one.
+func acknowledge(w http.ResponseWriter, action string, err error) {
 	if err != nil {
-		fail(w, http.StatusBadRequest, "decode number: %v", err)
-		return 0, false
+		refuse(w, action, err)
+		return
 	}
 
-	if n > maxHistoryEntries {
-		fail(w, http.StatusBadRequest, "history limit is %d", maxHistoryEntries)
-		return 0, false
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// answerCreated returns the item that a creation chose the ID of.
+func answerCreated(w http.ResponseWriter, action string, item Item, err error) {
+	if err != nil {
+		refuse(w, action, err)
+		return
 	}
 
-	return n, true
+	SerialiseItem(item, w)
+}
+
+// writeSerialised returns a collection. An ItemsOne has to be wrapped in Items, as on its own it leaves the ItemsMany length off the end, which makes the response unparseable.
+func writeSerialised(w http.ResponseWriter, name string, v interface{ Serialise(io.Writer) error }) {
+	if err := v.Serialise(w); err != nil {
+		fail(w, http.StatusInternalServerError, "serialise %s: %v", name, err)
+	}
 }
 
 // writeTransfers writes transfer history to the response.
@@ -86,9 +108,9 @@ func writeTransfers(w http.ResponseWriter, history []TransferWithID) {
 	}
 }
 
-func (e *EconomyServer) historyRoute(w http.ResponseWriter, r *http.Request) {
-	n, ok := readHistoryLimit(w, r)
-	if !ok {
+func (e *EconomyServer) historyRoute(w http.ResponseWriter, b *body) {
+	n := b.historyLimit()
+	if b.refused(w) {
 		return
 	}
 
@@ -102,7 +124,7 @@ func (e *EconomyServer) historyRoute(w http.ResponseWriter, r *http.Request) {
 }
 
 // pricesRoute returns the service's configured prices so clients can display exactly what will be charged. Prices are uint64 quantities, so this is returned as 6 consecutive big-endian uint64s in a fixed order.
-func (e *EconomyServer) pricesRoute(w http.ResponseWriter, r *http.Request) {
+func (e *EconomyServer) pricesRoute(w http.ResponseWriter, b *body) {
 	prices := []Quantity{
 		e.PlacePrice,
 		e.GroupPrice,
@@ -129,75 +151,9 @@ func b2i(b bool) uint8 {
 	return 0
 }
 
-// itemTypeName is %T for type parameters: %T on a zero value prints <nil> when T is instantiated with an interface (nil interface = no dynamic type).
-func itemTypeName[T any]() string {
-	return reflect.TypeFor[T]().String()
-}
-
-func getItem[T Item](w http.ResponseWriter, r *http.Request) (t T, ok bool) {
-	oi, err := DeserialiseItem(r.Body)
-	if err != nil {
-		fail(w, http.StatusBadRequest, "decode %s: %v", itemTypeName[T](), err)
-		return
-	}
-
-	o, ok := oi.(T)
-	if !ok {
-		fail(w, http.StatusBadRequest, "item is not %s: %T", itemTypeName[T](), oi)
-		return
-	}
-
-	return o, true
-}
-
-// getUint64 decodes one uint64 from the request body, failing the request with the given label.
-func getUint64(w http.ResponseWriter, r *http.Request, label string) (uint64, bool) {
-	n, err := DeserialiseUint64(r.Body)
-	if err != nil {
-		fail(w, http.StatusBadRequest, "decode %s: %v", label, err)
-		return 0, false
-	}
-
-	return n, true
-}
-
-// readPackageComponents reads a component count and that many package components from the request body.
-func readPackageComponents(w http.ResponseWriter, r *http.Request) ([]PackageComponent, bool) {
-	count, err := DeserialiseUint32(r.Body)
-	if err != nil {
-		fail(w, http.StatusBadRequest, "decode component count: %v", err)
-		return nil, false
-	}
-
-	if count > MaxCollectionEntries {
-		fail(w, http.StatusBadRequest, "component count %d exceeds limit %d", count, MaxCollectionEntries)
-		return nil, false
-	}
-
-	comps := make([]PackageComponent, 0, count)
-
-	for index := range count {
-		i, err := DeserialiseItem(r.Body)
-		if err != nil {
-			fail(w, http.StatusBadRequest, "decode component %d: %v", index, err)
-			return nil, false
-		}
-
-		c, ok := i.(PackageComponent)
-		if !ok {
-			fail(w, http.StatusBadRequest, "component %d is not a package component: %T", index, i)
-			return nil, false
-		}
-
-		comps = append(comps, c)
-	}
-
-	return comps, true
-}
-
-func (e *EconomyServer) balanceRoute(w http.ResponseWriter, r *http.Request) {
-	o, ok := getItem[Owner](w, r)
-	if !ok {
+func (e *EconomyServer) balanceRoute(w http.ResponseWriter, b *body) {
+	o := readItem[Owner](b)
+	if b.refused(w) {
 		return
 	}
 
@@ -214,171 +170,92 @@ func (e *EconomyServer) balanceRoute(w http.ResponseWriter, r *http.Request) {
 var purchaseKeyPattern = regexp.MustCompile(`^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$`)
 
 // purchaseRoute buys from any source under a key chosen by the caller. Sending the same purchase again acknowledges the original.
-func (e *EconomyServer) purchaseRoute(w http.ResponseWriter, r *http.Request) {
-	u, ok := getItem[User](w, r)
-	if !ok {
+func (e *EconomyServer) purchaseRoute(w http.ResponseWriter, b *body) {
+	u := readItem[User](b)
+	src := readItem[Source](b)
+	priceEach := b.uint64("priceEach")
+	qty := b.uint64("quantity")
+	key := b.purchaseKey()
+	if b.refused(w) {
 		return
 	}
 
-	src, ok := getItem[Source](w, r)
-	if !ok {
-		return
-	}
-
-	priceEach, ok := getUint64(w, r, "priceEach")
-	if !ok {
-		return
-	}
-
-	qty, ok := getUint64(w, r, "quantity")
-	if !ok {
-		return
-	}
-
-	key, err := io.ReadAll(r.Body)
-	if err != nil || !purchaseKeyPattern.Match(key) {
-		fail(w, http.StatusBadRequest, "invalid purchase key")
-		return
-	}
-
-	if _, err := e.Purchase(u, src, Quantity(priceEach), Quantity(qty), string(key)); err != nil {
-		if errors.Is(err, ErrPurchaseKeyReused) {
-			fail(w, http.StatusConflict, "%v", err)
-			return
-		}
-
-		fail(w, http.StatusBadRequest, "purchase error: %v", err)
-		return
-	}
-
-	w.WriteHeader(http.StatusNoContent)
+	_, err := e.Purchase(u, src, Quantity(priceEach), Quantity(qty), key)
+	acknowledge(w, "purchase", err)
 }
 
-func (e *EconomyServer) buyLimitedAssetRoute(w http.ResponseWriter, r *http.Request) {
-	u, ok := getItem[User](w, r)
-	if !ok {
+func (e *EconomyServer) buyLimitedAssetRoute(w http.ResponseWriter, b *body) {
+	u := readItem[User](b)
+	src := readItem[LimitedSource](b)
+	priceEach := b.uint64("priceEach")
+	qty := b.uint64("quantity")
+	if b.refused(w) {
 		return
 	}
 
-	src, ok := getItem[LimitedSource](w, r)
-	if !ok {
-		return
-	}
-
-	priceEach, ok := getUint64(w, r, "priceEach")
-	if !ok {
-		return
-	}
-
-	qty, ok := getUint64(w, r, "quantity")
-	if !ok {
-		return
-	}
-
-	if _, _, err := e.BuyLimitedAsset(u, src, Quantity(priceEach), Quantity(qty)); err != nil {
-		fail(w, http.StatusBadRequest, "buy limited asset error: %v", err)
-		return
-	}
-
-	w.WriteHeader(http.StatusNoContent)
+	_, _, err := e.BuyLimitedAsset(u, src, Quantity(priceEach), Quantity(qty))
+	acknowledge(w, "buy limited asset", err)
 }
 
-func (e *EconomyServer) buyPackageRoute(w http.ResponseWriter, r *http.Request) {
-	u, ok := getItem[User](w, r)
-	if !ok {
+func (e *EconomyServer) buyPackageRoute(w http.ResponseWriter, b *body) {
+	u := readItem[User](b)
+	src := readItem[PackageSource](b)
+	price := b.uint64("price")
+	if b.refused(w) {
 		return
 	}
 
-	src, ok := getItem[PackageSource](w, r)
-	if !ok {
-		return
-	}
-
-	price, ok := getUint64(w, r, "price")
-	if !ok {
-		return
-	}
-
-	if _, _, err := e.BuyPackage(u, src, Quantity(price)); err != nil {
-		fail(w, http.StatusBadRequest, "buy package error: %v", err)
-		return
-	}
-
-	w.WriteHeader(http.StatusNoContent)
+	_, _, err := e.BuyPackage(u, src, Quantity(price))
+	acknowledge(w, "buy package", err)
 }
 
-func (e *EconomyServer) buyUnlimitedAssetRoute(w http.ResponseWriter, r *http.Request) {
-	u, ok := getItem[User](w, r)
-	if !ok {
+func (e *EconomyServer) buyUnlimitedAssetRoute(w http.ResponseWriter, b *body) {
+	u := readItem[User](b)
+	src := readItem[UnlimitedSource](b)
+	price := b.uint64("price")
+	if b.refused(w) {
 		return
 	}
 
-	src, ok := getItem[UnlimitedSource](w, r)
-	if !ok {
-		return
-	}
-
-	price, ok := getUint64(w, r, "price")
-	if !ok {
-		return
-	}
-
-	if _, _, err := e.BuyUnlimitedAsset(u, src, Quantity(price)); err != nil {
-		fail(w, http.StatusBadRequest, "buy unlimited asset error: %v", err)
-		return
-	}
-
-	// really I don't think there's a need to return any actual data here
-	w.WriteHeader(http.StatusNoContent)
+	_, _, err := e.BuyUnlimitedAsset(u, src, Quantity(price))
+	acknowledge(w, "buy unlimited asset", err)
 }
 
-func (e *EconomyServer) countOwnersManyRoute(w http.ResponseWriter, r *http.Request) {
-	com, ok := getItem[CanOwnMany](w, r)
-	if !ok {
+func (e *EconomyServer) countOwnersManyRoute(w http.ResponseWriter, b *body) {
+	com := readItem[CanOwnMany](b)
+	if b.refused(w) {
 		return
 	}
 
 	fmt.Fprintf(w, "%d", e.CountOwnersMany(com))
 }
 
-func (e *EconomyServer) countOwnersOneRoute(w http.ResponseWriter, r *http.Request) {
-	coo, ok := getItem[CanOwnOne](w, r)
-	if !ok {
+func (e *EconomyServer) countOwnersOneRoute(w http.ResponseWriter, b *body) {
+	coo := readItem[CanOwnOne](b)
+	if b.refused(w) {
 		return
 	}
 
 	fmt.Fprintf(w, "%d", e.CountOwnersOne(coo))
 }
 
-func (e *EconomyServer) createGroupRoute(w http.ResponseWriter, r *http.Request) {
-	u, ok := getItem[User](w, r)
-	if !ok {
+func (e *EconomyServer) createGroupRoute(w http.ResponseWriter, b *body) {
+	u := readItem[User](b)
+	if b.refused(w) {
 		return
 	}
 
 	g, _, err := e.CreateGroup(u)
-	if err != nil {
-		fail(w, http.StatusBadRequest, "create group error: %v", err)
-		return
-	}
-
-	SerialiseString(g, w)
+	answerCreated(w, "create group", g, err)
 }
 
 // acknowledgeCreated answers a creation whose ID the Site chose. A retry after a lost response must acknowledge what this user already paid for.
 func (e *EconomyServer) acknowledgeCreated(w http.ResponseWriter, u User, item CanOwnOne, err error) {
-	if err != nil && !e.OwnsOne(u, item) {
-		if errors.Is(err, ErrPlaceLimit) {
-			fail(w, http.StatusConflict, "%v", err)
-			return
-		}
-
-		fail(w, http.StatusBadRequest, "create %v error: %v", item, err)
-
-		return
+	if err != nil && e.OwnsOne(u, item) {
+		err = nil
 	}
 
-	w.WriteHeader(http.StatusNoContent)
+	acknowledge(w, "create "+item.String(), err)
 }
 
 // nineDigits reports whether an ID is in the range the Economy issues.
@@ -388,14 +265,10 @@ func nineDigits(id uint32) bool {
 
 var groupIDPattern = regexp.MustCompile(`^[0-9a-z]{20}$`)
 
-func (e *EconomyServer) createGroupAtRoute(w http.ResponseWriter, r *http.Request) {
-	u, ok := getItem[User](w, r)
-	if !ok {
-		return
-	}
-
-	g, ok := getItem[Group](w, r)
-	if !ok {
+func (e *EconomyServer) createGroupAtRoute(w http.ResponseWriter, b *body) {
+	u := readItem[User](b)
+	g := readItem[Group](b)
+	if b.refused(w) {
 		return
 	}
 
@@ -408,14 +281,10 @@ func (e *EconomyServer) createGroupAtRoute(w http.ResponseWriter, r *http.Reques
 	e.acknowledgeCreated(w, u, g, err)
 }
 
-func (e *EconomyServer) createUnlimitedSourceAtRoute(w http.ResponseWriter, r *http.Request) {
-	u, ok := getItem[User](w, r)
-	if !ok {
-		return
-	}
-
-	src, ok := getItem[UnlimitedSource](w, r)
-	if !ok {
+func (e *EconomyServer) createUnlimitedSourceAtRoute(w http.ResponseWriter, b *body) {
+	u := readItem[User](b)
+	src := readItem[UnlimitedSource](b)
+	if b.refused(w) {
 		return
 	}
 
@@ -428,65 +297,45 @@ func (e *EconomyServer) createUnlimitedSourceAtRoute(w http.ResponseWriter, r *h
 	e.acknowledgeCreated(w, u, src, err)
 }
 
-func (e *EconomyServer) createLimitedSourceRoute(w http.ResponseWriter, r *http.Request) {
-	u, ok := getItem[User](w, r)
-	if !ok {
-		return
-	}
-
-	qty, ok := getUint64(w, r, "stock quantity")
-	if !ok {
+func (e *EconomyServer) createLimitedSourceRoute(w http.ResponseWriter, b *body) {
+	u := readItem[User](b)
+	qty := b.uint64("stock quantity")
+	if b.refused(w) {
 		return
 	}
 
 	// again wdc about the tid because we'll probably be redirecting and the src is what we actually want
 	src, _, err := e.CreateLimitedSource(u, Quantity(qty))
-	if err != nil {
-		fail(w, http.StatusBadRequest, "create limited source error: %v", err)
-		return
-	}
-
-	SerialiseNumeric(src, w)
+	answerCreated(w, "create limited source", src, err)
 }
 
-func (e *EconomyServer) createPackageSourceImpl(w http.ResponseWriter, r *http.Request, create func(User, []PackageComponent) (PackageSource, TransferID, error)) {
-	u, ok := getItem[User](w, r)
-	if !ok {
-		return
-	}
-
-	comps, ok := readPackageComponents(w, r)
-	if !ok {
+func (e *EconomyServer) createPackageSourceImpl(w http.ResponseWriter, b *body, create func(User, []PackageComponent) (PackageSource, TransferID, error)) {
+	u := readItem[User](b)
+	comps := b.packageComponents()
+	if b.refused(w) {
 		return
 	}
 
 	src, _, err := create(u, comps)
-	if err != nil {
-		fail(w, http.StatusBadRequest, "create package source error: %v", err)
-		return
-	}
-
-	SerialiseNumeric(src, w)
+	answerCreated(w, "create package source", src, err)
 }
 
-func (e *EconomyServer) createPackageSourceRoute(w http.ResponseWriter, r *http.Request) {
-	e.createPackageSourceImpl(w, r, e.CreatePackageSource)
+func (e *EconomyServer) createPackageSourceRoute(w http.ResponseWriter, b *body) {
+	e.createPackageSourceImpl(w, b, e.CreatePackageSource)
 }
 
 // createPackageSourceFreeRoute hands out a package source without charging. The caller must have authorised a staff member (permission level 3+), since the Economy has no permission model.
-func (e *EconomyServer) createPackageSourceFreeRoute(w http.ResponseWriter, r *http.Request) {
-	e.createPackageSourceImpl(w, r, e.CreatePackageSourceFree)
+func (e *EconomyServer) createPackageSourceFreeRoute(w http.ResponseWriter, b *body) {
+	e.createPackageSourceImpl(w, b, e.CreatePackageSourceFree)
 }
 
-func (e *EconomyServer) createPlaceAtImpl(w http.ResponseWriter, r *http.Request, create func(User, Place) (TransferID, error)) {
-	u, ok := getItem[User](w, r)
-	if !ok {
+func (e *EconomyServer) createPlaceAtImpl(w http.ResponseWriter, b *body, create func(User, Place) (TransferID, error)) {
+	u := readItem[User](b)
+	p := readItem[Place](b)
+	if b.refused(w) {
 		return
 	}
-	p, ok := getItem[Place](w, r)
-	if !ok {
-		return
-	}
+
 	if !nineDigits(p.ID()) {
 		fail(w, http.StatusBadRequest, "expected a 9-digit place id")
 		return
@@ -496,87 +345,63 @@ func (e *EconomyServer) createPlaceAtImpl(w http.ResponseWriter, r *http.Request
 	e.acknowledgeCreated(w, u, p, err)
 }
 
-func (e *EconomyServer) createPlaceAtRoute(w http.ResponseWriter, r *http.Request) {
-	e.createPlaceAtImpl(w, r, e.CreatePlaceAt)
+func (e *EconomyServer) createPlaceAtRoute(w http.ResponseWriter, b *body) {
+	e.createPlaceAtImpl(w, b, e.CreatePlaceAt)
 }
 
-func (e *EconomyServer) createPlaceAtUnlimitedRoute(w http.ResponseWriter, r *http.Request) {
-	e.createPlaceAtImpl(w, r, e.CreatePlaceAtUnlimited)
+func (e *EconomyServer) createPlaceAtUnlimitedRoute(w http.ResponseWriter, b *body) {
+	e.createPlaceAtImpl(w, b, e.CreatePlaceAtUnlimited)
 }
 
-func (e *EconomyServer) createPlaceRoute(w http.ResponseWriter, r *http.Request) {
-	u, ok := getItem[User](w, r)
-	if !ok {
+func (e *EconomyServer) createPlaceRoute(w http.ResponseWriter, b *body) {
+	u := readItem[User](b)
+	if b.refused(w) {
 		return
 	}
 
 	p, _, err := e.CreatePlace(u)
-	if err != nil {
-		if errors.Is(err, ErrPlaceLimit) {
-			fail(w, http.StatusConflict, "%v", err)
-			return
-		}
-		fail(w, http.StatusBadRequest, "create place error: %v", err)
-		return
-	}
-
-	SerialiseNumeric(p, w)
+	answerCreated(w, "create place", p, err)
 }
 
-func (e *EconomyServer) createUnlimitedSourceImpl(w http.ResponseWriter, r *http.Request, create func(User) (UnlimitedSource, TransferID, error)) {
-	u, ok := getItem[User](w, r)
-	if !ok {
+func (e *EconomyServer) createUnlimitedSourceImpl(w http.ResponseWriter, b *body, create func(User) (UnlimitedSource, TransferID, error)) {
+	u := readItem[User](b)
+	if b.refused(w) {
 		return
 	}
 
 	src, _, err := create(u)
-	if err != nil {
-		fail(w, http.StatusBadRequest, "create unlimited source error: %v", err)
-		return
-	}
-
-	SerialiseNumeric(src, w)
+	answerCreated(w, "create unlimited source", src, err)
 }
 
-func (e *EconomyServer) createUnlimitedSourceRoute(w http.ResponseWriter, r *http.Request) {
-	e.createUnlimitedSourceImpl(w, r, e.CreateUnlimitedSource)
+func (e *EconomyServer) createUnlimitedSourceRoute(w http.ResponseWriter, b *body) {
+	e.createUnlimitedSourceImpl(w, b, e.CreateUnlimitedSource)
 }
 
 // Site checks permission to upload the asset type before requesting a free source.
-func (e *EconomyServer) createUnlimitedSourceFreeRoute(w http.ResponseWriter, r *http.Request) {
-	e.createUnlimitedSourceImpl(w, r, e.CreateUnlimitedSourceFree)
+func (e *EconomyServer) createUnlimitedSourceFreeRoute(w http.ResponseWriter, b *body) {
+	e.createUnlimitedSourceImpl(w, b, e.CreateUnlimitedSourceFree)
 }
 
-func (e *EconomyServer) createModelSourceRoute(w http.ResponseWriter, r *http.Request) {
-	u, ok := getItem[User](w, r)
-	if !ok {
+func (e *EconomyServer) createModelSourceRoute(w http.ResponseWriter, b *body) {
+	u := readItem[User](b)
+	started := b.uint64("model transfer time")
+	if b.refused(w) {
 		return
 	}
-	started, ok := getUint64(w, r, "model transfer time")
-	if !ok {
-		return
-	}
-	publication, err := io.ReadAll(io.LimitReader(r.Body, 37))
+
+	publication, err := io.ReadAll(io.LimitReader(b.r, 37))
 	if err != nil || len(publication) != 36 || started == 0 {
 		fail(w, http.StatusBadRequest, "invalid model transfer")
 		return
 	}
 	src, err := e.CreateModelSource(u, started, string(publication))
-	if err != nil {
-		fail(w, http.StatusBadRequest, "create model source error: %v", err)
-		return
-	}
-	SerialiseNumeric(src, w)
+	answerCreated(w, "create model source", src, err)
 }
 
-func (e *EconomyServer) historyOwnerRoute(w http.ResponseWriter, r *http.Request) {
-	n, ok := readHistoryLimit(w, r)
-	if !ok {
-		return
-	}
-
-	o, ok := getItem[Owner](w, r)
-	if !ok {
+func (e *EconomyServer) historyOwnerRoute(w http.ResponseWriter, b *body) {
+	n := b.historyLimit()
+	o := readItem[Owner](b)
+	if b.refused(w) {
 		return
 	}
 
@@ -589,76 +414,57 @@ func (e *EconomyServer) historyOwnerRoute(w http.ResponseWriter, r *http.Request
 	writeTransfers(w, history)
 }
 
-func (e *EconomyServer) placeInventoryRoute(w http.ResponseWriter, r *http.Request) {
-	u, ok := getItem[User](w, r)
-	if !ok {
+func (e *EconomyServer) placeInventoryRoute(w http.ResponseWriter, b *body) {
+	u := readItem[User](b)
+	if b.refused(w) {
 		return
 	}
 
 	w.Header().Set("X-Place-Limit", strconv.Itoa(PlaceLimit))
-	if err := serialiseItemsOne(e.PlaceInventory(u), w); err != nil {
-		fail(w, http.StatusInternalServerError, "serialise place inventory: %v", err)
-	}
+	writeSerialised(w, "place inventory", Items{One: e.PlaceInventory(u)})
 }
 
-func (e *EconomyServer) inventoryRoute(w http.ResponseWriter, r *http.Request) {
-	o, ok := getItem[Owner](w, r) // oh ok
-	if !ok {
+func (e *EconomyServer) inventoryRoute(w http.ResponseWriter, b *body) {
+	o := readItem[Owner](b)
+	if b.refused(w) {
 		return
 	}
 
-	if err := e.Inventory(o).Serialise(w); err != nil {
-		fail(w, http.StatusInternalServerError, "serialise inventory: %v", err)
-		return
-	}
+	writeSerialised(w, "inventory", e.Inventory(o))
 }
 
-func (e *EconomyServer) ownersManyRoute(w http.ResponseWriter, r *http.Request) {
-	com, ok := getItem[CanOwnMany](w, r)
-	if !ok {
+func (e *EconomyServer) ownersManyRoute(w http.ResponseWriter, b *body) {
+	com := readItem[CanOwnMany](b)
+	if b.refused(w) {
 		return
 	}
 
-	if err := e.OwnersMany(com).Serialise(w); err != nil {
-		fail(w, http.StatusInternalServerError, "serialise OwnersMany: %v", err)
-		return
-	}
+	writeSerialised(w, "OwnersMany", e.OwnersMany(com))
 }
 
-func (e *EconomyServer) ownersOneRoute(w http.ResponseWriter, r *http.Request) {
-	coo, ok := getItem[CanOwnOne](w, r)
-	if !ok {
+func (e *EconomyServer) ownersOneRoute(w http.ResponseWriter, b *body) {
+	coo := readItem[CanOwnOne](b)
+	if b.refused(w) {
 		return
 	}
 
-	if err := e.OwnersOne(coo).Serialise(w); err != nil {
-		fail(w, http.StatusInternalServerError, "serialise OwnersOne: %v", err)
-		return
-	}
+	writeSerialised(w, "OwnersOne", e.OwnersOne(coo))
 }
 
-func (e *EconomyServer) ownsManyRoute(w http.ResponseWriter, r *http.Request) {
-	o, ok := getItem[Owner](w, r)
-	if !ok {
-		return
-	}
-
-	com, ok := getItem[CanOwnMany](w, r)
-	if !ok {
+func (e *EconomyServer) ownsManyRoute(w http.ResponseWriter, b *body) {
+	o := readItem[Owner](b)
+	com := readItem[CanOwnMany](b)
+	if b.refused(w) {
 		return
 	}
 
 	fmt.Fprintf(w, "%d", e.OwnsMany(o, com))
 }
 
-func (e *EconomyServer) ownsOneRoute(w http.ResponseWriter, r *http.Request) {
-	o, ok := getItem[Owner](w, r)
-	if !ok {
-		return
-	}
-
-	coo, ok := getItem[CanOwnOne](w, r)
-	if !ok {
+func (e *EconomyServer) ownsOneRoute(w http.ResponseWriter, b *body) {
+	o := readItem[Owner](b)
+	coo := readItem[CanOwnOne](b)
+	if b.refused(w) {
 		return
 	}
 
@@ -667,63 +473,38 @@ func (e *EconomyServer) ownsOneRoute(w http.ResponseWriter, r *http.Request) {
 
 // we'll expose MintCurrency some other time
 
-func (e *EconomyServer) stipendRoute(w http.ResponseWriter, r *http.Request) {
-	u, ok := getItem[User](w, r)
-	if !ok {
+func (e *EconomyServer) stipendRoute(w http.ResponseWriter, b *body) {
+	u := readItem[User](b)
+	if b.refused(w) {
 		return
 	}
 
 	// wdc about the tid (what would we even do with it in where this API is called from??)
-	if _, err := e.Stipend(u); err != nil {
-		if err == ErrStipendNotReady {
-			fail(w, http.StatusTooManyRequests, "%s", ErrStipendNotReady) // we're not using 425
-			return
-		}
-
-		fail(w, http.StatusBadRequest, "stipend error: %v", err)
-
-		return
-	}
-
-	w.WriteHeader(http.StatusNoContent)
+	_, err := e.Stipend(u)
+	acknowledge(w, "stipend", err)
 }
 
 func registerRoutes(mux *http.ServeMux, es *EconomyServer) {
 	for _, r := range routes {
 		mux.HandleFunc("POST /"+r.path, func(w http.ResponseWriter, req *http.Request) {
-			r.h(es, w, req)
+			r.h(es, w, &body{r: req.Body})
 		})
 	}
 }
 
-// serialiseItemsOne writes an ItemsOne as a full Items payload. ItemsOne.Serialise on its own only emits the One section, which leaves the trailing ItemsMany length off the end and makes the response unparseable.
-func serialiseItemsOne(items ItemsOne, w io.Writer) error {
-	return Items{
-		One: items,
-	}.Serialise(w)
-}
-
-func (e *EconomyServer) packageContentsRoute(w http.ResponseWriter, r *http.Request) {
-	src, ok := getItem[PackageSource](w, r)
-	if !ok {
+func (e *EconomyServer) packageContentsRoute(w http.ResponseWriter, b *body) {
+	src := readItem[PackageSource](b)
+	if b.refused(w) {
 		return
 	}
 
-	if err := serialiseItemsOne(e.PackageContents(src), w); err != nil {
-		fail(w, http.StatusInternalServerError, "serialise package contents: %v", err)
-		return
-	}
+	writeSerialised(w, "package contents", Items{One: e.PackageContents(src)})
 }
 
-func (e *EconomyServer) limitedSourcesRoute(w http.ResponseWriter, r *http.Request) {
-	if err := serialiseItemsOne(e.LimitedSources(), w); err != nil {
-		fail(w, http.StatusInternalServerError, "serialise limited sources: %v", err)
-	}
+func (e *EconomyServer) limitedSourcesRoute(w http.ResponseWriter, b *body) {
+	writeSerialised(w, "limited sources", Items{One: e.LimitedSources()})
 }
 
-func (e *EconomyServer) packageItemsRoute(w http.ResponseWriter, r *http.Request) {
-	if err := serialiseItemsOne(e.PackageItems(), w); err != nil {
-		fail(w, http.StatusInternalServerError, "serialise package items: %v", err)
-		return
-	}
+func (e *EconomyServer) packageItemsRoute(w http.ResponseWriter, b *body) {
+	writeSerialised(w, "package items", Items{One: e.PackageItems()})
 }
