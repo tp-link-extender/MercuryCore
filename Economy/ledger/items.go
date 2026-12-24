@@ -302,7 +302,7 @@ func (is Items) Serialise(w io.Writer) error {
 	return nil
 }
 
-func checkCollectionLength(name string, l uint32) error {
+func checkCollectionLength(name string, l int) error {
 	if l > MaxCollectionEntries {
 		return fmt.Errorf("%s length %d exceeds limit %d", name, l, MaxCollectionEntries)
 	}
@@ -319,7 +319,7 @@ func DeserialiseItemsMany(r io.Reader) (ItemsMany, error) {
 
 	l := binary.BigEndian.Uint32(lbuf[:])
 
-	if err := checkCollectionLength("ItemsMany", l); err != nil {
+	if err := checkCollectionLength("ItemsMany", int(l)); err != nil {
 		return nil, err
 	}
 
@@ -358,7 +358,7 @@ func DeserialiseItemsOne(r io.Reader) (ItemsOne, error) {
 
 	l := binary.BigEndian.Uint32(lbuf[:])
 
-	if err := checkCollectionLength("ItemsOne", l); err != nil {
+	if err := checkCollectionLength("ItemsOne", int(l)); err != nil {
 		return nil, err
 	}
 

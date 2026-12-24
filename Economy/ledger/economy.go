@@ -65,7 +65,7 @@ func DeserialiseOwnersMany(r io.Reader) (OwnersMany, error) {
 
 	l := binary.BigEndian.Uint32(lbuf[:])
 
-	if err := checkCollectionLength("OwnersMany", l); err != nil {
+	if err := checkCollectionLength("OwnersMany", int(l)); err != nil {
 		return nil, err
 	}
 
@@ -104,7 +104,7 @@ func DeserialiseOwnersOne(r io.Reader) (OwnersOne, error) {
 
 	l := binary.BigEndian.Uint32(lbuf[:])
 
-	if err := checkCollectionLength("OwnersOne", l); err != nil {
+	if err := checkCollectionLength("OwnersOne", int(l)); err != nil {
 		return nil, err
 	}
 
@@ -422,6 +422,15 @@ func stringIDTooLong(i Item) bool {
 func (s Send) Valid() error {
 	if stringIDTooLong(s.Owner) {
 		return fmt.Errorf("owner string id is longer than %d bytes", MaxStringIDBytes)
+	}
+
+	// The same limits are enforced on read, so a longer collection would be stored but leave the ledger unable to open
+	if err := checkCollectionLength("ItemsOne", len(s.Items.One)); err != nil {
+		return err
+	}
+
+	if err := checkCollectionLength("ItemsMany", len(s.Items.Many)); err != nil {
+		return err
 	}
 
 	for i := range s.Items.One {
