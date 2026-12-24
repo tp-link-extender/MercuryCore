@@ -13,7 +13,7 @@
 <Head name={data.siteName} title={data.name} />
 
 <div class="ctnr">
-	<div class="px-6">
+	<div>
 		<h1>{data.name}</h1>
 		<div class="flex">
 			<b class="pr-2">by</b>
@@ -26,7 +26,7 @@
 		<div class="flex pt-6 justify-between">
 			<a
 				href="/groups/{data.id}/members"
-				class="light-text text-center no-underline pl-6">
+				class="light-text text-center no-underline">
 				Members
 				<h3 class="light-text">
 					{data.memberCount}

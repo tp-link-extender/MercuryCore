@@ -43,7 +43,6 @@
 
 <style>
 	.users {
-		max-width: 100%;
 		font-size: 0.9rem;
 
 		grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));

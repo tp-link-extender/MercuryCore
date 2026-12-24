@@ -27,9 +27,9 @@
 	{/if}
 </h1>
 
-<div class="pt-12 px-4">
+<div class="ctnr pt-12">
 	{#if data.query && results.length === 0}
-		<p class="text-center light-text">No results for "{data.query}"</p>
+		<h2 class="text-center">No results for "{data.query}"</h2>
 	{:else if data.category === "users" && data.users}
 		<div class="grid gap-y-4">
 			{#each data.users as user, num}
