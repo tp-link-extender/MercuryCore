@@ -12,6 +12,7 @@
 	import { notificationPageSize } from "#lib/notificationPageSize.ts"
 	import {
 		type NotificationView,
+		notificationNotes,
 		notificationUrl,
 		notificationViews,
 	} from "#lib/notifications.ts"
@@ -178,6 +179,9 @@
 									{notification}
 									action={notificationUrl(data, "open")}
 									class="light-text break-words underline" />
+								<div class="grey-text text-sm font-normal">
+									{notificationNotes[notification.type]?.() ?? notification.type}
+								</div>
 							</div>
 							<Time date={notification.created} class="grey-text text-sm font-normal shrink-0" />
 						</div>
