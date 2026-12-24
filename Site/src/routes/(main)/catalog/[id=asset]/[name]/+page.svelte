@@ -50,6 +50,27 @@
 
 <Head name={data.siteName} title={data.asset.name} />
 
+{#snippet commentList()}
+	{#if data.asset.visibility === "Visible"}
+		<PostReply formData={commentFormFor} />
+	{/if}
+	{#if comments.length > 0}
+		{#each comments as comment, num}
+			<Comment
+				{likeForm}
+				comment={comment}
+				{num}
+				bind:commentsCollapsed
+				bind:replyingTo
+				{user} />
+		{/each}
+	{:else}
+		<h3 class="text-center pt-6">
+			No comments yet. Be the first to post one!
+		</h3>
+	{/if}
+{/snippet}
+
 {#key data.asset.id}
 <div class="ctnr">
 	<div class="flex <sm:flex-col">
@@ -169,30 +190,13 @@
 		</div>
 	</div>
 
-	<TabNav bind:tabData justify />
-
-	<Tab bind:tabData class={{ "pb-32": comments.length > 0 }}>
-		{#if data.asset.visibility === "Visible"}
-			<PostReply formData={commentFormFor} />
-		{/if}
-		{#if comments.length > 0}
-			{#each comments as comment, num}
-				<Comment
-					{likeForm}
-					comment={comment}
-					{num}
-					bind:commentsCollapsed
-					bind:replyingTo
-					{user} />
-			{/each}
-		{:else}
-			<h3 class="text-center pt-6">
-				No comments yet. Be the first to post one!
-			</h3>
-		{/if}
-	</Tab>
-
 	{#if data.asset.items.length > 0}
+		<TabNav bind:tabData justify />
+
+		<Tab bind:tabData class={{ "pb-32": comments.length > 0 }}>
+			{@render commentList()}
+		</Tab>
+
 		<Tab bind:tabData>
 			<div
 				class="grid gap-4 grid-cols-2 xl:grid-cols-6 md:grid-cols-4 sm:grid-cols-3">
@@ -214,6 +218,11 @@
 				{/each}
 			</div>
 		</Tab>
+	{:else}
+		<section class={{ "pb-32": comments.length > 0 }}>
+			<h2 class="text-xl pb-4">Comments</h2>
+			{@render commentList()}
+		</section>
 	{/if}
 </div>
 
