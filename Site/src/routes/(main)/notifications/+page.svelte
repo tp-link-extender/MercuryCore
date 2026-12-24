@@ -211,6 +211,8 @@
 	input[type="checkbox"] {
 		width: 1rem;
 		height: 1rem;
+		/* the usual rounding would make one this small look like a radio button */
+		border-radius: 0.25rem;
 	}
 
 	.notification-card {
