@@ -86,7 +86,7 @@
 <div class="ctnr light-text">
 	<h1>Character</h1>
 	<div class="grid lg:grid-cols-4 gap-4 pt-6">
-		<div class="<md:col-span-3 flex lg:flex-col gap-4">
+		<div class="<md:col-span-3 flex <sm:flex-col lg:flex-col gap-4">
 			<div class="card w-full p-4">
 				<form {...regenForm}>
 					<button
