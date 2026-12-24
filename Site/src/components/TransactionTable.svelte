@@ -24,11 +24,11 @@
 	<table class="w-full" style="--stripe: var(--{stripe})">
 		<thead>
 			<tr>
-				<th>From</th>
-				<th>Sent</th>
-				<th>Time</th>
-				<th>Received</th>
-				<th>To</th>
+				<th>{m.component_transaction_from()}</th>
+				<th>{m.component_transaction_sent()}</th>
+				<th>{m.component_transaction_time()}</th>
+				<th>{m.component_transaction_received()}</th>
+				<th>{m.component_transaction_to()}</th>
 			</tr>
 		</thead>
 		<tbody>

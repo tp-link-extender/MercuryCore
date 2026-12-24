@@ -17,6 +17,7 @@
 		compact = false,
 		hrefForTab,
 		tabSuffix,
+		labelForTab,
 		ariaLabel,
 		class: class_ = ""
 	}: {
@@ -27,6 +28,8 @@
 		compact?: boolean
 		hrefForTab?(tab: string): string
 		tabSuffix?: Snippet<[string]>
+		// the text shown for a tab or group, as the name itself identifies it in the URL
+		labelForTab?(tab: string): string
 		ariaLabel?: string
 		class?: ClassValue
 	} = $props()
@@ -60,6 +63,8 @@
 	const ariaCurrent = (tab: string): "page" | undefined =>
 		hrefForTab && tabData.currentTab === tab ? "page" : undefined
 
+	const label = (tab: string): string => labelForTab?.(tab) ?? tab
+
 	const tabHref = (tab: string): string => {
 		if (hrefForTab) return hrefForTab(tab)
 		const search = syncUrl
@@ -91,11 +96,11 @@
 {#snippet tabLabel(tab: string)}
 	{#if tabSuffix}
 		<span class="inline-flex items-center gap-2">
-			{tab}
+			{label(tab)}
 			{@render tabSuffix(tab)}
 		</span>
 	{:else}
-		{tab}
+		{label(tab)}
 	{/if}
 {/snippet}
 
@@ -148,7 +153,7 @@
 						{#snippet trigger({ expanded, toggle })}
 							<button type="button" aria-expanded={expanded} onclick={toggle}
 								class={["tab group-trigger w-full rounded-2", vertical ? "pl-4 py-2 text-start" : "px-3 py-1"]}>
-								{item.name}
+								{label(item.name)}
 							</button>
 						{/snippet}
 						<ul class="p-2 rounded-2">

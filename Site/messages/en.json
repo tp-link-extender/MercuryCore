@@ -425,5 +425,14 @@
 	"server_comment_not_found": "Comment not found",
 	"server_unauthorised": "Unauthorised",
 	"server_economy_unavailable": "Cannot connect to Economy service",
-	"server_too_many_requests": "Too many requests"
+	"server_too_many_requests": "Too many requests",
+	"component_search_shortcut": "Search (ctrl+k)",
+	"component_transaction_from": "From",
+	"component_transaction_sent": "Sent",
+	"component_transaction_time": "Time",
+	"component_transaction_received": "Received",
+	"component_transaction_to": "To",
+	"component_admin_title": "{title} - Admin",
+	"component_admin_heading": "{title} – Admin",
+	"component_admin_back": "Back to panel"
 }

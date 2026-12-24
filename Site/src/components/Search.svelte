@@ -16,7 +16,7 @@
 
 	// only show after JS loads to allow for ctrl+k to be detected
 	queueMicrotask(() => {
-		if (browser) searchText += " (ctrl+k)"
+		if (browser) searchText = m.component_search_shortcut()
 	})
 
 	let searchInput = $state<HTMLInputElement>()
