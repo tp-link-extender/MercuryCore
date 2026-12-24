@@ -7,8 +7,8 @@ import unlikeQuery from "./likes/unlike.surql"
 
 const things = Object.freeze(["asset", "comment", "place"] as const)
 const queries = Object.freeze({
-	dislike: unlikeQuery + dislikeQuery,
-	like: undislikeQuery + likeQuery,
+	dislike: dislikeQuery,
+	like: likeQuery,
 	undislike: undislikeQuery,
 	unlike: unlikeQuery,
 } as const)
