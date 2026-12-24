@@ -626,12 +626,13 @@ func (s State) CanApply(t Transfer) error {
 	return nil
 }
 
-func (s *State) tryApply(t Transfer) error {
+// tryApply validates and applies a transfer.
+func (s *State) tryApply(tid TransferID, t Transfer) error {
 	if err := s.CanApply(t); err != nil {
 		return err
 	}
 
-	s.ForceApply(t)
+	s.commit(tid, t)
 
 	return nil
 }
@@ -717,6 +718,43 @@ func (l *Ledger) nextTransferID() TransferID {
 	return tid
 }
 
+// commit applies a validated transfer, along with what is remembered about its ID.
+func (s *State) commit(tid TransferID, t Transfer) {
+	if t.Stipend() {
+		s.updateStipend(tid, t)
+	}
+
+	s.recordTimestamp(tid)
+	s.ForceApply(t)
+}
+
+// putTransfer stores a transfer and indexes it under its owners.
+func putTransfer(tx *bolt.Tx, tid TransferID, t Transfer) error {
+	bucket, err := tx.CreateBucketIfNotExists(bucketNameBytes)
+	if err != nil {
+		return fmt.Errorf("create bucket: %w", err)
+	}
+
+	key := tid.Serialise()
+
+	// The key is the idempotency guard: reapplying a transfer ID must fail rather than overwrite the stored transfer and apply its effects twice.
+	if bucket.Get(key) != nil {
+		return fmt.Errorf("%w: %v", ErrDuplicateTransferID, tid)
+	}
+
+	buf := &bytes.Buffer{}
+
+	if err := t.Serialise(buf); err != nil {
+		return fmt.Errorf("serialise transfer: %w", err)
+	}
+
+	if err := bucket.Put(key, buf.Bytes()); err != nil {
+		return fmt.Errorf("put transfer: %w", err)
+	}
+
+	return indexTransfer(tx, tid, t)
+}
+
 // applyLocked validates, persists and applies a transfer, along with the key of the purchase it completes, if any. The caller must hold l.mu.
 func (l *Ledger) applyLocked(tid TransferID, t Transfer, p *purchase) error {
 	if err := l.state.duplicateMint(t); err != nil {
@@ -730,29 +768,7 @@ func (l *Ledger) applyLocked(tid TransferID, t Transfer, p *purchase) error {
 
 	// Append the transfer to the database
 	err := l.db.Update(func(tx *bolt.Tx) error {
-		bucket, err := tx.CreateBucketIfNotExists(bucketNameBytes)
-		if err != nil {
-			return fmt.Errorf("create bucket: %w", err)
-		}
-
-		key := tid.Serialise()
-
-		// The key is the idempotency guard: reapplying a transfer ID must fail rather than overwrite the stored transfer and apply its effects twice.
-		if bucket.Get(key) != nil {
-			return fmt.Errorf("%w: %v", ErrDuplicateTransferID, tid)
-		}
-
-		buf := &bytes.Buffer{}
-
-		if err := t.Serialise(buf); err != nil {
-			return fmt.Errorf("serialise transfer: %w", err)
-		}
-
-		if err := bucket.Put(key, buf.Bytes()); err != nil {
-			return fmt.Errorf("put transfer: %w", err)
-		}
-
-		if err := indexTransfer(tx, tid, t); err != nil {
+		if err := putTransfer(tx, tid, t); err != nil {
 			return err
 		}
 
@@ -766,14 +782,8 @@ func (l *Ledger) applyLocked(tid TransferID, t Transfer, p *purchase) error {
 		return fmt.Errorf("append transfer to db: %w", err)
 	}
 
-	if t.Stipend() {
-		l.state.updateStipend(tid, t)
-	}
-
-	l.state.recordTimestamp(tid)
-
 	// Apply the transfer to the in-memory state
-	l.state.ForceApply(t)
+	l.state.commit(tid, t)
 
 	return nil
 }
@@ -827,15 +837,9 @@ func (s *State) applyKVPair() func(k, v []byte) error {
 		}
 
 		// apply transfer to state
-		if err := s.tryApply(t); err != nil {
+		if err := s.tryApply(tid, t); err != nil {
 			return fmt.Errorf("apply transfer %v: %w", tid, err)
 		}
-
-		if t.Stipend() {
-			s.updateStipend(tid, t)
-		}
-
-		s.recordTimestamp(tid)
 
 		return nil
 	}
@@ -961,16 +965,6 @@ func (l *Ledger) transferBatchLocked(tids []TransferID, transfers []Transfer, al
 		return nil
 	}
 
-	seen := make(map[TransferID]struct{}, len(tids))
-
-	for _, tid := range tids {
-		if _, ok := seen[tid]; ok {
-			return fmt.Errorf("%w: %v", ErrDuplicateTransferID, tid)
-		}
-
-		seen[tid] = struct{}{}
-	}
-
 	// Cheap read-only preconditions first, so an unaffordable or invalid batch doesn't pay for a full clone of the ledger
 	if !allowStipends {
 		for i, t := range transfers {
@@ -992,38 +986,16 @@ func (l *Ledger) transferBatchLocked(tids []TransferID, transfers []Transfer, al
 			return fmt.Errorf("validate transfer %d (%v): %w", i, tids[i], err)
 		}
 
-		if err := tmp.tryApply(t); err != nil {
+		if err := tmp.tryApply(tids[i], t); err != nil {
 			return fmt.Errorf("validate transfer %d (%v): %w", i, tids[i], err)
 		}
 	}
 
-	// persist all transfers in one bbolt transaction
+	// persist all transfers in one bbolt transaction, so an error in any of them, such as a duplicate ID, leaves nothing persisted
 	err := l.db.Update(func(tx *bolt.Tx) error {
-		bucket, err := tx.CreateBucketIfNotExists(bucketNameBytes)
-		if err != nil {
-			return fmt.Errorf("create bucket: %w", err)
-		}
-
-		// Check every key before writing any, so a duplicate aborts the batch with nothing persisted.
-		for _, tid := range tids {
-			if bucket.Get(tid.Serialise()) != nil {
-				return fmt.Errorf("%w: %v", ErrDuplicateTransferID, tid)
-			}
-		}
-
 		for i, t := range transfers {
-			buf := &bytes.Buffer{}
-
-			if err := t.Serialise(buf); err != nil {
-				return fmt.Errorf("serialise transfer %d: %w", i, err)
-			}
-
-			if err := bucket.Put(tids[i].Serialise(), buf.Bytes()); err != nil {
-				return fmt.Errorf("put transfer %d: %w", i, err)
-			}
-
-			if err := indexTransfer(tx, tids[i], t); err != nil {
-				return err
+			if err := putTransfer(tx, tids[i], t); err != nil {
+				return fmt.Errorf("transfer %d: %w", i, err)
 			}
 		}
 
@@ -1035,12 +1007,7 @@ func (l *Ledger) transferBatchLocked(tids []TransferID, transfers []Transfer, al
 
 	// validation already passed on the copy, so applying to live state can't fail
 	for i, t := range transfers {
-		if t.Stipend() {
-			l.state.updateStipend(tids[i], t)
-		}
-
-		l.state.recordTimestamp(tids[i])
-		l.state.ForceApply(t)
+		l.state.commit(tids[i], t)
 	}
 
 	return nil

@@ -1625,8 +1625,17 @@ func TestDuplicateTransferIDBatchRejected(t *testing.T) {
 		t.Fatalf("Import: %v", err)
 	}
 
-	if err := l.Import(tids, []Transfer{tf}); !errors.Is(err, ErrDuplicateTransferID) {
-		t.Fatalf("expected ErrDuplicateTransferID, got %v", err)
+	fresh := MakeTransferID()
+
+	// a duplicate after a new transfer must undo the new one as well
+	for _, batch := range [][]TransferID{{tids[0], fresh}, {fresh, tids[0]}, {fresh, fresh}} {
+		if err := l.Import(batch, []Transfer{tf, tf}); !errors.Is(err, ErrDuplicateTransferID) {
+			t.Fatalf("expected ErrDuplicateTransferID, got %v", err)
+		}
+	}
+
+	if history, err := l.TransferHistoryOwner(10, user); err != nil || len(history) != 1 {
+		t.Fatalf("expected only the original transfer to be stored, got %v: %v", history, err)
 	}
 
 	if got := l.OwnsMany(user, Currency{0}); got != 10 {
