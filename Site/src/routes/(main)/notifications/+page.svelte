@@ -18,7 +18,8 @@
 	import { m } from "#lib/paraglide/messages.js"
 	import { resultRange } from "#lib/resultRange.ts"
 	import { enhance } from "$app/forms"
-	import { afterNavigate, goto } from "$app/navigation"
+	import { afterNavigate } from "$app/navigation"
+	import SortSelect from "./SortSelect.svelte"
 
 	const { data } = $props()
 
@@ -91,23 +92,17 @@
 
 <h1 class="ctnr">{m.account_notifications_heading({ count: data.unreadNotificationCount })}</h1>
 
-<div class="ctnr flex <md:flex-col gap-8 pt-6">
+<div class="ctnr flex <md:flex-col gap-8 pt-6 <md:gap-3 <md:pt-3">
 	<div class="flex flex-col gap-6 md:w-56 shrink-0">
-		<TabNav tabData={viewTabs} hrefForTab={viewHref} ariaLabel={m.account_filter_notifications()} labelForTab={view => viewLabels[view]()} vertical class="w-full pl-0 <md:pr-4">
+		<TabNav tabData={viewTabs} hrefForTab={viewHref} ariaLabel={m.account_filter_notifications()} labelForTab={view => viewLabels[view]()} vertical class="w-full pl-0">
 			{#snippet tabSuffix(view)}
 				<span class="grey-text text-sm tabular-nums pr-3">{formatNumber(data.counts[view as NotificationView])}</span>
 			{/snippet}
 		</TabNav>
-		<label class="flex flex-col gap-2 text-sm <md:px-4">
-			<span class="grey-text">{m.account_sort_by()}</span>
-			<select
-				value={data.oldestFirst ? "oldest" : "newest"}
-				onchange={event =>
-					goto(notificationUrl({ oldestFirst: event.currentTarget.value === "oldest", view: data.view }))}>
-				<option value="newest">{m.account_newest_first()}</option>
-				<option value="oldest">{m.account_oldest_first()}</option>
-			</select>
-		</label>
+		<div class="flex flex-col gap-2 text-sm <md:hidden">
+			<span id="sort-label" class="grey-text">{m.account_sort_by()}</span>
+			<SortSelect id="sort" labelledby="sort-label" oldestFirst={data.oldestFirst} view={data.view} />
+		</div>
 	</div>
 
 	<div class="flex min-w-0 flex-1 flex-col gap-4">
@@ -119,10 +114,13 @@
 						checked={allSelected}
 						indeterminate={selectedItems.length > 0 && !allSelected}
 						onchange={event => selectAll(event.currentTarget.checked)}
-						class="size-4 shrink-0 cursor-pointer" />
-					{selectedItems.length > 0
-						? m.account_selected_count({ count: selectedItems.length })
-						: m.account_select_all_on_page()}
+						class="shrink-0" />
+					{#if selectedItems.length > 0}
+						{m.account_selected_count({ count: selectedItems.length })}
+					{:else}
+						<span class="<sm:sr-only">{m.account_select_all_on_page()}</span>
+						<span class="sm:hidden" aria-hidden="true">{m.account_all()}</span>
+					{/if}
 				</label>
 			{/if}
 			<div class="ml-auto flex flex-wrap items-center gap-3">
@@ -138,7 +136,16 @@
 						</button>
 					</form>
 				{:else}
-					<span class="grey-text text-sm tabular-nums" aria-live="polite">{rangeLabel}</span>
+					<span class="grey-text text-sm tabular-nums <sm:hidden" aria-live="polite">{rangeLabel}</span>
+					<div class="md:hidden">
+						<span id="sort-label-compact" class="sr-only">{m.account_sort_by()}</span>
+						<SortSelect
+							id="sort-compact"
+							labelledby="sort-label-compact"
+							class="w-auto py-1.5 pl-3 pr-9"
+							oldestFirst={data.oldestFirst}
+							view={data.view} />
+					</div>
 					<form
 						method="POST"
 						action={notificationUrl(data, "markAll")}
@@ -163,7 +170,7 @@
 							value={notification.id}
 							bind:group={selected}
 							aria-label={m.account_select_notification({ note: notification.note })}
-							class="size-4 shrink-0 cursor-pointer" />
+							class="shrink-0" />
 						<User user={notification.sender} size="2.5rem" bg="background" />
 						<div class="min-w-0 flex flex-1 <sm:flex-col sm:items-center sm:justify-between gap-x-4">
 							<div class="min-w-0 break-words">
@@ -196,6 +203,12 @@
 </div>
 
 <style>
+	/* Smaller than the Site's usual checkboxes, to suit the compact rows. A size utility can't override the global style */
+	input[type="checkbox"] {
+		width: 1rem;
+		height: 1rem;
+	}
+
 	.notification-card {
 		flex-direction: row;
 	}

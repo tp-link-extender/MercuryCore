@@ -6,6 +6,8 @@ interface SelectDeps {
 	formValue(): unknown
 	/** The text shown for an option, which typeahead matches against. */
 	label?(option: string): string
+	/** Called when an option is chosen from the menu. */
+	onSelect?(value: string): void
 	options(): readonly string[]
 	selected(): string | undefined
 }
@@ -131,6 +133,7 @@ export class SelectState {
 	selectValue = (next: string): void => {
 		this.value = next
 		this.closeMenu(true)
+		this.deps.onSelect?.(next)
 	}
 
 	onTriggerClick = (): void => {

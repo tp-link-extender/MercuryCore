@@ -988,6 +988,7 @@
 	"account_long_ago": "A long time ago",
 	"account_friend_requests": "Friend requests",
 	"account_sort_by": "Sort by",
+	"account_sort_apply": "Sort",
 	"account_selected_count": "{count} selected",
 	"account_select_all_on_page": "Select all on this page",
 	"account_no_matching_notifications": "No notifications here.",

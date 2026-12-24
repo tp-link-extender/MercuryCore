@@ -4,13 +4,9 @@
 	import { onDestroy } from "svelte"
 	import FormField from "#components/forms/FormField.svelte"
 	import NoScript from "#components/NoScript.svelte"
+	import SelectMenu from "#components/SelectMenu.svelte"
 	import YesScript from "#components/YesScript.svelte"
 	import { m } from "#lib/paraglide/messages.js"
-	import {
-		placeFloating,
-		safelyHidePopover,
-		safelyShowPopover,
-	} from "#lib/ui/floating.ts"
 	import { SelectState } from "#lib/ui/select.svelte.ts"
 	import { type ClientForm, type ExtractId, plainIssues } from "#lib/validate.ts"
 
@@ -47,10 +43,8 @@
 		`select-${fieldName.replaceAll(/[^a-zA-Z0-9_-]/g, "-")}`
 	)
 	const triggerId = $derived(`${idPrefix}-trigger`)
-	const contentId = $derived(`${idPrefix}-content`)
 	const labelId = $derived(`${idPrefix}-label`)
 	const helpId = $derived(`${idPrefix}-help`)
-	const optionId = (index: number): string => `${idPrefix}-option-${index}`
 
 	const display = (option: string): string => labelFor?.(option) ?? option
 
@@ -68,57 +62,6 @@
 	$effect(() => {
 		if (state.effectiveValue !== undefined)
 			formData.fields[name]?.set?.(state.effectiveValue)
-	})
-
-	$effect(() => {
-		const trigger = state.triggerEl
-		const content = state.contentEl
-		if (!state.open || !trigger || !content) {
-			if (content) safelyHidePopover(content)
-			return
-		}
-
-		safelyShowPopover(content)
-		const stopFloating = placeFloating(trigger, content)
-		content.focus({ preventScroll: true })
-
-		const onDocumentClick = (e: MouseEvent): void => {
-			const {target} = e
-			if (!(target instanceof Node)) return
-			// The label counts as inside: clicking it activates the trigger, which toggles the menu itself
-			const clickedLabel =
-				target instanceof Element &&
-				target.closest("label")?.htmlFor === triggerId
-			if (content.contains(target) || trigger.contains(target) || clickedLabel)
-				return
-			state.closeMenu()
-		}
-		const onDocumentKeydown = (e: KeyboardEvent): void => {
-			if (e.key === "Escape") state.closeMenu(true)
-		}
-		document.addEventListener("click", onDocumentClick)
-		document.addEventListener("keydown", onDocumentKeydown)
-
-		return () => {
-			stopFloating()
-			document.removeEventListener("click", onDocumentClick)
-			document.removeEventListener("keydown", onDocumentKeydown)
-			safelyHidePopover(content)
-		}
-	})
-
-	// Keep the highlighted option in view within the listbox, without scrolling the page
-	$effect(() => {
-		if (!state.open || state.highlightedIndex < 0 || !state.contentEl) return
-		const optionEl = state.contentEl.querySelectorAll("[data-select-option]")[
-			state.highlightedIndex
-		]
-		if (!optionEl) return
-		const contentRect = state.contentEl.getBoundingClientRect()
-		const rect = optionEl.getBoundingClientRect()
-		if (rect.bottom <= contentRect.bottom && rect.top >= contentRect.top)
-			return
-		optionEl.scrollIntoView({ block: "nearest" })
 	})
 </script>
 
@@ -152,61 +95,14 @@
 				id={fieldName}
 				value={state.effectiveValue ?? ""} />
 
-			<button
-				bind:this={state.triggerEl}
-				id={triggerId}
-				data-select-trigger=""
-				type="button"
-				role="combobox"
-				aria-haspopup="listbox"
-				aria-expanded={state.open}
-				aria-controls={contentId}
-				aria-labelledby={label ? labelId : undefined}
-				aria-describedby={help ? helpId : undefined}
-				aria-invalid={issues.length > 0 || undefined}
+			<SelectMenu
+				{state}
+				{options}
+				{display}
+				{idPrefix}
 				{disabled}
-				onclick={state.onTriggerClick}
-				onkeydown={state.onTriggerKeydown}
-				class="fakeselect">
-				{state.effectiveValue
-					? display(state.effectiveValue)
-					: m.common_select_option()}
-			</button>
-			<div
-				bind:this={state.contentEl}
-				id={contentId}
-				data-select-content=""
-				popover="manual"
-				role="listbox"
-				aria-labelledby={triggerId}
-				aria-activedescendant={state.highlightedValue !== undefined
-					? optionId(state.highlightedIndex)
-					: undefined}
-				data-open={state.open || undefined}
-				tabindex={-1}
-				inert={!state.open}
-				onkeydown={state.onContentKeydown}>
-				{#each options as opt, index}
-					<button
-						id={optionId(index)}
-						data-select-option=""
-						data-value={opt}
-						role="option"
-						tabindex={-1}
-						aria-selected={opt === state.effectiveValue}
-						data-highlighted={index === state.highlightedIndex || undefined}
-						type="button"
-						class="btn light-text"
-						onmouseover={() => (state.highlightedIndex = index)}
-						onfocus={() => (state.highlightedIndex = index)}
-						onclick={() => state.selectValue(opt)}>
-						<fa
-							fa-check
-							class={["pr-2", { hidden: opt !== state.effectiveValue }]}>
-						</fa>
-						{display(opt)}
-					</button>
-				{/each}
-			</div>
+				labelledby={label ? labelId : undefined}
+				describedby={help ? helpId : undefined}
+				invalid={issues.length > 0} />
 	</YesScript>
 </FormField>
