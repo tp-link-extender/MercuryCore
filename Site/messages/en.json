@@ -1119,5 +1119,16 @@
 	"client_conflicting_studio_versions": "Conflicting Studio versions",
 	"client_unsupported_studio_version": "Unsupported Studio version",
 	"client_invalid_upload_type": "Invalid upload type",
-	"client_missing_place_data": "Missing place data"
+	"client_missing_place_data": "Missing place data",
+	"admin_category_administration": "Administration",
+	"admin_category_moderation": "Moderation",
+	"admin_tab_banner_list": "Banner list",
+	"admin_tab_change_user_password": "Change user password",
+	"admin_tab_create_banner": "Create banner",
+	"admin_tab_create_key": "Create key",
+	"admin_tab_keys": "Keys",
+	"asset_body_parts": "Body parts",
+	"asset_recent": "Recent",
+	"place_servers": "Servers",
+	"place_view": "View"
 }

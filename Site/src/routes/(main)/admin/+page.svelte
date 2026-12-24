@@ -8,6 +8,7 @@
 	import { formatNumber } from "#lib/i18n.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import permissionLevels from "#lib/permissionLevels.ts"
+	import { tabLabel } from "#lib/tabLabel.ts"
 
 	const { data } = $props()
 
@@ -127,7 +128,7 @@
 	<hr />
 </div>
 
-<SidebarShell bind:tabData>
+<SidebarShell bind:tabData labelForTab={tabLabel}>
 	{#each visibleCategories as category}
 		<Tab bind:tabData class="grid lg:grid-cols-4 gap-4">
 			{#each category.links as link, num}

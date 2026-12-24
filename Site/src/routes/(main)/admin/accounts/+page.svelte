@@ -8,6 +8,7 @@
 	import TabData from "#components/TabData.ts"
 	import User from "#components/User.svelte"
 	import { m } from "#lib/paraglide/messages.js"
+	import { tabLabel } from "#lib/tabLabel.ts"
 	import { formData } from "./accounts.remote.js"
 
 	const { data } = $props()
@@ -25,7 +26,7 @@
 
 <AdminHeading siteName={data.siteName} title={m.admin_accounts()} />
 
-<SidebarShell bind:tabData>
+<SidebarShell bind:tabData labelForTab={tabLabel}>
 	<Tab bind:tabData>
 		<Form {formData} submit="<fa fa-key></fa> {m.admin_change_password()}">
 			<Input {formData} name="username" label={m.login_username()} />

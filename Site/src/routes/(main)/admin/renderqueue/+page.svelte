@@ -7,6 +7,7 @@
 	import User from "#components/User.svelte"
 	import { formatDateTime } from "#lib/i18n.ts"
 	import { m } from "#lib/paraglide/messages.js"
+	import { tabLabel } from "#lib/tabLabel.ts"
 
 	const { data } = $props()
 
@@ -42,7 +43,7 @@
 
 <AdminHeading siteName={data.siteName} title={m.admin_render_queue()} />
 
-<SidebarShell bind:tabData>
+<SidebarShell bind:tabData labelForTab={tabLabel}>
 	<Tab bind:tabData>
 		<div class="<lg:flex flex-col lg:grid grid-cols-2 gap-4">
 			<div class="card light-text p-4">

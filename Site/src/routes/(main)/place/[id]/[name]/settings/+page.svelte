@@ -6,6 +6,7 @@
 	import TabData from "#components/TabData.ts"
 	import TabNav from "#components/TabNav.svelte"
 	import { m } from "#lib/paraglide/messages.js"
+	import { tabLabel } from "#lib/tabLabel.ts"
 	import DataForm from "./Data.svelte"
 	import NetworkForm from "./Network.svelte"
 	import PrivacyForm from "./Privacy.svelte"
@@ -39,7 +40,7 @@
 		</a>
 	</div>
 
-	<TabNav bind:tabData />
+	<TabNav bind:tabData labelForTab={tabLabel} />
 	<Tab bind:tabData>
 		<h2 class="text-xl">{m.place_server_view()}</h2>
 		<p class="grey-text pb-6">

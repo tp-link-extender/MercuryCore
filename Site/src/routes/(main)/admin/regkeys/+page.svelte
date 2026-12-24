@@ -11,6 +11,7 @@
 	import fade from "#lib/fade.ts"
 	import { formatDateTime } from "#lib/i18n.ts"
 	import { m } from "#lib/paraglide/messages.js"
+	import { tabLabel } from "#lib/tabLabel.ts"
 	import { disableForm, formData } from "./regkeys.remote.js"
 
 	const { data } = $props()
@@ -30,7 +31,7 @@
 
 <AdminHeading siteName={data.siteName} title={m.admin_regkeys()} />
 
-<SidebarShell bind:tabData>
+<SidebarShell bind:tabData labelForTab={tabLabel}>
 	<Tab bind:tabData>
 		<Form {formData} submit="<fa fa-plus></fa> {m.nav_create()}">
 			<Input

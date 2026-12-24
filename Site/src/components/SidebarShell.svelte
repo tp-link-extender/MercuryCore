@@ -6,11 +6,13 @@
 	let {
 		tabData = $bindable(),
 		syncUrl = false,
+		labelForTab,
 		children,
 		class: class_ = ""
 	}: {
 		tabData: ReturnType<typeof TabData>
 		syncUrl?: boolean
+		labelForTab?(tab: string): string
 		children?: import("svelte").Snippet
 		class?: ClassValue
 	} = $props()
@@ -19,7 +21,7 @@
 <div class="ctnr flex <md:flex-wrap md:gap-x-8">
 	<!-- A single tab offers no choice, and would only repeat the page title -->
 	{#if tabData.tabs.length > 1}
-		<TabNav bind:tabData {syncUrl} vertical class="w-full md:w-75 pl-0 pr-4 pb-6" />
+		<TabNav bind:tabData {syncUrl} {labelForTab} vertical class="w-full md:w-75 pl-0 pr-4 pb-6" />
 	{/if}
 	<div class={["w-full min-w-0", class_]}>
 		{@render children?.()}

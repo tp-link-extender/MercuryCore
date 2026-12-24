@@ -12,6 +12,7 @@
 	import { launcherFiles } from "#lib/launcher.ts"
 	import { type Likeable, likePercentage, vote } from "#lib/like2.ts"
 	import { m } from "#lib/paraglide/messages.js"
+	import { tabLabel } from "#lib/tabLabel.ts"
 	import { type LauncherState, PlaceLauncher } from "./launcher.svelte"
 	import { likePlaceForm } from "./like.remote"
 	import ServerList from "./ServerList.svelte"
@@ -237,7 +238,7 @@
 		</div>
 	</div>
 
-	<TabNav bind:tabData justify />
+	<TabNav bind:tabData labelForTab={tabLabel} justify />
 
 	<Tab bind:tabData>
 		{place.description || ""}

@@ -10,6 +10,7 @@
 	import TabData from "#components/TabData.ts"
 	import User from "#components/User.svelte"
 	import { m } from "#lib/paraglide/messages.js"
+	import { tabLabel } from "#lib/tabLabel.ts"
 	import {
 		bodyForm,
 		deleteForm,
@@ -33,7 +34,7 @@
 
 <AdminHeading siteName={data.siteName} title={m.admin_banners()} />
 
-<SidebarShell bind:tabData>
+<SidebarShell bind:tabData labelForTab={tabLabel}>
 	<Tab bind:tabData>
 		<Form {formData} submit="<fa fa-plus></fa> {m.nav_create()}">
 			<Textarea

@@ -1,0 +1,47 @@
+import { m } from "#lib/paraglide/messages.js"
+
+// Display names for tabs and tab groups whose names are identifiers, also used in ?tab= values
+const labels: { [_: string]: () => string } = Object.freeze({
+	Administration: m.admin_category_administration,
+	"Banner list": m.admin_tab_banner_list,
+	"Body parts": m.asset_body_parts,
+	Catalog: m.nav_catalog,
+	"Change user password": m.admin_tab_change_user_password,
+	Comments: m.asset_comments,
+	Create: m.nav_create,
+	"Create banner": m.admin_tab_create_banner,
+	"Create key": m.admin_tab_create_key,
+	Data: m.place_data,
+	Decals: m.library_decals,
+	Description: m.studio_description,
+	Economy: m.nav_economy,
+	Faces: m.catalog_faces,
+	Gear: m.catalog_gear,
+	Hats: m.catalog_hats,
+	Heads: m.catalog_heads,
+	Keys: m.admin_tab_keys,
+	"Left Arm": m.asset_type_left_arm,
+	"Left Leg": m.asset_type_left_leg,
+	Moderation: m.admin_category_moderation,
+	"My library": m.develop_my_library,
+	Network: m.place_network,
+	"Package contents": m.admin_package_contents,
+	Packages: m.catalog_packages,
+	Pants: m.catalog_pants,
+	Privacy: m.place_privacy,
+	Recent: m.asset_recent,
+	"Render queue": m.admin_render_queue,
+	"Right Arm": m.asset_type_right_arm,
+	"Right Leg": m.asset_type_right_leg,
+	Servers: m.place_servers,
+	Shirts: m.catalog_shirts,
+	Statistics: m.footer_statistics,
+	Status: m.admin_status,
+	"T-Shirts": m.catalog_tshirts,
+	Torso: m.asset_type_torso,
+	Users: m.search_cat_users,
+	View: m.place_view,
+})
+
+/** The text shown for a tab, or the name itself where it has no translation, such as FFlag sets. */
+export const tabLabel = (tab: string): string => labels[tab]?.() ?? tab

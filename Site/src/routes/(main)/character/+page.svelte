@@ -10,6 +10,7 @@
 	} from "#lib/assetTypes.ts"
 	import { brickColours, brickNames, brickToHex } from "#lib/brickColours.ts"
 	import { m } from "#lib/paraglide/messages.js"
+	import { tabLabel } from "#lib/tabLabel.ts"
 	import AvatarItem from "./AvatarItem.svelte"
 	import { paintForm, regenForm } from "./character.remote"
 	import { emptyMessage } from "./emptyMessage.ts"
@@ -145,7 +146,7 @@
 			</div>
 		</div>
 		<div class="col-span-3">
-			<TabNav bind:tabData justify syncUrl />
+			<TabNav bind:tabData labelForTab={tabLabel} justify syncUrl />
 			{#if assets.length > 0}
 				<div
 					class="grid xl:grid-cols-6 sm:grid-cols-4 grid-cols-3 gap-4">

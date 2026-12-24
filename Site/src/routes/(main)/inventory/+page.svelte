@@ -6,6 +6,7 @@
 	import TabData from "#components/TabData.ts"
 	import { catalogTabTypes } from "#lib/assetTypes.ts"
 	import { m } from "#lib/paraglide/messages.js"
+	import { tabLabel } from "#lib/tabLabel.ts"
 	import { emptyMessage } from "../character/emptyMessage.ts"
 	import { getAsset } from "./inventory.remote"
 
@@ -35,7 +36,7 @@
 
 <h1 class="ctnr pb-8">{m.nav_inventory()}</h1>
 
-<SidebarShell bind:tabData syncUrl>
+<SidebarShell bind:tabData labelForTab={tabLabel} syncUrl>
 	<div class="w-full min-w-0">
 		{#if assets.length > 0}
 			<div

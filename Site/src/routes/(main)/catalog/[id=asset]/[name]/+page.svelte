@@ -10,11 +10,12 @@
 	import TabNav from "#components/TabNav.svelte"
 	import User from "#components/User.svelte"
 	import { m } from "#lib/paraglide/messages.js"
+	import { tabLabel } from "#lib/tabLabel.ts"
+	import { typeLabel } from "#lib/typeLabel.ts"
 	import { encode } from "#lib/urlName.ts"
 	import { failureOf, plainIssues } from "#lib/validate.ts"
 	import { likeForm } from "../../../like.remote"
 	import { buyForm, commentForm, rerenderForm } from "./comments.remote"
-	import { typeLabel } from "./typeLabel.ts"
 
 	let replyingTo = $state("")
 	let commentsCollapsed = $state({})
@@ -191,7 +192,7 @@
 	</div>
 
 	{#if data.asset.items.length > 0}
-		<TabNav bind:tabData justify />
+		<TabNav bind:tabData labelForTab={tabLabel} justify />
 
 		<Tab bind:tabData class={{ "pb-32": comments.length > 0 }}>
 			{@render commentList()}

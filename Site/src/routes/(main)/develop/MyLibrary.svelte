@@ -36,7 +36,7 @@
 	function tabHref(label: string): string {
 		const params = new URLSearchParams(page.url.search)
 		const selected = tabs.find(tab => labels[tab] === label) ?? tabs[0]
-		params.set("tab", m.develop_my_library())
+		params.set("tab", "My library")
 		params.set("category", selected)
 		if (selected !== category) params.delete("p")
 		return `/develop?${params}`
