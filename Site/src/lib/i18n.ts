@@ -51,5 +51,6 @@ export const lazyLabels = <K extends string | number>(
 					{ enumerable: true, get: () => message() },
 				])
 			)
+			// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the getters are defined for every key of messages
 		) as { [key in K]: string }
 	)

@@ -255,7 +255,7 @@ test.skipIf(!surreal)(
 		const legacy = [
 			[
 				"AsssetComment",
-				"Al commented on your asset: a: b\\nc",
+				String.raw`Al commented on your asset: a: b\nc`,
 				"a: b\nc",
 			],
 			["AssetComment", "Al commented on your asset: hi", "hi"],
@@ -300,9 +300,10 @@ test.skipIf(!surreal)(
 test.skipIf(!surreal)(
 	"the list reports whether a quoted comment is still visible",
 	() => {
-		const comments = init.match(
-			/DEFINE TABLE OVERWRITE comment SCHEMAFULL.+?(?=DEFINE TABLE)/s
-		)?.[0]
+		const comments =
+			/DEFINE TABLE OVERWRITE comment SCHEMAFULL.+?(?=DEFINE TABLE)/s.exec(
+				init
+			)?.[0]
 		const results = runQueries(`
 		${schema}
 		${comments}
@@ -321,12 +322,11 @@ test.skipIf(!surreal)(
 		LET $offset = 0;
 		${notificationListQuery(list, false, true)}
 	`)
-		const rows = results.at(-1) as { commentVisibility?: string | null }[]
-		expect(rows.map(row => row.commentVisibility ?? null)).toEqual([
-			"Visible",
-			"Deleted",
-			"Moderated",
-			null,
+		expect(results.at(-1)).toMatchObject([
+			{ commentVisibility: "Visible" },
+			{ commentVisibility: "Deleted" },
+			{ commentVisibility: "Moderated" },
+			{ id: "n3" },
 		])
 	}
 )

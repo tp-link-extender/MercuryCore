@@ -7,18 +7,14 @@ import type moderationOptions from "../routes/(main)/admin/moderation/moderation
 
 // Display names for option values, which stay in English as they are submitted and stored
 
-const moderationActions: {
-	[_ in (typeof moderationOptions)[number]]: () => string
-} = Object.freeze({
+const moderationActions: { [_: string]: () => string } = Object.freeze({
 	Ban: m.public_moderation_title_ban,
 	Termination: m.public_moderation_title_termination,
 	Unban: m.admin_unban,
 	Warning: m.public_moderation_title_warning,
-})
+} satisfies { [_ in (typeof moderationOptions)[number]]: () => string })
 
-const reportCategories: {
-	[_ in (typeof reports)[number]]: () => string
-} = Object.freeze({
+const reportCategories: { [_: string]: () => string } = Object.freeze({
 	"Account theft": m.public_report_category_account_theft,
 	Dating: m.public_report_category_dating,
 	Exploiting: m.public_report_category_exploiting,
@@ -31,18 +27,18 @@ const reportCategories: {
 	"Suspected under 13 user": m.public_report_category_underage,
 	Swearing: m.public_report_category_swearing,
 	Threats: m.public_report_category_threats,
-})
+} satisfies { [_ in (typeof reports)[number]]: () => string })
 
 export const moderationActionLabel = (action: string): string =>
-	moderationActions[action as keyof typeof moderationActions]?.() ?? action
+	moderationActions[action]?.() ?? action
 
 export const reportCategoryLabel = (category: string): string =>
-	reportCategories[category as keyof typeof reportCategories]?.() ?? category
+	reportCategories[category]?.() ?? category
 
 export const assetTypeNameLabel = (name: string): string =>
 	typeLabel(typeToNumber[name]) ?? name
 
-const renderTypes: { [_ in RenderType]: () => string } = Object.freeze({
+const renderTypes: { [_: string]: () => string } = Object.freeze({
 	Avatar: m.asset_type_avatar,
 	Clothing: m.catalog_clothing,
 	LeftArm: m.asset_body_part_left_arm,
@@ -54,14 +50,14 @@ const renderTypes: { [_ in RenderType]: () => string } = Object.freeze({
 	RightArm: m.asset_body_part_right_arm,
 	RightLeg: m.asset_body_part_right_leg,
 	Torso: m.asset_body_part_torso,
-})
+} satisfies { [_ in RenderType]: () => string })
 
-const renderStatuses: { [_ in Status]: () => string } = Object.freeze({
+const renderStatuses: { [_: string]: () => string } = Object.freeze({
 	Completed: m.admin_render_status_completed,
 	Error: m.admin_render_status_error,
 	Pending: m.admin_render_status_pending,
 	Rendering: m.admin_render_status_rendering,
-})
+} satisfies { [_ in Status]: () => string })
 
 const auditActions: { [_: string]: () => string } = Object.freeze({
 	Account: m.account_tab_account,
@@ -71,10 +67,10 @@ const auditActions: { [_: string]: () => string } = Object.freeze({
 })
 
 export const renderTypeLabel = (type: string): string =>
-	renderTypes[type as RenderType]?.() ?? type
+	renderTypes[type]?.() ?? type
 
 export const renderStatusLabel = (status: string): string =>
-	renderStatuses[status as Status]?.() ?? status
+	renderStatuses[status]?.() ?? status
 
 export const auditActionLabel = (action: string): string =>
 	auditActions[action]?.() ?? action

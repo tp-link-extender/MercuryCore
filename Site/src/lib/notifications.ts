@@ -26,8 +26,8 @@ interface Sentence {
 }
 
 interface QuotingSentence {
-	quoted: (inputs: { username: string; detail: string }) => string
-	unquoted: (inputs: { username: string }) => string
+	quoted(inputs: { username: string; detail: string }): string
+	unquoted(inputs: { username: string }): string
 }
 
 const commentReply: QuotingSentence = {
