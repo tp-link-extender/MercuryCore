@@ -11,6 +11,10 @@ const strings = Object.freeze({
 
 type GraphicType = keyof typeof strings
 
+/** Whether items of a type are an XML file which refers to an image. */
+export const isGraphicType = (type: string): type is GraphicType =>
+	Object.hasOwn(strings, type)
+
 /**
  * Creates a new XML graphic asset and saves it in ../data/assets
  * @param type The type of asset to create

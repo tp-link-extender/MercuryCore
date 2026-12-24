@@ -126,3 +126,37 @@ export async function tShirtThumbnail(b: ArrayBuffer) {
 
 	return (id: number) => Bun.write(`../data/thumbnails/${id}`, buffer)
 }
+
+type SaveImage = (id: number) => Promise<number>
+
+/**
+ * Encodes an uploaded image as the texture and thumbnail of an item, without saving either.
+ * @param type The type of the item: a T-Shirt, Shirt, Pants, Decal or Face.
+ * @returns Functions that save the texture and the thumbnail, or undefined for other types. Shirts and pants have no thumbnail here, as theirs is rendered.
+ */
+export async function itemImages(
+	type: number,
+	file: File,
+	bytes: ArrayBuffer
+): Promise<{ texture: SaveImage; thumb?: SaveImage } | undefined> {
+	switch (type) {
+		case 2: {
+			const [texture, thumb] = await Promise.all([
+				tShirt(file),
+				tShirtThumbnail(bytes),
+			])
+			return { texture, thumb }
+		}
+		case 11:
+		case 12:
+			return { texture: await clothingAsset(file) }
+		case 13:
+		case 18: {
+			const [texture, thumb] = await Promise.all([
+				imageAsset(file),
+				thumbnail(bytes),
+			])
+			return { texture, thumb }
+		}
+	}
+}

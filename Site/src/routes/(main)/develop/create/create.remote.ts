@@ -18,13 +18,7 @@ import { chargePrepared } from "#lib/server/chargePrepared.ts"
 import { createAsset, discardAsset } from "#lib/server/db/catalog.ts"
 import filter from "#lib/server/filter.ts"
 import { formFile } from "#lib/server/formFile.ts"
-import {
-	clothingAsset,
-	imageAsset,
-	thumbnail,
-	tShirt,
-	tShirtThumbnail,
-} from "#lib/server/imageAsset.ts"
+import { itemImages } from "#lib/server/imageAsset.ts"
 import { ratelimitRemote } from "#lib/server/ratelimit.ts"
 import requestRender from "#lib/server/requestRender.ts"
 import {
@@ -34,7 +28,7 @@ import {
 	uploadSizeProblem,
 	versionedUploadFailed,
 } from "#lib/server/versionedAssetUpload.ts"
-import { graphicAsset } from "#lib/server/xmlAsset.ts"
+import { graphicAsset, isGraphicType } from "#lib/server/xmlAsset.ts"
 import { encode } from "#lib/urlName.ts"
 import type { ClientForm } from "#lib/validate.ts"
 import { form, getRequestEvent } from "$app/server"
@@ -130,45 +124,16 @@ export const formData: ClientForm<typeof schema.infer> = form(
 			redirect(302, `/catalog/${createdId}/${encode(filteredName)}`)
 		}
 
-		if (!fs.existsSync("../data/assets")) fs.mkdirSync("../data/assets")
-		if (!fs.existsSync("../data/thumbnails"))
-			fs.mkdirSync("../data/thumbnails")
-
-		let saveImages: ((id: number) => Promise<number> | Promise<void>)[] = []
-		let render: ((id: number) => Promise<void>) | undefined
-
+		let images: Awaited<ReturnType<typeof itemImages>>
 		try {
-			switch (assetType) {
-				case "T-Shirt":
-					saveImages = await Promise.all([
-						tShirt(asset),
-						tShirtThumbnail(buf),
-					])
-					break
-
-				case "Shirt":
-				case "Pants":
-					saveImages[0] = await clothingAsset(asset)
-					render = id => requestRender(f, "Clothing", id)
-					break
-
-				case "Decal":
-				case "Face":
-					saveImages = await Promise.all([
-						imageAsset(asset),
-						thumbnail(buf),
-					])
-					break
-				case "Audio":
-				case "Mesh":
-				case "Model":
-				case "Script":
-					return issues.type(m.develop_asset_type_forbidden())
-			}
+			images = await itemImages(assetTypeId, asset, buf)
 		} catch (e) {
 			console.error(e)
 			return issues.asset(m.catalog_upload_failed())
 		}
+		if (!images || !isGraphicType(assetType))
+			return issues.type(m.develop_asset_type_forbidden())
+		const { texture, thumb } = images
 
 		const paid = user.permissionLevel < 3 && isClothing(assetType)
 		if (paid) {
@@ -215,10 +180,7 @@ export const formData: ClientForm<typeof schema.infer> = form(
 			outcome = await chargePrepared(
 				async () => {
 					await graphicAsset(assetType, imageAssetId, id)
-					await Promise.all([
-						saveImages[0](imageAssetId),
-						saveImages[1]?.(id),
-					])
+					await Promise.all([texture(imageAssetId), thumb?.(id)])
 				},
 				() =>
 					paid
@@ -249,9 +211,9 @@ export const formData: ClientForm<typeof schema.infer> = form(
 		}
 
 		// A render request is best effort, as the asset is already usable without it
-		if (render)
+		if ([11, 12].includes(assetTypeId))
 			try {
-				await render(id)
+				await requestRender(f, "Clothing", id)
 			} catch (e) {
 				console.error("Rendering images failed!")
 				console.error(e)

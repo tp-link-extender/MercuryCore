@@ -13,13 +13,7 @@ import { assetListing, economyConnFailed } from "#lib/server/economy.ts"
 import { isImage, isMesh, isRobloxModel } from "#lib/server/fileType.ts"
 import filter from "#lib/server/filter.ts"
 import { formFile } from "#lib/server/formFile.ts"
-import {
-	clothingAsset,
-	imageAsset,
-	thumbnail,
-	tShirt,
-	tShirtThumbnail,
-} from "#lib/server/imageAsset.ts"
+import { itemImages } from "#lib/server/imageAsset.ts"
 import { assetThumbnailPath } from "#lib/server/images.ts"
 import { editableAsset } from "#lib/server/ownership.ts"
 import { ratelimitRemote } from "#lib/server/ratelimit.ts"
@@ -198,10 +192,6 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 		)
 		if (problem) return issues.asset(problem)
 
-		if (!fs.existsSync("../data/assets")) fs.mkdirSync("../data/assets")
-		if (!fs.existsSync("../data/thumbnails"))
-			fs.mkdirSync("../data/thumbnails")
-
 		// Hide unreviewed content before replacing files at their live paths.
 		if (
 			!autoApprove &&
@@ -217,48 +207,14 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 		let saved = false
 
 		try {
-			switch (asset.type) {
-				case 2: {
-					// T-Shirt
-					const [save, saveThumb] = await Promise.all([
-						tShirt(file),
-						tShirtThumbnail(buf),
-					])
-					jobs.push(
-						save(asset.imageAssetId ?? assetId),
-						saveThumb(assetId)
-					)
-					break
-				}
-
-				case 11:
-				case 12: {
-					// Shirt / Pants
-					const save = await clothingAsset(file)
-					jobs.push(save(asset.imageAssetId ?? assetId))
-					break
-				}
-
-				case 13:
-				case 18: {
-					// Decal / Face
-					const [save, saveThumb] = await Promise.all([
-						imageAsset(file),
-						thumbnail(buf),
-					])
-					jobs.push(
-						save(asset.imageAssetId ?? assetId),
-						saveThumb(assetId)
-					)
-					break
-				}
-
-				default: {
-					// staff uploads (hats, gear, models etc.) are raw files with no linked image asset
-					jobs.push(Bun.write(`../data/assets/${assetId}`, buf))
-					break
-				}
-			}
+			const images = await itemImages(asset.type, file, buf)
+			if (images)
+				jobs.push(
+					images.texture(asset.imageAssetId ?? assetId),
+					images.thumb?.(assetId) ?? Promise.resolve()
+				)
+			// staff uploads (hats, gear, models etc.) are raw files with no linked image asset
+			else jobs.push(Bun.write(`../data/assets/${assetId}`, buf))
 
 			for (const job of await Promise.allSettled(jobs))
 				if (job.status === "rejected") throw job.reason
