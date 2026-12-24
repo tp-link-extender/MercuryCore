@@ -177,9 +177,15 @@ func runMigrate(o options, rep *report) error {
 			return fmt.Errorf("--out is required unless --dry-run or --export is used")
 		}
 
-		if _, err := os.Stat(o.out); err == nil {
+		if existing, err := os.Stat(o.out); err == nil {
 			if !o.force {
 				return fmt.Errorf("output ledger %s already exists (use --force to replace it)", o.out)
+			}
+
+			for _, path := range []string{o.input, s.OldLedger} {
+				if source, err := os.Stat(path); err == nil && os.SameFile(existing, source) {
+					return fmt.Errorf("--out must be a new ledger, not %s, which is being migrated", path)
+				}
 			}
 
 			if err := os.Remove(o.out); err != nil {
