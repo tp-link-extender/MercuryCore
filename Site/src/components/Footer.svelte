@@ -13,7 +13,7 @@
 
 <footer class="bg-darker relative flex justify-center <lg:pb-20!">
 	<div
-		class="flex <sm:flex-col justify-between items-start w-200 p-4 sm:pb-8">
+		class="flex <sm:flex-col justify-between items-start w-200 p-4 sm:py-6">
 		<div>
 			<img
 				src="/assets/icon"

@@ -47,6 +47,11 @@ p {
 	margin: 0;
 }
 
+/* Otherwise a box ending in a paragraph has more space below its contents than above them. Utility classes still apply */
+p:where(.card > p:last-child, .card > div:last-child > p:last-child) {
+	padding-bottom: 0;
+}
+
 body {
 	display: flex;
 	flex-direction: column;

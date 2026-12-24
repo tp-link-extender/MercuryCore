@@ -33,10 +33,10 @@ import Time from "#components/Time.svelte"
 		class={["bg-a p-1 z-1", { "opacity-33": hidden }]}
 		{likeForm}
 		comment={post} />
-	<div class={["pl-2 flex flex-col w-full", { "opacity-33": hidden }]}>
+	<div class={["flex flex-col w-full", { "opacity-33": hidden }]}>
 		<div class="flex pt-4 px-4 justify-between items-center w-full">
 			<User user={post.author} full />
-			<em class="light-text px-4">
+			<em class="light-text pl-4">
 				<Time date={post.created} />
 			</em>
 		</div>

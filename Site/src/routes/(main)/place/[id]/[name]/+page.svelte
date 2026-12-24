@@ -108,7 +108,7 @@ import VersionBadge from "#components/VersionBadge.svelte"
 						{m.nav_settings()}
 					</a>
 				{/if}
-				<div class="card bg-darker p-4 pb-6 block">
+				<div class="card bg-darker p-4 block">
 					<div class="flex justify-between">
 						<h1 class="text-2xl">{place.name}</h1>
 					</div>

@@ -47,7 +47,7 @@
 				placeholder={m.account_status_placeholder()} />
 		</Form>
 		{#if data.feed.length > 0}
-			<div class="flex flex-col gap-3 mt-3 overflow-y-auto pr-2 max-h-80 lg:max-h-[calc(100vh-14rem)]">
+			<div class="flex flex-col gap-3 mt-3 overflow-y-auto -mr-2 pr-2 max-h-80 lg:max-h-[calc(100vh-14rem)]">
 				{#each data.feed as status, num (status.id)}
 					<div
 						in:fade|global={{

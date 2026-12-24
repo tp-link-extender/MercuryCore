@@ -25,7 +25,7 @@ import Time from "#components/Time.svelte"
 		{ "border-green-5!": comment.pinned }
 	]}>
 	<CommentLike class="bg-a p-1 rounded-l-1" {comment} {likeForm} />
-	<div class="p-4 pl-6 no-underline w-full">
+	<div class="p-4 pl-6 no-underline w-full flex flex-col justify-center">
 		<div class="flex pb-4">
 			<div class="flex justify-between items-center w-full">
 				<User user={comment.author} full />

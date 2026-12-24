@@ -75,10 +75,10 @@
 {#key data.asset.id}
 <div class="ctnr">
 	<div class="flex <sm:flex-col">
-		<div class="pr-4 pb-4">
+		<div class="sm:pr-4 pb-4">
 			<img
 				class={[
-					"image transition-opacity duration-300 aspect-1 w-80vw max-w-100",
+					"image transition-opacity duration-300 aspect-1 w-full sm:w-80vw max-w-100",
 					{ "opacity-50": rerenderFormFor.pending > 0 }
 				]}
 				src={rerenderFormFor.result?.icon ||
