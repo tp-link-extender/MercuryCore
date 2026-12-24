@@ -145,9 +145,9 @@
 					{/each}
 				</div>
 			{:else if tabData.currentTab === "Recent"}
-				<h2 class="text-center">No recently worn items.</h2>
+				<h2 class="pt-12 text-center">No recently worn items.</h2>
 			{:else}
-				<h2 class="text-center">
+				<h2 class="pt-12 text-center">
 					You don't have any {tabData.currentTab === "Body parts" ? "body parts" : tabData.currentTab} yet.
 				</h2>
 				{#if catalogTabs.has(tabData.currentTab)}

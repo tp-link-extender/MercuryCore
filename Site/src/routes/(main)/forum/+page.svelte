@@ -62,7 +62,7 @@
 			</div>
 		{/each}
 	{:else}
-		<h2 class="text-center">
+		<h2 class="pt-6 text-center">
 			There are no categories available in the forum yet.
 		</h2>
 		{#if user.permissionLevel === 5}

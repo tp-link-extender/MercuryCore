@@ -27,7 +27,7 @@
 			<Pagination totalPages={data.pages} />
 		{/key}
 	{:else}
-		<h2 class="text-center">No groups yet. Be the first to create one!</h2>
+		<h2 class="pt-6 text-center">No groups yet. Be the first to create one!</h2>
 	{/if}
 </div>
 

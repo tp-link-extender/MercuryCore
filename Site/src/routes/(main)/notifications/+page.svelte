@@ -253,7 +253,7 @@
 			{/each}
 		</section>
 	{:else}
-		<h2 class="pt-8 text-center">
+		<h2 class="pt-12 text-center">
 			{data.unreadOnly ? "No unread notifications." : "No notifications yet."}
 		</h2>
 	{/each}

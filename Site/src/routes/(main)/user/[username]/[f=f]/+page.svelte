@@ -38,7 +38,7 @@
 </div>
 
 {#if data.users.length === 0}
-	<p class="text-center pt-12 grey-text">{emptyMessages[data.f]()}</p>
+	<h2 class="pt-12 text-center">{emptyMessages[data.f]()}</h2>
 {/if}
 
 <style>
