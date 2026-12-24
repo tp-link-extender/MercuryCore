@@ -13,7 +13,7 @@ export type Issues = (message: string) => Issue
 export type ClientForm<
 	T extends RemoteFormInput,
 	Success extends { success: string } = { success: string },
-> = RemoteForm<T, Issue | Success>
+> = RemoteForm<T, Issue | Success | undefined>
 
 export type ExtractId<Input> = Input extends { id: infer Id }
 	? Id extends string | number
@@ -21,7 +21,7 @@ export type ExtractId<Input> = Input extends { id: infer Id }
 		: string | number
 	: string | number
 
-// A form's result is its success message or a validation issue, so only read success from a result that has one
+// A form's result is its success message, a validation issue, or nothing, so only read success from a result that has one
 export const successOf = (result: unknown): string | undefined =>
 	typeof result === "object" &&
 	result !== null &&
