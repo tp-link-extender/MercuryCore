@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { untrack } from "svelte"
+	import AdminHeading from "#components/AdminHeading.svelte"
 	import Form from "#components/forms/Form.svelte"
 	import FormField from "#components/forms/FormField.svelte"
 	import Input from "#components/forms/Input.svelte"
 	import Select from "#components/forms/Select.svelte"
 	import Textarea from "#components/forms/Textarea.svelte"
-	import Head from "#components/Head.svelte"
 	import SidebarShell from "#components/SidebarShell.svelte"
 	import Tab from "#components/Tab.svelte"
 	import TabData from "#components/TabData.ts"
@@ -45,15 +45,7 @@
 	const removeAsset = (num: number) => assets.splice(num, 1)
 </script>
 
-<Head name={data.siteName} title="Asset creation - Admin" />
-
-<div class="ctnr max-w-280 pb-6">
-	<h1>Asset creation &ndash; Admin</h1>
-	<a href="/admin" class="no-underline">
-		<fa fa-caret-left></fa>
-		Back to panel
-	</a>
-</div>
+<AdminHeading siteName={data.siteName} title="Asset creation" />
 
 <SidebarShell bind:tabData class="max-w-280">
 	<Tab bind:tabData>
