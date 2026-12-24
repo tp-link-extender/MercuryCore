@@ -75,7 +75,7 @@
 	{:else if results?.assets.length}
 		<div class="assets">
 			{#each results.assets as asset, num (asset.id)}
-				{@const free = isFreeListing(asset)}
+				{const free = $derived(isFreeListing(asset))}
 				<div class="slot" data-toolbox-id={asset.owned || (filters.library && free) ? asset.id : undefined}>
 					<Asset {asset} {num} catalog total={results.assets.length} symbol={currency}
 						preview={asset.preview}

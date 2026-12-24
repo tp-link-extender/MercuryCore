@@ -118,7 +118,7 @@
 	</a>
 {/if}
 
-<style>
+<style lang="postcss">
 	.username {
 		overflow-wrap: anywhere;
 	}

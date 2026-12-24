@@ -1,5 +1,7 @@
 <script lang="ts">
+	
 	import { onMount } from "svelte"
+import { fromAction } from "svelte/attachments"
 	import Dropdown from "#components/Dropdown.svelte"
 	import Head from "#components/Head.svelte"
 	import LocalDate from "#components/LocalDate.svelte"
@@ -161,7 +163,7 @@
 					id="mark-selected-notifications"
 					method="POST"
 					action={notificationUrl(data, "markSelected")}
-					use:enhance>
+					{@attach fromAction(enhance)}>
 					<input type="hidden" name="status" value={selectedStatus} />
 					<button type="submit" class="mark-read-link">
 						{selectedStatus === "read" ? m.account_mark_selected_read() : m.account_mark_selected_unread()}
@@ -171,7 +173,7 @@
 			<form
 				method="POST"
 				action={notificationUrl(data, "markAll")}
-				use:enhance>
+				{@attach fromAction(enhance)}>
 				<button type="submit" class="mark-read-link" disabled={data.unreadNotificationCount === 0}>
 					{m.account_mark_all_read()}
 				</button>

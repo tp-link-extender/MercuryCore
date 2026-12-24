@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fromAction } from "svelte/attachments"
 	import { enhance } from "$app/forms"
 
 	const {
@@ -15,7 +16,7 @@
 </script>
 
 {#if !notification.read}
-	<form method="POST" {action} use:enhance>
+	<form method="POST" {action} {@attach fromAction(enhance)}>
 		<input type="hidden" name="notification" value={notification.id} />
 		<button
 			class={["w-full cursor-pointer border-0 bg-transparent p-0 text-start text-base", class_]}

@@ -220,7 +220,7 @@
 	{/each}
 </ul>
 
-<style>
+<style lang="postcss">
 	.group-trigger {
 		font: inherit;
 		border-style: none;

@@ -19,7 +19,7 @@
 
 <!-- no, there is unfortunately no alternative -->
 {#if true}
-	{@const { name, posts, pages } = await category}
+	{const { name, posts, pages } = $derived(await category)}
 	<Head name={data.siteName} title={m.social_category_title({ name })} />
 
 	<div class="ctnr">
@@ -40,7 +40,7 @@
 			<div class="flex flex-col gap-4">
 				{#each posts as post, num (post.id)}
 					<!-- Make sure to put this in an @const here, and separate it from the .enhance() call in the component property, or else ALL HELL WILL BREAK LOOSE -->
-					{@const likePost = likeForm.for(post.id)}
+					{const likePost = $derived(likeForm.for(post.id))}
 
 					<ForumPost
 						likeForm={likePost}

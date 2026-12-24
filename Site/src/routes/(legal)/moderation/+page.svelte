@@ -89,7 +89,7 @@
 					<button class={["btn btn-primary"]}>{m.public_moderation_reactivate()}</button>
 				</form>
 			{:else if actionType === "Ban"}
-				{@const ended = new Date(data.timeEnds).getTime() < Date.now()}
+				{const ended = $derived(new Date(data.timeEnds).getTime() < Date.now())}
 				<p class="pb-10">
 					{m.public_moderation_follow_terms({ siteName: data.siteName })}
 				</p>

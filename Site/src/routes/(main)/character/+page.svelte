@@ -185,7 +185,7 @@
 		<h1 class="text-lg pb-2">{bodyPartText[bodyPart].choose()}</h1>
 		<div class="text-left max-w-108 flex flex-wrap gap-2">
 			{#each brickColours as colour}
-				{@const swatchForm = paintForms[`${bodyPart}-${colour}`]}
+				{const swatchForm = $derived(paintForms[`${bodyPart}-${colour}`])}
 				<form
 					{...swatchForm}
 					onsubmit={() => {

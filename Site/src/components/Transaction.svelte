@@ -33,7 +33,7 @@
 	{#if o === null}
 		<i>{empty}</i>
 	{:else if o instanceof EconUser}
-		{@const u = ownerData.users[o.ID]}
+		{const u = $derived(ownerData.users[o.ID])}
 		{#if u}
 			<User user={u} full thin size="2.5rem" bg="accent" />
 		{:else}

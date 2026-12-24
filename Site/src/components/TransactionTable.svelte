@@ -33,9 +33,9 @@
 		</thead>
 		<tbody>
 			{#each transactions ?? [] as transaction, num}
-				{@const transfer = TransferWithID.Deserialise(
+				{const transfer = $derived(TransferWithID.Deserialise(
 					new BufReader(new Buf(transaction))
-				)}
+				))}
 				<tr
 					in:fade={{
 						num,

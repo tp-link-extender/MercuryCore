@@ -27,7 +27,7 @@ import { m } from "#lib/paraglide/messages.js"
 	in:fade
 	class="carousel inline-flex overflow-hidden scroll-smooth rounded-4">
 	{#each thumbnails as _, i}
-		{@const thumbs = thumbnails.length}
+		{const thumbs = $derived(thumbnails.length)}
 		<div
 			id="slide{i + 1}"
 			class={[
@@ -66,7 +66,7 @@ import { m } from "#lib/paraglide/messages.js"
 	{/each}
 </div>
 
-<style>
+<style lang="postcss">
 	.carousel {
 		scroll-snap-type: x mandatory;
 	}

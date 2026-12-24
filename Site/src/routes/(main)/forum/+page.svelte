@@ -42,8 +42,7 @@
 					</a>
 					<div class="w-full lg:w-1/4 md:w-5/12">
 						{#if category.latestPost}
-							{@const content =
-								category.latestPost.currentContent}
+							{const content = $derived(category.latestPost.currentContent)}
 							<a
 								href="/comment/{category.latestPost.id}"
 								class="light-text no-underline">

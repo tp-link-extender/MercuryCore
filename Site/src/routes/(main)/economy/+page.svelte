@@ -33,7 +33,7 @@
 	</div>
 </div>
 
-<style>
+<style lang="postcss">
 	h2 {
 		@apply text-xl font-500;
 	}

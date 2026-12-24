@@ -49,10 +49,14 @@
 			id="rerender-thumbnail"
 			form="place-thumbnail"
 			type="submit"
-			class="btn btn-secondary"
-			class:animate-pulse={pending}
-			class:text-red-500={!pending && !!failure}
-			class:text-emerald-500={!pending && !!success && !failure}
+			class={[
+				"btn btn-secondary",
+				{
+					"animate-pulse": pending,
+					"text-red-500": !pending && !!failure,
+					"text-emerald-500": !pending && !!success && !failure,
+				},
+			]}
 			disabled={pending}
 			aria-busy={pending}
 			title={pending ? m.common_working() : failure ?? success ?? m.place_thumbnail_render()}>

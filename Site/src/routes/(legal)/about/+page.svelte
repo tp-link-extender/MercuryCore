@@ -175,7 +175,7 @@
 	</div>
 </Pagepart>
 
-<style>
+<style lang="postcss">
 	:not(.cubes) {
 		& h2 {
 			font-size: 2.6rem;

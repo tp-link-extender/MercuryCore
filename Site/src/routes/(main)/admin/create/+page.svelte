@@ -191,7 +191,7 @@
 	</Tab>
 </SidebarShell>
 
-<style>
+<style lang="postcss">
 	.package-asset {
 		border: 1px solid var(--accent2);
 		border-radius: var(--rounding);

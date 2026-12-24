@@ -53,8 +53,8 @@
 <Head name={data.siteName} title={m.comment_comment()} />
 
 {#if true}
-	{@const c = await comment}
-	{@const { comments, content, type, visibility } = c}
+	{const c = $derived(await comment)}
+	{const { comments, content, type, visibility } = $derived(c)}
 	<!-- huge padding cuz otherwise the dropdown on the bottom comments arent visible lmfao -->
 	<div class={["ctnr", { "pb-32": comments.length > 0 }]}>
 		<Breadcrumbs path={getBreadcrumb(c)} final={elide(content[0].text)} />
