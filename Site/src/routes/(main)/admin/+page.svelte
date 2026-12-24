@@ -101,7 +101,7 @@
 <Head name={data.siteName} title="Admin" />
 
 <div class="ctnr 2xl:p-0 max-w-340">
-	<h1>Admin Panel</h1>
+	<h1>Admin panel</h1>
 	<h2 class="text-xl pb-4">
 		Your permission level is <span style="color: {perms[0]}">
 			<fa class="{perms[1]} px-1"></fa>

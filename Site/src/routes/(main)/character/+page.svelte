@@ -41,7 +41,7 @@
 	let tabData = $state(
 		untrack(() =>
 			TabData(data.url, Object.keys(characterTabTypes), undefined, "tab", [
-				{ name: "Body Parts", tabs: Object.keys(bodyPartTabTypes) }
+				{ name: "Body parts", tabs: Object.keys(bodyPartTabTypes) }
 			])
 		)
 	)
@@ -66,14 +66,14 @@
 		Torso: "left-12 top-14 size-22"
 	})
 
-	// tabs that exist in the catalog; the rest (Heads, Torso, limbs, Body Parts) have no catalog tab to link to
+	// tabs that exist in the catalog; the rest (Heads, Torso, limbs, Body parts) have no catalog tab to link to
 	const catalogTabs = new Set(Object.keys(catalogTabTypes))
 
 	let assets = $derived(
 		data.assets.filter(a =>
 			tabData.currentTab === "Recent"
 				? true
-				: tabData.currentTab === "Body Parts"
+				: tabData.currentTab === "Body parts"
 					? // all body part types at once
 						Object.values(bodyPartTabTypes).includes(a.type)
 					: a.type === characterTabTypes[tabData.currentTab]
@@ -148,7 +148,7 @@
 				<h2 class="text-center">No recently worn items.</h2>
 			{:else}
 				<h2 class="text-center">
-					You don't have any {tabData.currentTab === "Body Parts" ? "body parts" : tabData.currentTab} yet.
+					You don't have any {tabData.currentTab === "Body parts" ? "body parts" : tabData.currentTab} yet.
 				</h2>
 				{#if catalogTabs.has(tabData.currentTab)}
 					<h3 class="pt-4 text-center">

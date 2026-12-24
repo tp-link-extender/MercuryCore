@@ -81,7 +81,7 @@ export const characterTabTypes: { [_: string]: number } = Object.freeze({
 	Torso: 27,
 })
 
-/** The character tabs grouped under Body Parts. */
+/** The character tabs grouped under Body parts. */
 export const bodyPartTabTypes: { [_: string]: number } = Object.freeze({
 	Faces: 18,
 	Heads: 17,

@@ -20,7 +20,7 @@
 		untrack(() =>
 			TabData(
 				data.url,
-				["Create Key", "Keys"],
+				["Create key", "Keys"],
 				["fa-key", "fa-envelopes-bulk"]
 			)
 		)

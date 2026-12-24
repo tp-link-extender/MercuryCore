@@ -23,7 +23,7 @@
 		untrack(() =>
 			TabData(
 				data.url,
-				["Create Banner", "Banner List"],
+				["Create banner", "Banner list"],
 				["fa-plus", "fa-list"]
 			)
 		)
@@ -61,8 +61,8 @@
 					<th scope="col">Options</th>
 					<th scope="col">Active</th>
 					<th scope="col">Body</th>
-					<th scope="col">Color</th>
-					<th scope="col">Text Color</th>
+					<th scope="col">Colour</th>
+					<th scope="col">Text colour</th>
 					<th scope="col">Creator</th>
 				</tr>
 			</thead>
@@ -77,7 +77,7 @@
 								<button
 									class="btn py-0 no-underline text-red-500">
 									<fa fa-trash class="pr-1"></fa>
-									Delete Banner
+									Delete banner
 								</button>
 							</form>
 							<FormResult result={remove.result} />
@@ -107,7 +107,7 @@
 								type="button"
 								popovertarget={banner.id}
 								class="btn btn-sm btn-tertiary">
-								View Body
+								View body
 							</button>
 						</td>
 						<td>
@@ -139,7 +139,7 @@
 				{:else}
 					<tr>
 						<td colspan="6">
-							No banners yet. Create one on the Create Banner tab.
+							No banners yet. Create one on the Create banner tab.
 						</td>
 					</tr>
 				{/each}

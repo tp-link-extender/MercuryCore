@@ -13,7 +13,7 @@
 		untrack(() =>
 			TabData(
 				data.url,
-				["Status", "Render Queue"],
+				["Status", "Render queue"],
 				["fa-check-circle", "fa-bars-progress"]
 			)
 		)
@@ -40,7 +40,7 @@
 	<Tab bind:tabData>
 		<div class="<lg:flex flex-col lg:grid grid-cols-2 gap-4">
 			<div class="card light-text p-4">
-				<h2 class="text-xl mb-0">Render Server</h2>
+				<h2 class="text-xl mb-0">Render server</h2>
 				<small class="pb-3">
 					is <b class={[data.active ? "text-emerald-600" : "text-red-500"]}>
 						{data.active ? "active" : "Unavailable"}
@@ -52,7 +52,7 @@
 				{@render renderCount("fa-image-slash text-red-500", data.counts.failed, "Failed")}
 			</div>
 			<div class="card light-text p-4">
-				<h2 class="text-xl">Currently Rendering</h2>
+				<h2 class="text-xl">Currently rendering</h2>
 				{#if current}
 					<table class="p-5 w-full bg-background rounded-2">
 						<thead>

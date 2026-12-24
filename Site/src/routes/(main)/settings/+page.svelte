@@ -37,7 +37,7 @@
 
 	<TabNav bind:tabData />
 	<Tab bind:tabData>
-		<h2 class="text-xl">User Profile</h2>
+		<h2 class="text-xl">User profile</h2>
 		<p class="grey-text pb-6">Change your description, site theme and more.</p>
 		<Profile {data} />
 	</Tab>
