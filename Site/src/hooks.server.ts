@@ -1,7 +1,7 @@
 // "'Hooks' are app-wide functions you declare that SvelteKit will call in response to specific events, giving you fine-grained control over the framework's behaviour."
 // See https://svelte.dev/docs/kit/hooks for more info.
 
-import { redirect } from "@sveltejs/kit"
+import { type RequestEvent, redirect } from "@sveltejs/kit"
 import type { Handle, HandleServerError } from "@sveltejs/kit/hooks"
 import { stipend } from "economy/api"
 import { User as EconUser } from "economy/types"
@@ -64,48 +64,41 @@ const userLog = (user: SessionUser | null) =>
 			" ".repeat(Math.max(0, 21 - user.username.length))
 		: yellow("Logged-out user      ")
 
-async function finish({ event, resolve }: Parameters<Handle>[0]) {
-	const { pathname, search } = event.url
-	const { user } = event.locals
+// Studio's own pages have their own stylesheets, so they don't get the user's theme or custom CSS
+const studioPages: readonly RegExp[] = Object.freeze([
+	/^\/studio\/(login|places|toolbox|publish)$/,
+	/^\/studio\/publish\/create$/,
+	/^\/studio\/selection(\/|$)/,
+])
 
+function logRequest(event: RequestEvent) {
 	// Remote calls arrive with the pathname of the page they were made from substituted in, so logging them here would record page POSTs that never happened (the layout's 60-second status ping among them); remote handlers log their own outcomes instead
-	if (config.Logging.Requests && !event.isRemoteRequest) {
-		// Fancy logging: time(?), user, method, and path
-		const { method } = event.request
-		console.log(
-			time(),
-			userLog(user),
-			methodColours[method] || method,
-			" ".repeat(Math.max(0, 7 - method.length)),
-			pathnameColour(
-				redact(readablePath(pathname)) + redactSearch(search)
-			)
-		)
-	}
+	if (!config.Logging.Requests || event.isRemoteRequest) return
 
-	const res = await resolve(event)
-
-	// Defaults for every response, including redirects and API replies. A page or endpoint that sets one of these itself keeps its own value
-	if (!res.headers.has("x-frame-options"))
-		res.headers.set("X-Frame-Options", "SAMEORIGIN")
-	if (!res.headers.has("x-content-type-options"))
-		res.headers.set("X-Content-Type-Options", "nosniff")
-	if (!res.headers.has("referrer-policy"))
-		res.headers.set("Referrer-Policy", "strict-origin-when-cross-origin")
-
-	if (
-		!res.headers.get("content-type")?.includes("text/html") ||
-		event.url.pathname === "/studio/login" ||
-		event.url.pathname === "/studio/places" ||
-		event.url.pathname === "/studio/toolbox" ||
-		event.url.pathname === "/studio/publish" ||
-		event.url.pathname === "/studio/selection" ||
-		event.url.pathname.startsWith("/studio/selection/") ||
-		event.url.pathname === "/studio/publish/create"
+	// Fancy logging: time(?), user, method, and path
+	const { pathname, search } = event.url
+	const { method } = event.request
+	console.log(
+		time(),
+		userLog(event.locals.user),
+		methodColours[method] || method,
+		" ".repeat(Math.max(0, 7 - method.length)),
+		pathnameColour(redact(readablePath(pathname)) + redactSearch(search))
 	)
-		return res
+}
 
-	// if it's html, add the user's theme and custom CSS before the </body> tag
+// Defaults for every response, including redirects and API replies. A page or endpoint that sets one of these itself keeps its own value
+const defaultHeaders = Object.freeze({
+	"Referrer-Policy": "strict-origin-when-cross-origin",
+	"X-Content-Type-Options": "nosniff",
+	"X-Frame-Options": "SAMEORIGIN",
+})
+
+/** Adds the user's theme and custom CSS to an HTML page, before the </body> tag. */
+async function withStyles(
+	res: Response,
+	user: SessionUser | null
+): Promise<Response> {
 	// A theme removed from the config leaves users with a stored index that no longer exists, so fall back to the first theme rather than failing every page they request
 	const theme = config.Themes[user?.theme ?? 0] ?? config.Themes[0]
 	const file = Bun.file(`../Assets/${theme.Path}`)
@@ -129,6 +122,51 @@ async function finish({ event, resolve }: Parameters<Handle>[0]) {
 		statusText: res.statusText,
 	})
 }
+
+async function finish({ event, resolve }: Parameters<Handle>[0]) {
+	logRequest(event)
+
+	const res = await resolve(event)
+	for (const [name, value] of Object.entries(defaultHeaders))
+		if (!res.headers.has(name)) res.headers.set(name, value)
+
+	const { pathname } = event.url
+	if (
+		!res.headers.get("content-type")?.includes("text/html") ||
+		studioPages.some(page => page.test(pathname))
+	)
+		return res
+
+	return withStyles(res, event.locals.user)
+}
+
+// Client and Studio endpoints, by path or route ID, which answer moderated users with a protocol response rather than a redirect
+const moderatedRoutes: ReadonlySet<string | null> = new Set([
+	"/marketplace/productinfo",
+	"/mobileapi/login",
+	"/mobileapi/logout",
+	"/mobileapi/userinfo",
+	"/My/Places.aspx",
+	"/game/GetCurrentUser.ashx",
+	"/studio/login",
+	"/studio/places",
+	"/studio/toolbox",
+	"/IDE/ClientToolbox.aspx",
+	"/studio/toolbox/[id=asset]",
+	"/studio/toolbox/file",
+	"/studio/places/[id]/edit",
+	"/studio/places/[id]/publish",
+	"/studio/places/[id]/thumbnail",
+	"/studio/publish",
+	"/studio/selection",
+	"/studio/selection/create",
+	"/studio/selection/page/[page]",
+	"/studio/selection/publish",
+	"/studio/publish/create",
+	"/studio/logout",
+	"/studio/session",
+	"/my/account/json",
+])
 
 async function handleRequest(e: Parameters<Handle>[0]) {
 	const { event } = e
@@ -162,36 +200,10 @@ async function handleRequest(e: Parameters<Handle>[0]) {
 	const moderated = await isModerated(user.id)
 	event.locals.moderated = moderated
 
-	// Client endpoints handle moderated sessions with a protocol response.
 	if (
 		moderated &&
 		!event.isRemoteRequest &&
-		[
-			"/marketplace/productinfo",
-			"/mobileapi/login",
-			"/mobileapi/logout",
-			"/mobileapi/userinfo",
-			"/My/Places.aspx",
-			"/game/GetCurrentUser.ashx",
-			"/studio/login",
-			"/studio/places",
-			"/studio/toolbox",
-			"/IDE/ClientToolbox.aspx",
-			"/studio/toolbox/[id=asset]",
-			"/studio/toolbox/file",
-			"/studio/places/[id]/edit",
-			"/studio/places/[id]/publish",
-			"/studio/places/[id]/thumbnail",
-			"/studio/publish",
-			"/studio/selection",
-			"/studio/selection/create",
-			"/studio/selection/page/[page]",
-			"/studio/selection/publish",
-			"/studio/publish/create",
-			"/studio/logout",
-			"/studio/session",
-			"/my/account/json",
-		].some(route => route === pathname || route === event.route.id)
+		(moderatedRoutes.has(pathname) || moderatedRoutes.has(event.route.id))
 	)
 		return finish(e)
 
