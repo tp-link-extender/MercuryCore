@@ -20,7 +20,7 @@
 		name="css"
 		defaultValue={defaultCss}
 		label="Custom CSS"
-		placeholder="Maximum 10000 characters"
+		placeholder="Up to 10,000 characters"
 		help="This styling will be applied to every page, only for you. Maximum 10 000 characters." />
 
 	<span class="pr-2">

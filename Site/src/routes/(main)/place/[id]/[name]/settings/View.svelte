@@ -67,6 +67,6 @@
 		name="description"
 		label="Description"
 		defaultValue={data.description ?? undefined}
-		placeholder="Up to 1000 characters"
+		placeholder="Up to 1,000 characters"
 		rows={3} />
 </Form>

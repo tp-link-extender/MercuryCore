@@ -164,7 +164,7 @@
 	"studio_upload_selection": "Upload Selection to {siteName}...",
 	"develop_asset_type": "Asset type",
 	"develop_asset_name": "Asset name",
-	"develop_asset_name_placeholder": "Enter an accurate name",
+	"develop_asset_name_placeholder": "Make sure to make it accurate",
 	"develop_asset_description": "Asset description",
 	"develop_asset_description_placeholder": "Up to {maxLength} characters",
 	"develop_asset_price": "Asset price",

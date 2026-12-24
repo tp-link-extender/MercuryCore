@@ -27,7 +27,7 @@
 			{formData}
 			name="description"
 			label="Description"
-			placeholder="Up to 1000 characters" />
+			placeholder="Up to 1,000 characters" />
 		<Input
 			{formData}
 			type="number"

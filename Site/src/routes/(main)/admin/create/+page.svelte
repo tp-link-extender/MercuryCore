@@ -68,7 +68,7 @@
 				formData={formData}
 				name="description"
 				label="Asset description"
-				placeholder="Up to 1000 characters" />
+				placeholder="Up to 1,000 characters" />
 			<Input
 				formData={formData}
 				name="price"
@@ -178,7 +178,7 @@
 					name="asset"
 					label="Asset"
 					accept={upload?.accept}
-					help={upload?.help ?? "Max image size: 20MB. Supported file types: .png, .jpg, .bmp, .rbxm, .xml"} />
+					help={upload?.help ?? "Max image size: 20 MB. Supported file types: .png, .jpg, .bmp, .rbxm, .xml"} />
 			{/if}
 		</Form>
 	</Tab>

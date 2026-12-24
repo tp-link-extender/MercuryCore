@@ -33,7 +33,7 @@
 			{formData}
 			name="note"
 			label="Further information"
-			placeholder="Up to 1000 characters"
+			placeholder="Up to 1,000 characters"
 			rows={5} />
 	</Form>
 </div>

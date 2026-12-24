@@ -197,7 +197,7 @@ export const dataForm: ClientForm<typeof dataSchema.inferIn> = form(
 		if (file.size === 0)
 			invalid(issues.file("You must upload a place file"))
 		if (file.size > 100e6)
-			invalid(issues.file("File must be less than 100MB in size"))
+			invalid(issues.file("File must be less than 100 MB in size"))
 		let published: boolean
 		try {
 			published = await publishPlace(f, placeId, file)

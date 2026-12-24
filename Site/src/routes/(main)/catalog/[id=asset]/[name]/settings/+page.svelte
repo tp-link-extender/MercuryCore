@@ -45,7 +45,7 @@
 			name="description"
 			label="Description"
 			defaultValue={data.description ?? undefined}
-			placeholder="Up to 1000 characters" />
+			placeholder="Up to 1,000 characters" />
 		<Input
 			formData={settingsForm}
 			type="number"
@@ -91,8 +91,8 @@
 				label="New asset file"
 				accept={upload?.accept}
 				help={upload?.help ?? (data.imageAssetId
-					? "Max image size: 20MB. Supports most popular image formats."
-					: "Max file size: 20MB.")} />
+					? "Max image size: 20 MB. Supports most popular image formats."
+					: "Max file size: 20 MB.")} />
 		</Form>
 	{:else}
 		<p class="grey-text">Packages cannot be reuploaded.</p>
