@@ -183,7 +183,7 @@
 						{const notification = $derived(entry.notification)}
 						<div class={["card notification-card min-h-14 items-stretch overflow-hidden transition-colors duration-300", { "bg-darker": notification.read }]}>
 							<!-- The whole left end of the row selects the notification, not only the checkbox -->
-							<label class="flex shrink-0 cursor-pointer items-center pl-4 pr-2 hover:bg-white/5">
+							<label class="flex shrink-0 cursor-pointer items-start pt-7 pl-4 pr-2 hover:bg-white/5">
 								<input
 									type="checkbox"
 									name="notification"
@@ -193,7 +193,7 @@
 									aria-label={m.account_select_notification({ note: notification.note })}
 									class="shrink-0" />
 							</label>
-							<div class="flex min-w-0 flex-1 flex-col gap-1 py-2 pr-4 pl-2">
+							<div class="flex min-w-0 flex-1 flex-col gap-2 py-4 pr-4 pl-2">
 								<div class="flex items-center gap-3">
 									<!-- the padding and matching negative margin enlarge what can be clicked without moving anything -->
 									<User user={notification.sender} size="2.5rem" bg="background" class="shrink-0 -my-2 -ml-2 py-2 pl-2" />
