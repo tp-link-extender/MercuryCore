@@ -1304,6 +1304,7 @@
 	"FFlagUseAveragedFloorHeight": "True",
 	"FFlagUseBuildGenericGameUrl": "True",
 	"FFlagUseCameraOffset": "True",
+	"FFlagUseCanManageApiToDetermineConsoleAccess": "True",
 	"FFlagUseCommonModules": "True",
 	"FFlagUseCorrectDoppler": "True",
 	"FFlagUseDynamicTypesetterUTF8": "True",
