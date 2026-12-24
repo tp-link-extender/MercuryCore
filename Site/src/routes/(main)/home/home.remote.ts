@@ -12,6 +12,8 @@ const schema = type({
 	status: "1 <= string <= 1000",
 })
 
+// Returns nothing when it succeeds, which the Form component shows as no message
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion
 export const formData = form(schema, async ({ status }, issues) => {
 	const { locals, getClientAddress } = getRequestEvent()
 	const { user } = await authorise(locals)
