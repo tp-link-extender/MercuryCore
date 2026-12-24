@@ -1,4 +1,4 @@
-import { error, redirect } from "@sveltejs/kit"
+import { error, invalid, redirect } from "@sveltejs/kit"
 import { type } from "arktype"
 import { authorise } from "#lib/server/auth.ts"
 import { createComment } from "#lib/server/db/comments.ts"
@@ -24,13 +24,13 @@ export const formData = form(schema, async ({ content }, issues) => {
 	// if (!title) return issues.title("Post must have a title")
 
 	const unfiltered = content.trim()
-	if (!unfiltered) return issues.content("Post must have content")
+	if (!unfiltered) invalid(issues.content("Post must have content"))
 
 	const category = url.searchParams.get("category")
 	if (!category) error(400, "Missing category")
 
 	const limit = ratelimitRemote(issues, "comment", getClientAddress, 5)
-	if (limit) return limit
+	if (limit) invalid(limit)
 
 	const categoryId = await categoryIdOf(category)
 	if (!categoryId) error(404, "Category not found")

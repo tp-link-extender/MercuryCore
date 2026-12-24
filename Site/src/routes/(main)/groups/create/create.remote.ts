@@ -1,4 +1,4 @@
-import { redirect } from "@sveltejs/kit"
+import { invalid, redirect } from "@sveltejs/kit"
 import { type } from "arktype"
 import { balance, createGroupAt, prices } from "economy/api"
 import { Group, User } from "economy/types"
@@ -33,10 +33,11 @@ export const formData: ClientForm<typeof schema.infer> = form(
 		// Surrounding spaces would let a name look like an existing one, or pass the length check with fewer characters
 		const name = filter(untrimmed.trim())
 		if (name.length < 3)
-			return issues.name("Group name must be at least 3 characters")
+			invalid(issues.name("Group name must be at least 3 characters"))
 
 		const lowercaseName = name.toLowerCase()
-		if (errors[lowercaseName]) return issues.name(errors[lowercaseName])
+		if (Object.hasOwn(errors, lowercaseName))
+			invalid(issues.name(errors[lowercaseName]))
 
 		const foundGroup = await findWhere(
 			"group",
@@ -44,15 +45,15 @@ export const formData: ClientForm<typeof schema.infer> = form(
 			{ lowercaseName }
 		)
 		if (foundGroup)
-			return issues.name("A group with this name already exists")
+			invalid(issues.name("A group with this name already exists"))
 
 		const u = new User(user.id)
 		// Avoid preparing a group which the creator can't afford, or while the Economy is unavailable
 		const [funds, fees] = await Promise.all([balance(f, u), prices(f)])
 		if (!funds.ok || !fees.ok)
-			return issues(m.economy_balance_unavailable())
+			invalid(issues(m.economy_balance_unavailable()))
 		if (funds.value < fees.value.groupPrice)
-			return issues(m.group_insufficient_funds())
+			invalid(issues(m.group_insufficient_funds()))
 
 		// The ledger and the database record share the group's ID, so ownership can be resolved from the ledger. The Economy expects 20 lowercase letters and digits.
 		const groupId = crypto.randomUUID().replaceAll("-", "").slice(0, 20)
@@ -61,10 +62,10 @@ export const formData: ClientForm<typeof schema.infer> = form(
 			() => createGroupAt(f, u, new Group(groupId)),
 			() => discardGroupRecord(groupId)
 		)
-		if (outcome === "rejected") return issues("Failed to create group")
+		if (outcome === "rejected") invalid(issues("Failed to create group"))
 		if (outcome === "unknown") {
 			console.error("Group payment not confirmed", groupId)
-			return issues(m.economy_creation_unconfirmed())
+			invalid(issues(m.economy_creation_unconfirmed()))
 		}
 
 		redirect(302, `/groups/${groupId}`)

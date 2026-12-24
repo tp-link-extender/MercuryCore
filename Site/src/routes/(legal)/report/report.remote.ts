@@ -1,3 +1,4 @@
+import { invalid } from "@sveltejs/kit"
 import { type } from "arktype"
 import { reportPath } from "#lib/reportUrl.ts"
 import { authorise } from "#lib/server/auth.ts"
@@ -20,16 +21,16 @@ export const formData: ClientForm<typeof schema.infer> = form(
 
 		const username = url.searchParams.get("user")
 		const rawReportUrl = url.searchParams.get("url")
-		if (!username || !rawReportUrl) return issues("Missing fields")
+		if (!username || !rawReportUrl) invalid(issues("Missing fields"))
 
 		const reportUrl = reportPath(rawReportUrl)
-		if (!reportUrl) return issues("Invalid report URL")
+		if (!reportUrl) invalid(issues("Invalid report URL"))
 
 		const reportee = await reporteeOf(username)
-		if (!reportee) return issues("Invalid user")
+		if (!reportee) invalid(issues("Invalid user"))
 
 		const limit = ratelimitRemote(issues, "report", getClientAddress, 120)
-		if (limit) return limit
+		if (limit) invalid(limit)
 
 		await submitReport({
 			category,
