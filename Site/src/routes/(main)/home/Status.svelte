@@ -10,7 +10,7 @@ import { formatDateTime } from "#lib/i18n.ts"
 </script>
 
 <div class={["card overflow-clip", { "opacity-33": hidden }]}>
-	<div class="flex <md:flex-col pb-2 justify-between p-3 pb-1.5">
+	<div class="flex flex-wrap items-center justify-between gap-x-2 p-3 pb-1.5">
 		<div class="flex items-center">
 			<User user={status.author} size="2rem" full bg="darker" />
 		</div>

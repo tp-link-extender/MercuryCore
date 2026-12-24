@@ -16,59 +16,56 @@
 
 <Head name={data.siteName} title={m.common_home()} />
 
-<!-- Flex or Grid? what a dilemma -->
-<div class="ctnr lg:grid grid-cols-[2fr_1fr] gap-4">
-	<div>
-		<h1 class="w-full flex px-10 pb-6 my-0 <sm:text-2xl">
-			<a
-				href="/user/{user.username}"
-				class="no-underline flex items-center">
-				<User {user} size="6rem" bg="accent" image class="<sm:hidden" />
-				<User {user} size="4rem" bg="accent" image class="sm:hidden" />
-				<span class="pl-6">
-					{data.greet}
-				</span>
-			</a>
-		</h1>
-		<div
-			class="card bg-darker rounded-2 p-4 <lg:max-h-50vh overflow-x-hidden lg:overflow-y-hidden">
-			<p>
-				{m.account_status_intro()}
-			</p>
-			<Form
+<h1 class="ctnr flex pb-6 my-0 <sm:text-2xl">
+	<a
+		href="/user/{user.username}"
+		class="no-underline flex items-center">
+		<User {user} size="6rem" bg="accent" image class="<sm:hidden" />
+		<User {user} size="4rem" bg="accent" image class="sm:hidden" />
+		<span class="pl-6">
+			{data.greet}
+		</span>
+	</a>
+</h1>
+
+<div class="ctnr grid items-start gap-8 lg:grid-cols-[20rem_minmax(0,1fr)]">
+	<div class="card bg-darker rounded-2 p-4">
+		<p>
+			{m.account_status_intro()}
+		</p>
+		<Form
+			{formData}
+			inline
+			nopad
+			submit="<fa fa-paper-plane-top></fa>"
+			working="...">
+			<Input
 				{formData}
 				inline
-				nopad
-				submit="<fa fa-paper-plane-top></fa>"
-				working="...">
-				<Input
-					{formData}
-					inline
-					name="status"
-					aria-label={m.account_status()}
-					placeholder={m.account_status_placeholder()} />
-			</Form>
-			{#if data.feed.length > 0}
-				<div class="flex flex-col gap-3 pt-3">
-					{#each data.feed as status, num (status.id)}
-						<div
-							in:fade|global={{
-								num,
-								total: data.feed.length
-							}}>
-							<Status {status} />
-						</div>
-					{/each}
-				</div>
-			{:else}
-				<div class="p-4 pb-2">
-					{m.account_no_status_posts()}
-				</div>
-			{/if}
-		</div>
+				name="status"
+				aria-label={m.account_status()}
+				placeholder={m.account_status_placeholder()} />
+		</Form>
+		{#if data.feed.length > 0}
+			<div class="flex flex-col gap-3 mt-3 overflow-y-auto max-h-50vh lg:max-h-160">
+				{#each data.feed as status, num (status.id)}
+					<div
+						in:fade|global={{
+							num,
+							total: data.feed.length
+						}}>
+						<Status {status} />
+					</div>
+				{/each}
+			</div>
+		{:else}
+			<div class="p-4 pb-2">
+				{m.account_no_status_posts()}
+			</div>
+		{/if}
 	</div>
 
-	<div class="pt-12 lg:pt-28 pl-2 flex flex-col gap-12">
+	<div class="flex min-w-0 flex-col gap-8">
 		{#if data.friends.length > 0}
 			<div>
 				<h2 class="pb-2">{m.nav_friends()}</h2>
@@ -94,9 +91,9 @@
 		{#if data.places.length > 0}
 			<div>
 				<h2 class="pb-2">{m.account_resume_playing()}</h2>
-				<div class="flex overflow-x-auto gap-4">
-					{#each data.places || [] as place, num}
-						<div class="min-w-32 w-32">
+				<div class="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-4">
+					{#each data.places as place, num}
+						<div>
 							<Place {place} {num} total={data.places.length} />
 						</div>
 					{/each}
