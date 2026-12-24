@@ -4,6 +4,8 @@ import { Typeahead } from "#lib/ui/typeahead.ts"
 interface SelectDeps {
 	disabled(): boolean
 	formValue(): unknown
+	/** The text shown for an option, which typeahead matches against. */
+	label?(option: string): string
 	options(): readonly string[]
 	selected(): string | undefined
 }
@@ -191,7 +193,7 @@ export class SelectState {
 				e.preventDefault()
 				const next = this.#typeahead.search(
 					e.key,
-					options,
+					options.map(option => this.deps.label?.(option) ?? option),
 					this.highlightedIndex
 				)
 				if (next >= 0) this.highlightedIndex = next

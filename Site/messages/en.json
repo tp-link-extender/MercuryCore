@@ -1130,5 +1130,16 @@
 	"asset_body_parts": "Body parts",
 	"asset_recent": "Recent",
 	"place_servers": "Servers",
-	"place_view": "View"
+	"place_view": "View",
+	"public_report_category_account_theft": "Account theft",
+	"public_report_category_dating": "Dating",
+	"public_report_category_exploiting": "Exploiting",
+	"public_report_category_harassment": "Harassment or discrimination",
+	"public_report_category_inappropriate": "Inappropriate content",
+	"public_report_category_personal_information": "Personal information (displaying their own or asking for others')",
+	"public_report_category_scamming": "Scamming",
+	"public_report_category_underage": "Suspected under 13 user",
+	"public_report_category_spam": "Spam",
+	"public_report_category_swearing": "Swearing",
+	"public_report_category_threats": "Threats"
 }

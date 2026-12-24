@@ -12,6 +12,7 @@
 	import types from "#lib/assetTypes.ts"
 	import { assetUploadOptions } from "#lib/assetUpload.ts"
 	import { formatNumber } from "#lib/i18n.ts"
+	import { assetTypeNameLabel } from "#lib/optionLabels.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { plainIssues } from "#lib/validate.ts"
 	import { formData } from "./create.remote.js"
@@ -61,6 +62,7 @@
 			<Select
 				formData={formData}
 				options={Object.values(types)}
+				labelFor={assetTypeNameLabel}
 				name="type"
 				label={m.develop_asset_type()} />
 			<Input
@@ -143,7 +145,7 @@
 									id="childType-{num}"
 									bind:value={asset.type}>
 									{#each packageChildTypes as option}
-										<option value={option}>{option}</option>
+										<option value={option}>{assetTypeNameLabel(option)}</option>
 									{/each}
 								</select>
 							</FormField>

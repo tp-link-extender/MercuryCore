@@ -6,6 +6,7 @@
 	import Head from "#components/Head.svelte"
 	import { assetUploadOptions } from "#lib/assetUpload.ts"
 	import { formatNumber } from "#lib/i18n.ts"
+	import { assetTypeNameLabel } from "#lib/optionLabels.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { isClothing } from "./assetTypes"
 	import { formData } from "./create.remote.js"
@@ -38,6 +39,7 @@
 	<Select
 		formData={formData}
 		options={data.assetTypes}
+		labelFor={assetTypeNameLabel}
 		selected={data.assetType ?? undefined}
 		name="type"
 		label={m.develop_asset_type()} />

@@ -2,6 +2,7 @@
 	
 	import User from "#components/User.svelte"
 import { formatDateTime } from "#lib/i18n.ts"
+	import { reportCategoryLabel } from "#lib/optionLabels.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { reportPath } from "#lib/reportUrl.ts"
 
@@ -25,7 +26,7 @@ import { formatDateTime } from "#lib/i18n.ts"
 		<tbody>
 			<tr>
 				<td>{m.admin_category()}</td>
-				<td>{report.category}</td>
+				<td>{reportCategoryLabel(report.category)}</td>
 			</tr>
 			<tr>
 				<td>{m.admin_report()}</td>

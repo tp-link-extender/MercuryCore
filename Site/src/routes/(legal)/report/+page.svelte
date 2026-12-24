@@ -4,6 +4,7 @@
 	import Textarea from "#components/forms/Textarea.svelte"
 	import Head from "#components/Head.svelte"
 	import { formatNumber } from "#lib/i18n.ts"
+	import { reportCategoryLabel } from "#lib/optionLabels.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { formData } from "./report.remote.js"
 	import reports from "./reports"
@@ -32,6 +33,7 @@
 		<Select
 			{formData}
 			options={reports}
+			labelFor={reportCategoryLabel}
 			name="category"
 			label={m.public_report_category()} />
 		<Textarea

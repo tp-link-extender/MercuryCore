@@ -11,6 +11,7 @@
 	import TabData from "#components/TabData.ts"
 	import YesScript from "#components/YesScript.svelte"
 	import fade from "#lib/fade.ts"
+	import { moderationActionLabel } from "#lib/optionLabels.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { formData } from "./moderation.remote.js"
 	import moderationOptions from "./moderationOptions"
@@ -43,6 +44,7 @@
 			<Select
 				{formData}
 				options={moderationOptions}
+				labelFor={moderationActionLabel}
 				name="action"
 				label={m.admin_action()} />
 			<!-- Without JavaScript the date is always shown, and the server rejects a ban without one -->

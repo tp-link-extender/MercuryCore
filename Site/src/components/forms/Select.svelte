@@ -24,6 +24,7 @@
 		options = [],
 		selected,
 		formData,
+		labelFor,
 		...rest
 	}: {
 		name: ExtractId<T>
@@ -34,6 +35,8 @@
 		options: readonly string[]
 		selected?: string
 		formData: Omit<ClientForm<T>, "for">
+		// the text shown for an option, as its value is what gets submitted
+		labelFor?(option: string): string
 	} = $props()
 
 	let issues = $derived(plainIssues(formData.fields[name]?.issues(), label))
@@ -49,9 +52,12 @@
 	const helpId = $derived(`${idPrefix}-help`)
 	const optionId = (index: number): string => `${idPrefix}-option-${index}`
 
+	const display = (option: string): string => labelFor?.(option) ?? option
+
 	const state = new SelectState({
 		disabled: () => disabled,
 		formValue: () => formData.fields[name]?.value(),
+		label: display,
 		options: () => options,
 		selected: () => selected,
 	})
@@ -134,7 +140,7 @@
 				id={triggerId}>
 				{#each options as opt}
 					<option value={opt} selected={opt === state.effectiveValue}>
-						{opt}
+						{display(opt)}
 					</option>
 				{/each}
 			</select>
@@ -162,7 +168,9 @@
 				onclick={state.onTriggerClick}
 				onkeydown={state.onTriggerKeydown}
 				class="fakeselect">
-				{state.effectiveValue || m.common_select_option()}
+				{state.effectiveValue
+					? display(state.effectiveValue)
+					: m.common_select_option()}
 			</button>
 			<div
 				bind:this={state.contentEl}
@@ -196,7 +204,7 @@
 							fa-check
 							class={["pr-2", { hidden: opt !== state.effectiveValue }]}>
 						</fa>
-						{opt}
+						{display(opt)}
 					</button>
 				{/each}
 			</div>
