@@ -15,8 +15,11 @@ IF $playing.valid AND fn::placeFull($playing.out, $playing.in) {
 
 	IF array::len($claimed) > 0 {
 		# A user plays in one place at a time. Without this, every earlier session could still be pinged for a day, so one user could count as many players
-		UPDATE (SELECT VALUE id FROM $playing.in->playing WHERE claimed IS NOT NONE AND id != $playing)
-			SET claimed = NONE RETURN NONE;
+		fn::endSessions(
+			SELECT VALUE id FROM $playing.in->playing
+			WHERE claimed IS NOT NONE AND id != $playing,
+			true
+		);
 
 		SELECT
 			(

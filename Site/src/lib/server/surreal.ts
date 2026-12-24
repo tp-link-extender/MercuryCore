@@ -136,6 +136,7 @@ export interface RecordIdTypes {
 	moderation: string
 	notification: string
 	place: number
+	playHistory: string
 	playing: string
 	posted: string
 	recentlyWorn: string

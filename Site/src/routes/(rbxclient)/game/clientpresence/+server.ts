@@ -1,14 +1,11 @@
 import { error } from "@sveltejs/kit"
 import { pingClient } from "#lib/server/db/playing.ts"
-import { find } from "#lib/server/db/records.ts"
 import type { RequestEvent } from "./$types"
 
 export async function GET({ url }: RequestEvent) {
 	const ticket = url.searchParams.get("ticket")
 	if (!ticket) error(400, "Invalid Request")
-	if (!(await find("playing", ticket))) error(400, "Ticket not found")
-
-	await pingClient(ticket)
+	if (!(await pingClient(ticket))) error(400, "Ticket not found")
 
 	return new Response("OK", {
 		headers: {

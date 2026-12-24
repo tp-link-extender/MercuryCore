@@ -208,6 +208,49 @@ DEFINE TABLE OVERWRITE playing SCHEMAFULL TYPE RELATION FROM user TO place ENFOR
 	DEFINE FIELD OVERWRITE active ON playing TYPE bool COMPUTED
 		claimed IS NOT NONE AND created > time::now() - 1d AND ping > time::now() - 35s;
 
+# Every play session that has finished, under the id it had in playing. They are kept forever, away from the current sessions, since finding the players of a place or the status of a user reads all of their rows in playing.
+# Indexes on playing wouldn't do instead: SurrealDB doesn't use them in computed fields, functions or subqueries that refer to the parent
+DEFINE TABLE OVERWRITE playHistory SCHEMAFULL TYPE NORMAL;
+	DEFINE FIELD OVERWRITE id ON playHistory TYPE string;
+	# Unknown for sessions that were replaced before this table existed
+	DEFINE FIELD OVERWRITE claimed ON playHistory TYPE option<datetime>;
+	DEFINE FIELD OVERWRITE created ON playHistory TYPE datetime;
+	DEFINE FIELD OVERWRITE joined ON playHistory TYPE option<datetime>;
+	DEFINE FIELD OVERWRITE ping ON playHistory TYPE datetime;
+	DEFINE FIELD OVERWRITE place ON playHistory TYPE record<place>;
+	# Whether the session was ended by the user claiming another ticket, rather than by its pings stopping
+	DEFINE FIELD OVERWRITE replaced ON playHistory TYPE bool;
+	DEFINE FIELD OVERWRITE user ON playHistory TYPE record<user>;
+
+DEFINE FUNCTION OVERWRITE fn::endSessions($sessions: array<record<playing>>, $replaced: bool) {
+	INSERT INTO playHistory (
+		SELECT
+			record::id(id) AS id,
+			claimed,
+			created,
+			joined,
+			ping,
+			out AS place,
+			$replaced OR claimed IS NONE AS replaced,
+			in AS user
+		FROM $sessions
+	) RETURN NONE;
+	DELETE $sessions RETURN NONE;
+};
+
+# Leaves only current sessions and usable tickets. A session is only finished after an hour without pings, as they also stop when the Site is down. Tickets that were never claimed aren't worth keeping
+DEFINE FUNCTION OVERWRITE fn::tidySessions($sessions: array<record<playing>>) {
+	fn::endSessions(
+		SELECT VALUE id FROM $sessions
+		WHERE !valid AND (claimed IS NONE OR ping < time::now() - 1h),
+		false
+	);
+	DELETE (SELECT VALUE id FROM $sessions WHERE valid AND created < time::now() - 5m) RETURN NONE;
+};
+
+# Also moves the sessions from before playHistory existed. It's one statement, so if it's interrupted, nothing has moved and it starts again next time
+fn::tidySessions(SELECT VALUE id FROM playing);
+
 DEFINE TABLE OVERWRITE recentlyWorn SCHEMAFULL TYPE RELATION FROM user TO asset ENFORCED;
 	DEFINE FIELD OVERWRITE id ON recentlyWorn TYPE string;
 	DEFINE FIELD OVERWRITE time ON recentlyWorn TYPE datetime DEFAULT ALWAYS time::now();

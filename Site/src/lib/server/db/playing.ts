@@ -8,7 +8,7 @@ import startQuery from "./playing/start.surql"
 
 let lastSlotChange: Promise<unknown> = Promise.resolve()
 
-/** Runs changes to who has a slot one at a time, since those for the same place conflict and are only retried once. */
+/** Runs changes to the sessions of a place one at a time, since they conflict and are only retried once. */
 function inTurn<T>(change: () => Promise<T>): Promise<T> {
 	const result = lastSlotChange.then(change, change)
 	lastSlotChange = result
@@ -27,17 +27,16 @@ export interface PlayingSession {
 }
 
 /**
- * Starts a play session for a user, which deletes their other unclaimed tickets.
+ * Starts a play session for a user, which deletes their other unclaimed tickets and tidies up the place's finished sessions.
  * @returns The ticket the client joins with.
  */
 export async function startPlaying(
 	place: RecordId<"place">,
 	user: RecordId<"user">
 ): Promise<string | undefined> {
-	const results = await dbQuery<string[][]>(startQuery, {
-		place,
-		user,
-	})
+	const results = await inTurn(() =>
+		dbQuery<string[][]>(startQuery, { place, user })
+	)
 	return txValue(results)?.at(0)
 }
 
@@ -85,7 +84,14 @@ export async function consumeJoinSession(ticket: string): Promise<boolean> {
 	return (txValue(results)?.length ?? 0) > 0
 }
 
-/** Records that the client with this ticket is still playing. */
-export async function pingClient(ticket: string): Promise<void> {
-	await dbQuery(pingQuery, { playing: Record("playing", ticket) })
+/**
+ * Records that the client with this ticket is still playing, unless the session has ended or its slot has been taken.
+ * @returns Whether there is or was such a session.
+ */
+export async function pingClient(ticket: string): Promise<boolean> {
+	const results = await dbQuery<boolean[]>(pingQuery, {
+		ended: Record("playHistory", ticket),
+		playing: Record("playing", ticket),
+	})
+	return txValue(results) ?? false
 }

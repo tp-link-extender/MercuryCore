@@ -40,8 +40,11 @@ test.skipIf(!surreal)(
 			RETURN "claimed second";
 			LET $second = $playing;
 			LET $playing = $first;
+			LET $ended = type::record("playHistory", record::id($first));
 			${sql("ping")}
 			${sql("joinConsume")}
+			SELECT claimed IS NOT NONE AS claimed, record::id(place) AS place, replaced, record::id(user) AS user
+				FROM playHistory;
 			LET $playing = $second;
 			${sql("ping")}
 			${sql("claim")}
@@ -57,7 +60,10 @@ test.skipIf(!surreal)(
 			place: { id: 2 },
 			user: { id: "a", permissionLevel: 1, username: "a" },
 		})
-		expect(results.at(-6)).toEqual([
+		expect(results).toContainEqual([
+			{ claimed: true, place: 1, replaced: true, user: "a" },
+		])
+		expect(results.at(-4)).toEqual([
 			{ place: 2, user: "a" },
 			{ place: 1, user: "b" },
 		])
@@ -184,5 +190,95 @@ test.skipIf(!surreal)(
 			lostSlotJoined: false,
 			slotHeldJoined: true,
 		})
+	}
+)
+
+test.skipIf(!surreal)(
+	"a session that missed its pings can't take its slot back from someone else",
+	() => {
+		const results = runQueries(`
+			${schema}
+			${placeFull}
+			CREATE user:a SET username = "a", permissionLevel = 1;
+			CREATE user:b SET username = "b", permissionLevel = 1;
+			CREATE place:1 SET maxPlayers = 1;
+			LET $ended = playHistory:none;
+			${start("user:a", "place:1")}
+			${sql("claim")}
+			LET $first = $playing;
+			UPDATE $first SET ping = time::now() - 1m;
+			${start("user:b", "place:1")}
+			${sql("claim")}
+			LET $second = $playing;
+			LET $playing = $first;
+			${sql("ping")}
+			RETURN { slotTaken: $first.active };
+			UPDATE $second SET ping = time::now() - 1m;
+			${sql("ping")}
+			RETURN { slotFree: $first.active };
+			LET $playing = playing:unknown;
+			${sql("ping")}
+		`)
+		expect(results).toContainEqual({ slotTaken: false })
+		expect(results).toContainEqual({ slotFree: true })
+		expect(results.at(-2)).toBe(false)
+	}
+)
+
+test.skipIf(!surreal)(
+	"finished sessions are moved to the history, both when the Site starts and when someone starts to play",
+	() => {
+		const sessions = `
+			CREATE user:b SET username = "b", permissionLevel = 1;
+			CREATE place:1;
+			CREATE place:2;
+			RELATE user:b->playing:lapsed->place:1 SET valid = false, claimed = time::now() - 3h, joined = time::now() - 3h, ping = time::now() - 2h;
+			RELATE user:b->playing:quiet->place:1 SET valid = false, claimed = time::now() - 1h, ping = time::now() - 50m;
+			RELATE user:b->playing:replaced->place:1 SET valid = false, joined = time::now();
+			RELATE user:b->playing:expired->place:1 SET created = time::now() - 6m;
+			RELATE user:b->playing:usable->place:1;
+			RELATE user:b->playing:elsewhere->place:2 SET valid = false, claimed = time::now() - 3h, ping = time::now() - 2h;
+		`
+		const state = `
+			RETURN {
+				current: (SELECT VALUE record::id(id) FROM playing WHERE in = user:b ORDER BY id),
+				history: (SELECT record::id(id) AS id, claimed < time::now() - 2h AS claimed, ping < time::now() - 1h AS ping, replaced FROM playHistory ORDER BY id)
+			};
+		`
+		const elsewhere = {
+			claimed: true,
+			id: "elsewhere",
+			ping: true,
+			replaced: false,
+		}
+		const lapsed = { ...elsewhere, id: "lapsed" }
+		const replaced = {
+			claimed: true, // NONE sorts before every date
+			id: "replaced",
+			ping: false,
+			replaced: true,
+		}
+
+		const started = runQueries(`
+			${schema} ${placeFull} ${sessions}
+			CREATE user:a SET username = "a", permissionLevel = 1;
+			${start("user:a", "place:1")}
+			${state}
+		`)
+		expect(started.at(-1)).toEqual({
+			current: ["elsewhere", "quiet", "usable"],
+			history: [lapsed, replaced],
+		})
+
+		// Starting the Site again changes nothing more
+		for (const restarts of [1, 2])
+			expect(
+				runQueries(
+					`${schema} ${sessions} ${schema.repeat(restarts)} ${state}`
+				).at(-1)
+			).toEqual({
+				current: ["quiet", "usable"],
+				history: [elsewhere, lapsed, replaced],
+			})
 	}
 )

@@ -1,6 +1,7 @@
 BEGIN TRANSACTION;
-# Tickets that were never claimed are deleted, as every session a user has ever had is read to find their status
+# Only the user's latest ticket works
 DELETE (SELECT VALUE id FROM $user->playing WHERE valid);
+fn::tidySessions(SELECT VALUE id FROM $place<-playing);
 # todo: check ping is correct (server hasn't actually pung)
 RELATE $user->playing->$place RETURN VALUE record::id(id);
 COMMIT TRANSACTION;
