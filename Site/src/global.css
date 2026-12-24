@@ -176,9 +176,6 @@ a:hover.light-text {
 .bg-a {
 	background: var(--accent);
 }
-.bg-a1 {
-	background: var(--accent1);
-}
 .bg-a2 {
 	background: var(--accent2);
 }
@@ -255,11 +252,6 @@ img[src^="/api/avatar"] {
 	border-radius: 0.25rem;
 }
 
-.form-select {
-	padding: 0.5rem 3rem 0.5rem 1rem;
-	background-position: right 1rem center;
-}
-
 .btn-primary {
 	--un-ring-color: hsl(var(--hue) 75 55);
 	background: hsl(var(--hue) 85 55);
@@ -289,16 +281,6 @@ img[src^="/api/avatar"] {
 	&:focus:not(:active):not(:disabled) {
 		color: white;
 		background: hsl(var(--hue) 55 20);
-	}
-}
-.btn-quatenary {
-	--un-ring-color: hsl(var(--hue) 55 35);
-	color: hsl(var(--hue) 100 66);
-
-	&:hover:not(:disabled),
-	&:focus:not(:active):not(:disabled) {
-		color: hsl(var(--hue) 100 70);
-		background: hsl(0 0 10);
 	}
 }
 .btn-red-secondary {
@@ -347,12 +329,10 @@ img[src^="/api/avatar"] {
 	.btn-primary,
 	.btn-secondary,
 	.btn-tertiary,
-	.btn-quatenary,
 	.btn-red-secondary,
 	.btn-red-tertiary,
 	.btn-success,
 	.btn-danger,
-	.btn-light,
 	.btn-dark
 ) {
 	transition:
@@ -376,32 +356,23 @@ img[src^="/api/avatar"] {
 	.btn-primary,
 	.btn-secondary,
 	.btn-tertiary,
-	.btn-quatenary,
 	.btn-red-secondary,
 	.btn-red-tertiary,
 	.btn-success,
 	.btn-danger,
-	.btn-light,
 	.btn-dark
 ):disabled {
 	opacity: 0.5;
-}
-
-/* biome-ignore lint/style/noDescendingSpecificity: the focus rules above are :not(:active), so they never compete with this rule */
-.btn-quatenary:active:not(:disabled) {
-	background: hsl(var(--hue) 66 15);
 }
 
 :is(
 	.btn-primary,
 	.btn-secondary,
 	.btn-tertiary,
-	.btn-quatenary,
 	.btn-red-secondary,
 	.btn-red-tertiary,
 	.btn-success,
 	.btn-danger,
-	.btn-light,
 	.btn-dark
 ):active:not(:disabled) {
 	@apply ring-2;
@@ -411,12 +382,10 @@ img[src^="/api/avatar"] {
 	.btn-primary,
 	.btn-secondary,
 	.btn-tertiary,
-	.btn-quatenary,
 	.btn-red-secondary,
 	.btn-red-tertiary,
 	.btn-success,
 	.btn-danger,
-	.btn-light,
 	.btn-dark
 ):focus:not(:active):not(:disabled) {
 	@apply ring-1 ring-offset-2;
@@ -442,10 +411,6 @@ thead th {
 	text-transform: uppercase;
 }
 
-.table > :not(caption) > * > * {
-	background-color: rgba(0, 0, 0, 0);
-}
-
 .ctnr {
 	max-width: 75rem;
 	padding-right: 1rem;
@@ -454,22 +419,9 @@ thead th {
 }
 
 ul,
-ol,
-dl,
-dd,
-dt {
+ol {
 	padding: 0;
 	margin: 0;
-}
-
-dd,
-dt {
-	display: inline;
-}
-
-dt::after {
-	padding-right: 0.5rem;
-	content: ":";
 }
 
 summary {
@@ -485,8 +437,7 @@ details[open] summary {
 	@apply rounded-b-0;
 }
 
-[aria-invalid="true"],
-.is-invalid {
+[aria-invalid="true"] {
 	padding-right: 2.2rem;
 	background-image: url(/invalid.svg);
 	background-repeat: no-repeat;
@@ -565,14 +516,6 @@ select,
 		translate: 0 2rem;
 	}
 
-	& ul {
-		width: 10rem;
-		margin: 0;
-		list-style: none;
-		background: var(--darker);
-	}
-
-	& a:not(.btn),
 	& button {
 		width: 100%;
 		/* biome-ignore lint/complexity/noImportantStyles: overrides UnoCSS/daisyUI dropdown styles */
@@ -582,25 +525,16 @@ select,
 		transition: background 0.2s !important;
 	}
 
-	& a:hover,
 	& button:hover,
-	& a:focus,
 	& button:focus,
-	& a[data-highlighted],
 	& button[data-highlighted] {
 		/* biome-ignore lint/complexity/noImportantStyles: overrides UnoCSS/daisyUI dropdown styles */
 		color: var(--grey-text) !important;
 		background: rgba(119, 51, 255, 0.5);
 	}
 
-	& a:active,
 	& button:active {
 		background: rgba(102, 26, 255, 0.4);
-	}
-
-	& li {
-		padding: 0px;
-		transition: background 0.2s;
 	}
 }
 
@@ -708,10 +642,6 @@ input[type="number"] {
 	border-style: solid;
 	border-width: 1px;
 	@apply p-4 px-6 rounded-2;
-	&.alert-primary {
-		background: #2c145d;
-		border-color: #73f;
-	}
 	&.alert-red {
 		@apply bg-red-950 border-red-700;
 	}
