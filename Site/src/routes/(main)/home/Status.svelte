@@ -21,7 +21,7 @@ import { formatDateTime } from "#lib/i18n.ts"
 	<a
 		href="/comment/{status.id}"
 		class="light-text text-start no-underline p-3 pt-1.5 flex flex-wrap justify-between">
-		<p class="p-0">
+		<p class="p-0 min-w-0 break-words">
 			{status.currentContent}
 		</p>
 		{#if status.replies > 0}

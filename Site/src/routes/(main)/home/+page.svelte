@@ -28,7 +28,7 @@
 	</a>
 </h1>
 
-<div class="ctnr grid items-start gap-8 lg:grid-cols-[20rem_minmax(0,1fr)]">
+<div class="ctnr grid items-start gap-8 lg:grid-cols-[22rem_minmax(0,1fr)] xl:grid-cols-[30rem_minmax(0,1fr)]">
 	<div class="card bg-darker rounded-2 p-4 lg:sticky lg:top-4">
 		<p>
 			{m.account_status_intro()}
