@@ -53,8 +53,7 @@ export async function GET({
 			maxAge: avatarMaxAge,
 		})
 	} catch {
-		return imageResponse(request, Bun.file("static/dots.png"), {
-			maxAge: avatarMaxAge,
-		})
+		// Revalidated on every use, so the avatar shows as soon as it has been rendered
+		return imageResponse(request, Bun.file("static/dots.png"))
 	}
 }
