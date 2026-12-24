@@ -16,7 +16,10 @@ import {
 	User,
 } from "economy/types"
 import { type AssetRow, assetRowsOf } from "#lib/server/db/catalog.ts"
-import { economyConnFailed } from "#lib/server/economy.ts"
+import {
+	economyConnFailed,
+	economyConnFailedMessage,
+} from "#lib/server/economy.ts"
 
 export interface PackageItem extends AssetRow {
 	owned: boolean
@@ -54,7 +57,7 @@ export async function packageItemIds(
 	f: typeof globalThis.fetch
 ): Promise<number[]> {
 	const items = await allPackageItems(f)
-	if (!items.ok) error(500, economyConnFailed)
+	if (!items.ok) error(500, economyConnFailedMessage())
 
 	return [...items.value.set]
 		.filter(i => i instanceof UnlimitedAsset)

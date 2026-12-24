@@ -5,7 +5,7 @@ import { m } from "#lib/paraglide/messages.js"
 import { assetForSale } from "#lib/server/db/catalog.ts"
 import { notify } from "#lib/server/db/notifications.ts"
 import { find } from "#lib/server/db/records.ts"
-import { assetListing, economyConnFailed } from "#lib/server/economy.ts"
+import { assetListing, economyConnFailedMessage } from "#lib/server/economy.ts"
 import { Record } from "#lib/server/surreal.ts"
 
 /**
@@ -25,19 +25,18 @@ export async function purchaseAsset(
 
 	const asset = await assetForSale(id)
 	if (!asset || (allowedTypes && !allowedTypes.includes(asset.type)))
-		error(404, "Not Found")
-	if (asset.visibility !== "Visible")
-		error(400, "This item hasn't been approved yet")
+		error(404, m.server_not_found())
+	if (asset.visibility !== "Visible") error(400, m.server_item_not_approved())
 	// Images are the textures of other items, and older ones were created as for sale
 	if (!asset.forSale || asset.type === 1)
-		error(400, "This item is not for sale")
+		error(400, m.server_item_not_for_sale())
 
 	// The buyer confirms the price they were shown, so a price change after they opened the dialog can't charge them more
 	if (shownPrice !== String(asset.price)) return "changed"
 
 	// resolve the owner before charging, so a notification lookup can't fail after a successful purchase
 	const listing = await assetListing(f, id, asset.type)
-	if (!listing.ok) error(500, economyConnFailed)
+	if (!listing.ok) error(500, economyConnFailedMessage())
 	const { inPackage, owner, source } = listing.value
 	// It may have been put on sale before this was refused in its settings
 	if (inPackage) error(400, m.catalog_package_item_purchase())

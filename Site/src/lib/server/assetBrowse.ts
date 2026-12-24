@@ -9,14 +9,14 @@ import {
 } from "#lib/assetTypes.ts"
 import { authorise } from "#lib/server/auth.ts"
 import { type CatalogPage, catalogPage } from "#lib/server/db/catalog.ts"
-import { economyConnFailed } from "#lib/server/economy.ts"
+import { economyConnFailedMessage } from "#lib/server/economy.ts"
 import { packageItemIds } from "#lib/server/packageItems.ts"
 import pageQuery from "#lib/server/pageQuery.ts"
-import { ratelimited, tooManyRequests } from "#lib/server/ratelimit.ts"
+import { ratelimited, tooManyRequestsMessage } from "#lib/server/ratelimit.ts"
 
 async function fetchLimitedIds(f: typeof fetch): Promise<number[]> {
 	const sources = await limitedSources(f)
-	if (!sources.ok) error(500, economyConnFailed)
+	if (!sources.ok) error(500, economyConnFailedMessage())
 	return [...sources.value.set]
 		.filter(item => item instanceof LimitedSource)
 		.map(item => item.ID)
@@ -78,7 +78,7 @@ export async function browseAssets(
 	}
 
 	if (filters.search && ratelimited("search", getClientAddress, 60, 30))
-		error(429, tooManyRequests)
+		error(429, tooManyRequestsMessage())
 
 	const [packageItems, limitedIds] = await Promise.all([
 		packageItemIds(fetch),

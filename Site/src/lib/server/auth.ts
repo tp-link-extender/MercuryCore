@@ -1,6 +1,7 @@
 // we've come full circle, from lucia-sveltekit 0.3 to 0.1 to Lucia 0.3 to 1.0 to 2.0 to 3.2 to now.
 
 import { error, redirect } from "@sveltejs/kit"
+import { m } from "#lib/paraglide/messages.js"
 import { dev } from "$app/env"
 
 export const cookieName = "session"
@@ -37,7 +38,7 @@ export async function authorise(
 		redirect(302, "/login")
 	if (moderated && !allowModerated) redirect(302, "/moderation")
 	if (level && user.permissionLevel < level)
-		error(403, "You do not have permission to access this page.")
+		error(403, m.server_page_forbidden())
 
 	return { session, user }
 }

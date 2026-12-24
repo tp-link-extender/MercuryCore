@@ -416,5 +416,14 @@
 	"lib_validate_email": "{name} must be a valid email address",
 	"lib_validate_file": "{name} must be a file",
 	"lib_validate_letters_digits": "{name} must only contain letters and digits",
-	"lib_validate_alphanumeric": "{name} must contain only alphanumeric characters or underscores"
+	"lib_validate_alphanumeric": "{name} must contain only alphanumeric characters or underscores",
+	"server_page_forbidden": "You do not have permission to access this page.",
+	"server_not_found": "Not Found",
+	"server_item_not_approved": "This item hasn't been approved yet",
+	"server_item_not_for_sale": "This item is not for sale",
+	"server_place_not_found": "Place not found",
+	"server_comment_not_found": "Comment not found",
+	"server_unauthorised": "Unauthorised",
+	"server_economy_unavailable": "Cannot connect to Economy service",
+	"server_too_many_requests": "Too many requests"
 }

@@ -1,9 +1,14 @@
 import { error } from "@sveltejs/kit"
 import { Place as EconPlace } from "economy/types"
+import { m } from "#lib/paraglide/messages.js"
 import { authorise } from "#lib/server/auth.ts"
 import { type AssetCheck, assetCheckOf } from "#lib/server/db/catalog.ts"
 import { type PlaceSettings, placeSettingsOf } from "#lib/server/db/places.ts"
-import { assetOwner, economyConnFailed, ownsItem } from "#lib/server/economy.ts"
+import {
+	assetOwner,
+	economyConnFailedMessage,
+	ownsItem,
+} from "#lib/server/economy.ts"
 import { getRequestEvent } from "$app/server"
 
 interface OwnershipOptions {
@@ -27,10 +32,10 @@ export async function editableAsset(
 
 	const assetId = Number(id)
 	const asset = await assetCheckOf(assetId)
-	if (!asset) error(404, "Not Found")
+	if (!asset) error(404, m.server_not_found())
 
 	const owner = await assetOwner(f, assetId, asset.type)
-	if (!owner.ok) error(500, economyConnFailed)
+	if (!owner.ok) error(500, economyConnFailedMessage())
 	if (owner.value?.id !== user.id && user.permissionLevel < minLevel)
 		error(403, forbidden)
 
@@ -50,12 +55,12 @@ export async function ownedPlace(
 	const { user } = await authorise(locals)
 
 	const placeId = Number(id)
-	if (!Number.isSafeInteger(placeId)) error(404, "Place not found")
+	if (!Number.isSafeInteger(placeId)) error(404, m.server_place_not_found())
 	const place = await placeSettingsOf(placeId)
-	if (!place) error(404, "Place not found")
+	if (!place) error(404, m.server_place_not_found())
 
 	const owns = await ownsItem(f, user.id, new EconPlace(placeId))
-	if (!owns.ok) error(500, economyConnFailed)
+	if (!owns.ok) error(500, economyConnFailedMessage())
 	if (!owns.value && user.permissionLevel < 4) error(403, forbidden)
 
 	return { place, placeId, user }

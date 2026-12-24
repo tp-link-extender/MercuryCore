@@ -20,10 +20,14 @@ import {
 	User,
 } from "economy/types"
 import { isAssetLike, type OwnerData } from "#lib/economy.ts"
+import { m } from "#lib/paraglide/messages.js"
 import { ownerRecordsOf, ownerUserOf } from "#lib/server/db/owners.ts"
 import { Record } from "#lib/server/surreal.ts"
 
 export const economyConnFailed = "Cannot connect to Economy service"
+/** economyConnFailed as shown to a user, in the locale of the request. */
+export const economyConnFailedMessage = (): string =>
+	m.server_economy_unavailable()
 
 export type ReturnValue<T> = Promise<{ ok: true; value: T } | { ok: false }>
 export type ReturnErr = { ok: true } | { ok: false; msg: string }

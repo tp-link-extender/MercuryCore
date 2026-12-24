@@ -1,12 +1,15 @@
 // TODO: Possibly move this to the database instead of server state
 
 import { isIPv6 } from "node:net"
+import { m } from "#lib/paraglide/messages.js"
 import type { Issues } from "#lib/validate.ts"
 import { FixedWindow } from "./fixedWindow"
 
 const windows = new FixedWindow()
 
 export const tooManyRequests = "Too many requests"
+/** tooManyRequests as shown to a user, in the locale of the request. */
+export const tooManyRequestsMessage = (): string => m.server_too_many_requests()
 
 /**
  * Gives the network an address belongs to, for counting requests by.
@@ -97,7 +100,7 @@ export function ratelimitRemote(
 	maxRequests = 1
 ) {
 	if (ratelimited(category, getClientAddress, timeWindow, maxRequests))
-		return issues(tooManyRequests)
+		return issues(tooManyRequestsMessage())
 }
 
 /** Like `ratelimitRemote`, but counts requests under a key chosen by the caller, such as a username, instead of the client's address.
@@ -115,5 +118,5 @@ export function ratelimitRemoteKey(
 	maxRequests = 1
 ) {
 	if (ratelimitKey(category, key, timeWindow, maxRequests))
-		return issues(tooManyRequests)
+		return issues(tooManyRequestsMessage())
 }
