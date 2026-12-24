@@ -70,17 +70,20 @@
 		const groups = groupNotifications(data.notificationItems, data.now, localTime)
 		return data.oldestFirst ? groups.toReversed() : groups
 	})
-	// When the old and new lists share no notifications, nothing has anywhere to slide to, so the headings are replaced along with the rows. Keeping them would slide them across the rows fading in and out
+	// When the old and new lists share no notifications, nothing has anywhere to slide to, so a new generation replaces the whole list. Fading it as one keeps the old one in place, where separate rows would be moved off screen
 	let generation = 0
 	let shown: string[] = []
-	const entries = $derived.by(() => {
+	const list = $derived.by(() => {
 		const ids = data.notificationItems.map(notification => notification.id)
 		if (!ids.some(id => shown.includes(id))) generation++
 		shown = ids
-		return dateGroups.flatMap(group => [
-			{ key: `${generation} group ${group.title}`, title: group.title },
-			...group.notifications.map(notification => ({ key: `${generation} ${notification.id}`, notification })),
-		])
+		return {
+			entries: dateGroups.flatMap(group => [
+				{ key: `group ${group.title}`, title: group.title },
+				...group.notifications.map(notification => ({ key: notification.id, notification })),
+			]),
+			generation,
+		}
 	})
 	onMount(() => {
 		localTime = true
@@ -177,49 +180,57 @@
 		</div>
 
 		<!-- Headings and rows share one list, so a notification can move between date groups, and those shown by both filters slide to their new positions -->
-		<div class="relative flex flex-col gap-1">
-			{#each entries as entry (entry.key)}
+		<!-- Old and new lists share a grid cell while one replaces the other -->
+		<div class="grid grid-cols-[minmax(0,1fr)]">
+			{#key list.generation}
 				<div
-					animate:flip={{ duration: motion(250) }}
+					class="relative col-start-1 row-start-1 flex min-w-0 flex-col gap-1"
 					in:fade={{ duration: motion(200), delay: motion(150) }}
 					out:fade={{ duration: motion(150) }}>
-					{#if "title" in entry}
-						<h2 class="grey-text px-4 pt-3 pb-1 text-sm">{entry.title}</h2>
-					{:else}
-						{const notification = $derived(entry.notification)}
-						<div class={["card notification-card min-h-14 items-stretch overflow-hidden transition-colors duration-300", { "bg-darker": notification.read }]}>
-							<!-- The whole left end of the row selects the notification, not only the checkbox -->
-							<label class="flex shrink-0 cursor-pointer items-start pt-7 pl-4 pr-2 hover:bg-white/5">
-								<input
-									type="checkbox"
-									name="notification"
-									form="mark-selected-notifications"
-									value={notification.id}
-									bind:group={selected}
-									aria-label={m.account_select_notification({ note: notification.note })}
-									class="shrink-0" />
-							</label>
-							<div class="flex min-w-0 flex-1 flex-col gap-2 py-4 pr-4 pl-2">
-								<div class="flex items-center gap-3">
-									<!-- the padding and matching negative margin enlarge what can be clicked without moving anything -->
-									<User user={notification.sender} size="2.5rem" bg="background" class="shrink-0 -my-2 -ml-2 py-2 pl-2" />
-									<div class="min-w-0 flex-1 break-words font-bold">
-										{notificationNotes[notification.type]?.() ?? notification.type}
+					{#each list.entries as entry (entry.key)}
+						<div
+							animate:flip={{ duration: motion(250) }}
+							in:fade={{ duration: motion(200), delay: motion(150) }}
+							out:fade={{ duration: motion(150) }}>
+							{#if "title" in entry}
+								<h2 class="grey-text px-4 pt-3 pb-1 text-sm">{entry.title}</h2>
+							{:else}
+								{const notification = $derived(entry.notification)}
+								<div class={["card notification-card min-h-14 items-stretch overflow-hidden transition-colors duration-300", { "bg-darker": notification.read }]}>
+									<!-- The whole left end of the row selects the notification, not only the checkbox -->
+									<label class="flex shrink-0 cursor-pointer items-start pt-7 pl-4 pr-2 hover:bg-white/5">
+										<input
+											type="checkbox"
+											name="notification"
+											form="mark-selected-notifications"
+											value={notification.id}
+											bind:group={selected}
+											aria-label={m.account_select_notification({ note: notification.note })}
+											class="shrink-0" />
+									</label>
+									<div class="flex min-w-0 flex-1 flex-col gap-2 py-4 pr-4 pl-2">
+										<div class="flex items-center gap-3">
+											<!-- the padding and matching negative margin enlarge what can be clicked without moving anything -->
+											<User user={notification.sender} size="2.5rem" bg="background" class="shrink-0 -my-2 -ml-2 py-2 pl-2" />
+											<div class="min-w-0 flex-1 break-words font-bold">
+												{notificationNotes[notification.type]?.() ?? notification.type}
+											</div>
+											<Time date={notification.created} class="grey-text text-sm shrink-0" />
+											<span class={["size-2 shrink-0 rounded-full bg-violet-500 transition-opacity duration-300", { "opacity-0": notification.read }]}></span>
+										</div>
+										<div class="min-w-0 break-words">
+											<NotificationLink
+												{notification}
+												action={notificationUrl(data, "open")}
+												class="light-text break-words underline" />
+										</div>
 									</div>
-									<Time date={notification.created} class="grey-text text-sm shrink-0" />
-									<span class={["size-2 shrink-0 rounded-full bg-violet-500 transition-opacity duration-300", { "opacity-0": notification.read }]}></span>
 								</div>
-								<div class="min-w-0 break-words">
-									<NotificationLink
-										{notification}
-										action={notificationUrl(data, "open")}
-										class="light-text break-words underline" />
-								</div>
-							</div>
+							{/if}
 						</div>
-					{/if}
+					{/each}
 				</div>
-			{/each}
+			{/key}
 		</div>
 		{#if data.notificationItems.length === 0}
 			<h2 class="pt-12 text-center" in:fade={{ duration: motion(200), delay: motion(150) }}>
