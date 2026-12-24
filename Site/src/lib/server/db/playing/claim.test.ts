@@ -81,6 +81,25 @@ test.skipIf(!surreal)("an unknown ticket claims nothing", () => {
 	expect(results.at(-2)).toBeNull()
 })
 
+test.skipIf(!surreal)("a moderated user can't claim a ticket", () => {
+	const results = runQueries(`
+		${schema}
+		${placeFull}
+		DEFINE TABLE moderation TYPE RELATION FROM user TO user;
+		CREATE user:a SET username = "a", permissionLevel = 1;
+		CREATE user:mod SET username = "mod", permissionLevel = 4;
+		CREATE place:1;
+		${start("user:a", "place:1")}
+		RELATE user:mod->moderation->user:a SET active = true;
+		${sql("claim")}
+		RETURN $playing.claimed IS NONE;
+		UPDATE moderation SET active = false;
+		${sql("claim")}
+	`)
+	expect(results.at(-2)).toMatchObject({ user: { id: "a" } })
+	expect(results.filter(row => row === true)).toHaveLength(1)
+})
+
 test.skipIf(!surreal)(
 	"starting to play replaces the user's unclaimed ticket and keeps their claimed session",
 	() => {

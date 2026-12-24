@@ -8,9 +8,9 @@ IF $playing.valid {
 IF $playing.valid AND fn::placeFull($playing.out, $playing.in) {
 	"full"
 } ELSE {
-	# Claiming the ticket is a single statement, so it can only be used once, even by concurrent requests
+	# Claiming the ticket is a single statement, so it can only be used once, even by concurrent requests. The user may have been moderated since getting it
 	LET $claimed = UPDATE $playing SET valid = false, claimed = time::now(), ping = time::now()
-		WHERE valid AND created > time::now() - 5m
+		WHERE valid AND created > time::now() - 5m AND !(in<-moderation[WHERE active])
 		RETURN VALUE id;
 
 	IF array::len($claimed) > 0 {
