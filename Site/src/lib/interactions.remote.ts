@@ -1,5 +1,6 @@
 import { error, invalid } from "@sveltejs/kit"
 import { type } from "arktype"
+import { m } from "#lib/paraglide/messages.js"
 import { authorise } from "#lib/server/auth.ts"
 import {
 	acceptFriendRequest,
@@ -32,9 +33,8 @@ async function getInteractData(username: string) {
 	const { user } = await authorise(locals)
 
 	const user2 = await userRecordOf(username, user.permissionLevel >= 3)
-	if (!user2) error(404, "User not found")
-	if (user.id === toRawId(user2))
-		error(400, "You can't friend/follow yourself")
+	if (!user2) error(404, m.lib_user_not_found())
+	if (user.id === toRawId(user2)) error(400, m.lib_interact_self())
 
 	const pair: Pair = { user: Record("user", user.id), user2 }
 	return { pair, user }
@@ -75,7 +75,7 @@ export const requestForm = form(schema, async ({ id: username }, issues) => {
 	if (limit) invalid(limit)
 
 	// Make sure users are not already friends
-	if (await alreadyFriends(pair)) error(400, "Already friends")
+	if (await alreadyFriends(pair)) error(400, m.lib_already_friends())
 
 	if (await hasIncomingRequest(pair)) {
 		await acceptFriendRequest(pair, acceptNotice(user))
@@ -102,8 +102,7 @@ export const acceptForm = form(schema, async ({ id: username }) => {
 	const { user, pair } = await getInteractData(username)
 
 	// Make sure an incoming request exists before accepting
-	if (!(await hasIncomingRequest(pair)))
-		error(400, "No friend request to accept")
+	if (!(await hasIncomingRequest(pair))) error(400, m.lib_no_friend_request())
 
 	await acceptFriendRequest(pair, acceptNotice(user))
 })
@@ -113,7 +112,7 @@ export const rerenderForm = form(schema, async ({ id: username }) => {
 	const { user } = await authorise(locals, 5)
 
 	const user2 = await userRecordOf(username, user.permissionLevel >= 3)
-	if (!user2) error(404, "User not found")
+	if (!user2) error(404, m.lib_user_not_found())
 
 	try {
 		await requestRender(f, "Avatar", toRawId(user2), username, true)
@@ -124,6 +123,6 @@ export const rerenderForm = form(schema, async ({ id: username }) => {
 	} catch (err) {
 		console.error(err)
 		// Shown beside the button, so a failed render doesn't replace the profile with an error page
-		invalid("Failed to request render")
+		invalid(m.lib_render_request_failed())
 	}
 })

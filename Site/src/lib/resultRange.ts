@@ -1,4 +1,5 @@
-const numbers = new Intl.NumberFormat("en-GB")
+import { formatNumber } from "#lib/i18n.ts"
+import { m } from "#lib/paraglide/messages.js"
 
 export function resultRange(
 	offset: number,
@@ -7,7 +8,7 @@ export function resultRange(
 ): string {
 	const range =
 		length > 0
-			? `${numbers.format(offset + 1)}-${numbers.format(offset + length)}`
+			? `${formatNumber(offset + 1)}-${formatNumber(offset + length)}`
 			: "0"
-	return `${range} of ${numbers.format(total)}`
+	return m.lib_result_range({ range, total: formatNumber(total) })
 }

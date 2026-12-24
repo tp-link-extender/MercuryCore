@@ -1,10 +1,13 @@
-const permissions = Object.freeze([
-	["white", "fa-user", "User"],
-	["aqua", "fa-check", "Verified"],
-	["violet", "fa-hammer", "Catalog Manager"],
-	["orange", "fa-shield-alt", "Moderator"],
-	["crimson", "fa-scale-balanced", "Administrator"],
-])
+import { m } from "#lib/paraglide/messages.js"
+
+// Built on each call, so the names follow the locale of the request
+const permissions = (): string[][] => [
+	["white", "fa-user", m.lib_permission_user()],
+	["aqua", "fa-check", m.lib_permission_verified()],
+	["violet", "fa-hammer", m.lib_permission_catalog_manager()],
+	["orange", "fa-shield-alt", m.lib_permission_moderator()],
+	["crimson", "fa-scale-balanced", m.lib_permission_administrator()],
+]
 
 const permissionMembershipTypes = Object.freeze([
 	"None",
@@ -23,6 +26,6 @@ export const hasMembership = (permissionLevel: number): boolean =>
 export const autoApproveAssets = (permissionLevel: number): boolean =>
 	permissionLevel >= 3
 
-const permissionLevel = (level: number) => permissions[level - 1]
+const permissionLevel = (level: number) => permissions()[level - 1]
 
 export default permissionLevel

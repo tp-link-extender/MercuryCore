@@ -1,5 +1,6 @@
 import { error, invalid } from "@sveltejs/kit"
 import { type } from "arktype"
+import { m } from "#lib/paraglide/messages.js"
 import { authorise } from "#lib/server/auth.ts"
 import { assertCommentPlace } from "#lib/server/commentPlace.ts"
 import commentType from "#lib/server/commentType.ts"
@@ -29,13 +30,13 @@ export const replyForm = form(
 		const { user } = await authorise(locals)
 
 		const content = unfiltered.trim()
-		if (!content) invalid(issues.content("Reply cannot be empty"))
+		if (!content) invalid(issues.content(m.lib_reply_empty()))
 
 		const limit = ratelimitRemote(issues, "comment", getClientAddress, 5)
 		if (limit) invalid(limit)
 
 		const target = await replyTargetOf(id)
-		if (!target) error(404, "Comment not found")
+		if (!target) error(404, m.lib_comment_not_found())
 		await assertCommentPlace(target.type)
 
 		const { creatorId, type: commentTypes } = target
@@ -72,7 +73,7 @@ export const pinForm = form(pinSchema, async ({ id, set }, issues) => {
 	if (limit) invalid(limit)
 
 	const ok = await setPinned(id, set === "true")
-	if (!ok) error(404, "Comment not found")
+	if (!ok) error(404, m.lib_comment_not_found())
 })
 
 // "remove" is a moderation action, "delete" a user deleting their own comment
@@ -90,5 +91,5 @@ export const deleteForm = form(deleteSchema, async ({ action, id }, issues) => {
 	if (limit) invalid(limit)
 
 	const removed = await removeComment(id, Record("user", user.id), moderate)
-	if (!removed) error(404, "Comment not found or already deleted")
+	if (!removed) error(404, m.lib_comment_not_found_or_deleted())
 })

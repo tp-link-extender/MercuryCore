@@ -4,6 +4,7 @@
 
 import type { ValidationError } from "@sveltejs/kit"
 import type { HTMLInputAttributes } from "svelte/elements"
+import { m } from "#lib/paraglide/messages.js"
 import type { RemoteForm, RemoteFormInput } from "$app/server"
 
 type Issue = ValidationError["issues"][number]
@@ -43,18 +44,44 @@ export const failureOf = (result: unknown): string | undefined =>
 const schemaMessage = /^(?:([a-z_$][\w$.[\]]*) )?(must .+?)(?: \(was (.*)\))?$/
 
 // Schema wording that reads better as a plain sentence, matched against the constraint after the field name
-const plainConstraints: readonly [RegExp, string][] = [
-	[/^must be at least length (\d+)$/, "must be at least $1 characters"],
-	[/^must be at most length (\d+)$/, "must be at most $1 characters"],
-	[/^must be exactly length (\d+)$/, "must be exactly $1 characters"],
-	[/^must be non-negative$/, "must be 0 or more"],
-	[/^must be non-positive$/, "must be 0 or less"],
-	[/^must be an integer$/, "must be a whole number"],
-	[/^must be an email address$/, "must be a valid email address"],
-	[/^must be a Blob instance$/, "must be a file"],
+const plainConstraints: readonly [
+	RegExp,
+	(name: string, count: string) => string,
+][] = [
+	[
+		/^must be at least length (\d+)$/,
+		(name, count) => m.lib_validate_min_length({ count, name }),
+	],
+	[
+		/^must be at most length (\d+)$/,
+		(name, count) => m.lib_validate_max_length({ count, name }),
+	],
+	[
+		/^must be exactly length (\d+)$/,
+		(name, count) => m.lib_validate_exact_length({ count, name }),
+	],
+	[
+		/^must be at least (\d+)$/,
+		(name, count) => m.lib_validate_min({ count, name }),
+	],
+	[
+		/^must be at most (\d+)$/,
+		(name, count) => m.lib_validate_max({ count, name }),
+	],
+	[/^must be non-negative$/, name => m.lib_validate_non_negative({ name })],
+	[/^must be non-positive$/, name => m.lib_validate_non_positive({ name })],
+	[/^must be an integer$/, name => m.lib_validate_integer({ name })],
+	[/^must be a number$/, name => m.lib_validate_number({ name })],
+	[/^must be a string$/, name => m.lib_validate_string({ name })],
+	[/^must be an email address$/, name => m.lib_validate_email({ name })],
+	[/^must be a Blob instance$/, name => m.lib_validate_file({ name })],
 	[
 		/^must be only letters and digits 0-9$/,
-		"must only contain letters and digits",
+		name => m.lib_validate_letters_digits({ name }),
+	],
+	[
+		/^must contain only alphanumeric characters or underscores$/,
+		name => m.lib_validate_alphanumeric({ name }),
 	],
 ]
 
@@ -72,10 +99,12 @@ const readableKey = (key: string): string =>
 			.toLowerCase()
 	)
 
-const plainPhrase = (phrase: string): string => {
-	for (const [pattern, replacement] of plainConstraints)
-		if (pattern.test(phrase)) return phrase.replace(pattern, replacement)
-	return phrase
+const plainSentence = (name: string, phrase: string): string => {
+	for (const [pattern, message] of plainConstraints) {
+		const match = pattern.exec(phrase)
+		if (match) return message(name, match[1] ?? "")
+	}
+	return `${name} ${phrase}`
 }
 
 /**
@@ -90,14 +119,15 @@ export const plainMessage = (message: string, label = ""): string => {
 
 	const [, key, phrase, was] = match
 	const name = label.trim() || (key ? readableKey(key) : "")
-	const rest =
+	const sentence =
 		was === "missing" ||
 		was === "undefined" ||
 		phrase === "must be non-empty"
-			? "is required"
-			: plainPhrase(phrase)
+			? m.lib_validate_required({ name })
+			: plainSentence(name, phrase)
 
-	return name ? `${name} ${rest}` : capitalise(rest)
+	// A message with no field name leaves a space where the name would be
+	return name ? sentence : capitalise(sentence.trim())
 }
 
 /**

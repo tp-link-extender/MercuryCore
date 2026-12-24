@@ -13,6 +13,7 @@ import {
 	UnlimitedAsset,
 	UnlimitedSource,
 } from "economy/types"
+import { m } from "#lib/paraglide/messages.js"
 
 interface StrID {
 	id: string
@@ -42,13 +43,16 @@ export const isAssetLike = (i: Item): i is NumericItem =>
 
 /** The plain name of an owner or item that isn't a user or a currency, such as "Cool hat" or "Group". */
 export const nameOf = (i: Item, od: OwnerData): string => {
-	if (i instanceof Group) return od.groups[i.ID]?.name ?? "Group"
+	if (i instanceof Group) return od.groups[i.ID]?.name ?? m.lib_group()
 	if (isAssetLike(i)) {
 		const id = i.ID
-		return od.assets[String(id)]?.name ?? `Asset ${id}`
+		return (
+			od.assets[String(id)]?.name ??
+			m.lib_asset_numbered({ id: String(id) })
+		)
 	}
-	if (i instanceof Place) return `Place ${i.ID}`
-	return "Unknown item"
+	if (i instanceof Place) return m.lib_place_numbered({ id: String(i.ID) })
+	return m.lib_unknown_item()
 }
 
 /** The text for one entry in a transfer's items, such as "屌10" or "Cool hat ×2". */

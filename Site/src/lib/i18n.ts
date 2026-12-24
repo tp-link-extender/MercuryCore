@@ -35,3 +35,21 @@ export function formatNumber(
 ): string {
 	return new Intl.NumberFormat(locale, options).format(value)
 }
+
+/** Labels which are translated each time they are read, so module-level objects follow the locale of the current request. */
+export const lazyLabels = <K extends string | number>(
+	messages: {
+		[key in K]: () => string
+	}
+): { [key in K]: string } =>
+	Object.freeze(
+		Object.defineProperties(
+			{},
+			Object.fromEntries(
+				Object.entries<() => string>(messages).map(([key, message]) => [
+					key,
+					{ enumerable: true, get: () => message() },
+				])
+			)
+		) as { [key in K]: string }
+	)
