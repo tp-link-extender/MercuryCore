@@ -1141,5 +1141,10 @@
 	"public_report_category_underage": "Suspected under 13 user",
 	"public_report_category_spam": "Spam",
 	"public_report_category_swearing": "Swearing",
-	"public_report_category_threats": "Threats"
+	"public_report_category_threats": "Threats",
+	"admin_render_type_place": "Place",
+	"admin_render_status_completed": "Completed",
+	"admin_render_status_error": "Error",
+	"admin_render_status_pending": "Pending",
+	"admin_render_status_rendering": "Rendering"
 }

@@ -5,6 +5,7 @@
 	import TabData from "#components/TabData.ts"
 	import User from "#components/User.svelte"
 	import { formatDateTime } from "#lib/i18n.ts"
+	import { auditActionLabel } from "#lib/optionLabels.ts"
 	import { m } from "#lib/paraglide/messages.js"
 
 	const { data } = $props()
@@ -37,7 +38,7 @@
 			<tbody>
 				{#each data.logs as log}
 					<tr>
-						<td class={colours[log.action]}>{log.action}</td>
+						<td class={colours[log.action]}>{auditActionLabel(log.action)}</td>
 						<td>{log.note}</td>
 						<td><User user={log.user} full thin /></td>
 						<td>{formatDateTime(log.created)}</td>

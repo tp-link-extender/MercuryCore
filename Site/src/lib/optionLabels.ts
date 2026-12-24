@@ -1,5 +1,6 @@
 import { typeToNumber } from "#lib/assetTypes.ts"
 import { m } from "#lib/paraglide/messages.js"
+import type { RenderType, Status } from "#lib/server/db/renders.ts"
 import { typeLabel } from "#lib/typeLabel.ts"
 import type reports from "../routes/(legal)/report/reports"
 import type moderationOptions from "../routes/(main)/admin/moderation/moderationOptions"
@@ -40,3 +41,40 @@ export const reportCategoryLabel = (category: string): string =>
 
 export const assetTypeNameLabel = (name: string): string =>
 	typeLabel(typeToNumber[name]) ?? name
+
+const renderTypes: { [_ in RenderType]: () => string } = Object.freeze({
+	Avatar: m.asset_type_avatar,
+	Clothing: m.catalog_clothing,
+	LeftArm: m.asset_body_part_left_arm,
+	LeftLeg: m.asset_body_part_left_leg,
+	Mesh: m.asset_type_mesh,
+	Model: m.asset_type_model,
+	Package: m.asset_type_package,
+	Place: m.admin_render_type_place,
+	RightArm: m.asset_body_part_right_arm,
+	RightLeg: m.asset_body_part_right_leg,
+	Torso: m.asset_body_part_torso,
+})
+
+const renderStatuses: { [_ in Status]: () => string } = Object.freeze({
+	Completed: m.admin_render_status_completed,
+	Error: m.admin_render_status_error,
+	Pending: m.admin_render_status_pending,
+	Rendering: m.admin_render_status_rendering,
+})
+
+const auditActions: { [_: string]: () => string } = Object.freeze({
+	Account: m.account_tab_account,
+	Administration: m.admin_category_administration,
+	Economy: m.nav_economy,
+	Moderation: m.admin_category_moderation,
+})
+
+export const renderTypeLabel = (type: string): string =>
+	renderTypes[type as RenderType]?.() ?? type
+
+export const renderStatusLabel = (status: string): string =>
+	renderStatuses[status as Status]?.() ?? status
+
+export const auditActionLabel = (action: string): string =>
+	auditActions[action]?.() ?? action

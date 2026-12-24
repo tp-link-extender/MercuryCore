@@ -6,6 +6,7 @@
 	import TabData from "#components/TabData.ts"
 	import User from "#components/User.svelte"
 	import { formatDateTime } from "#lib/i18n.ts"
+	import { renderStatusLabel, renderTypeLabel } from "#lib/optionLabels.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { tabLabel } from "#lib/tabLabel.ts"
 
@@ -91,7 +92,7 @@
 							<tbody>
 								<tr>
 									<th scope="row">{current.id}</th>
-									<td>{current.type}</td>
+									<td>{renderTypeLabel(current.type)}</td>
 									<td>
 										{#if current.user}
 											<User user={current.user} full thin />
@@ -128,7 +129,7 @@
 					{#each data.queue as task}
 						<tr>
 							<td>{task.id}</td>
-							<td>{task.type}</td>
+							<td>{renderTypeLabel(task.type)}</td>
 							{#if task.user}
 								<td>
 									<User user={task.user} full thin />
@@ -138,7 +139,7 @@
 							{:else}
 								<td>{m.admin_unknown()}</td>
 							{/if}
-							<td>{task.status}</td>
+							<td>{renderStatusLabel(task.status)}</td>
 							<td>
 								{formatDateTime(task.created)}
 							</td>
