@@ -1,16 +1,19 @@
-SELECT
-	record::id(id) AS id,
-	name,
-	fileVersion,
-	price,
-	forSale,
-	type,
-	visibility,
+{
+	LET $type = ["asset", record::id($asset)];
+	# The comments are found by their ids first, as SurrealDB otherwise computes the author of every comment on the Site
+	LET $comments = SELECT VALUE id FROM comment WHERE type = $type;
+	RETURN SELECT
+		record::id(id) AS id,
+		name,
+		fileVersion,
+		price,
+		forSale,
+		type,
+		visibility,
 
-	# package contents are not selected here: the Economy service knows what's inside a package, so the load function adds them as items (the page reads that unconditionally)
+		# package contents are not selected here: the Economy service knows what's inside a package, so the load function adds them as items (the page reads that unconditionally)
 
-	fn::currentContent($this.description) AS description,
-	array::flatten(
-		SELECT VALUE fn::getComments($this.id, 1, $user) FROM comment WHERE type = ["asset", record::id($parent.id)]
-	) AS comments
-FROM $asset;
+		fn::currentContent($this.description) AS description,
+		array::flatten($comments.map(|$comment| fn::getComments($comment, 1, $user))) AS comments
+	FROM $asset;
+};
