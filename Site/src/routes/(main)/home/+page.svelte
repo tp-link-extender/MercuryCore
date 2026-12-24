@@ -16,7 +16,7 @@
 <Head name={data.siteName} title="Home" />
 
 <!-- Flex or Grid? what a dilemma -->
-<div class="ctnr lg:grid grid-cols-2 gap-4">
+<div class="ctnr lg:grid grid-cols-[2fr_1fr] gap-4">
 	<div>
 		<h1 class="w-full flex px-10 pb-6 my-0 <sm:text-2xl">
 			<a

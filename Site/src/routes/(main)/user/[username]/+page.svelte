@@ -244,9 +244,9 @@
 			</div>
 		</div>
 		<div>
-			{#if data.places.length > 0}
-				<div class="pt-6">
-					<h2>Creations</h2>
+			<div class="pt-6">
+				<h2>Creations</h2>
+				{#if data.places.length > 0}
 					<Accordion id="creations" class="flex flex-col gap-2">
 						{#each data.places as place, id}
 							<AccordionItem id={String(id)} title={place.name}>
@@ -254,8 +254,10 @@
 							</AccordionItem>
 						{/each}
 					</Accordion>
-				</div>
-			{/if}
+				{:else}
+					<h3 class="text-center pt-6">No creations yet.</h3>
+				{/if}
+			</div>
 		</div>
 		{#if data.groupsOwned.length > 0}
 			{@render groupList("Groups owned", data.groupsOwned)}

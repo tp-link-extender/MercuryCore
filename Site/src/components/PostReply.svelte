@@ -13,8 +13,9 @@
 
 <form {...formData} class="py-2">
 	<label for={contentId} class="light-text py-2">{m.comment_post_comment()}</label>
-	<fieldset class="max-w-140 flex gap-4 items-end">
+	<fieldset class="flex gap-4 items-end">
 		<textarea
+			class="flex-1"
 			{...formData.fields.content.as("text")}
 			id={contentId}
 			placeholder={m.comment_placeholder()}
