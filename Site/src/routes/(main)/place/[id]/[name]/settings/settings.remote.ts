@@ -78,6 +78,16 @@ export const viewForm: ClientForm<typeof viewSchema.inferIn> = form(
 		if (!nname) return issues.name("Place must have a name")
 		if (icon && icon.size > 1e6) return issues.icon(m.place_icon_size())
 
+		// Every changed description is kept in the place's history, and encoding an icon is slow, so changes can't be unlimited
+		const viewLimit = ratelimitRemoteKey(
+			issues,
+			"placeView",
+			user.id,
+			600,
+			30
+		)
+		if (viewLimit) return viewLimit
+
 		let preview: Uint8Array | undefined
 		if (thumbnail && thumbnail.size > 0) {
 			if (thumbnail.size > 20e6)
