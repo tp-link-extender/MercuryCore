@@ -192,6 +192,15 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 		)
 		if (problem) return issues.asset(problem)
 
+		// Encoded first, as a broken image must not send the item back to review
+		let images: Awaited<ReturnType<typeof itemImages>>
+		try {
+			images = await itemImages(assetType, file, buf)
+		} catch (err) {
+			console.error(err)
+			return issues.asset(m.catalog_upload_failed())
+		}
+
 		// Hide unreviewed content before replacing files at their live paths.
 		if (
 			!autoApprove &&
@@ -203,28 +212,22 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 		)
 			return issues.asset(m.catalog_reupload_moderated())
 
-		const jobs: Promise<unknown>[] = []
-		let saved = false
-
-		try {
-			const images = await itemImages(asset.type, file, buf)
-			if (images)
-				jobs.push(
+		// Staff uploads (hats, gear, models etc.) are raw files with no linked image asset
+		const jobs = images
+			? [
 					images.texture(asset.imageAssetId ?? assetId),
-					images.thumb?.(assetId) ?? Promise.resolve()
-				)
-			// staff uploads (hats, gear, models etc.) are raw files with no linked image asset
-			else jobs.push(Bun.write(`../data/assets/${assetId}`, buf))
-
-			for (const job of await Promise.allSettled(jobs))
-				if (job.status === "rejected") throw job.reason
-			saved = true
-		} catch (e) {
-			console.log(e)
+					images.thumb?.(assetId),
+				]
+			: [Bun.write(`../data/assets/${assetId}`, buf)]
+		let saved = true
+		for (const job of await Promise.allSettled(jobs)) {
+			if (job.status === "fulfilled") continue
+			console.error("Failed to save reuploaded file", job.reason)
+			saved = false
 		}
 
 		// A failed save can still have replaced one of the files
-		await reuploadSaved(upload.asset)
+		await reuploadSaved(upload.asset, !autoApprove)
 		if (!saved) return issues.asset(m.catalog_upload_failed())
 
 		// A failed replacement must never approve the previous file.

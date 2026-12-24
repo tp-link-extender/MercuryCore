@@ -226,9 +226,15 @@ export async function recordReupload(args: {
 	return txValue(results) === true
 }
 
-/** Makes reviews of the previous files stale, and stops their renders, once a reupload has replaced them. */
-export async function reuploadSaved(asset: RecordId<"asset">): Promise<void> {
-	await dbQuery(reuploadSavedQuery, { asset })
+/**
+ * Makes reviews of the previous files stale, and stops their renders, once a reupload has replaced them.
+ * @param review Whether the new files need a review, which one of the previous files must not stand in for.
+ */
+export async function reuploadSaved(
+	asset: RecordId<"asset">,
+	review: boolean
+): Promise<void> {
+	await dbQuery(reuploadSavedQuery, { asset, review })
 }
 
 interface VersionedReupload {

@@ -82,7 +82,7 @@ for (const { name, change, type = 13, stale } of [
 	{ change: reupload(1), name: "the image", stale: true },
 	{ change: reupload(2), name: "the texture", stale: true },
 	{
-		change: `LET $asset = asset:1; ${sql("reuploadSaved")}`,
+		change: `LET $asset = asset:1; LET $review = true; ${sql("reuploadSaved")}`,
 		name: "the saved files",
 		stale: true,
 	},
@@ -143,6 +143,7 @@ test.skipIf(!surreal)(
 		CREATE render:c SET relativeId = 2, type = "Clothing", status = "Pending";
 		CREATE asset:1 SET name = "Shirt", type = 11;
 		LET $asset = asset:1;
+		LET $review = true;
 		${sql("reuploadSaved")}
 		SELECT id, status FROM render ORDER BY id;
 	`)
@@ -153,3 +154,25 @@ test.skipIf(!surreal)(
 		])
 	}
 )
+
+for (const { visibility, review, expected } of [
+	{ expected: "Pending", review: true, visibility: "Visible" },
+	{ expected: "Moderated", review: true, visibility: "Moderated" },
+	{ expected: "Visible", review: false, visibility: "Visible" },
+])
+	test.skipIf(!surreal)(
+		`an item made ${visibility} while its ${review ? "" : "approved "}reupload was being saved ends up ${expected}`,
+		() => {
+			const results = runQueries(`
+			${schema}
+			CREATE asset:1 SET name = "Item", type = 13, visibility = "${visibility}";
+			CREATE asset:2 SET name = "Texture", type = 1, visibility = "${visibility}";
+			RELATE asset:1->imageAsset->asset:2;
+			LET $asset = asset:1;
+			LET $review = ${review};
+			${sql("reuploadSaved")}
+			SELECT VALUE visibility FROM asset;
+		`)
+			expect(results.at(-1)).toEqual([expected, expected])
+		}
+	)
