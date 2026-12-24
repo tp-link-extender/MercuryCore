@@ -213,6 +213,9 @@
 		height: 1rem;
 		/* the usual rounding would make one this small look like a radio button */
 		border-radius: 0.25rem;
+		/* unread rows share the usual checkbox colour, so these need their own to stand out */
+		background-color: var(--background);
+		border-color: var(--grey-text);
 	}
 
 	.notification-card {
