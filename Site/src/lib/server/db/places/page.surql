@@ -13,7 +13,7 @@ SELECT
 		in.username AS username,
 		"Playing" AS status # duh
 	FROM $parent<-playing
-	WHERE claimed IS NOT NONE AND created > time::now() - 1d AND ping > time::now() - 35s) AS players,
+	WHERE active) AS players,
 
 	count(SELECT 1 FROM $parent<-likes) AS likeCount,
 	count(SELECT 1 FROM $parent<-dislikes) AS dislikeCount,

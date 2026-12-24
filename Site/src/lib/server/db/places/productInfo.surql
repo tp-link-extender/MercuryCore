@@ -4,8 +4,7 @@ SELECT
 	privateServer,
 	IF privateServer AND $viewer {
 		!!(SELECT 1 FROM $viewer->playing
-			WHERE out = $place AND claimed IS NOT NONE
-			AND created > time::now() - 1d AND ping > time::now() - 35s
+			WHERE out = $place AND active
 			LIMIT 1)
 	} ELSE {
 		false

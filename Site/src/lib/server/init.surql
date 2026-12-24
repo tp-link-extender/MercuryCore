@@ -204,6 +204,9 @@ DEFINE TABLE OVERWRITE playing SCHEMAFULL TYPE RELATION FROM user TO place ENFOR
 	DEFINE FIELD OVERWRITE claimed ON playing TYPE option<datetime>;
 	# Set when a gameserver accepts the ticket during join, so a join ticket works only once
 	DEFINE FIELD OVERWRITE joined ON playing TYPE option<datetime>;
+	# Whether the session counts as playing: it has been claimed, isn't past its maximum lifetime and hasn't missed its pings
+	DEFINE FIELD OVERWRITE active ON playing TYPE bool COMPUTED
+		claimed IS NOT NONE AND created > time::now() - 1d AND ping > time::now() - 35s;
 
 DEFINE TABLE OVERWRITE recentlyWorn SCHEMAFULL TYPE RELATION FROM user TO asset ENFORCED;
 	DEFINE FIELD OVERWRITE id ON recentlyWorn TYPE string;
@@ -289,7 +292,7 @@ DEFINE TABLE OVERWRITE user SCHEMAFULL TYPE NORMAL;
 	DEFINE FIELD OVERWRITE locale ON user TYPE option<string>;
 	DEFINE FIELD OVERWRITE permissionLevel ON user TYPE int;
 	DEFINE FIELD OVERWRITE status ON user TYPE string COMPUTED
-		IF ->playing[WHERE claimed IS NOT NONE AND created > time::now() - 1d AND ping > time::now() - 35s] {
+		IF ->playing[WHERE active] {
 			"Playing"
 		} ELSE IF lastOnline > time::now() - 35s {
 			"Online"
@@ -431,7 +434,7 @@ DEFINE FUNCTION OVERWRITE fn::filterGames($thing: object) {
 DEFINE FUNCTION OVERWRITE fn::placeFull($place: record<place>, $user: record<user>) {
 	RETURN $user.permissionLevel < 4 AND $place.maxPlayers > 0 AND $place.maxPlayers <= array::len(
 		SELECT VALUE id FROM $place<-playing
-		WHERE in != $user AND claimed IS NOT NONE AND created > time::now() - 1d AND ping > time::now() - 35s
+		WHERE in != $user AND active
 	)
 };
 
