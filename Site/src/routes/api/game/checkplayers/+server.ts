@@ -26,6 +26,7 @@ export async function POST({ request, url }: RequestEvent) {
 	const tickets = await readTickets(request)
 	if (!tickets) return respond("NO", 400)
 
-	const remove = tickets.length ? await ticketsToRemove(placeId, tickets) : []
+	const remove =
+		tickets.length > 0 ? await ticketsToRemove(placeId, tickets) : []
 	return respond(["OK", ...remove].join("\n"))
 }
