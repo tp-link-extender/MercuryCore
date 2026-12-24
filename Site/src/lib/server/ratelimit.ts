@@ -87,7 +87,7 @@ export function ratelimited(
  * @returns An issue with a "Too many requests" message, if the ratelimit is exceeded.
  * @example
  *	const limit = ratelimitRemote(issues, "comment", getClientAddress, 5)
- *	if (limit) return limit
+ *	if (limit) invalid(limit)
  */
 export function ratelimitRemote(
 	issues: Issues,
