@@ -39,7 +39,9 @@ test("selection labels follow manual changes and group selection", () => {
 })
 
 test("comment replies share a display label", () => {
-	expect(notificationNotes.CommentReply()).toBe("Reply to your comment")
+	expect(String(notificationNotes.CommentReply())).toBe(
+		"Reply to your comment"
+	)
 	expect(notificationNotes.AssetCommentReply()).toBe(
 		notificationNotes.CommentReply()
 	)
