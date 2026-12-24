@@ -4,7 +4,7 @@
 	import type { ClassValue } from "svelte/elements"
 	import { Tween } from "svelte/motion"
 	import Dropdown from "#components/Dropdown.svelte"
-	import { activeTab, type TabNavigation } from "#components/TabData.ts"
+	import { activeTab, type TabNavigation, tabNavItems } from "#components/TabData.ts"
 	import { goto } from "$app/navigation"
 	import { page } from "$app/state"
 
@@ -51,29 +51,7 @@
 		interpolate: interpolateLab
 	})
 
-	// Tabs belonging to a group are rendered inside a dropdown tab, which shows up in the position of the first tab of the group
-	type NavItem =
-		| { type: "tab", tab: string, icon?: string }
-		| { type: "group", name: string, tabs: string[] }
-
-	let items = $derived.by(() => {
-		const out: NavItem[] = []
-		const emitted = new Set<string>()
-		for (const [index, tab] of tabData.tabs.entries()) {
-			const group = (tabData.groups ?? []).find(
-				g => g.name === tab || (g.tabs ?? []).includes(tab)
-			)
-			if (group) {
-				if (!emitted.has(group.name)) {
-					emitted.add(group.name)
-					out.push({ name: group.name, tabs: group.tabs, type: "group" })
-				}
-				continue
-			}
-			out.push({ icon: tabData.icons?.[index], tab, type: "tab" })
-		}
-		return out
-	})
+	const items = $derived(tabNavItems(tabData))
 
 	// the URL is the source of truth when syncing, so back, forward and shared links all show the tab they name
 	$effect(() => {
@@ -123,6 +101,32 @@
 	{/if}
 {/snippet}
 
+<!-- hoverMenu is for the group menus shown by CSS alone rather than the Dropdown component, which close once nothing in them has focus -->
+{#snippet menuTab(tab: string, hoverMenu: boolean)}
+	<li>
+		<a
+			class={[
+				"tab block px-2 py-1 rounded-2 no-underline",
+				{
+					"font-bold accent-text": !sideIndicator && tabData.currentTab === tab,
+					"text-start": hoverMenu
+				}
+			]}
+			href={tabHref(tab)}
+			aria-current={ariaCurrent(tab)}
+			onclick={e => {
+				switchTab(tab, e)
+				if (hoverMenu) e.currentTarget.blur()
+			}}>
+			{#if hoverMenu}
+				{@render tabLabel(tab)}
+			{:else}
+				<span class={["block", sideIndicator ? "text-center" : "text-start"]}>{@render tabLabel(tab)}</span>
+			{/if}
+		</a>
+	</li>
+{/snippet}
+
 <ul
 	class={[
 		"flex flex-wrap list-none min-w-28 shrink-0",
@@ -151,13 +155,7 @@
 						{/snippet}
 						<ul class="p-2 rounded-2">
 							{#each item.tabs as tab}
-								<li>
-									<a class={["tab block px-2 py-1 rounded-2 no-underline", { "font-bold accent-text": !sideIndicator && tabData.currentTab === tab }]}
-										href={tabHref(tab)} aria-current={ariaCurrent(tab)}
-										onclick={e => switchTab(tab, e)}>
-										<span class={["block", sideIndicator ? "text-center" : "text-start"]}>{@render tabLabel(tab)}</span>
-									</a>
-								</li>
+								{@render menuTab(tab, false)}
 							{/each}
 						</ul>
 					</Dropdown>
@@ -181,21 +179,7 @@
 						<div class="dropdown-content">
 							<ul class="p-2 rounded-3">
 								{#each item.tabs as tab}
-									<li>
-										<a
-											class={[
-												"tab block px-2 py-1 no-underline rounded-2 text-start",
-												{ "font-bold accent-text": tabData.currentTab === tab }
-											]}
-											href={tabHref(tab)}
-											aria-current={ariaCurrent(tab)}
-											onclick={e => {
-												switchTab(tab, e)
-												e.currentTarget?.blur()
-											}}>
-											{@render tabLabel(tab)}
-										</a>
-									</li>
+									{@render menuTab(tab, true)}
 								{/each}
 							</ul>
 						</div>

@@ -11,6 +11,27 @@ export interface TabNavigation {
 export const activeTab = (tabs: string[], requested: string | null): string =>
 	requested && tabs.includes(requested) ? requested : tabs[0]
 
+type NavItem =
+	| { type: "tab"; tab: string; icon?: string }
+	| { type: "group"; name: string; tabs: string[] }
+
+/** Lists what the TabNav component shows. Tabs in a group are replaced by the group, in the position of its first tab. */
+export function tabNavItems({ groups, icons, tabs }: TabNavigation): NavItem[] {
+	const items: NavItem[] = []
+	const added = new Set<string>()
+	for (const [index, tab] of tabs.entries()) {
+		const group = groups?.find(g => g.name === tab || g.tabs.includes(tab))
+		if (!group) {
+			items.push({ icon: icons?.[index], tab, type: "tab" })
+			continue
+		}
+		if (added.has(group.name)) continue
+		added.add(group.name)
+		items.push({ name: group.name, tabs: group.tabs, type: "group" })
+	}
+	return items
+}
+
 /** Creates tab data for links whose active tab is selected by the server. */
 export const linkedTabData = (
 	url: string,
