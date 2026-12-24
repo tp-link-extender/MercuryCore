@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Head from "#components/Head.svelte"
 	import User from "#components/User.svelte"
+	import { m } from "#lib/paraglide/messages.js"
 	import { joinForm, leaveForm } from "./membership.remote"
 
 	const { data } = $props()
@@ -16,18 +17,18 @@
 	<div>
 		<h1>{data.name}</h1>
 		<div class="flex">
-			<b class="pr-2">by</b>
+			<b class="pr-2">{m.social_by()}</b>
 			{#if data.owner}
 				<User user={data.owner} full thin bg="accent" size="1.5rem" />
 			{:else}
-				<i>Unknown owner</i>
+				<i>{m.social_unknown_owner()}</i>
 			{/if}
 		</div>
 		<div class="flex pt-6 justify-between">
 			<a
 				href="/groups/{data.id}/members"
 				class="light-text text-center no-underline">
-				Members
+				{m.social_members()}
 				<h3 class="light-text">
 					{data.memberCount}
 				</h3>
@@ -39,9 +40,9 @@
 						data.in ? "btn-red-secondary" : "btn-primary"
 					]}>
 					{#if data.in}
-						Leave
+						{m.social_leave()}
 					{:else}
-						Join
+						{m.social_join()}
 					{/if}
 				</button>
 			</form>

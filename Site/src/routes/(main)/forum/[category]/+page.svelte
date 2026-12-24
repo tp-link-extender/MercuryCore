@@ -2,6 +2,7 @@
 	import Breadcrumbs from "#components/Breadcrumbs.svelte"
 	import Head from "#components/Head.svelte"
 	import Pagination from "#components/Pagination.svelte"
+	import { m } from "#lib/paraglide/messages.js"
 	import { page } from "$app/state"
 	import { likeForm } from "../../like.remote"
 	import { getCategory } from "./category.remote"
@@ -19,19 +20,19 @@
 <!-- no, there is unfortunately no alternative -->
 {#if true}
 	{@const { name, posts, pages } = await category}
-	<Head name={data.siteName} title="{name} - Forum" />
+	<Head name={data.siteName} title={m.social_category_title({ name })} />
 
 	<div class="ctnr">
-		<Breadcrumbs path={[["Forum", "/forum"]]} final={name} />
+		<Breadcrumbs path={[[m.nav_forum(), "/forum"]]} final={name} />
 
 		<h1 class="pb-8">
-			{name} &ndash; Forum
+			{m.social_category_heading({ name })}
 			<span class="pl-6">
 				<a
 					href="/forum/create?category={encodeURIComponent(name)}"
 					class="btn btn-primary">
 					<fa fa-file class="pr-2"></fa>
-					Create post
+					{m.social_create_post()}
 				</a>
 			</span>
 		</h1>
@@ -52,8 +53,8 @@
 				<Pagination totalPages={pages} />
 			{/key}
 		{:else}
-			<h2 class="text-center">No posts in this category yet.</h2>
-			<h3 class="pt-4 text-center">Be the first to write one!</h3>
+			<h2 class="text-center">{m.social_category_empty()}</h2>
+			<h3 class="pt-4 text-center">{m.social_category_empty_prompt()}</h3>
 		{/if}
 	</div>
 {/if}

@@ -4,6 +4,7 @@
 	import Head from "#components/Head.svelte"
 	import PostReply from "#components/PostReply.svelte"
 	import { replyForm } from "#lib/commentActions.remote.ts"
+	import { m } from "#lib/paraglide/messages.js"
 	import { likeForm } from "../../like.remote"
 	import { getComment } from "./comment.remote"
 	import ForumPost from "./ForumPost.svelte"
@@ -24,19 +25,19 @@
 	function getBreadcrumb(c: Awaited<typeof comment>): [string, string][] {
 		const { info, type } = c
 
-		if (type[0] === "status") return [["Status", "/"]]
+		if (type[0] === "status") return [[m.social_status(), "/"]]
 		if (!info) return []
 
 		if (info.type === "asset")
 			return [
-				["Catalog", "/catalog"],
-				["Asset", `/catalog/${type[1]}/${info.slug}`]
+				[m.nav_catalog(), "/catalog"],
+				[m.social_asset(), `/catalog/${type[1]}/${info.slug}`]
 			]
 
 		const start: [string, string][] = [
-			["Forum", "/forum"],
+			[m.nav_forum(), "/forum"],
 			[
-				info.category || "Category",
+				info.category || m.social_category(),
 				info.category
 					? `/forum/${encodeURIComponent(info.category)}`
 					: "/forum"
@@ -45,11 +46,11 @@
 
 		if (type.length === 2) return start
 
-		return [...start, [elide(info.post || "Post"), `/comment/${type[2]}`]]
+		return [...start, [elide(info.post || m.social_post()), `/comment/${type[2]}`]]
 	}
 </script>
 
-<Head name={data.siteName} title="Comment" />
+<Head name={data.siteName} title={m.comment_comment()} />
 
 {#if true}
 	{@const c = await comment}
@@ -63,13 +64,12 @@
 				<div class="alert alert-red" role="alert">
 					<fa class="pr-4" fa-eye-slash></fa>
 					<b>
-						This comment has been {visibility === "Deleted"
-							? "deleted"
-							: "removed"}.
+						{visibility === "Deleted"
+							? m.social_comment_deleted()
+							: m.social_comment_removed()}
 					</b>
 					{#if type[0] === "forum" && type.length === 2}
-						It will no longer appear in forum category pages or in
-						recent post sections.
+						{m.social_comment_hidden_from_forum()}
 					{/if}
 				</div>
 			</div>
@@ -106,7 +106,7 @@
 			{/each}
 		{:else}
 			<h3 class="text-center pt-6">
-				No comments yet. Be the first to post one!
+				{m.social_no_comments()}
 			</h3>
 		{/if}
 	</div>

@@ -1,6 +1,7 @@
 import { error, redirect } from "@sveltejs/kit"
 import { type } from "arktype"
 import { pageNumber } from "#lib/pageNumber.ts"
+import { m } from "#lib/paraglide/messages.js"
 import { authorise } from "#lib/server/auth.ts"
 import { categoryPage } from "#lib/server/db/forums.ts"
 import exclude from "#lib/server/exclude.ts"
@@ -27,7 +28,7 @@ export const getCategory = query(schema, async ({ name, page: pageQ }) => {
 		page,
 		Record("user", user.id)
 	)
-	if (!category) error(404, "Not Found")
+	if (!category) error(404, m.social_not_found())
 	if (page > pages) redirect(303, `${categoryUrl}?p=${pages}`)
 
 	return { ...category, pages }

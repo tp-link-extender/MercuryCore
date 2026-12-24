@@ -5,6 +5,7 @@
 	import User from "#components/User.svelte"
 import { formatDateTime } from "#lib/i18n.ts"
 	import type { LikeForm } from "#lib/like2.ts"
+	import { m } from "#lib/paraglide/messages.js"
 	import type { getComment } from "./comment.remote"
 
 	let {
@@ -20,7 +21,7 @@ import { formatDateTime } from "#lib/i18n.ts"
 
 <a href="/comment/{comment.parentId}" class="no-underline">
 	<fa fa-arrow-up class="pr-2"></fa>
-	Parent comment
+	{m.social_parent_comment()}
 </a>
 
 <div

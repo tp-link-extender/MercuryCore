@@ -17,10 +17,10 @@ const schema = type({
 	name: "3 <= string <= 40",
 })
 
-const errors: { [_: string]: string } = Object.freeze({
-	changed: "Dickhead",
-	create: Buffer.from("ZHVtYiBuKiBkZXRlY3RlZA==", "base64").toString(),
-	wisely: "GRRRRRRRRRRRRRRRRRRRRR!!!!!!!!!!!!!!!!!",
+const errors: { [_: string]: () => string } = Object.freeze({
+	changed: () => m.social_group_name_changed(),
+	create: () => Buffer.from("ZHVtYiBuKiBkZXRlY3RlZA==", "base64").toString(),
+	wisely: () => m.social_group_name_wisely(),
 })
 
 export const formData: ClientForm<typeof schema.infer> = form(
@@ -32,20 +32,18 @@ export const formData: ClientForm<typeof schema.infer> = form(
 
 		// Surrounding spaces would let a name look like an existing one, or pass the length check with fewer characters
 		const name = filter(untrimmed.trim())
-		if (name.length < 3)
-			invalid(issues.name("Group name must be at least 3 characters"))
+		if (name.length < 3) invalid(issues.name(m.social_group_name_short()))
 
 		const lowercaseName = name.toLowerCase()
 		if (Object.hasOwn(errors, lowercaseName))
-			invalid(issues.name(errors[lowercaseName]))
+			invalid(issues.name(errors[lowercaseName]()))
 
 		const foundGroup = await findWhere(
 			"group",
 			"string::lowercase(name) = $lowercaseName",
 			{ lowercaseName }
 		)
-		if (foundGroup)
-			invalid(issues.name("A group with this name already exists"))
+		if (foundGroup) invalid(issues.name(m.social_group_exists()))
 
 		const u = new User(user.id)
 		// Avoid preparing a group which the creator can't afford, or while the Economy is unavailable
@@ -62,7 +60,8 @@ export const formData: ClientForm<typeof schema.infer> = form(
 			() => createGroupAt(f, u, new Group(groupId)),
 			() => discardGroupRecord(groupId)
 		)
-		if (outcome === "rejected") invalid(issues("Failed to create group"))
+		if (outcome === "rejected")
+			invalid(issues(m.social_group_create_failed()))
 		if (outcome === "unknown") {
 			console.error("Group payment not confirmed", groupId)
 			invalid(issues(m.economy_creation_unconfirmed()))

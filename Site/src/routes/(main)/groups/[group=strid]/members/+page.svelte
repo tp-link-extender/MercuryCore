@@ -1,13 +1,16 @@
 <script lang="ts">
 	import Head from "#components/Head.svelte"
 	import UserCard from "#components/UserCard.svelte"
+	import { m } from "#lib/paraglide/messages.js"
 
 	const { data } = $props()
 </script>
 
-<Head name={data.siteName} title="Members of {data.name}" />
+<Head name={data.siteName} title={m.social_members_of({ name: data.name })} />
 
-<h1 class="ctnr">Members of {data.name} ({data.memberCount})</h1>
+<h1 class="ctnr">
+	{m.social_members_of_count({ name: data.name, count: data.memberCount })}
+</h1>
 
 <div class="ctnr users pt-12 grid">
 	{#each data.members as user, num}

@@ -2,16 +2,17 @@
 	import Head from "#components/Head.svelte"
 	import User from "#components/User.svelte"
 	import fade from "#lib/fade.ts"
+	import { m } from "#lib/paraglide/messages.js"
 
 	const { data } = $props()
 
 	let { user } = $derived(data)
 </script>
 
-<Head name={data.siteName} title="Forum" />
+<Head name={data.siteName} title={m.nav_forum()} />
 
 <div class="ctnr light-text flex flex-col gap-4">
-	<h1 class="pb-6">Forum</h1>
+	<h1 class="pb-6">{m.nav_forum()}</h1>
 	{#if data.categories.length > 0}
 		{#each data.categories as category, num}
 			<div
@@ -28,10 +29,15 @@
 							{category.description}
 						</div>
 						<h3 class="w-1/4">
-							{category.postCount || "No"} post{category.postCount ==
-							1
-								? ""
-								: "s"}
+							{#if !category.postCount}
+								{m.social_no_posts()}
+							{:else if category.postCount == 1}
+								{m.social_one_post()}
+							{:else}
+								{m.social_post_count({
+									count: category.postCount,
+								})}
+							{/if}
 						</h3>
 					</a>
 					<div class="w-full lg:w-1/4 md:w-5/12">
@@ -41,7 +47,7 @@
 							<a
 								href="/comment/{category.latestPost.id}"
 								class="light-text no-underline">
-								Latest post:
+								{m.social_latest_post()}
 								<h3>
 									{content.slice(0, 30)}{content.length > 30
 										? "..."
@@ -49,7 +55,7 @@
 								</h3>
 							</a>
 							<span class="flex gap-2">
-								by
+								{m.social_by()}
 								<User
 									user={category.latestPost.author}
 									full
@@ -63,11 +69,13 @@
 		{/each}
 	{:else}
 		<h2 class="pt-6 text-center">
-			There are no categories available in the forum yet.
+			{m.social_forum_empty()}
 		</h2>
 		{#if user.permissionLevel === 5}
 			<h3 class="text-center">
-				Why not <a href="/forum/create/category">create one?</a>
+				{@html m.social_forum_empty_create({
+					link: "/forum/create/category",
+				})}
 			</h3>
 		{/if}
 	{/if}

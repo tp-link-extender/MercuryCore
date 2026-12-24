@@ -1,5 +1,6 @@
 import { error } from "@sveltejs/kit"
 import { type } from "arktype"
+import { m } from "#lib/paraglide/messages.js"
 import { authorise } from "#lib/server/auth.ts"
 import { assertCommentPlace } from "#lib/server/commentPlace.ts"
 import { commentTree } from "#lib/server/db/comments.ts"
@@ -14,7 +15,7 @@ export const getComment = query(schema, async id => {
 	const { user } = await authorise(locals)
 
 	const comment = await commentTree(id, Record("user", user.id))
-	if (!comment) error(404, "Comment not found")
+	if (!comment) error(404, m.social_comment_not_found())
 	// Same level as the asset page
 	await assertCommentPlace(comment.type, user.permissionLevel >= 3)
 

@@ -1,5 +1,6 @@
 import { error } from "@sveltejs/kit"
 import { type } from "arktype"
+import { m } from "#lib/paraglide/messages.js"
 import { authorise } from "#lib/server/auth.ts"
 import { joinGroup, leaveGroup } from "#lib/server/db/groups.ts"
 import { find } from "#lib/server/db/records.ts"
@@ -17,7 +18,7 @@ async function getData(id: string) {
 	const { user } = await authorise(locals)
 
 	const groupExists = await find("group", id)
-	if (!groupExists) error(404, "Group not found")
+	if (!groupExists) error(404, m.social_group_not_found())
 
 	return {
 		group: Record("group", id),

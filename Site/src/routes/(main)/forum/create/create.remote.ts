@@ -1,5 +1,6 @@
 import { error, invalid, redirect } from "@sveltejs/kit"
 import { type } from "arktype"
+import { m } from "#lib/paraglide/messages.js"
 import { authorise } from "#lib/server/auth.ts"
 import { createComment } from "#lib/server/db/comments.ts"
 import { categoryIdOf } from "#lib/server/db/forums.ts"
@@ -24,16 +25,16 @@ export const formData = form(schema, async ({ content }, issues) => {
 	// if (!title) return issues.title("Post must have a title")
 
 	const unfiltered = content.trim()
-	if (!unfiltered) invalid(issues.content("Post must have content"))
+	if (!unfiltered) invalid(issues.content(m.social_post_content_required()))
 
 	const category = url.searchParams.get("category")
-	if (!category) error(400, "Missing category")
+	if (!category) error(400, m.social_missing_category())
 
 	const limit = ratelimitRemote(issues, "comment", getClientAddress, 5)
 	if (limit) invalid(limit)
 
 	const categoryId = await categoryIdOf(category)
-	if (!categoryId) error(404, "Category not found")
+	if (!categoryId) error(404, m.social_category_not_found())
 
 	const newCommentId = await createComment({
 		content: filter(unfiltered),

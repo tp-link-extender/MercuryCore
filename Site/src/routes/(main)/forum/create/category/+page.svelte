@@ -2,26 +2,27 @@
 	import Form from "#components/forms/Form.svelte"
 	import Input from "#components/forms/Input.svelte"
 	import Head from "#components/Head.svelte"
+	import { m } from "#lib/paraglide/messages.js"
 	import { formData } from "./category.remote"
 
 	const { data } = $props()
 </script>
 
-<Head name={data.siteName} title="Create a forum category" />
+<Head name={data.siteName} title={m.social_create_category_title()} />
 
-<h1 class="ctnr">Create a forum category</h1>
+<h1 class="ctnr">{m.social_create_category_title()}</h1>
 
 <div class="ctnr pt-12 light-text">
-	<Form {formData} submit="<fa fa-plus></fa> Create">
+	<Form {formData} submit="<fa fa-plus></fa> {m.nav_create()}">
 		<Input
 			{formData}
 			name="name"
-			label="Category name"
-			placeholder="Make sure to make it accurate" />
+			label={m.social_category_name()}
+			placeholder={m.develop_asset_name_placeholder()} />
 		<Input
 			{formData}
 			name="description"
-			label="Category description"
-			placeholder="Give it some further detail" />
+			label={m.social_category_description()}
+			placeholder={m.social_category_description_placeholder()} />
 	</Form>
 </div>
