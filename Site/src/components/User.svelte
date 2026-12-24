@@ -54,44 +54,41 @@
 	)
 </script>
 
+{#snippet picture(u: BasicUser)}
+	<div class="relative">
+		<!-- css hell -->
+		<div class="status" style="background: {statusColours[u.status]}"></div>
+		<div class="pfp" style={pfpstyle}>
+			<img
+				src={rerender?.avatar || `/api/avatar/${u.username}`}
+				loading="lazy"
+				alt={u.username}
+				class={[
+					"rounded-full rounded-t-0",
+					rerender && "transition-opacity duration-300",
+					{ "opacity-50": rerender?.pending }
+				]}
+				{style} />
+		</div>
+	</div>
+{/snippet}
+
+{#snippet fullName(u: BasicUser)}
+	<span class={[
+		thin ? "pl-2 text-base" : "pl-4 font-bold",
+		{ "line-through": strikeThrough }
+	]}>
+		{u.username}
+	</span>
+{/snippet}
+
 {#if typeof user === "string"}
 	<a href="/user/{user}" class={["no-underline text-inherit", class_, { "line-through": strikeThrough }]}>@{user}</a>
 {:else if image}
 	<div class={["flex", class_, { "items-center": full }]}>
-		<div class="relative">
-			<!-- css hell -->
-			<div
-				class="status"
-				style="background: {statusColours[user.status]}">
-			</div>
-			<div class="pfp" style={pfpstyle}>
-				{#if rerender}
-					<img
-						src={rerender.avatar || `/api/avatar/${user.username}`}
-						loading="lazy"
-						alt={user.username}
-						class={[
-							"transition-opacity duration-300 rounded-full rounded-t-0",
-							{ "opacity-50": rerender.pending }
-						]}
-						{style} />
-				{:else}
-					<img
-						src="/api/avatar/{user.username}"
-						loading="lazy"
-						alt={user.username}
-						class="rounded-full rounded-t-0"
-						{style} />
-				{/if}
-			</div>
-		</div>
+		{@render picture(user)}
 		{#if full}
-			<span class={[
-				thin ? "pl-2 text-base" : "pl-4 font-bold",
-				{ "line-through": strikeThrough }
-			]}>
-				{user.username}
-			</span>
+			{@render fullName(user)}
 		{/if}
 	</div>
 {:else}
@@ -105,27 +102,9 @@
 				"items-center": full || bottom
 			}
 		]}>
-		<div class="relative">
-			<div
-				class="status"
-				style="background: {statusColours[user.status]}">
-			</div>
-			<div class="pfp" style={pfpstyle}>
-				<img
-					src="/api/avatar/{user.username}"
-					loading="lazy"
-					alt={user.username}
-					class="rounded-full rounded-t-0"
-					{style} />
-			</div>
-		</div>
+		{@render picture(user)}
 		{#if full}
-			<span class={[
-				thin ? "pl-2 text-base" : "pl-4 font-bold",
-				{ "line-through": strikeThrough }
-			]}>
-				{user.username}
-			</span>
+			{@render fullName(user)}
 		{:else if bottom}
 			<span
 				class={[
