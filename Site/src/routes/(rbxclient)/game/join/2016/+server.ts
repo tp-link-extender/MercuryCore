@@ -1,5 +1,7 @@
 import { error } from "@sveltejs/kit"
+import { Place } from "economy/types"
 import config from "#lib/server/config.ts"
+import { itemOwner } from "#lib/server/economy.ts"
 import { numericUserId } from "#lib/server/numericUserId.ts"
 import { SignData } from "#lib/server/sign.ts"
 import { studioTest } from "#lib/server/studioTest.ts"
@@ -8,6 +10,7 @@ import type { RequestEvent } from "./$types"
 
 interface Config {
 	CharacterAppearance: string
+	CreatorId: number
 	MachineAddress: string
 	MembershipType: string
 	PingUrl: string
@@ -30,7 +33,6 @@ const makeConfig = (c: Config) => ({
 	CookieStoreEnabled: true,
 	CookieStoreFirstTimePlayKey: "rbx_evt_ftp",
 	CookieStoreFiveMinutePlayKey: "rbx_evt_fmp",
-	CreatorId: 0,
 	CreatorTypeEnum: "User",
 	DataCenterId: 0,
 	FollowUserId: studioTest.userId,
@@ -53,12 +55,13 @@ const makeConfig = (c: Config) => ({
 	WaitingForCharacterGuid: "16be1dd8-5462-4ca5-a997-0725d997708b",
 })
 
-export async function GET({ url }: RequestEvent) {
+export async function GET({ url, fetch: f }: RequestEvent) {
 	const clientTicket = url.searchParams.get("ticket")
 
 	if (!clientTicket) {
 		const joinconfig = makeConfig({
 			CharacterAppearance: "",
+			CreatorId: 0,
 			MachineAddress: studioTest.address,
 			MembershipType: "None",
 			PingUrl: "",
@@ -75,12 +78,14 @@ export async function GET({ url }: RequestEvent) {
 	const session = await claimSession(clientTicket)
 	if (!session) error(400, "Invalid Game Session")
 	const { place, serverAddress, serverPort, user } = session
+	const owner = await itemOwner(f, new Place(place.id))
 
 	const charApp = `https://${config.Domain}/asset/characterfetch/${user.username}?joinTicket=${encodeURIComponent(clientTicket)}`
 	const pingUrl = `https://${config.Domain}/game/clientpresence?ticket=${clientTicket}`
 
 	const joinconfig = makeConfig({
 		CharacterAppearance: charApp,
+		CreatorId: owner.ok && owner.value ? numericUserId(owner.value.id) : 0,
 		MachineAddress: serverAddress,
 		MembershipType: "None",
 		PingUrl: pingUrl,
