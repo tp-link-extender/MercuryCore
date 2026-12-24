@@ -1,19 +1,21 @@
+import { m } from "#lib/paraglide/messages.js"
 import { pageNumber } from "./pageNumber.ts"
 
+/** The heading of each type of notification. */
 export const notificationNotes = Object.freeze({
-	AssetApproved: "Asset approval",
-	AssetComment: "Comment on your asset",
-	AssetCommentReply: "Reply to your comment",
-	CommentReply: "Reply to your comment",
-	Follower: "New follower",
-	ForumMention: "Mention",
-	ForumPost: "New forum post",
-	ForumPostReply: "Reply to your post",
-	ForumReplyReply: "Reply to your reply",
-	FriendRequest: "Friend request",
-	ItemPurchase: "Item purchased",
-	Message: "New message",
-	NewFriend: "New friend",
+	AssetApproved: m.notification_asset_approved,
+	AssetComment: m.notification_asset_comment,
+	AssetCommentReply: m.notification_asset_comment_reply,
+	CommentReply: m.notification_asset_comment_reply,
+	Follower: m.notification_follower,
+	ForumMention: m.notification_forum_mention,
+	ForumPost: m.notification_forum_post,
+	ForumPostReply: m.notification_forum_post_reply,
+	ForumReplyReply: m.notification_forum_reply_reply,
+	FriendRequest: m.notification_friend_request,
+	ItemPurchase: m.notification_item_purchase,
+	Message: m.notification_message,
+	NewFriend: m.notification_new_friend,
 })
 
 export type NotificationType = keyof typeof notificationNotes

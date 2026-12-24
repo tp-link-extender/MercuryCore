@@ -5,6 +5,7 @@
 	import NotificationLink from "#components/NotificationLink.svelte"
 	import User from "#components/User.svelte"
 	import { dismissForm } from "#lib/notifications.remote.ts"
+	import { notificationNotes } from "#lib/notifications.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { statusPing } from "#lib/session.remote.ts"
 	import { navigating, page } from "$app/state"
@@ -57,22 +58,6 @@
 		localStorage.setItem("lastPing", Date.now().toString())
 	}
 	onMount(() => setInterval(ping, 30e3))
-
-	const notificationNotes: { [_: string]: () => string } = Object.freeze({
-		AssetApproved: m.notification_asset_approved,
-		AssetComment: m.notification_asset_comment,
-		AssetCommentReply: m.notification_asset_comment_reply,
-		CommentReply: m.notification_asset_comment_reply,
-		Follower: m.notification_follower,
-		ForumMention: m.notification_forum_mention,
-		ForumPost: m.notification_forum_post,
-		ForumPostReply: m.notification_forum_post_reply,
-		ForumReplyReply: m.notification_forum_reply_reply,
-		FriendRequest: m.notification_friend_request,
-		ItemPurchase: m.notification_item_purchase,
-		Message: m.notification_message,
-		NewFriend: m.notification_new_friend
-	})
 
 	const notification = $derived(data.notification)
 	const remaining = $derived(data.unreadNotificationCount - 1)

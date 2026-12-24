@@ -239,7 +239,7 @@
 									size="3rem"
 									bg="background" />
 								<h3 class="text-base">
-									{notificationNotes[notification.type] ?? notification.type}
+									{notificationNotes[notification.type]?.() ?? notification.type}
 								</h3>
 							</div>
 							<LocalDate date={notification.created} withTime class="grey-text text-sm" />
