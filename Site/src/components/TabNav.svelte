@@ -3,6 +3,7 @@
 	import type { Snippet } from "svelte"
 	import type { ClassValue } from "svelte/elements"
 	import { Tween } from "svelte/motion"
+	import { MediaQuery } from "svelte/reactivity"
 	import Dropdown from "#components/Dropdown.svelte"
 	import { activeTab, type TabNavigation, tabNavItems } from "#components/TabData.ts"
 	import { goto } from "$app/navigation"
@@ -52,7 +53,23 @@
 		interpolate: interpolateLab
 	})
 
-	const items = $derived(tabNavItems(tabData))
+	// On phones a vertical nav is a single scrolling row, which would clip the group menus, so their tabs are listed directly
+	const narrow = new MediaQuery("max-width: 767px", false)
+	const items = $derived(
+		tabNavItems(vertical && narrow.current ? { ...tabData, groups: undefined } : tabData)
+	)
+
+	let list = $state<HTMLUListElement>()
+
+	// keeps the open tab on screen, without scrolling the page as scrollIntoView would
+	$effect(() => {
+		if (!vertical || !narrow.current || !list) return
+		const tab = tabData.currentTab
+		const item = list.querySelector<HTMLElement>(`[data-tab="${CSS.escape(tab)}"]`)
+		if (!item) return
+		const offset = item.getBoundingClientRect().left - list.getBoundingClientRect().left
+		list.scrollLeft += offset - 32
+	})
 
 	// the URL is the source of truth when syncing, so back, forward and shared links all show the tab they name
 	$effect(() => {
@@ -131,9 +148,10 @@
 {/snippet}
 
 <ul
+	bind:this={list}
 	class={[
 		"flex flex-wrap list-none min-w-28 shrink-0",
-		vertical ? "vertical flex-col gap-2 <md:pl-4" : ["pl-0", !compact && "pb-6"],
+		vertical ? "vertical flex-col gap-2" : ["pl-0", !compact && "pb-6"],
 		class_,
 		{ justified: justify }
 	]}
@@ -191,6 +209,7 @@
 			</li>
 		{:else}
 			<li
+				data-tab={item.tab}
 				class={[
 					"item",
 					vertical ? "rounded-2" : "p-1",
@@ -255,11 +274,27 @@
 		background: var(--accent2);
 	}
 	@media (max-width: 767px) {
-		.vertical :global([data-dropdown-content]) {
-			left: 50%;
-			top: 100%;
-			transform: translateX(-50%);
-			padding-top: 0.25rem;
+		ul.vertical {
+			flex-direction: row;
+			flex-wrap: nowrap;
+			gap: 0.375rem;
+			min-width: 0;
+			overflow-x: auto;
+			/* room for focus rings, and for the last tab to scroll clear of the fade */
+			padding: 0.25rem 1.5rem 0.25rem 0.25rem;
+			scrollbar-width: none;
+			mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
+		}
+		ul.vertical > .item {
+			flex: none;
+			background: var(--accent);
+		}
+		ul.vertical > .item.activetab {
+			background: var(--accent2);
+		}
+		ul.vertical > .item > .tab {
+			white-space: nowrap;
+			padding-inline: 0.75rem;
 		}
 	}
 

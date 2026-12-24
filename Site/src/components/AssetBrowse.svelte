@@ -109,8 +109,8 @@
 		</form>
 	</header>
 
-	<div class="grid md:grid-cols-[9.25rem_minmax(0,1fr)] gap-7 md:gap-x-12">
-		<aside class="flex flex-col gap-5 md:pt-7">
+	<div class="grid grid-cols-[minmax(0,1fr)] md:grid-cols-[9.25rem_minmax(0,1fr)] gap-7 md:gap-x-12">
+		<aside class="flex min-w-0 flex-col gap-5 md:pt-7">
 			<nav aria-label={title} data-sveltekit-reset="false">
 				<TabNav {tabData} hrefForTab={tabHref} vertical />
 			</nav>

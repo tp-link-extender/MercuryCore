@@ -130,7 +130,7 @@
 
 <SidebarShell bind:tabData labelForTab={tabLabel}>
 	{#each visibleCategories as category}
-		<Tab bind:tabData class="grid lg:grid-cols-4 gap-4">
+		<Tab bind:tabData class="grid grid-cols-2 lg:grid-cols-4 gap-4">
 			{#each category.links as link, num}
 				<AdminLink
 					href="/admin/{link.slug}"

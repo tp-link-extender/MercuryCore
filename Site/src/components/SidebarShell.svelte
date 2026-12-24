@@ -18,7 +18,7 @@
 	} = $props()
 </script>
 
-<div class="ctnr flex <md:flex-wrap md:gap-x-8">
+<div class="ctnr flex <md:flex-col <md:gap-3 md:gap-x-8">
 	<!-- A single tab offers no choice, and would only repeat the page title -->
 	{#if tabData.tabs.length > 1}
 		<TabNav bind:tabData {syncUrl} {labelForTab} vertical class="w-full md:w-75 pl-0 pr-4 pb-6" />
