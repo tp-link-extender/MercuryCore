@@ -994,7 +994,6 @@
 	"account_no_matching_notifications": "No notifications here.",
 	"account_newest_first": "Newest first",
 	"account_oldest_first": "Oldest first",
-	"account_notifications_heading": "Notifications ({count})",
 	"account_filter_notifications": "Filter notifications",
 	"account_unread_count": "({count} unread)",
 	"account_mark_selected_read": "Mark selected as read",
