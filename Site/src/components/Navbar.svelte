@@ -170,7 +170,7 @@
 				<a
 					{href}
 					aria-label={isNotifications ? notificationsLabel : undefined}
-					data-sveltekit-preload-data={isNotifications ? "off" : undefined}
+					data-sveltekit-preload-data={isNotifications ? "false" : undefined}
 					class="btn light-text border-0 flex flex-col items-center text-0.9rem px-0.2rem sm:(text-base px-2)">
 					{#if isNotifications}
 						{@render notificationBell("pb-1 text-1.2rem sm:text-1.5rem")}
