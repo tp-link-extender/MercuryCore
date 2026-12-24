@@ -78,6 +78,10 @@ export const settingsForm: ClientForm<typeof schema.infer> = form(
 			minLevel: 4,
 		})
 
+		// A texture is reviewed as part of its item and is not in the review queue itself, so editing it directly would leave it Pending for good
+		if (asset.type === 1 && user.permissionLevel < 3)
+			invalid(issues(m.catalog_settings_texture()))
+
 		if (forSale) {
 			const { fetch: f } = getRequestEvent()
 			const listing = await assetListing(f, assetId, asset.type)

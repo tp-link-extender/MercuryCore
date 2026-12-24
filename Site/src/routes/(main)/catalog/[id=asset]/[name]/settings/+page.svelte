@@ -26,6 +26,9 @@
 		</a>
 	</div>
 
+	{#if data.type === 1 && user.permissionLevel < 3}
+		<p class="grey-text">{m.catalog_settings_texture()}</p>
+	{:else}
 	<Form
 		formData={settingsForm}
 		enctype="multipart/form-data"
@@ -93,5 +96,6 @@
 		</Form>
 	{:else}
 		<p class="grey-text">Packages cannot be reuploaded.</p>
+	{/if}
 	{/if}
 </div>
