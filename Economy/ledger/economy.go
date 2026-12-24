@@ -57,74 +57,11 @@ var (
 )
 
 func DeserialiseOwnersMany(r io.Reader) (OwnersMany, error) {
-	var lbuf [4]byte
-
-	if _, err := io.ReadFull(r, lbuf[:]); err != nil {
-		return nil, fmt.Errorf("read OwnersMany length: %w", err)
-	}
-
-	l := binary.BigEndian.Uint32(lbuf[:])
-
-	if err := checkCollectionLength("OwnersMany", int(l)); err != nil {
-		return nil, err
-	}
-
-	om := make(OwnersMany, l)
-
-	for range l {
-		i, err := DeserialiseItem(r)
-		if err != nil {
-			return nil, fmt.Errorf("decode owner: %w", err)
-		}
-
-		o, ok := i.(Owner)
-		if !ok {
-			return nil, fmt.Errorf("item is not Owner: %T", i)
-		}
-
-		var qtybuf [8]byte
-
-		if _, err := io.ReadFull(r, qtybuf[:]); err != nil {
-			return nil, fmt.Errorf("read quantity: %w", err)
-		}
-
-		qty := binary.BigEndian.Uint64(qtybuf[:])
-		om[o] = Quantity(qty)
-	}
-
-	return om, nil
+	return deserialiseMany[Owner](r, "OwnersMany", "owner")
 }
 
 func DeserialiseOwnersOne(r io.Reader) (OwnersOne, error) {
-	var lbuf [4]byte
-
-	if _, err := io.ReadFull(r, lbuf[:]); err != nil {
-		return nil, fmt.Errorf("read OwnersOne length: %w", err)
-	}
-
-	l := binary.BigEndian.Uint32(lbuf[:])
-
-	if err := checkCollectionLength("OwnersOne", int(l)); err != nil {
-		return nil, err
-	}
-
-	oo := make(OwnersOne, l)
-
-	for range l {
-		i, err := DeserialiseItem(r)
-		if err != nil {
-			return nil, fmt.Errorf("decode owner: %w", err)
-		}
-
-		o, ok := i.(Owner)
-		if !ok {
-			return nil, fmt.Errorf("item is not Owner: %T", i)
-		}
-
-		oo[o] = struct{}{}
-	}
-
-	return oo, nil
+	return deserialiseOne[Owner](r, "OwnersOne", "owner")
 }
 
 func DeserialiseSend(r io.Reader) (Send, error) {
@@ -198,23 +135,7 @@ func (om *OwnersMany) Add(o Owner, qty Quantity) {
 }
 
 func (om OwnersMany) Serialise(w io.Writer) error {
-	var lbuf [4]byte
-
-	binary.BigEndian.PutUint32(lbuf[:], uint32(len(om)))
-	w.Write(lbuf[:])
-
-	for o, qty := range om {
-		if !SerialiseItem(o, w) {
-			return fmt.Errorf("unknown Owner type: %T", o)
-		}
-
-		var qtybuf [8]byte
-
-		binary.BigEndian.PutUint64(qtybuf[:], uint64(qty))
-		w.Write(qtybuf[:])
-	}
-
-	return nil
+	return serialiseMany(om, w)
 }
 
 func (oo *OwnersOne) Add(o Owner) {
@@ -252,18 +173,7 @@ func (om OwnersMany) clone() OwnersMany {
 }
 
 func (oo OwnersOne) Serialise(w io.Writer) error {
-	var lbuf [4]byte
-
-	binary.BigEndian.PutUint32(lbuf[:], uint32(len(oo)))
-	w.Write(lbuf[:])
-
-	for o := range oo {
-		if !SerialiseItem(o, w) {
-			return fmt.Errorf("unknown Owner type: %T", o)
-		}
-	}
-
-	return nil
+	return serialiseOne(oo, w)
 }
 
 func RandNumericId() (id uint32) {

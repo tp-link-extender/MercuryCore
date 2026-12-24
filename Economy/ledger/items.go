@@ -29,23 +29,21 @@ const (
 )
 
 func DeserialiseUint32(r io.Reader) (uint32, error) {
-	var buf [4]byte
-
-	if _, err := io.ReadFull(r, buf[:]); err != nil {
+	n, err := readUint32(r)
+	if err != nil {
 		return 0, fmt.Errorf("read number: %w", err)
 	}
 
-	return binary.BigEndian.Uint32(buf[:]), nil
+	return n, nil
 }
 
 func DeserialiseUint64(r io.Reader) (uint64, error) {
-	var buf [8]byte
-
-	if _, err := io.ReadFull(r, buf[:]); err != nil {
+	n, err := readUint64(r)
+	if err != nil {
 		return 0, fmt.Errorf("read number: %w", err)
 	}
 
-	return binary.BigEndian.Uint64(buf[:]), nil
+	return n, nil
 }
 
 func (is Items) IsEmpty() bool {
@@ -255,39 +253,11 @@ func SerialiseItem(i Item, w io.Writer) bool {
 }
 
 func (im ItemsMany) Serialise(w io.Writer) error {
-	var lbuf [4]byte
-
-	binary.BigEndian.PutUint32(lbuf[:], uint32(len(im)))
-	w.Write(lbuf[:])
-
-	for i, qty := range im {
-		if !SerialiseItem(i, w) {
-			return fmt.Errorf("unknown CanOwnMany type: %T", i)
-		}
-
-		var qtybuf [8]byte
-
-		binary.BigEndian.PutUint64(qtybuf[:], uint64(qty))
-		w.Write(qtybuf[:])
-	}
-
-	return nil
+	return serialiseMany(im, w)
 }
 
 func (io ItemsOne) Serialise(w io.Writer) error {
-	var lbuf [4]byte
-
-	// watch out don't have more than 4 billion inventory items lolll
-	binary.BigEndian.PutUint32(lbuf[:], uint32(len(io)))
-	w.Write(lbuf[:])
-
-	for i := range io {
-		if !SerialiseItem(i, w) {
-			return fmt.Errorf("unknown CanOwnOne type: %T", i)
-		}
-	}
-
-	return nil
+	return serialiseOne(io, w)
 }
 
 func (is Items) Serialise(w io.Writer) error {
@@ -302,83 +272,12 @@ func (is Items) Serialise(w io.Writer) error {
 	return nil
 }
 
-func checkCollectionLength(name string, l int) error {
-	if l > MaxCollectionEntries {
-		return fmt.Errorf("%s length %d exceeds limit %d", name, l, MaxCollectionEntries)
-	}
-
-	return nil
-}
-
 func DeserialiseItemsMany(r io.Reader) (ItemsMany, error) {
-	var lbuf [4]byte
-
-	if _, err := io.ReadFull(r, lbuf[:]); err != nil {
-		return nil, fmt.Errorf("read ItemsMany length: %w", err)
-	}
-
-	l := binary.BigEndian.Uint32(lbuf[:])
-
-	if err := checkCollectionLength("ItemsMany", int(l)); err != nil {
-		return nil, err
-	}
-
-	im := make(ItemsMany, l)
-
-	for range l {
-		i, err := DeserialiseItem(r)
-		if err != nil {
-			return nil, fmt.Errorf("decode item: %w", err)
-		}
-
-		com, ok := i.(CanOwnMany)
-		if !ok {
-			return nil, fmt.Errorf("item is not CanOwnMany: %T", i)
-		}
-
-		var qtybuf [8]byte
-
-		if _, err := io.ReadFull(r, qtybuf[:]); err != nil {
-			return nil, fmt.Errorf("read quantity: %w", err)
-		}
-
-		qty := binary.BigEndian.Uint64(qtybuf[:])
-		im[com] = Quantity(qty)
-	}
-
-	return im, nil
+	return deserialiseMany[CanOwnMany](r, "ItemsMany", "item")
 }
 
 func DeserialiseItemsOne(r io.Reader) (ItemsOne, error) {
-	var lbuf [4]byte
-
-	if _, err := io.ReadFull(r, lbuf[:]); err != nil {
-		return nil, fmt.Errorf("read ItemsOne length: %w", err)
-	}
-
-	l := binary.BigEndian.Uint32(lbuf[:])
-
-	if err := checkCollectionLength("ItemsOne", int(l)); err != nil {
-		return nil, err
-	}
-
-	io := make(ItemsOne, l)
-
-	for range l {
-		i, err := DeserialiseItem(r)
-		if err != nil {
-			return nil, fmt.Errorf("decode item: %w", err)
-		}
-
-		coo, ok := i.(CanOwnOne)
-		if !ok {
-			return nil, fmt.Errorf("item is not CanOwnOne: %T", i)
-		}
-
-		io[coo] = struct{}{}
-	}
-
-	return io, nil
+	return deserialiseOne[CanOwnOne](r, "ItemsOne", "item")
 }
 
 func DeserialiseItems(r io.Reader) (is Items, err error) {
