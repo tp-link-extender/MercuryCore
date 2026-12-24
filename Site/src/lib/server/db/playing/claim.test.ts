@@ -327,8 +327,8 @@ test.skipIf(!surreal)(
 			CREATE playHistory:finishedBanned SET ${ended}, place = place:1, user = user:banned, replaced = false;
 			CREATE playHistory:finishedThenReplaced SET ${ended}, place = place:1, user = user:ok, replaced = false;
 			LET $place = place:1;
-			LET $playing = [${tickets.map(t => `playing:${t}`).join()}];
-			LET $ended = [${tickets.map(t => `playHistory:${t}`).join()}];
+			LET $playing = [${tickets.map(t => `playing:${t}`).join(",")}];
+			LET $ended = [${tickets.map(t => `playHistory:${t}`).join(",")}];
 			${sql("toRemove")}
 		`)
 		expect(results.at(-1)).toEqual([

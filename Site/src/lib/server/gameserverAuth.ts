@@ -15,5 +15,5 @@ export async function fromGameserver(
 	if (!serverTicket) return false
 
 	const access = await placeAccess(placeId)
-	return !!access && constantTimeEqual(serverTicket, access.runtimeTicket)
+	return constantTimeEqual(serverTicket, access?.runtimeTicket)
 }

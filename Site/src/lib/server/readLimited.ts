@@ -8,7 +8,7 @@ export class TooLargeError extends Error {
 }
 
 // Not waited for, as Bun never finishes cancelling the body of a request that wraps another one, which every request from the adapter does
-function cancel(stream: { cancel: () => Promise<void> } | null): void {
+function cancel(stream: { cancel(): Promise<void> } | null): void {
 	stream?.cancel().catch(() => {})
 }
 

@@ -10,7 +10,7 @@ test("reads a list of tickets", async () => {
 	expect(await read('["abc","d_e-F"]')).toEqual(["abc", "d_e-F"])
 	expect(await read("[]")).toEqual([])
 	expect(
-		await read(JSON.stringify(new Array(200).fill(longest)))
+		await read(JSON.stringify(Array.from({ length: 200 }, () => longest)))
 	).toHaveLength(200)
 })
 
@@ -26,7 +26,7 @@ test.each([
 	'["a b"]',
 	String.raw`["abc\n"]`,
 	`["${longest}a"]`,
-	JSON.stringify(new Array(201).fill("a")),
+	JSON.stringify(Array.from({ length: 201 }, () => "a")),
 	`["abc"]${" ".repeat(16_384)}`,
 ])("refuses %p", async body => {
 	expect(await read(body)).toBeNull()
