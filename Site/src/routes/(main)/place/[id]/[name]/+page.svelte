@@ -99,47 +99,49 @@ import VersionBadge from "#components/VersionBadge.svelte"
 		</div>
 
 		<div class="flex flex-col justify-between gap-3">
-			{#if place.ownerUser?.id === user.id || user.permissionLevel >= 4}
-				<a
-					href="/place/{place.id}/{data.slug}/settings"
-					class="btn btn-sm btn-secondary self-start">
-					<fa fa-sliders class="pr-2" aria-hidden="true"></fa>
-					{m.nav_settings()}
-				</a>
-			{/if}
-			<div class="card bg-darker p-4 pb-6 block">
-				<div class="flex justify-between">
-					<h1 class="text-2xl">{place.name}</h1>
+			<div class="flex flex-col gap-3">
+				{#if place.ownerUser?.id === user.id || user.permissionLevel >= 4}
+					<a
+						href="/place/{place.id}/{data.slug}/settings"
+						class="btn btn-sm btn-secondary self-start">
+						<fa fa-sliders class="pr-2" aria-hidden="true"></fa>
+						{m.nav_settings()}
+					</a>
+				{/if}
+				<div class="card bg-darker p-4 pb-6 block">
+					<div class="flex justify-between">
+						<h1 class="text-2xl">{place.name}</h1>
+					</div>
+					<span class="flex py-2">
+						<b class="pr-2">{m.place_by()}</b>
+						{#if place.ownerUser}
+							<User
+								user={place.ownerUser}
+								size="1.5rem"
+								bg="background"
+								full
+								thin />
+						{:else}
+							<i>{m.place_unknown_owner()}</i>
+						{/if}
+					</span>
+					<small
+						class="text-white rounded-2 {online
+							? 'bg-emerald-600'
+							: 'bg-red-500'} p-2 py-1">
+						{online ? m.place_online() : m.place_offline()}
+					</small>
+					<VersionBadge version={place.clientVersion} />
+					<span class="float-end">
+						<EllipsisMenu>
+							<ul class="p-2 rounded-3">
+								<ReportButton
+									user={place.ownerUser?.username || ""}
+									url="/place/{place.id}/{data.slug}" />
+							</ul>
+						</EllipsisMenu>
+					</span>
 				</div>
-				<span class="flex py-2">
-					<b class="pr-2">{m.place_by()}</b>
-					{#if place.ownerUser}
-						<User
-							user={place.ownerUser}
-							size="1.5rem"
-							bg="background"
-							full
-							thin />
-					{:else}
-						<i>{m.place_unknown_owner()}</i>
-					{/if}
-				</span>
-				<small
-					class="text-white rounded-2 {online
-						? 'bg-emerald-600'
-						: 'bg-red-500'} p-2 py-1">
-					{online ? m.place_online() : m.place_offline()}
-				</small>
-				<VersionBadge version={place.clientVersion} />
-				<span class="float-end">
-					<EllipsisMenu>
-						<ul class="p-2 rounded-3">
-							<ReportButton
-								user={place.ownerUser?.username || ""}
-								url="/place/{place.id}/{data.slug}" />
-						</ul>
-					</EllipsisMenu>
-				</span>
 			</div>
 			<div id="buttons" class="flex flex-col">
 				<button
