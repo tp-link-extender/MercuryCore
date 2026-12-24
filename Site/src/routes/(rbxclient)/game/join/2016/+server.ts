@@ -75,16 +75,14 @@ export async function GET({ url, fetch: f }: RequestEvent) {
 		return new Response(await SignData(JSON.stringify(joinconfig)))
 	}
 
-	const session = await claimSession(clientTicket)
+	const session = await claimSession(clientTicket, `https://${config.Domain}`)
 	if (!session) error(400, "Invalid Game Session")
-	const { place, serverAddress, serverPort, user } = session
+	const { appearanceUrl, pingUrl, place, serverAddress, serverPort, user } =
+		session
 	const owner = await itemOwner(f, new Place(place.id))
 
-	const charApp = `https://${config.Domain}/asset/characterfetch/${user.username}?joinTicket=${encodeURIComponent(clientTicket)}`
-	const pingUrl = `https://${config.Domain}/game/clientpresence?ticket=${clientTicket}`
-
 	const joinconfig = makeConfig({
-		CharacterAppearance: charApp,
+		CharacterAppearance: appearanceUrl,
 		CreatorId: owner.ok && owner.value ? numericUserId(owner.value.id) : 0,
 		MachineAddress: serverAddress,
 		MembershipType: "None",

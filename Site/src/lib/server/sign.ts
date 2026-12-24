@@ -40,3 +40,13 @@ export async function SignData(data: string) {
 		.sign(await privateKey(), "base64")
 	return `--rbxsig%${sig}%${signed}`
 }
+
+/** Signs a Lua script that is made for each request, and responds with it so that it is never cached. */
+export const signedScriptResponse = async (script: string): Promise<Response> =>
+	new Response(await SignScript(script), {
+		headers: {
+			"Cache-Control": "no-store",
+			"Content-Type": "text/plain; charset=utf-8",
+			"X-Content-Type-Options": "nosniff",
+		},
+	})

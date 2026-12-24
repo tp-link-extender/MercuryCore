@@ -4,16 +4,10 @@ import config from "#lib/server/config.ts"
 import { luaId, luaName } from "#lib/server/loadscript.ts"
 import { buildNamedLoadscript } from "#lib/server/loadscriptFile.ts"
 import { numericUserId } from "#lib/server/numericUserId.ts"
-import { SignScript } from "#lib/server/sign.ts"
+import { signedScriptResponse } from "#lib/server/sign.ts"
 import { studioTest } from "#lib/server/studioTest.ts"
 import type { RequestEvent } from "./$types"
 import { claimSession } from "./session.ts"
-
-const scriptHeaders = {
-	"Cache-Control": "no-store",
-	"Content-Type": "text/plain; charset=utf-8",
-	"X-Content-Type-Options": "nosniff",
-}
 
 export async function GET({ url }: RequestEvent) {
 	const clientTicket = url.searchParams.get("ticket")
@@ -32,19 +26,19 @@ export async function GET({ url }: RequestEvent) {
 			USERNAME: studioTest.username,
 		})
 
-		return new Response(await SignScript(script), {
-			headers: scriptHeaders,
-		})
+		return signedScriptResponse(script)
 	}
 
-	const session = await claimSession(clientTicket)
+	const session = await claimSession(
+		clientTicket,
+		`http://${config.DomainInsecure}`
+	)
 	if (!session) error(400, "Invalid Game Session")
-	const { place, serverAddress, serverPort, user } = session
+	const { appearanceUrl, pingUrl, place, serverAddress, serverPort, user } =
+		session
 
-	const charApp = `http://${config.DomainInsecure}/asset/characterfetch/${user.username}?joinTicket=${encodeURIComponent(clientTicket)}`
-	const pingUrl = `http://${config.DomainInsecure}/game/clientpresence?ticket=${clientTicket}`
 	const script = await buildNamedLoadscript("join", {
-		CHAR_APPEARANCE: charApp,
+		CHAR_APPEARANCE: appearanceUrl,
 		CREATOR_ID: 0, // todo: the place's creator
 		MEMBERSHIP_TYPE: luaName(membershipType(user.permissionLevel)),
 		PERMISSION_LEVEL: user.permissionLevel,
@@ -56,5 +50,5 @@ export async function GET({ url }: RequestEvent) {
 		USERNAME: user.username,
 	})
 
-	return new Response(await SignScript(script), { headers: scriptHeaders })
+	return signedScriptResponse(script)
 }
