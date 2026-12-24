@@ -10,7 +10,6 @@ const startsWith = (buf: ArrayBuffer, magic: string) =>
 export const isMesh = (buf: ArrayBuffer) => startsWith(buf, "version ")
 export const isRobloxModel = (buf: ArrayBuffer) =>
 	isXML(buf) || startsWith(buf, "<roblox!")
-export const isAudio = (buf: ArrayBuffer) => startsWith(buf, "OggS")
 
 export const isImage = async (file: File) => {
 	try {

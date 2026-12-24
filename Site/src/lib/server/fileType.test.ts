@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { isAudio, isImage, isMesh, isRobloxModel } from "./fileType"
+import { isImage, isMesh, isRobloxModel } from "./fileType"
 
 const bytes = (text: string) => new TextEncoder().encode(text).buffer
 
@@ -27,17 +27,6 @@ describe("isRobloxModel", () => {
 		expect(isRobloxModel(bytes("<roblox version='4'>"))).toBe(true)
 		expect(isRobloxModel(bytes("<roblox!"))).toBe(true)
 		expect(isRobloxModel(bytes("version 1.00"))).toBe(false)
-	})
-})
-
-describe("isAudio", () => {
-	test("accepts Ogg streams", () => {
-		expect(isAudio(bytes("OggS"))).toBe(true)
-	})
-
-	test("rejects other content", () => {
-		expect(isAudio(bytes("RIFF"))).toBe(false)
-		expect(isAudio(bytes("Ogg"))).toBe(false)
 	})
 })
 
