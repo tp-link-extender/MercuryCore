@@ -12,7 +12,6 @@
 		tabData = $bindable(),
 		justify = false,
 		vertical = false,
-		sideIndicator = false,
 		// keeps the selected tab in the URL, so reload, back and shared links show it. Off by default, so the tab is local state only
 		syncUrl = false,
 		compact = false,
@@ -24,7 +23,6 @@
 		tabData: TabNavigation
 		justify?: boolean
 		vertical?: boolean
-		sideIndicator?: boolean
 		syncUrl?: boolean
 		compact?: boolean
 		hrefForTab?(tab: string): string
@@ -108,7 +106,7 @@
 			class={[
 				"tab block px-2 py-1 rounded-2 no-underline",
 				{
-					"font-bold accent-text": !sideIndicator && tabData.currentTab === tab,
+					"font-bold accent-text": tabData.currentTab === tab,
 					"text-start": hoverMenu
 				}
 			]}
@@ -121,7 +119,7 @@
 			{#if hoverMenu}
 				{@render tabLabel(tab)}
 			{:else}
-				<span class={["block", sideIndicator ? "text-center" : "text-start"]}>{@render tabLabel(tab)}</span>
+				<span class="block text-start">{@render tabLabel(tab)}</span>
 			{/if}
 		</a>
 	</li>
@@ -130,7 +128,7 @@
 <ul
 	class={[
 		"flex flex-wrap list-none min-w-28 shrink-0",
-		sideIndicator ? "side flex-col gap-3 pl-0" : vertical ? "vertical flex-col gap-2 <md:pl-4" : ["pl-0", !compact && "pb-6"],
+		vertical ? "vertical flex-col gap-2 <md:pl-4" : ["pl-0", !compact && "pb-6"],
 		class_,
 		{ justified: justify }
 	]}
@@ -145,11 +143,11 @@
 				class={["item", vertical ? "rounded-2" : "p-1", { active: groupActive }]}
 				style="border-bottom-color: {colour.current}"
 				data-sveltekit-preload-data="false">
-				{#if sideIndicator || (hrefForTab && !tabData.tabs.includes(item.name))}
-					<Dropdown class="w-full" align={sideIndicator ? "end" : "start"} pad={false} onOpen={openMenu}>
+				{#if vertical || (hrefForTab && !tabData.tabs.includes(item.name))}
+					<Dropdown class="w-full" align="start" pad={false} onOpen={openMenu}>
 						{#snippet trigger({ expanded, toggle })}
 							<button type="button" aria-expanded={expanded} onclick={toggle}
-								class={["tab w-full rounded-2 py-1", !sideIndicator && "group-trigger px-3"]}>
+								class={["tab group-trigger w-full rounded-2", vertical ? "pl-4 py-2 text-start" : "px-3 py-1"]}>
 								{item.name}
 							</button>
 						{/snippet}
@@ -208,7 +206,7 @@
 					aria-current={ariaCurrent(item.tab)}
 					onclick={e => switchTab(item.tab, e)}>
 					{#if item.icon}
-						<fa class="{item.icon} pr-2"></fa>
+						<fa class="{item.icon} w-7 pr-2 text-center"></fa>
 					{/if}
 					{@render tabLabel(item.tab)}
 				</a>
@@ -227,33 +225,11 @@
 	.group-trigger[aria-expanded="true"] {
 		background: hsla(var(--hue), 100%, 60%, 0.5);
 	}
-	.side > .item {
-		border-bottom: none;
-		border-right: 2px solid transparent;
-		text-align: center;
-		padding: 0.25rem;
-	}
-	.side > .item.active {
-		border-right-color: white;
-	}
-	.side button {
-		font: inherit;
-		border-style: none;
-	}
-	.side button,
-	.side .tab {
-		background: transparent;
-		cursor: pointer;
-	}
-	.side .item .tab:hover,
-	.side button[aria-expanded="true"],
-	.side ul .tab[aria-current="page"] {
-		background: hsla(var(--hue), 100%, 60%, 0.5);
-	}
-	.side :global([data-closed] > [data-dropdown-content]) {
+	/* Groups in a vertical nav open their menu beside it */
+	.vertical :global([data-closed] > [data-dropdown-content]) {
 		transition: none;
 	}
-	.side :global([data-dropdown-content]) {
+	.vertical :global([data-dropdown-content]) {
 		left: 100%;
 		right: auto;
 		top: 50%;
@@ -261,14 +237,20 @@
 		padding: 0.75rem;
 		filter: drop-shadow(0 4px 8px #0008);
 	}
-	.side ul {
+	.vertical ul {
 		display: grid;
 		gap: 0.25rem;
 		background: var(--accent);
 		border: 1px solid var(--accent2);
 	}
+	.vertical ul .tab[aria-current="page"] {
+		background: hsla(var(--hue), 100%, 60%, 0.5);
+	}
+	.vertical .item.active .group-trigger {
+		background: var(--accent2);
+	}
 	@media (max-width: 767px) {
-		.side :global([data-dropdown-content]) {
+		.vertical :global([data-dropdown-content]) {
 			left: 50%;
 			top: 100%;
 			transform: translateX(-50%);
@@ -276,7 +258,7 @@
 		}
 	}
 
-	ul:not(.side) > .active.item {
+	ul > .active.item {
 		border-bottom-width: 2px;
 		border-bottom-style: solid;
 	}

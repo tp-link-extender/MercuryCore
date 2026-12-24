@@ -112,7 +112,7 @@
 	<div class="grid md:grid-cols-[9.25rem_minmax(0,1fr)] gap-7 md:gap-x-12">
 		<aside class="flex flex-col gap-5 md:pt-7">
 			<nav aria-label={title} data-sveltekit-reset="false">
-				<TabNav {tabData} hrefForTab={tabHref} sideIndicator />
+				<TabNav {tabData} hrefForTab={tabHref} vertical />
 			</nav>
 			{#if isLibrary}
 				<a href="/develop" class="btn btn-sm btn-primary text-center">
