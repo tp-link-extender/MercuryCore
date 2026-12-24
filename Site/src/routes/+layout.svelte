@@ -98,7 +98,7 @@
 							{#if remaining > 0}
 								<a
 									href="/notifications"
-									data-sveltekit-preload-data="off"
+									data-sveltekit-preload-data="false"
 									class="grey-text block text-xs no-underline hover:underline">
 									{m.notification_and_more({ count: remaining })}
 								</a>
