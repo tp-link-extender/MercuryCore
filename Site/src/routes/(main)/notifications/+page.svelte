@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { onMount } from "svelte"
 	import { fromAction } from "svelte/attachments"
+	import { prefersReducedMotion } from "svelte/motion"
+	import { fade, fly } from "svelte/transition"
 	import Head from "#components/Head.svelte"
 	import NotificationLink from "#components/NotificationLink.svelte"
 	import Pagination from "#components/Pagination.svelte"
@@ -86,6 +88,8 @@
 		selected = checked ? data.notificationItems.map(notification => notification.id) : []
 	}
 
+	const motion = (ms: number): number => (prefersReducedMotion.current ? 0 : ms)
+
 	afterNavigate(() => selectAll(false))
 </script>
 
@@ -159,50 +163,65 @@
 			</div>
 		</div>
 
-		{#each dateGroups as group (group.title)}
-			<section class="flex flex-col gap-1">
-				<h2 class="grey-text px-4 pb-1 text-sm">{group.title}</h2>
-				{#each group.notifications as notification (notification.id)}
-					<div class={["card notification-card items-center gap-3 px-4 py-2", { "bg-darker": notification.read, "font-semibold": !notification.read }]}>
-						<input
-							type="checkbox"
-							name="notification"
-							form="mark-selected-notifications"
-							value={notification.id}
-							bind:group={selected}
-							aria-label={m.account_select_notification({ note: notification.note })}
-							class="shrink-0" />
-						<User user={notification.sender} size="2.5rem" bg="background" />
-						<div class="min-w-0 flex flex-1 <sm:flex-col sm:items-center sm:justify-between gap-x-4">
-							<div class="min-w-0 break-words">
-								<div class="grey-text text-sm font-normal">
-									{notificationNotes[notification.type]?.() ?? notification.type}
+		<!-- Changing filter, sort, or page fades the old list out over the new one, so both share a grid cell -->
+		<div class="grid grid-cols-[minmax(0,1fr)]">
+			{#key `${data.view} ${data.oldestFirst} ${data.currentPage}`}
+				<div
+					class="col-start-1 row-start-1 flex min-w-0 flex-col gap-4"
+					in:fly={{ y: 8, duration: motion(200), delay: motion(100) }}
+					out:fade={{ duration: motion(100) }}>
+				{#each dateGroups as group (group.title)}
+					<section class="flex flex-col gap-1">
+						<h2 class="grey-text px-4 pb-1 text-sm">{group.title}</h2>
+						{#each group.notifications as notification (notification.id)}
+							<div class={["card notification-card min-h-14 items-stretch overflow-hidden transition-colors duration-300", { "bg-darker": notification.read, "font-semibold": !notification.read }]}>
+								<!-- The whole left end of the row selects the notification, not only the checkbox, and the whole height around the avatar opens the profile -->
+								<label class="flex shrink-0 cursor-pointer items-center pl-4 pr-2 hover:bg-white/5">
+									<input
+										type="checkbox"
+										name="notification"
+										form="mark-selected-notifications"
+										value={notification.id}
+										bind:group={selected}
+										aria-label={m.account_select_notification({ note: notification.note })}
+										class="shrink-0" />
+								</label>
+								<div class="flex min-w-0 flex-1 items-center gap-3 pr-4">
+									<User user={notification.sender} size="2.5rem" bg="background" class="shrink-0 self-stretch pl-2 [&>div]:self-center" />
+									<div class="min-w-0 flex flex-1 <sm:flex-col sm:items-center sm:justify-between gap-x-4 py-2">
+										<div class="min-w-0 break-words">
+											<div class="grey-text text-sm font-normal">
+												{notificationNotes[notification.type]?.() ?? notification.type}
+											</div>
+											<NotificationLink
+												{notification}
+												action={notificationUrl(data, "open")}
+												class="light-text break-words underline" />
+										</div>
+										<Time date={notification.created} class="grey-text text-sm font-normal shrink-0" />
+									</div>
+									<span class={["size-2 shrink-0 self-center rounded-full bg-violet-500 transition-opacity duration-300", { "opacity-0": notification.read }]}></span>
 								</div>
-								<NotificationLink
-									{notification}
-									action={notificationUrl(data, "open")}
-									class="light-text break-words underline" />
 							</div>
-							<Time date={notification.created} class="grey-text text-sm font-normal shrink-0" />
-						</div>
-						<span class={["size-2 shrink-0 rounded-full bg-violet-500", { invisible: notification.read }]}></span>
-					</div>
-				{/each}
-			</section>
-		{:else}
-			<h2 class="pt-12 text-center">
-				{#if data.view === "unread"}
-					{m.account_no_unread_notifications()}
-				{:else if data.view === "all"}
-					{m.account_no_notifications()}
+						{/each}
+					</section>
 				{:else}
-					{m.account_no_matching_notifications()}
+					<h2 class="pt-12 text-center">
+						{#if data.view === "unread"}
+							{m.account_no_unread_notifications()}
+						{:else if data.view === "all"}
+							{m.account_no_notifications()}
+						{:else}
+							{m.account_no_matching_notifications()}
+						{/if}
+					</h2>
+				{/each}
+				{#if data.pages > 1}
+					<Pagination totalPages={data.pages} />
 				{/if}
-			</h2>
-		{/each}
-		{#if data.pages > 1}
-			<Pagination totalPages={data.pages} />
-		{/if}
+				</div>
+			{/key}
+		</div>
 	</div>
 </div>
 
