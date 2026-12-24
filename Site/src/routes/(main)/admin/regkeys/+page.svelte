@@ -67,58 +67,60 @@
 	</Tab>
 
 	<Tab bind:tabData>
-		<table class="w-full">
-			<thead>
-				<tr>
-					<th scope="col">Options</th>
-					<th scope="col">Registration key</th>
-					<th scope="col">Uses left</th>
-					<th scope="col">Expiry</th>
-					<th scope="col">Creator</th>
-					<th scope="col">Created</th>
-				</tr>
-			</thead>
-			<tbody>
-				{#each data.regKeys as regKey (regKey.id)}
-					{const disable = untrack(() => disableForm.for(regKey.id))}
+		<div class="overflow-x-auto">
+			<table class="w-full">
+				<thead>
 					<tr>
-						<td>
-							<form {...disable}>
-								<input
-									{...disable.fields.id.as("hidden", regKey.id)} />
-								<button
-									class="btn btn-sm no-underline text-red-500 my-0">
-									<fa fa-ban></fa>
-									Disable key
-								</button>
-							</form>
-							<FormResult result={disable.result} />
-						</td>
-						<td>{data.prefix}{regKey.id}</td>
-						<td>{regKey.usesLeft}</td>
-						<td>
-							{#if regKey.expiry}
-								{formatDateTime(regKey.expiry)}
-								{#if new Date(regKey.expiry) <= new Date()}
-									<span class="text-red-500">(expired)</span>
-								{/if}
-							{:else}
-								<em>Never</em>
-							{/if}
-						</td>
-						<td>
-							{#if regKey.creator}
-								<User user={regKey.creator} full thin />
-							{:else}
-								<em>Nobody</em>
-							{/if}
-						</td>
-						<td>
-							{formatDateTime(regKey.created)}
-						</td>
+						<th scope="col">Options</th>
+						<th scope="col">Registration key</th>
+						<th scope="col">Uses left</th>
+						<th scope="col">Expiry</th>
+						<th scope="col">Creator</th>
+						<th scope="col">Created</th>
 					</tr>
-				{/each}
-			</tbody>
-		</table>
+				</thead>
+				<tbody>
+					{#each data.regKeys as regKey (regKey.id)}
+						{const disable = untrack(() => disableForm.for(regKey.id))}
+						<tr>
+							<td>
+								<form {...disable}>
+									<input
+										{...disable.fields.id.as("hidden", regKey.id)} />
+									<button
+										class="btn btn-sm no-underline text-red-500 my-0">
+										<fa fa-ban></fa>
+										Disable key
+									</button>
+								</form>
+								<FormResult result={disable.result} />
+							</td>
+							<td>{data.prefix}{regKey.id}</td>
+							<td>{regKey.usesLeft}</td>
+							<td>
+								{#if regKey.expiry}
+									{formatDateTime(regKey.expiry)}
+									{#if new Date(regKey.expiry) <= new Date()}
+										<span class="text-red-500">(expired)</span>
+									{/if}
+								{:else}
+									<em>Never</em>
+								{/if}
+							</td>
+							<td>
+								{#if regKey.creator}
+									<User user={regKey.creator} full thin />
+								{:else}
+									<em>Nobody</em>
+								{/if}
+							</td>
+							<td>
+								{formatDateTime(regKey.created)}
+							</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
 	</Tab>
 </SidebarShell>

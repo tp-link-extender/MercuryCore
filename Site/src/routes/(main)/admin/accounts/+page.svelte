@@ -37,22 +37,24 @@
 		</Form>
 	</Tab>
 	<Tab bind:tabData>
-		<table class="w-full">
-			<tbody>
-				{#each data.users as user}
-					<tr>
-						<td>
-							<User
-								{user}
-								full
-								thin
-								bg="accent"
-								strikeThrough={user.moderated} />
-						</td>
-					</tr>
-				{/each}
-			</tbody>
-		</table>
+		<div class="overflow-x-auto">
+			<table class="w-full">
+				<tbody>
+					{#each data.users as user}
+						<tr>
+							<td>
+								<User
+									{user}
+									full
+									thin
+									bg="accent"
+									strikeThrough={user.moderated} />
+							</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
 	</Tab>
 </SidebarShell>
 

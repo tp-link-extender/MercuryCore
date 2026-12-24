@@ -39,38 +39,40 @@
 		Both client settings routes serve this list, so both tabs show the same
 		flags.
 	</small>
-	<table class="w-full">
-		<thead>
-			<tr>
-				<th scope="col">Options</th>
-				<th scope="col">Flag</th>
-				<th scope="col">Value</th>
-			</tr>
-		</thead>
-		<tbody>
-			{#each data.flags as [name, value] (name)}
-				{const remove = untrack(() => removeForm.for(name))}
+	<div class="overflow-x-auto">
+		<table class="w-full">
+			<thead>
 				<tr>
-					<td>
-						<form {...remove}>
-							<input {...remove.fields.name.as("hidden", name)} />
-							<button class="btn btn-sm no-underline text-red-500 my-0">
-								<fa fa-trash></fa>
-								Remove
-							</button>
-						</form>
-						<FormResult result={remove.result} />
-					</td>
-					<td class="break-all">{name}</td>
-					<td class="break-all">{value}</td>
+					<th scope="col">Options</th>
+					<th scope="col">Flag</th>
+					<th scope="col">Value</th>
 				</tr>
-			{:else}
-				<tr>
-					<td colspan="3">No flags are set. Add one above.</td>
-				</tr>
-			{/each}
-		</tbody>
-	</table>
+			</thead>
+			<tbody>
+				{#each data.flags as [name, value] (name)}
+					{const remove = untrack(() => removeForm.for(name))}
+					<tr>
+						<td>
+							<form {...remove}>
+								<input {...remove.fields.name.as("hidden", name)} />
+								<button class="btn btn-sm no-underline text-red-500 my-0">
+									<fa fa-trash></fa>
+									Remove
+								</button>
+							</form>
+							<FormResult result={remove.result} />
+						</td>
+						<td class="break-all">{name}</td>
+						<td class="break-all">{value}</td>
+					</tr>
+				{:else}
+					<tr>
+						<td colspan="3">No flags are set. Add one above.</td>
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+	</div>
 {/snippet}
 
 <SidebarShell bind:tabData>

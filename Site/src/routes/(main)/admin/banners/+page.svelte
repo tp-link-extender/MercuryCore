@@ -55,96 +55,98 @@
 	</Tab>
 
 	<Tab bind:tabData>
-		<table class="w-full light-text">
-			<thead>
-				<tr>
-					<th scope="col">Options</th>
-					<th scope="col">Active</th>
-					<th scope="col">Body</th>
-					<th scope="col">Colour</th>
-					<th scope="col">Text colour</th>
-					<th scope="col">Creator</th>
-				</tr>
-			</thead>
-			<tbody>
-				{#each data.banners as banner, num (banner.id)}
-					{const remove = untrack(() => deleteForm.for(banner.id))}
-					{const visibility = untrack(() => visibilityForm.for(banner.id))}
-					{const textLight = untrack(() => textLightForm.for(banner.id))}
+		<div class="overflow-x-auto">
+			<table class="w-full light-text">
+				<thead>
 					<tr>
-						<td>
-							<form {...remove}>
+						<th scope="col">Options</th>
+						<th scope="col">Active</th>
+						<th scope="col">Body</th>
+						<th scope="col">Colour</th>
+						<th scope="col">Text colour</th>
+						<th scope="col">Creator</th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each data.banners as banner, num (banner.id)}
+						{const remove = untrack(() => deleteForm.for(banner.id))}
+						{const visibility = untrack(() => visibilityForm.for(banner.id))}
+						{const textLight = untrack(() => textLightForm.for(banner.id))}
+						<tr>
+							<td>
+								<form {...remove}>
+									<button
+										class="btn py-0 no-underline text-red-500">
+										<fa fa-trash class="pr-1"></fa>
+										Delete banner
+									</button>
+								</form>
+								<FormResult result={remove.result} />
+								<form {...visibility}>
+									<input
+										{...visibility.fields.action.as(
+											"hidden",
+											banner.active ? "hide" : "show"
+										)} />
+									<button
+										class="btn py-0 no-underline {banner.active
+											? 'text-yellow-500'
+											: 'text-emerald-500'}">
+										<fa
+											class={banner.active
+												? "fa-eye-slash"
+												: "fa-eye"}>
+										</fa>
+										{banner.active ? "Deactivate" : "Activate"}
+									</button>
+								</form>
+								<FormResult result={visibility.result} />
+							</td>
+							<td>{banner.active ? "Yes" : "No"}</td>
+							<td>
 								<button
-									class="btn py-0 no-underline text-red-500">
-									<fa fa-trash class="pr-1"></fa>
-									Delete banner
+									type="button"
+									popovertarget={banner.id}
+									class="btn btn-sm btn-tertiary">
+									View body
 								</button>
-							</form>
-							<FormResult result={remove.result} />
-							<form {...visibility}>
+							</td>
+							<td>
 								<input
-									{...visibility.fields.action.as(
-										"hidden",
-										banner.active ? "hide" : "show"
-									)} />
-								<button
-									class="btn py-0 no-underline {banner.active
-										? 'text-yellow-500'
-										: 'text-emerald-500'}">
-									<fa
-										class={banner.active
-											? "fa-eye-slash"
-											: "fa-eye"}>
-									</fa>
-									{banner.active ? "Deactivate" : "Activate"}
-								</button>
-							</form>
-							<FormResult result={visibility.result} />
-						</td>
-						<td>{banner.active ? "Yes" : "No"}</td>
-						<td>
-							<button
-								type="button"
-								popovertarget={banner.id}
-								class="btn btn-sm btn-tertiary">
-								View body
-							</button>
-						</td>
-						<td>
-							<input
-								type="color"
-								value={banner.bgColour}
-								disabled
-								class="valid" />
-						</td>
-						<td class="flex items-center">
-							<form {...textLight} class="px-2">
-								<input
-									{...textLight.fields.bannerTextLight.as(
-										"checkbox"
-									)}
-									aria-label="Light text for banner #{num + 1}"
-									checked={banner.textLight}
-									onchange={e =>
-										e.currentTarget.form?.requestSubmit()}
+									type="color"
+									value={banner.bgColour}
+									disabled
 									class="valid" />
-							</form>
-							{banner.textLight ? "Light" : "Dark"}
-							<FormResult result={textLight.result} />
-						</td>
-						<td>
-							<User user={banner.creator} full thin bg="accent" />
-						</td>
-					</tr>
-				{:else}
-					<tr>
-						<td colspan="6">
-							No banners yet. Create one on the Create banner tab.
-						</td>
-					</tr>
-				{/each}
-			</tbody>
-		</table>
+							</td>
+							<td class="flex items-center">
+								<form {...textLight} class="px-2">
+									<input
+										{...textLight.fields.bannerTextLight.as(
+											"checkbox"
+										)}
+										aria-label="Light text for banner #{num + 1}"
+										checked={banner.textLight}
+										onchange={e =>
+											e.currentTarget.form?.requestSubmit()}
+										class="valid" />
+								</form>
+								{banner.textLight ? "Light" : "Dark"}
+								<FormResult result={textLight.result} />
+							</td>
+							<td>
+								<User user={banner.creator} full thin bg="accent" />
+							</td>
+						</tr>
+					{:else}
+						<tr>
+							<td colspan="6">
+								No banners yet. Create one on the Create banner tab.
+							</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
 	</Tab>
 </SidebarShell>
 

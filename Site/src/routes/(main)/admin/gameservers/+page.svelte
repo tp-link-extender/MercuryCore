@@ -22,24 +22,26 @@
 	{:else if data.gameservers.length === 0}
 		<p>No gameservers are running.</p>
 	{:else}
-		<table class="w-full">
-			<thead>
-				<tr>
-					<th scope="col">ID</th>
-					<th scope="col">PID</th>
-					<th scope="col">Start time</th>
-				</tr>
-			</thead>
-			<tbody>
-				{#each data.gameservers as [id, g]}
+		<div class="overflow-x-auto">
+			<table class="w-full">
+				<thead>
 					<tr>
-						<td><a href="/place/{id}">{id}</a></td>
-						<td>{g.pid}</td>
-						<td>{formatDateTime(g.startTime)}</td>
+						<th scope="col">ID</th>
+						<th scope="col">PID</th>
+						<th scope="col">Start time</th>
 					</tr>
-				{/each}
-			</tbody>
-		</table>
+				</thead>
+				<tbody>
+					{#each data.gameservers as [id, g]}
+						<tr>
+							<td><a href="/place/{id}">{id}</a></td>
+							<td>{g.pid}</td>
+							<td>{formatDateTime(g.startTime)}</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
 	{/if}
 </SidebarShell>
 

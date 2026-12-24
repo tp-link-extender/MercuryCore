@@ -23,26 +23,28 @@
 <AdminHeading siteName={data.siteName} title="Audit logs" />
 
 <SidebarShell bind:tabData>
-	<table class="w-full">
-		<thead>
-			<tr>
-				<th scope="col">Action</th>
-				<th scope="col">Note</th>
-				<th scope="col">User</th>
-				<th scope="col">Time</th>
-			</tr>
-		</thead>
-		<tbody>
-			{#each data.logs as log}
+	<div class="overflow-x-auto">
+		<table class="w-full">
+			<thead>
 				<tr>
-					<td class={colours[log.action]}>{log.action}</td>
-					<td>{log.note}</td>
-					<td><User user={log.user} full thin /></td>
-					<td>{formatDateTime(log.created)}</td>
+					<th scope="col">Action</th>
+					<th scope="col">Note</th>
+					<th scope="col">User</th>
+					<th scope="col">Time</th>
 				</tr>
-			{/each}
-		</tbody>
-	</table>
+			</thead>
+			<tbody>
+				{#each data.logs as log}
+					<tr>
+						<td class={colours[log.action]}>{log.action}</td>
+						<td>{log.note}</td>
+						<td><User user={log.user} full thin /></td>
+						<td>{formatDateTime(log.created)}</td>
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+	</div>
 </SidebarShell>
 
 <style>

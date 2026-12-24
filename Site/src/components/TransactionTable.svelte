@@ -20,36 +20,38 @@
 	} = $props()
 </script>
 
-<table class="w-full" style="--stripe: var(--{stripe})">
-	<thead>
-		<tr>
-			<th>From</th>
-			<th>Sent</th>
-			<th>Time</th>
-			<th>Received</th>
-			<th>To</th>
-		</tr>
-	</thead>
-	<tbody>
-		{#each transactions ?? [] as transaction, num}
-			{@const transfer = TransferWithID.Deserialise(
-				new BufReader(new Buf(transaction))
-			)}
-			<tr
-				in:fade={{
-					num,
-					total: transactions?.length,
-					max: 12
-				}}>
-				<Transaction {transfer} {ownerData} {currencySymbol} />
+<div class="overflow-x-auto">
+	<table class="w-full" style="--stripe: var(--{stripe})">
+		<thead>
+			<tr>
+				<th>From</th>
+				<th>Sent</th>
+				<th>Time</th>
+				<th>Received</th>
+				<th>To</th>
 			</tr>
-		{:else}
-			{#if transactions === undefined}
-				<tr><td colspan="5">{m.economy_history_unavailable()}</td></tr>
-			{/if}
-		{/each}
-	</tbody>
-</table>
+		</thead>
+		<tbody>
+			{#each transactions ?? [] as transaction, num}
+				{@const transfer = TransferWithID.Deserialise(
+					new BufReader(new Buf(transaction))
+				)}
+				<tr
+					in:fade={{
+						num,
+						total: transactions?.length,
+						max: 12
+					}}>
+					<Transaction {transfer} {ownerData} {currencySymbol} />
+				</tr>
+			{:else}
+				{#if transactions === undefined}
+					<tr><td colspan="5">{m.economy_history_unavailable()}</td></tr>
+				{/if}
+			{/each}
+		</tbody>
+	</table>
+</div>
 
 <style>
 	/* Change colour of every second row */

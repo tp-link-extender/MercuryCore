@@ -17,38 +17,40 @@
 <AdminHeading siteName={data.siteName} title="Abuse reports" />
 
 <SidebarShell bind:tabData>
-	<table class="w-full">
-		<thead>
-			<tr>
-				<th scope="col">Id</th>
-				<th scope="col">Category</th>
-				<th scope="col">Reporter</th>
-				<th scope="col">Reportee</th>
-				<th scope="col">Time</th>
-			</tr>
-		</thead>
-		<tbody>
-			{#each data.reports as report}
+	<div class="overflow-x-auto">
+		<table class="w-full">
+			<thead>
 				<tr>
-					<td class="max-w-35">
-						<button
-							class="btn btn-sm btn-tertiary"
-							popovertarget={report.id}>
-							{report.id}
-						</button>
-					</td>
-					<td class="max-w-35">{report.category}</td>
-					<td><User user={report.reporter} full thin /></td>
-					<td><User user={report.reportee} full thin /></td>
-					<td>{formatDateTime(report.time)}</td>
+					<th scope="col">Id</th>
+					<th scope="col">Category</th>
+					<th scope="col">Reporter</th>
+					<th scope="col">Reportee</th>
+					<th scope="col">Time</th>
 				</tr>
-			{:else}
-				<tr>
-					<td colspan="5">No reports to review.</td>
-				</tr>
-			{/each}
-		</tbody>
-	</table>
+			</thead>
+			<tbody>
+				{#each data.reports as report}
+					<tr>
+						<td class="max-w-35">
+							<button
+								class="btn btn-sm btn-tertiary"
+								popovertarget={report.id}>
+								{report.id}
+							</button>
+						</td>
+						<td class="max-w-35">{report.category}</td>
+						<td><User user={report.reporter} full thin /></td>
+						<td><User user={report.reportee} full thin /></td>
+						<td>{formatDateTime(report.time)}</td>
+					</tr>
+				{:else}
+					<tr>
+						<td colspan="5">No reports to review.</td>
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+	</div>
 </SidebarShell>
 
 {#each data.reports as report}

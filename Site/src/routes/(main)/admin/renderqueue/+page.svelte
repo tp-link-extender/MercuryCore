@@ -54,30 +54,32 @@
 			<div class="card light-text p-4">
 				<h2 class="text-xl">Currently rendering</h2>
 				{#if current}
-					<table class="p-5 w-full bg-background rounded-2">
-						<thead>
-							<tr>
-								<th scope="col">Task ID</th>
-								<th scope="col">Render Type</th>
-								<th scope="col">User/Asset Requested</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr>
-								<th scope="row">{current.id}</th>
-								<td>{current.type}</td>
-								<td>
-									{#if current.user}
-										<User user={current.user} full thin />
-									{:else if current.asset}
-										{current.asset.name}
-									{:else}
-										Unknown
-									{/if}
-								</td>
-							</tr>
-						</tbody>
-					</table>
+					<div class="overflow-x-auto">
+						<table class="p-5 w-full bg-background rounded-2">
+							<thead>
+								<tr>
+									<th scope="col">Task ID</th>
+									<th scope="col">Render Type</th>
+									<th scope="col">User/Asset Requested</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<th scope="row">{current.id}</th>
+									<td>{current.type}</td>
+									<td>
+										{#if current.user}
+											<User user={current.user} full thin />
+										{:else if current.asset}
+											{current.asset.name}
+										{:else}
+											Unknown
+										{/if}
+									</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
 				{:else}
 					<p>No renders currently in progress.</p>
 				{/if}
@@ -85,44 +87,46 @@
 		</div>
 	</Tab>
 	<Tab bind:tabData>
-		<table id="rendertable" class="w-full light-text">
-			<thead>
-				<tr>
-					<th scope="col">Task id</th>
-					<th scope="col">Render type</th>
-					<th scope="col">User/Asset requested</th>
-					<th scope="col">Status</th>
-					<th scope="col">Time started</th>
-					<th scope="col">Time completed</th>
-				</tr>
-			</thead>
-			<tbody>
-				{#each data.queue as task}
+		<div class="overflow-x-auto">
+			<table id="rendertable" class="w-full light-text">
+				<thead>
 					<tr>
-						<td>{task.id}</td>
-						<td>{task.type}</td>
-						{#if task.user}
-							<td>
-								<User user={task.user} full thin />
-							</td>
-						{:else if task.asset}
-							<td>{task.asset.name}</td>
-						{:else}
-							<td>Unknown</td>
-						{/if}
-						<td>{task.status}</td>
-						<td>
-							{formatDateTime(task.created)}
-						</td>
-						<td>
-							{task.completed
-								? formatDateTime(task.completed)
-								: "N/A"}
-						</td>
+						<th scope="col">Task id</th>
+						<th scope="col">Render type</th>
+						<th scope="col">User/Asset requested</th>
+						<th scope="col">Status</th>
+						<th scope="col">Time started</th>
+						<th scope="col">Time completed</th>
 					</tr>
-				{/each}
-			</tbody>
-		</table>
+				</thead>
+				<tbody>
+					{#each data.queue as task}
+						<tr>
+							<td>{task.id}</td>
+							<td>{task.type}</td>
+							{#if task.user}
+								<td>
+									<User user={task.user} full thin />
+								</td>
+							{:else if task.asset}
+								<td>{task.asset.name}</td>
+							{:else}
+								<td>Unknown</td>
+							{/if}
+							<td>{task.status}</td>
+							<td>
+								{formatDateTime(task.created)}
+							</td>
+							<td>
+								{task.completed
+									? formatDateTime(task.completed)
+									: "N/A"}
+							</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
 	</Tab>
 </SidebarShell>
 
