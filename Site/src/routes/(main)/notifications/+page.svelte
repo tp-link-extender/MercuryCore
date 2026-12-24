@@ -3,7 +3,7 @@
 	import { flip } from "svelte/animate"
 	import { fromAction } from "svelte/attachments"
 	import { prefersReducedMotion } from "svelte/motion"
-	import { fade } from "svelte/transition"
+	import { fade, slide } from "svelte/transition"
 	import Head from "#components/Head.svelte"
 	import NotificationLink from "#components/NotificationLink.svelte"
 	import Pagination from "#components/Pagination.svelte"
@@ -153,16 +153,21 @@
 						method="POST"
 						action={notificationUrl(data, "markSelected")}
 						{@attach fromAction(enhance)}>
-						<div class="flex flex-wrap justify-end gap-2">
+						<!-- Padding rather than a horizontal gap, so the spacing slides away with its button -->
+						<div class="flex flex-wrap justify-end gap-y-2">
 							{#if canMarkRead}
-								<button type="submit" name="status" value="read" class="btn btn-sm btn-primary">
-									{m.account_mark_selected_read()}
-								</button>
+								<div class="whitespace-nowrap pl-2" transition:slide={{ axis: "x", duration: motion(200) }}>
+									<button type="submit" name="status" value="read" class="btn btn-sm btn-primary">
+										{m.account_mark_selected_read()}
+									</button>
+								</div>
 							{/if}
 							{#if canMarkUnread}
-								<button type="submit" name="status" value="unread" class={["btn btn-sm", canMarkRead ? "btn-secondary" : "btn-primary"]}>
-									{m.account_mark_selected_unread()}
-								</button>
+								<div class="whitespace-nowrap pl-2" transition:slide={{ axis: "x", duration: motion(200) }}>
+									<button type="submit" name="status" value="unread" class={["btn btn-sm", canMarkRead ? "btn-secondary" : "btn-primary"]}>
+										{m.account_mark_selected_unread()}
+									</button>
+								</div>
 							{/if}
 						</div>
 					</form>
