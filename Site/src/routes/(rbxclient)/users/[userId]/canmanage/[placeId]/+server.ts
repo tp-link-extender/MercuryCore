@@ -31,7 +31,7 @@ export async function GET({
 			player => numericUserId(player.id) === userId
 		)
 		if (matches.length !== 1) return reply(false)
-		const player = matches[0]
+		const [player] = matches
 		if (player.permissionLevel >= 4) return reply(true)
 		const owns = await ownsItem(f, player.id, new Place(placeId))
 		return owns.ok ? reply(owns.value) : reply(false, 503)
