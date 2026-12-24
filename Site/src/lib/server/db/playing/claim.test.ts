@@ -71,6 +71,16 @@ test.skipIf(!surreal)(
 	}
 )
 
+test.skipIf(!surreal)("an unknown ticket claims nothing", () => {
+	const results = runQueries(`
+		${schema}
+		${placeFull}
+		LET $playing = playing:unknown;
+		${sql("claim")}
+	`)
+	expect(results.at(-2)).toBeNull()
+})
+
 test.skipIf(!surreal)(
 	"a full server only takes moderators and players who are already in it",
 	() => {

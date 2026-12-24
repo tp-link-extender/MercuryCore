@@ -1,5 +1,8 @@
 BEGIN TRANSACTION;
-UPDATE $playing.out SET lastSlotTaken = time::now() WHERE $playing.valid RETURN NONE;
+# An unknown ticket has no place, which can't be updated
+IF $playing.valid {
+	UPDATE $playing.out SET lastSlotTaken = time::now() RETURN NONE;
+};
 
 # A full server leaves the ticket unclaimed
 IF $playing.valid AND fn::placeFull($playing.out, $playing.in) {
