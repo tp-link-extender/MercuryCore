@@ -205,7 +205,7 @@
 							</fa>
 						</button>
 					</div>
-					<div class="flex bg-a2 h-3px">
+					<div class={["flex h-3px", likeTotal > 0 ? "bg-a2" : "bg-neutral-700"]}>
 						<div
 							class="bg-emerald-500 transition-width-300"
 							role="progressbar"
@@ -219,7 +219,7 @@
 							class="bg-red-500 transition-width-300"
 							role="progressbar"
 							aria-label={m.place_dislikes()}
-							style="width: {100 - likePct}%"
+							style="width: {likeTotal > 0 ? 100 - likePct : 0}%"
 							aria-valuenow={votes.dislikeCount}
 							aria-valuemin={0}
 							aria-valuemax={likeTotal}>
