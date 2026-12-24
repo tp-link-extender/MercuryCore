@@ -2,6 +2,7 @@ import { dbQuery, dbQueryOne, txValue } from "#lib/server/db/query.ts"
 import { Record } from "#lib/server/surreal.ts"
 import claimQuery from "./playing/claim.surql"
 import joinConsumeQuery from "./playing/joinConsume.surql"
+import joinedUsersQuery from "./playing/joinedUsers.surql"
 import joinInfoQuery from "./playing/joinInfo.surql"
 import pingQuery from "./playing/ping.surql"
 
@@ -67,6 +68,16 @@ export async function consumeJoinSession(ticket: string): Promise<boolean> {
 		})
 	)
 	return (txValue(results)?.length ?? 0) > 0
+}
+
+type JoinedUser = Pick<PlayingSession["user"], "id" | "permissionLevel">
+
+/** Returns current account permissions for active sessions validated by the game server. */
+export async function joinedUsers(placeId: number): Promise<JoinedUser[]> {
+	const [users] = await dbQuery<JoinedUser[][]>(joinedUsersQuery, {
+		place: Record("place", placeId),
+	})
+	return users
 }
 
 /** Records that the client with this ticket is still playing. */
