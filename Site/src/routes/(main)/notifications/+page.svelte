@@ -19,6 +19,7 @@
 		selectionLabel,
 		selectionOptions,
 	} from "#lib/notifications.ts"
+	import { m } from "#lib/paraglide/messages.js"
 	import { resultRange } from "#lib/resultRange.ts"
 	import { enhance } from "$app/forms"
 	import { afterNavigate } from "$app/navigation"
@@ -28,6 +29,17 @@
 	let filterTabs = $derived(
 		linkedTabData(data.url, tabs, data.unreadOnly ? "Unread" : "All")
 	)
+	const tabLabels: { [_: string]: () => string } = Object.freeze({
+		All: m.account_all,
+		Unread: m.account_unread
+	})
+	const selectionLabels: { [_: string]: () => string } = Object.freeze({
+		All: m.account_all,
+		None: m.account_none,
+		Read: m.account_read,
+		Select: m.account_select,
+		Unread: m.account_unread
+	})
 	const filterHref = (tab: string): string =>
 		notificationUrl({ oldestFirst: data.oldestFirst, unreadOnly: tab === "Unread" })
 	type NotificationItem = (typeof data.notificationItems)[number]
@@ -43,12 +55,12 @@
 			? new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo).getTime()
 			: Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - daysAgo)
 		const groups: DateGroup[] = [
-			{ notifications: [], start: startOfDay(0), title: "Today" },
-			{ notifications: [], start: startOfDay(1), title: "Yesterday" },
-			{ notifications: [], start: startOfDay(7), title: "Last week" },
-			{ notifications: [], start: startOfDay(30), title: "Last month" },
+			{ notifications: [], start: startOfDay(0), title: m.account_today() },
+			{ notifications: [], start: startOfDay(1), title: m.account_yesterday() },
+			{ notifications: [], start: startOfDay(7), title: m.account_last_week() },
+			{ notifications: [], start: startOfDay(30), title: m.account_last_month() },
 		]
-		const older: DateGroup = { notifications: [], start: Number.NEGATIVE_INFINITY, title: "A long time ago" }
+		const older: DateGroup = { notifications: [], start: Number.NEGATIVE_INFINITY, title: m.account_long_ago() }
 		for (const item of items) {
 			const group = groups.find(({ start }) => item.created.getTime() >= start) ?? older
 			group.notifications.push(item)
@@ -67,8 +79,8 @@
 	})
 
 	const sortOptions = [
-		{ label: "Newest first", oldestFirst: false },
-		{ label: "Oldest first", oldestFirst: true },
+		{ label: m.account_newest_first(), oldestFirst: false },
+		{ label: m.account_oldest_first(), oldestFirst: true },
 	]
 	const sortLabel = $derived(data.oldestFirst ? sortOptions[1].label : sortOptions[0].label)
 
@@ -80,7 +92,7 @@
 	)
 	const allSelected = $derived(selectedItems.length === data.notificationItems.length)
 	const selectedStatus = $derived(selectedItems.some(notification => !notification.read) ? "read" : "unread")
-	const currentSelection = $derived(selectionLabel(data.notificationItems, selectedItems))
+	const currentSelection = $derived(selectionLabels[selectionLabel(data.notificationItems, selectedItems)]())
 
 	function selectNotifications(option: SelectionOption): void {
 		selected = notificationSelection(data.notificationItems, option)
@@ -95,17 +107,17 @@
 	afterNavigate(() => selectNotifications("None"))
 </script>
 
-<Head name={data.siteName} title="Notifications" />
+<Head name={data.siteName} title={m.nav_notifications()} />
 
-<h1 class="ctnr">Notifications ({data.unreadNotificationCount})</h1>
+<h1 class="ctnr">{m.account_notifications_heading({ count: data.unreadNotificationCount })}</h1>
 
 <div class="ctnr flex flex-col gap-4 pt-8">
 	<div class="flex flex-wrap items-center justify-between gap-2 p-2">
-		<TabNav bind:tabData={filterTabs} hrefForTab={filterHref} ariaLabel="Filter notifications" compact>
+		<TabNav bind:tabData={filterTabs} hrefForTab={filterHref} ariaLabel={m.account_filter_notifications()} labelForTab={tab => tabLabels[tab]()} compact>
 			{#snippet tabSuffix(tab)}
 				{#if tab === "Unread"}
 					<NotificationBadge count={data.unreadNotificationCount} />
-					<span class="sr-only">({data.unreadNotificationCount} unread)</span>
+					<span class="sr-only">{m.account_unread_count({ count: data.unreadNotificationCount })}</span>
 				{/if}
 			{/snippet}
 		</TabNav>
@@ -119,12 +131,12 @@
 								checked={allSelected}
 								indeterminate={selectedItems.length > 0 && !allSelected}
 								onchange={event => selectNotifications(event.currentTarget.checked ? "All" : "None")}
-								aria-label="Select all notifications on this page"
+								aria-label={m.account_select_all_page()}
 								class="size-4 shrink-0 cursor-pointer" />
 							<button
 								type="button"
 								class="light-text cursor-pointer border-0 bg-transparent p-0 text-sm"
-								aria-label="Notification selection options ({currentSelection})"
+								aria-label={m.account_selection_options({ selection: currentSelection })}
 								aria-controls="notification-selection-options"
 								aria-expanded={expanded}
 								onclick={toggle}>
@@ -138,7 +150,7 @@
 								<button
 									type="button"
 									class="btn light-text px-3 py-1.5"
-									onclick={() => selectNotifications(option)}>{option}</button>
+									onclick={() => selectNotifications(option)}>{selectionLabels[option]()}</button>
 							</li>
 						{/each}
 					</ul>
@@ -152,7 +164,7 @@
 					use:enhance>
 					<input type="hidden" name="status" value={selectedStatus} />
 					<button type="submit" class="mark-read-link">
-						Mark selected as {selectedStatus}
+						{selectedStatus === "read" ? m.account_mark_selected_read() : m.account_mark_selected_unread()}
 					</button>
 				</form>
 			{/if}
@@ -161,7 +173,7 @@
 				action={notificationUrl(data, "markAll")}
 				use:enhance>
 				<button type="submit" class="mark-read-link" disabled={data.unreadNotificationCount === 0}>
-					Mark all as read
+					{m.account_mark_all_read()}
 				</button>
 			</form>
 		</div>
@@ -181,7 +193,7 @@
 				<button
 					type="button"
 					class="light-text cursor-pointer border-0 bg-transparent px-1 py-1.5 text-sm"
-					aria-label="Sort notifications ({sortLabel})"
+					aria-label={m.account_sort_notifications({ sort: sortLabel })}
 					aria-controls="notification-sort-options"
 					aria-expanded={expanded}
 					onclick={toggle}>
@@ -216,7 +228,7 @@
 						checked={groupAllSelected}
 						indeterminate={groupSelectedCount > 0 && !groupAllSelected}
 						onchange={event => selectGroup(groupIds, event.currentTarget.checked)}
-						aria-label="Select all in {group.title}"
+						aria-label={m.account_select_all_in({ group: group.title })}
 						class="size-4 shrink-0 cursor-pointer" />
 					{group.title}
 				</label>
@@ -229,7 +241,7 @@
 						form="mark-selected-notifications"
 						value={notification.id}
 						bind:group={selected}
-						aria-label="Select {notification.note}"
+						aria-label={m.account_select_notification({ note: notification.note })}
 						class="size-4 self-center shrink-0 cursor-pointer" />
 					<div class="min-w-0 flex flex-1 flex-col gap-4">
 						<div class="flex flex-wrap items-center justify-between gap-3">
@@ -254,7 +266,7 @@
 		</section>
 	{:else}
 		<h2 class="pt-12 text-center">
-			{data.unreadOnly ? "No unread notifications." : "No notifications yet."}
+			{data.unreadOnly ? m.account_no_unread_notifications() : m.account_no_notifications()}
 		</h2>
 	{/each}
 	{#if data.pages > 1}

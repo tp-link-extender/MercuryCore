@@ -2,6 +2,8 @@
 	import { untrack } from "svelte"
 	import Form from "#components/forms/Form.svelte"
 	import Textarea from "#components/forms/Textarea.svelte"
+	import { formatNumber } from "#lib/i18n.ts"
+	import { m } from "#lib/paraglide/messages.js"
 	import { stylingForm } from "./settings.remote.js"
 
 	const { data }: { data: import("./$types").PageData } = $props()
@@ -9,19 +11,19 @@
 	let { user } = $derived(data)
 
 	const defaultCss = untrack(
-		() => user.css || "/* Enter your CSS here! Maximum 10 000 characters. */\n"
+		() => user.css || `/* ${m.account_css_default()} */\n`
 	)
 </script>
 
-<Form formData={stylingForm} submit="<fa fa-save></fa> Save changes">
+<Form formData={stylingForm} submit="<fa fa-save></fa> {m.account_save_changes()}">
 	<Textarea
 		formData={stylingForm}
 		rows={15}
 		name="css"
 		defaultValue={defaultCss}
-		label="Custom CSS"
-		placeholder="Up to 10,000 characters"
-		help="This styling will be applied to every page, only for you. Maximum 10 000 characters." />
+		label={m.account_custom_css()}
+		placeholder={m.develop_asset_description_placeholder({ maxLength: formatNumber(10000) })}
+		help={m.account_custom_css_help()} />
 
 	<span class="pr-2">
 		<button
@@ -37,7 +39,7 @@
 				style.textContent = css
 				document.body.appendChild(style)
 			}}>
-			Preview
+			{m.account_preview()}
 		</button>
 	</span>
 </Form>

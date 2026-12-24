@@ -43,6 +43,9 @@
 		}))
 	})
 
+	// The link's text is marked inside the message, so the sentence can be translated as a whole
+	const addDescription = $derived(m.account_add_description().split(/<\/?link>/))
+
 	const rerenderFormFor = $derived(rerenderForm.for(data.username))
 	const rerenderState = $derived({
 		avatar: rerenderFormFor.result?.avatar,
@@ -142,7 +145,7 @@
 					</h1>
 					{#if data.follower}
 						<span class="grey-text bg-a px-2 rounded">
-							Follows you
+							{m.account_follows_you()}
 						</span>
 					{/if}
 				</div>
@@ -155,7 +158,7 @@
 				<a
 					href="/user/{data.username}/friends"
 					class="light-text text-center no-underline">
-					Friends
+					{m.nav_friends()}
 					<h2>
 						{data.friendCount}
 					</h2>
@@ -163,7 +166,7 @@
 				<a
 					href="/user/{data.username}/followers"
 					class="light-text text-center no-underline">
-					Followers
+					{m.account_followers()}
 					<h2>
 						{data.followerCount}
 					</h2>
@@ -171,7 +174,7 @@
 				<a
 					href="/user/{data.username}/following"
 					class="light-text text-center no-underline">
-					Following
+					{m.account_following()}
 					<h2>
 						{data.followingCount}
 					</h2>
@@ -196,12 +199,12 @@
 			{#if data.description}
 				<div class="pt-6">
 					<div class="flex justify-between">
-						<h2>Description</h2>
+						<h2>{m.studio_description()}</h2>
 						{#if data.username === user.username}
 							<a
 								href="/settings"
 								class="btn light-text text-lg p-0 px-2"
-								aria-label="Edit description">
+								aria-label={m.account_edit_description()}>
 								<fa fa-pencil></fa>
 							</a>
 						{/if}
@@ -212,13 +215,11 @@
 				</div>
 			{:else if data.username === user.username}
 				<p class="pt-6 text-center">
-					Add a description in
-					<a href="/settings">Settings</a>
-					to tell others about yourself! It will display here.
+					{addDescription[0]}<a href="/settings">{addDescription[1]}</a>{addDescription[2]}
 				</p>
 			{/if}
 			<div class="pt-6">
-				<h2>Avatar</h2>
+				<h2>{m.account_avatar()}</h2>
 				<div class="card bg-darker p-4">
 					<img
 						class={[
@@ -235,7 +236,7 @@
 							class="absolute text-right end-0 pr-4">
 							<button class="btn btn-sm btn-tertiary">
 								<fa fa-arrows-rotate></fa>
-								Rerender
+								{m.place_thumbnail_rerender_button()}
 							</button>
 							<FormIssues formData={rerenderFormFor} class="pt-2" />
 						</form>
@@ -245,7 +246,7 @@
 		</div>
 		<div>
 			<div class="pt-6">
-				<h2>Creations</h2>
+				<h2>{m.account_creations()}</h2>
 				{#if data.places.length > 0}
 					<Accordion id="creations" class="flex flex-col gap-2">
 						{#each data.places as place, id}
@@ -255,19 +256,19 @@
 						{/each}
 					</Accordion>
 				{:else}
-					<h3 class="text-center pt-6">No creations yet.</h3>
+					<h3 class="text-center pt-6">{m.account_no_creations()}</h3>
 				{/if}
 			</div>
 		</div>
 		{#if data.groupsOwned.length > 0}
-			{@render groupList("Groups owned", data.groupsOwned)}
+			{@render groupList(m.account_groups_owned(), data.groupsOwned)}
 		{/if}
 		{#if data.groups.length > 0}
-			{@render groupList("Groups in", data.groups)}
+			{@render groupList(m.account_groups_in(), data.groups)}
 		{/if}
 		<div class="col-span-2">
 			{#if latestComments.length > 0}
-				<h2 class="pt-6">Latest comments</h2>
+				<h2 class="pt-6">{m.account_latest_comments()}</h2>
 				<div class="grid md:grid-cols-2 gap-4">
 					{#each latestComments as comment, num}
 						<div

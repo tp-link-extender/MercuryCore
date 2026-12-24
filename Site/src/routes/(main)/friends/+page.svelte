@@ -9,6 +9,7 @@
 	import TabNav from "#components/TabNav.svelte"
 	import UserCard from "#components/UserCard.svelte"
 	import { acceptForm, declineForm } from "#lib/interactions.remote.ts"
+	import { m } from "#lib/paraglide/messages.js"
 	import { resultRange } from "#lib/resultRange.ts"
 	import { useSearchNavigation } from "#lib/ui/useSearchNavigation.ts"
 	import type { PageProps } from "./$types"
@@ -18,6 +19,12 @@
 	let tabData = $derived(
 		linkedTabData(data.url, tabs, tabs.find(tab => tab.toLowerCase() === data.tab) ?? "Friends")
 	)
+	const tabLabels: { [_: string]: () => string } = Object.freeze({
+		Followers: m.account_followers,
+		Following: m.account_following,
+		Friends: m.nav_friends,
+		Requests: m.account_requests
+	})
 	const tabHref = (tab: string): string =>
 		tab === "Friends" ? "/friends" : `/friends?tab=${tab.toLowerCase()}`
 
@@ -33,23 +40,23 @@
 
 	const rangeLabel = $derived(resultRange(data.offset, data.users.length, data.resultCount))
 	const emptyMessages = Object.freeze({
-		followers: "You have no followers yet.",
-		following: "You are not following anyone yet.",
-		friends: "You have no friends yet.",
-		requests: "No friend requests."
+		followers: m.account_no_followers,
+		following: m.account_not_following,
+		friends: m.account_no_friends,
+		requests: m.account_no_friend_requests
 	})
 </script>
 
-<Head name={data.siteName} title="Friends" />
+<Head name={data.siteName} title={m.nav_friends()} />
 
-<h1 class="ctnr">Friends</h1>
+<h1 class="ctnr">{m.nav_friends()}</h1>
 
-<nav aria-label="Friends" class="ctnr pt-4" data-sveltekit-reset="false">
-	<TabNav bind:tabData hrefForTab={tabHref} compact justify class="<sm:[&>li]:min-w-1/2">
+<nav aria-label={m.nav_friends()} class="ctnr pt-4" data-sveltekit-reset="false">
+	<TabNav bind:tabData hrefForTab={tabHref} labelForTab={tab => tabLabels[tab]()} compact justify class="<sm:[&>li]:min-w-1/2">
 		{#snippet tabSuffix(tab)}
 			{#if tab === "Requests" && data.requestCount > 0}
 				<NotificationBadge count={data.requestCount} />
-				<span class="sr-only">({data.requestCount} pending)</span>
+				<span class="sr-only">{m.account_pending_count({ count: data.requestCount })}</span>
 			{/if}
 		{/snippet}
 	</TabNav>
@@ -65,9 +72,9 @@
 	<div class="ctnr request-list pt-8">
 		<div class="flex flex-wrap items-center justify-end gap-3 pb-2">
 			{#if data.tab === "friends"}
-				<form action="/friends" onsubmit={submitSearch} role="search" aria-label="Friends" class="flex-1 <sm:basis-full">
+				<form action="/friends" onsubmit={submitSearch} role="search" aria-label={m.nav_friends()} class="flex-1 <sm:basis-full">
 					<div class="w-full max-w-96">
-						<SearchInput name="q" bind:value={searchValue} oninput={() => search.schedule(submitSearch)} label="Search friends" />
+						<SearchInput name="q" bind:value={searchValue} oninput={() => search.schedule(submitSearch)} label={m.account_search_friends()} />
 					</div>
 				</form>
 			{/if}
@@ -80,13 +87,13 @@
 				{#each data.users as user, num (user.username)}
 					{#snippet requestActions()}
 						<form {...acceptForm.for(user.username)} class="flex flex-1">
-							<button class="btn btn-secondary w-full request-accept" aria-label="Accept request from {user.username}">
-								Accept
+							<button class="btn btn-secondary w-full request-accept" aria-label={m.account_accept_request_from({ username: user.username })}>
+								{m.account_accept()}
 							</button>
 						</form>
 						<form {...declineForm.for(user.username)} class="flex flex-1">
-							<button class="btn btn-red-secondary w-full request-decline" aria-label="Decline request from {user.username}">
-								Decline
+							<button class="btn btn-red-secondary w-full request-decline" aria-label={m.account_decline_request_from({ username: user.username })}>
+								{m.account_decline()}
 							</button>
 						</form>
 					{/snippet}
@@ -102,7 +109,7 @@
 			{/if}
 		{:else}
 			<h2 class="pt-12 text-center">
-				{data.search ? "No friends match your search." : emptyMessages[data.tab]}
+				{data.search ? m.account_no_friends_match() : emptyMessages[data.tab]()}
 			</h2>
 		{/if}
 	</div>

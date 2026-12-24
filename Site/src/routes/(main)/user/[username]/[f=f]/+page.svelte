@@ -3,21 +3,22 @@
 
 	import Head from "#components/Head.svelte"
 	import UserCard from "#components/UserCard.svelte"
+	import { m } from "#lib/paraglide/messages.js"
 
 	const { data } = $props()
 
 	const titles = Object.freeze({
-		followers: () => `${data.username}'s followers`,
-		following: () => `${data.username}'s following`,
-		friends: () => `${data.username}'s friends`
+		followers: () => m.account_user_followers({ username: data.username }),
+		following: () => m.account_user_following({ username: data.username }),
+		friends: () => m.account_user_friends({ username: data.username })
 	})
 	let title = $derived(titles[data.f]())
 
 	// Shown in place of the list when it is empty
 	const emptyMessages = Object.freeze({
-		followers: () => `${data.username} has no followers yet.`,
-		following: () => `${data.username} is not following anyone yet.`,
-		friends: () => `${data.username} has no friends yet.`
+		followers: () => m.account_user_no_followers({ username: data.username }),
+		following: () => m.account_user_not_following({ username: data.username }),
+		friends: () => m.account_user_no_friends({ username: data.username })
 	})
 </script>
 
@@ -27,7 +28,7 @@
 	<h1>{title} ({data.count})</h1>
 	<a href="/user/{data.username}" class="no-underline accent-text">
 		<fa fa-caret-left></fa>
-		Back to {data.username}'s profile
+		{m.account_back_to_profile({ username: data.username })}
 	</a>
 </div>
 

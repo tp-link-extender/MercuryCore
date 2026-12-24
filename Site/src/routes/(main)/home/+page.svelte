@@ -5,6 +5,7 @@
 	import Place from "#components/Place.svelte"
 	import User from "#components/User.svelte"
 	import fade from "#lib/fade.ts"
+	import { m } from "#lib/paraglide/messages.js"
 	import { formData } from "./home.remote"
 	import Status from "./Status.svelte"
 
@@ -13,7 +14,7 @@
 	let { user } = $derived(data)
 </script>
 
-<Head name={data.siteName} title="Home" />
+<Head name={data.siteName} title={m.common_home()} />
 
 <!-- Flex or Grid? what a dilemma -->
 <div class="ctnr lg:grid grid-cols-[2fr_1fr] gap-4">
@@ -32,8 +33,7 @@
 		<div
 			class="card bg-darker rounded-2 p-4 <lg:max-h-50vh overflow-x-hidden lg:overflow-y-hidden">
 			<p>
-				Post your status &ndash; your friends and followers can view how
-				you're doing!
+				{m.account_status_intro()}
 			</p>
 			<Form
 				{formData}
@@ -45,8 +45,8 @@
 					{formData}
 					inline
 					name="status"
-					aria-label="Status"
-					placeholder="Post a status" />
+					aria-label={m.account_status()}
+					placeholder={m.account_status_placeholder()} />
 			</Form>
 			{#if data.feed.length > 0}
 				<div class="flex flex-col gap-3 pt-3">
@@ -62,7 +62,7 @@
 				</div>
 			{:else}
 				<div class="p-4 pb-2">
-					No status posts yet. Be the first to post one!
+					{m.account_no_status_posts()}
 				</div>
 			{/if}
 		</div>
@@ -71,7 +71,7 @@
 	<div class="pt-12 lg:pt-28 pl-2 flex flex-col gap-12">
 		{#if data.friends.length > 0}
 			<div>
-				<h2 class="pb-2">Friends</h2>
+				<h2 class="pb-2">{m.nav_friends()}</h2>
 				<div class="flex overflow-x-auto gap-4">
 					{#each data.friends as friend, num}
 						<!-- Larger delay between fades for more items -->
@@ -93,7 +93,7 @@
 		{/if}
 		{#if data.places.length > 0}
 			<div>
-				<h2 class="pb-2">Resume playing</h2>
+				<h2 class="pb-2">{m.account_resume_playing()}</h2>
 				<div class="flex overflow-x-auto gap-4">
 					{#each data.places || [] as place, num}
 						<div class="min-w-32 w-32">

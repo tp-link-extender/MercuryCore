@@ -1,6 +1,7 @@
 import { fail, redirect } from "@sveltejs/kit"
 import { notificationPageSize } from "#lib/notificationPageSize.ts"
 import { notificationOptions, notificationUrl } from "#lib/notifications.ts"
+import { m } from "#lib/paraglide/messages.js"
 import { authorise } from "#lib/server/auth.ts"
 import {
 	markAllNotificationsRead,
@@ -51,7 +52,9 @@ export const actions = {
 		const fields = await request.formData()
 		const status = fields.get("status")
 		if (status !== "read" && status !== "unread")
-			return fail(400, { message: "Invalid notification status" })
+			return fail(400, {
+				message: m.account_invalid_notification_status(),
+			})
 		const ids = fields
 			.getAll("notification")
 			.filter(

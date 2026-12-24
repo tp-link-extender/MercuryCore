@@ -10,6 +10,7 @@
 		unfollowForm,
 		unfriendForm,
 	} from "#lib/interactions.remote.ts"
+	import { m } from "#lib/paraglide/messages.js"
 
 	const { data }: { data: import("./$types").PageData } = $props()
 
@@ -41,19 +42,19 @@
 					: "btn-secondary"
 			]}>
 			{#if data.friends}
-				Unfriend
+				{m.account_unfriend()}
 			{:else if data.incomingRequest}
-				Accept request
+				{m.account_accept_request()}
 			{:else if data.outgoingRequest}
-				Cancel request
+				{m.account_cancel_request()}
 			{:else}
-				Send friend request
+				{m.account_send_friend_request()}
 			{/if}
 		</button>
 	</form>
 	{#if data.incomingRequest}
 		<form {...declineForm.for(data.username)} in:fade class="flex gap-2">
-			<button class="btn btn-red-secondary">Decline request</button>
+			<button class="btn btn-red-secondary">{m.account_decline_request()}</button>
 		</form>
 	{/if}
 	<form {...followFormFor} in:fade class="flex gap-2">
@@ -62,9 +63,9 @@
 				? 'btn-red-tertiary'
 				: 'btn-tertiary'}">
 			{#if data.following}
-				Unfollow
+				{m.account_unfollow()}
 			{:else}
-				Follow
+				{m.account_follow()}
 			{/if}
 		</button>
 	</form>

@@ -1,3 +1,4 @@
+import { m } from "#lib/paraglide/messages.js"
 import { authorise } from "#lib/server/auth.ts"
 import { homeOf } from "#lib/server/db/feed.ts"
 import { Record } from "#lib/server/surreal.ts"
@@ -5,8 +6,8 @@ import type { PageServerLoadEvent } from "./$types"
 
 // lazy eval 💞
 const greets: readonly ((u: string) => string)[] = Object.freeze([
-	u => `Hi, ${u}!`,
-	u => `Hello, ${u}!`,
+	u => m.account_greet_hi({ username: u }),
+	u => m.account_greet_hello({ username: u }),
 ])
 
 export async function load({ locals }: PageServerLoadEvent) {

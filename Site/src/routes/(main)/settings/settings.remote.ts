@@ -1,5 +1,6 @@
 import { invalid, redirect } from "@sveltejs/kit"
 import { type } from "arktype"
+import { m } from "#lib/paraglide/messages.js"
 import { authorise, cookieName, cookieOptions } from "#lib/server/auth.ts"
 import config from "#lib/server/config.ts"
 import {
@@ -57,7 +58,7 @@ export const profileForm: ClientForm<typeof profileSchema.inferIn> = form(
 			theme,
 		})
 
-		return { success: "Profile updated successfully!" }
+		return { success: m.account_profile_updated() }
 	}
 )
 
@@ -69,13 +70,9 @@ export const passwordForm: ClientForm<typeof passwordSchema.infer> = form(
 
 		// Failures are thrown with invalid rather than returned, as a returned issue counts as a success and resets the form, clearing what was typed
 		if (_npassword !== _cnpassword)
-			invalid(issues._cnpassword("Passwords do not match"))
+			invalid(issues._cnpassword(m.recover_reset_mismatch()))
 		if (_npassword === _cpassword)
-			invalid(
-				issues._npassword(
-					"New password cannot be the same as the current password"
-				)
-			)
+			invalid(issues._npassword(m.account_password_same()))
 
 		// Counted per account, shared with the sessions form, so a stolen session can't be used to guess the password
 		const limit = ratelimitRemoteKey(
@@ -89,11 +86,11 @@ export const passwordForm: ClientForm<typeof passwordSchema.infer> = form(
 
 		const hashedPassword = await passwordHashOf(user.id)
 		if (!(await verifyPassword(_cpassword, hashedPassword)))
-			invalid(issues._cpassword("Incorrect password"))
+			invalid(issues._cpassword(m.account_password_incorrect()))
 
 		const newHash = await hashPassword(_npassword)
 		if (!(await changePassword(user.id, hashedPassword, newHash)))
-			invalid(issues._cpassword("Incorrect password"))
+			invalid(issues._cpassword(m.account_password_incorrect()))
 
 		// All sessions, including this one, were just ended
 		const session = await createSession(Record("user", user.id), newHash)
@@ -101,7 +98,7 @@ export const passwordForm: ClientForm<typeof passwordSchema.infer> = form(
 		if (!session) redirect(302, "/login")
 		cookies.set(cookieName, session, cookieOptions)
 
-		return { success: "Password updated successfully!" }
+		return { success: m.account_password_updated() }
 	}
 )
 
@@ -122,7 +119,7 @@ export const sessionForm: ClientForm<typeof sessionSchema.infer> = form(
 
 		const hashedPassword = await passwordHashOf(user.id)
 		if (!(await verifyPassword(_password, hashedPassword)))
-			invalid(issues._password("Incorrect password"))
+			invalid(issues._password(m.account_password_incorrect()))
 
 		await invalidateAllSessions(user.id)
 		cookies.delete(cookieName, { path: "/" })
@@ -137,10 +134,11 @@ export const stylingForm: ClientForm<typeof stylingSchema.infer> = form(
 		const { locals } = getRequestEvent()
 		const { user } = await authorise(locals)
 
-		if (css === "undefined") return { success: "Styling already saved!" }
+		if (css === "undefined")
+			return { success: m.account_styling_already_saved() }
 
 		await setCss(user.id, css)
 
-		return { success: "Styling updated successfully!" }
+		return { success: m.account_styling_updated() }
 	}
 )

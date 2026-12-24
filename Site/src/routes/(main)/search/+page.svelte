@@ -5,12 +5,13 @@
 	import Place from "#components/Place.svelte"
 	import User from "#components/User.svelte"
 	import fade from "#lib/fade.ts"
+	import { m } from "#lib/paraglide/messages.js"
 	import { searchCategoryLabels } from "#lib/searchCategories.ts"
 
 	const { data } = $props()
 
 	const pageTitle = $derived(
-		data.query ? `Search for ${data.query}` : "Search"
+		data.query ? m.account_search_for({ query: data.query }) : m.search_label()
 	)
 	const results = $derived(
 		data.users ?? data.places ?? data.assets ?? data.groups ?? []
@@ -21,15 +22,15 @@
 
 <h1 class="ctnr">
 	{#if data.query}
-		Search for "{data.query}" in {searchCategoryLabels[data.category]}
+		{m.account_search_for_in({ category: searchCategoryLabels[data.category], query: data.query })}
 	{:else}
-		Search
+		{m.search_label()}
 	{/if}
 </h1>
 
 <div class="ctnr pt-12">
 	{#if data.query && results.length === 0}
-		<h2 class="text-center">No results for "{data.query}"</h2>
+		<h2 class="text-center">{m.account_no_results({ query: data.query })}</h2>
 	{:else if data.category === "users" && data.users}
 		<div class="grid gap-y-4">
 			{#each data.users as user, num}

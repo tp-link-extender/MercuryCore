@@ -1,6 +1,7 @@
 import { error } from "@sveltejs/kit"
 import { inventory } from "economy/api"
 import { Group as EconGroup, User as EconUser, Place } from "economy/types"
+import { m } from "#lib/paraglide/messages.js"
 import { authorise } from "#lib/server/auth.ts"
 import { ownedGroupsOf } from "#lib/server/db/groups.ts"
 import { ownedPlacesOf } from "#lib/server/db/places.ts"
@@ -16,7 +17,7 @@ export async function load({ fetch: f, locals, params }: PageServerLoadEvent) {
 		Record("user", user.id),
 		user.permissionLevel >= 3
 	)
-	if (!userExists) error(404, "Not Found")
+	if (!userExists) error(404, m.account_not_found())
 
 	const inv = await inventory(f, new EconUser(userExists.id))
 	if (!inv.ok) error(500, economyConnFailed)

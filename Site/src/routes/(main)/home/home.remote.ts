@@ -1,5 +1,6 @@
 import { invalid } from "@sveltejs/kit"
 import { type } from "arktype"
+import { m } from "#lib/paraglide/messages.js"
 import { authorise } from "#lib/server/auth.ts"
 import { createComment } from "#lib/server/db/comments.ts"
 import filter from "#lib/server/filter.ts"
@@ -19,7 +20,7 @@ export const formData: ClientForm<typeof schema.infer> = form(
 		const { user } = await authorise(locals)
 
 		const unfiltered = status.trim()
-		if (!unfiltered) invalid(issues.status("Status must have content"))
+		if (!unfiltered) invalid(issues.status(m.account_status_empty()))
 
 		const limit = ratelimitRemote(issues, "comment", getClientAddress, 5)
 		if (limit) invalid(limit)

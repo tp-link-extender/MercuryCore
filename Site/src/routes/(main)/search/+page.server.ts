@@ -1,4 +1,5 @@
 import { error } from "@sveltejs/kit"
+import { m } from "#lib/paraglide/messages.js"
 import { authorise } from "#lib/server/auth.ts"
 import {
 	searchAssets,
@@ -61,5 +62,5 @@ export async function load({
 			return { category, groups, query }
 		}
 	}
-	error(400, "Invalid category")
+	error(400, m.account_invalid_category())
 }
