@@ -35,6 +35,13 @@
 	span {
 		transition: 0.2s color;
 	}
+	button {
+		transition: 0.2s text-decoration-color;
+	}
+	/* the button draws the underline, in its own colour rather than that of the text inside it */
+	button:hover {
+		text-decoration-color: var(--grey-text);
+	}
 	button:hover span {
 		color: var(--grey-text);
 	}
