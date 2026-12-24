@@ -131,7 +131,7 @@
 	</div>
 
 	<div class="flex min-w-0 flex-1 flex-col gap-4">
-		<div class="flex min-h-10 flex-wrap items-center justify-between gap-2 px-4">
+		<div class="flex min-h-10 flex-wrap items-center justify-between gap-2 pl-3 pr-4">
 			{#if data.notificationItems.length > 0}
 				<label class="flex cursor-pointer items-center gap-3 text-sm">
 					<input
@@ -224,7 +224,7 @@
 								{const notification = $derived(entry.notification)}
 								<div class={["card notification-card min-h-14 items-stretch overflow-hidden transition-colors duration-300", { "bg-darker": notification.read }]}>
 									<!-- The whole left end of the row selects the notification, not only the checkbox -->
-									<label class="flex shrink-0 cursor-pointer items-start pt-7 pl-4 pr-2 hover:bg-white/5">
+									<label class="flex shrink-0 cursor-pointer items-start px-3 pt-3 hover:bg-white/5">
 										<input
 											type="checkbox"
 											name="notification"
