@@ -1,0 +1,45 @@
+import { expect, test } from "bun:test"
+import { readTickets } from "./ticketList"
+
+const read = (body: string | ReadableStream): Promise<string[] | null> =>
+	readTickets(new Request("http://localhost", { body, method: "POST" }))
+
+const longest = "a".repeat(64)
+
+test("reads a list of tickets", async () => {
+	expect(await read('["abc","d_e-F"]')).toEqual(["abc", "d_e-F"])
+	expect(await read("[]")).toEqual([])
+	expect(await read(JSON.stringify(Array(200).fill(longest)))).toHaveLength(
+		200
+	)
+})
+
+test.each([
+	"",
+	"abc",
+	"null",
+	'"abc"',
+	'{"length":0}',
+	"[1]",
+	'[["abc"]]',
+	'[""]',
+	'["a b"]',
+	'["abc\\n"]',
+	`["${longest}a"]`,
+	JSON.stringify(Array(201).fill("a")),
+	`["abc"]${" ".repeat(16_384)}`,
+])("refuses %p", async body => {
+	expect(await read(body)).toBeNull()
+})
+
+test("stops reading a body that is too long", async () => {
+	let sent = 0
+	const endless = new ReadableStream({
+		pull(controller) {
+			sent += 1024
+			controller.enqueue(new Uint8Array(1024))
+		},
+	})
+	expect(await read(endless)).toBeNull()
+	expect(sent).toBeLessThan(32_768)
+})

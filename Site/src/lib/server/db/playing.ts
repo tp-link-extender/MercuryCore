@@ -5,6 +5,7 @@ import joinConsumeQuery from "./playing/joinConsume.surql"
 import joinInfoQuery from "./playing/joinInfo.surql"
 import pingQuery from "./playing/ping.surql"
 import startQuery from "./playing/start.surql"
+import toRemoveQuery from "./playing/toRemove.surql"
 
 let lastSlotChange: Promise<unknown> = Promise.resolve()
 
@@ -94,4 +95,17 @@ export async function pingClient(ticket: string): Promise<boolean> {
 		playing: Record("playing", ticket),
 	})
 	return txValue(results) ?? false
+}
+
+/** Finds which of the tickets a gameserver has admitted players with are of players it should now remove. */
+export async function ticketsToRemove(
+	placeId: number,
+	tickets: string[]
+): Promise<string[]> {
+	const [remove] = await dbQuery<[string[]]>(toRemoveQuery, {
+		ended: tickets.map(ticket => Record("playHistory", ticket)),
+		place: Record("place", placeId),
+		playing: tickets.map(ticket => Record("playing", ticket)),
+	})
+	return remove
 }

@@ -1,18 +1,18 @@
-/** Thrown when a response body is larger than allowed. */
+/** Thrown when a body is larger than allowed. */
 export class TooLargeError extends Error {
 	override name = "TooLargeError"
 
 	constructor(readonly limit: number) {
-		super(`Response body is larger than ${limit} bytes`)
+		super(`Body is larger than ${limit} bytes`)
 	}
 }
 
 /**
- * Reads a response body, stopping as soon as it passes `limit` bytes instead of buffering all of it.
+ * Reads the body of a request or response, stopping as soon as it passes `limit` bytes instead of buffering all of it.
  * @throws TooLargeError if the body (or its Content-Length) is over the limit.
  */
 export async function readLimited(
-	res: Response,
+	res: Request | Response,
 	limit: number
 ): Promise<Uint8Array<ArrayBuffer>> {
 	const length = Number(res.headers.get("Content-Length"))

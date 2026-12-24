@@ -282,3 +282,60 @@ test.skipIf(!surreal)(
 			})
 	}
 )
+
+test.skipIf(!surreal)(
+	"a gameserver removes moderated players and those who have claimed another ticket",
+	() => {
+		const joined =
+			"valid = false, claimed = time::now() - 1h, joined = time::now() - 1h"
+		const ended =
+			"created = time::now(), ping = time::now(), joined = time::now()"
+		const tickets = [
+			"playing",
+			"lapsed",
+			"banned",
+			"unbanned",
+			"bannedNotJoined",
+			"bannedElsewhere",
+			"unknown",
+			"replaced",
+			"replacedNotJoined",
+			"replacedElsewhere",
+			"finished",
+			"finishedBanned",
+			"finishedThenReplaced",
+			"unrelated",
+		]
+		const results = runQueries(`
+			${schema}
+			DEFINE TABLE moderation TYPE RELATION FROM user TO user;
+			CREATE user:ok; CREATE user:banned; CREATE user:unbanned; CREATE user:gone; CREATE user:mod;
+			CREATE place:1; CREATE place:2;
+			RELATE user:mod->moderation->user:banned SET active = true;
+			RELATE user:mod->moderation->user:unbanned SET active = false;
+			RELATE user:ok->playing:playing->place:1 SET ${joined};
+			RELATE user:unbanned->playing:lapsed->place:1 SET ${joined}, created = time::now() - 2d, ping = time::now() - 2d;
+			RELATE user:unbanned->playing:unbanned->place:1 SET ${joined};
+			RELATE user:banned->playing:banned->place:1 SET ${joined};
+			RELATE user:banned->playing:bannedNotJoined->place:1 SET valid = false, claimed = time::now();
+			RELATE user:banned->playing:bannedElsewhere->place:2 SET ${joined};
+			RELATE user:gone->playing:unclaimed->place:1;
+			CREATE playHistory:replaced SET ${ended}, place = place:1, user = user:gone, replaced = true;
+			CREATE playHistory:replacedNotJoined SET ${ended}, joined = NONE, place = place:1, user = user:gone, replaced = true;
+			CREATE playHistory:replacedElsewhere SET ${ended}, place = place:2, user = user:gone, replaced = true;
+			CREATE playHistory:finished SET ${ended}, place = place:1, user = user:gone, replaced = false;
+			CREATE playHistory:finishedBanned SET ${ended}, place = place:1, user = user:banned, replaced = false;
+			CREATE playHistory:finishedThenReplaced SET ${ended}, place = place:1, user = user:ok, replaced = false;
+			LET $place = place:1;
+			LET $playing = [${tickets.map(t => `playing:${t}`).join()}];
+			LET $ended = [${tickets.map(t => `playHistory:${t}`).join()}];
+			${sql("toRemove")}
+		`)
+		expect(results.at(-1)).toEqual([
+			"banned",
+			"replaced",
+			"finishedBanned",
+			"finishedThenReplaced",
+		])
+	}
+)

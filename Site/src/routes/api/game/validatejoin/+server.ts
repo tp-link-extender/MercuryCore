@@ -1,9 +1,9 @@
 import { consumeJoinSession, joinSessionOf } from "#lib/server/db/playing.ts"
 import { fromGameserver } from "#lib/server/gameserverAuth.ts"
 import { numericUserId } from "#lib/server/numericUserId.ts"
+import { isTicket } from "#lib/server/ticketList.ts"
 import type { RequestEvent } from "./$types"
 
-const ticketRegex = /^[A-Za-z0-9_-]{1,64}$/
 const usernameRegex = /^[A-Za-z0-9_]{3,21}$/
 const no = (status: number) =>
 	new Response("NO", {
@@ -23,7 +23,7 @@ export async function GET({ request, url }: RequestEvent) {
 	const placeId = Number(url.searchParams.get("placeId"))
 
 	if (
-		!ticketRegex.test(ticket) ||
+		!isTicket(ticket) ||
 		!usernameRegex.test(username) ||
 		!Number.isInteger(userId) ||
 		!Number.isInteger(placeId) ||
