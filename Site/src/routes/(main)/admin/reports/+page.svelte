@@ -1,11 +1,10 @@
 <script lang="ts">
-	
 	import { untrack } from "svelte"
-	import Head from "#components/Head.svelte"
+	import AdminHeading from "#components/AdminHeading.svelte"
 	import SidebarShell from "#components/SidebarShell.svelte"
 	import TabData from "#components/TabData.ts"
 	import User from "#components/User.svelte"
-import { formatDateTime } from "#lib/i18n.ts"
+	import { formatDateTime } from "#lib/i18n.ts"
 	import Report from "./Report.svelte"
 
 	const { data } = $props()
@@ -15,15 +14,7 @@ import { formatDateTime } from "#lib/i18n.ts"
 	)
 </script>
 
-<Head name={data.siteName} title="Abuse reports - Admin" />
-
-<div class="ctnr max-w-280 pb-6">
-	<h1>Abuse reports &ndash; Admin</h1>
-	<a href="/admin" class="no-underline">
-		<fa fa-caret-left></fa>
-		Back to panel
-	</a>
-</div>
+<AdminHeading siteName={data.siteName} title="Abuse reports" />
 
 <SidebarShell bind:tabData class="max-w-280">
 	<table class="w-full">

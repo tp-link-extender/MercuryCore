@@ -2,7 +2,7 @@
 	import { TransferWithID } from "economy/economy"
 	import { Buf, BufReader } from "economy/items"
 	import { untrack } from "svelte"
-	import Head from "#components/Head.svelte"
+	import AdminHeading from "#components/AdminHeading.svelte"
 	import SidebarShell from "#components/SidebarShell.svelte"
 	import TabData from "#components/TabData.ts"
 	import Transaction from "#components/Transaction.svelte"
@@ -17,15 +17,7 @@
 	)
 </script>
 
-<Head name={data.siteName} title="Transactions - Admin" />
-
-<div class="ctnr pb-6">
-	<h1>Transactions &ndash; Admin</h1>
-	<a href="/admin" class="no-underline">
-		<fa fa-caret-left></fa>
-		Back to panel
-	</a>
-</div>
+<AdminHeading siteName={data.siteName} title="Transactions" class="" />
 
 <SidebarShell bind:tabData class="max-w-300">
 	<table class="w-full">

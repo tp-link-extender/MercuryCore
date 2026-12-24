@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { untrack } from "svelte"
+	import AdminHeading from "#components/AdminHeading.svelte"
 	import Form from "#components/forms/Form.svelte"
 	import Input from "#components/forms/Input.svelte"
-	import Head from "#components/Head.svelte"
 	import SidebarShell from "#components/SidebarShell.svelte"
 	import Tab from "#components/Tab.svelte"
 	import TabData from "#components/TabData.ts"
@@ -22,15 +22,7 @@
 	)
 </script>
 
-<Head name={data.siteName} title="Accounts - Admin" />
-
-<div class="ctnr max-w-240 pb-6">
-	<h1>Accounts &ndash; Admin</h1>
-	<a href="/admin" class="no-underline">
-		<fa fa-caret-left></fa>
-		Back to panel
-	</a>
-</div>
+<AdminHeading siteName={data.siteName} title="Accounts" class="max-w-240" />
 
 <SidebarShell bind:tabData>
 	<Tab bind:tabData>

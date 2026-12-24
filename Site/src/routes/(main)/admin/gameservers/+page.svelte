@@ -1,10 +1,9 @@
 <script lang="ts">
-	
 	import { untrack } from "svelte"
-	import Head from "#components/Head.svelte"
+	import AdminHeading from "#components/AdminHeading.svelte"
 	import SidebarShell from "#components/SidebarShell.svelte"
 	import TabData from "#components/TabData.ts"
-import { formatDateTime } from "#lib/i18n.ts"
+	import { formatDateTime } from "#lib/i18n.ts"
 
 	const { data } = $props()
 
@@ -13,15 +12,7 @@ import { formatDateTime } from "#lib/i18n.ts"
 	)
 </script>
 
-<Head name={data.siteName} title="Gameservers - Admin" />
-
-<div class="ctnr max-w-240 pb-6">
-	<h1>Gameservers &ndash; Admin</h1>
-	<a href="/admin" class="no-underline">
-		<fa fa-caret-left></fa>
-		Back to panel
-	</a>
-</div>
+<AdminHeading siteName={data.siteName} title="Gameservers" class="max-w-240" />
 
 <SidebarShell bind:tabData class="max-w-240">
 	{#if !data.orbiterReachable}

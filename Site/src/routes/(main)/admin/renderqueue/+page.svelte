@@ -1,12 +1,11 @@
 <script lang="ts">
-	
 	import { untrack } from "svelte"
-	import Head from "#components/Head.svelte"
+	import AdminHeading from "#components/AdminHeading.svelte"
 	import SidebarShell from "#components/SidebarShell.svelte"
 	import Tab from "#components/Tab.svelte"
 	import TabData from "#components/TabData.ts"
 	import User from "#components/User.svelte"
-import { formatDateTime } from "#lib/i18n.ts"
+	import { formatDateTime } from "#lib/i18n.ts"
 
 	const { data } = $props()
 
@@ -27,15 +26,7 @@ import { formatDateTime } from "#lib/i18n.ts"
 	)
 </script>
 
-<Head name={data.siteName} title="Render queue - Admin" />
-
-<div class="ctnr max-w-280 pb-6">
-	<h1>Render queue &ndash; Admin</h1>
-	<a href="/admin" class="no-underline">
-		<fa fa-caret-left></fa>
-		Back to panel
-	</a>
-</div>
+<AdminHeading siteName={data.siteName} title="Render queue" />
 
 <SidebarShell bind:tabData class="max-w-280">
 	<Tab bind:tabData>
