@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { onMount } from "svelte"
+	import { flip } from "svelte/animate"
 	import { fromAction } from "svelte/attachments"
 	import { prefersReducedMotion } from "svelte/motion"
-	import { fade, fly } from "svelte/transition"
+	import { fade } from "svelte/transition"
 	import Head from "#components/Head.svelte"
 	import NotificationLink from "#components/NotificationLink.svelte"
 	import Pagination from "#components/Pagination.svelte"
@@ -69,6 +70,12 @@
 		const groups = groupNotifications(data.notificationItems, data.now, localTime)
 		return data.oldestFirst ? groups.toReversed() : groups
 	})
+	const entries = $derived(
+		dateGroups.flatMap(group => [
+			{ key: `group ${group.title}`, title: group.title },
+			...group.notifications.map(notification => ({ key: notification.id, notification })),
+		])
+	)
 	onMount(() => {
 		localTime = true
 	})
@@ -163,65 +170,65 @@
 			</div>
 		</div>
 
-		<!-- Changing filter, sort, or page fades the old list out over the new one, so both share a grid cell -->
-		<div class="grid grid-cols-[minmax(0,1fr)]">
-			{#key `${data.view} ${data.oldestFirst} ${data.currentPage}`}
+		<!-- Headings and rows share one list, so a notification can move between date groups, and those shown by both filters slide to their new positions -->
+		<div class="relative flex flex-col gap-1">
+			{#each entries as entry (entry.key)}
 				<div
-					class="col-start-1 row-start-1 flex min-w-0 flex-col gap-4"
-					in:fly={{ y: 8, duration: motion(200), delay: motion(100) }}
-					out:fade={{ duration: motion(100) }}>
-				{#each dateGroups as group (group.title)}
-					<section class="flex flex-col gap-1">
-						<h2 class="grey-text px-4 pb-1 text-sm">{group.title}</h2>
-						{#each group.notifications as notification (notification.id)}
-							<div class={["card notification-card min-h-14 items-stretch overflow-hidden transition-colors duration-300", { "bg-darker": notification.read, "font-semibold": !notification.read }]}>
-								<!-- The whole left end of the row selects the notification, not only the checkbox, and the whole height around the avatar opens the profile -->
-								<label class="flex shrink-0 cursor-pointer items-center pl-4 pr-2 hover:bg-white/5">
-									<input
-										type="checkbox"
-										name="notification"
-										form="mark-selected-notifications"
-										value={notification.id}
-										bind:group={selected}
-										aria-label={m.account_select_notification({ note: notification.note })}
-										class="shrink-0" />
-								</label>
-								<div class="flex min-w-0 flex-1 items-center gap-3 pr-4">
-									<User user={notification.sender} size="2.5rem" bg="background" class="shrink-0 self-stretch pl-2 [&>div]:self-center" />
-									<div class="min-w-0 flex flex-1 <sm:flex-col sm:items-center sm:justify-between gap-x-4 py-2">
-										<div class="min-w-0 break-words">
-											<div class="grey-text text-sm font-normal">
-												{notificationNotes[notification.type]?.() ?? notification.type}
-											</div>
-											<NotificationLink
-												{notification}
-												action={notificationUrl(data, "open")}
-												class="light-text break-words underline" />
-										</div>
-										<Time date={notification.created} class="grey-text text-sm font-normal shrink-0" />
+					animate:flip={{ duration: motion(250) }}
+					in:fade={{ duration: motion(200), delay: motion(100) }}
+					out:fade={{ duration: motion(150) }}>
+					{#if "title" in entry}
+						<h2 class="grey-text px-4 pt-3 pb-1 text-sm">{entry.title}</h2>
+					{:else}
+						{const notification = $derived(entry.notification)}
+						<div class={["card notification-card min-h-14 items-stretch overflow-hidden transition-colors duration-300", { "bg-darker": notification.read }]}>
+							<!-- The whole left end of the row selects the notification, not only the checkbox -->
+							<label class="flex shrink-0 cursor-pointer items-center pl-4 pr-2 hover:bg-white/5">
+								<input
+									type="checkbox"
+									name="notification"
+									form="mark-selected-notifications"
+									value={notification.id}
+									bind:group={selected}
+									aria-label={m.account_select_notification({ note: notification.note })}
+									class="shrink-0" />
+							</label>
+							<div class="flex min-w-0 flex-1 flex-col gap-1 py-2 pr-4 pl-2">
+								<div class="flex items-center gap-3">
+									<!-- the padding and matching negative margin enlarge what can be clicked without moving anything -->
+									<User user={notification.sender} size="2.5rem" bg="background" class="shrink-0 -my-2 -ml-2 py-2 pl-2" />
+									<div class="min-w-0 flex-1 break-words font-bold">
+										{notificationNotes[notification.type]?.() ?? notification.type}
 									</div>
-									<span class={["size-2 shrink-0 self-center rounded-full bg-violet-500 transition-opacity duration-300", { "opacity-0": notification.read }]}></span>
+									<Time date={notification.created} class="grey-text text-sm shrink-0" />
+									<span class={["size-2 shrink-0 rounded-full bg-violet-500 transition-opacity duration-300", { "opacity-0": notification.read }]}></span>
+								</div>
+								<div class="min-w-0 break-words">
+									<NotificationLink
+										{notification}
+										action={notificationUrl(data, "open")}
+										class="light-text break-words underline" />
 								</div>
 							</div>
-						{/each}
-					</section>
-				{:else}
-					<h2 class="pt-12 text-center">
-						{#if data.view === "unread"}
-							{m.account_no_unread_notifications()}
-						{:else if data.view === "all"}
-							{m.account_no_notifications()}
-						{:else}
-							{m.account_no_matching_notifications()}
-						{/if}
-					</h2>
-				{/each}
-				{#if data.pages > 1}
-					<Pagination totalPages={data.pages} />
-				{/if}
+						</div>
+					{/if}
 				</div>
-			{/key}
+			{/each}
 		</div>
+		{#if data.notificationItems.length === 0}
+			<h2 class="pt-12 text-center" in:fade={{ duration: motion(200), delay: motion(150) }}>
+				{#if data.view === "unread"}
+					{m.account_no_unread_notifications()}
+				{:else if data.view === "all"}
+					{m.account_no_notifications()}
+				{:else}
+					{m.account_no_matching_notifications()}
+				{/if}
+			</h2>
+		{/if}
+		{#if data.pages > 1}
+			<Pagination totalPages={data.pages} />
+		{/if}
 	</div>
 </div>
 
