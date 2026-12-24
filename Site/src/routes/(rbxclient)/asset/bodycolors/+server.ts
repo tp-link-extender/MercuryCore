@@ -38,11 +38,5 @@ export async function GET({ url }: RequestEvent) {
 		TORSO: colours.Torso,
 	})
 
-	return new Response(res, {
-		headers: {
-			"Cache-Control": "no-cache",
-			"Content-Type": "text/xml",
-			Pragma: "no-cache",
-		},
-	})
+	return new Response(res, { headers: xmlHeaders })
 }
