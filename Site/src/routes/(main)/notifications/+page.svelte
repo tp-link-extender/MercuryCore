@@ -70,12 +70,18 @@
 		const groups = groupNotifications(data.notificationItems, data.now, localTime)
 		return data.oldestFirst ? groups.toReversed() : groups
 	})
-	const entries = $derived(
-		dateGroups.flatMap(group => [
-			{ key: `group ${group.title}`, title: group.title },
-			...group.notifications.map(notification => ({ key: notification.id, notification })),
+	// When the old and new lists share no notifications, nothing has anywhere to slide to, so the headings are replaced along with the rows. Keeping them would slide them across the rows fading in and out
+	let generation = 0
+	let shown: string[] = []
+	const entries = $derived.by(() => {
+		const ids = data.notificationItems.map(notification => notification.id)
+		if (!ids.some(id => shown.includes(id))) generation++
+		shown = ids
+		return dateGroups.flatMap(group => [
+			{ key: `${generation} group ${group.title}`, title: group.title },
+			...group.notifications.map(notification => ({ key: `${generation} ${notification.id}`, notification })),
 		])
-	)
+	})
 	onMount(() => {
 		localTime = true
 	})
@@ -175,7 +181,7 @@
 			{#each entries as entry (entry.key)}
 				<div
 					animate:flip={{ duration: motion(250) }}
-					in:fade={{ duration: motion(200), delay: motion(100) }}
+					in:fade={{ duration: motion(200), delay: motion(150) }}
 					out:fade={{ duration: motion(150) }}>
 					{#if "title" in entry}
 						<h2 class="grey-text px-4 pt-3 pb-1 text-sm">{entry.title}</h2>
