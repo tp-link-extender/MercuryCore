@@ -4,7 +4,7 @@ import { catalogTabTypes, libraryTabTypes } from "#lib/assetTypes.ts"
 import { authorise } from "#lib/server/auth.ts"
 import { createdAssetIds } from "#lib/server/createdAssets.ts"
 import { libraryPage, libraryPageSize } from "#lib/server/db/catalog.ts"
-import { economyConnFailed } from "#lib/server/economy.ts"
+import { economyConnFailedMessage } from "#lib/server/economy.ts"
 import { Record } from "#lib/server/surreal.ts"
 import { getRequestEvent, query } from "$app/server"
 
@@ -30,7 +30,7 @@ export const getLibraryAssets = query(
 			assetType === catalogTabTypes.Hats ? 5 : undefined
 		)
 		const ids = await createdAssetIds(f, user.id)
-		if (!ids.ok) error(500, economyConnFailed)
+		if (!ids.ok) error(500, economyConnFailedMessage())
 		return libraryPage(
 			[...ids.value].map(id => Record("asset", id)),
 			assetType,

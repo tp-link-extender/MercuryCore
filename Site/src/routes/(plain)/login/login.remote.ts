@@ -11,7 +11,7 @@ import {
 } from "#lib/server/auth.ts"
 import { createSession } from "#lib/server/db/sessions.ts"
 import { authenticate, loginSchema as schema } from "#lib/server/login.ts"
-import { tooManyRequests } from "#lib/server/ratelimit.ts"
+import { tooManyRequestsMessage } from "#lib/server/ratelimit.ts"
 import type { ClientForm } from "#lib/validate.ts"
 import { form, getRequestEvent } from "$app/server"
 
@@ -25,7 +25,7 @@ export const formData: ClientForm<typeof schema.infer> = form(
 			{ _password, username },
 			getClientAddress
 		)
-		if (user === "limited") invalid(issues(tooManyRequests))
+		if (user === "limited") invalid(issues(tooManyRequestsMessage()))
 		if (user === "invalid") invalid(issues(m.login_invalid()))
 
 		const token = await createSession(user.id, user.hashedPassword)

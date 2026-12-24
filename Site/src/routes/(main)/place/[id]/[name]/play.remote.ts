@@ -7,7 +7,7 @@ import { authorise } from "#lib/server/auth.ts"
 import { placeFull } from "#lib/server/db/places.ts"
 import { startPlaying } from "#lib/server/db/playing.ts"
 import {
-	economyConnFailed,
+	economyConnFailedMessage,
 	ownsItem,
 	type ReturnErr,
 } from "#lib/server/economy.ts"
@@ -19,7 +19,7 @@ import {
 import {
 	ratelimited,
 	ratelimitKey,
-	tooManyRequests,
+	tooManyRequestsMessage,
 } from "#lib/server/ratelimit.ts"
 import { Record } from "#lib/server/surreal.ts"
 import { idTest } from "#lib/typeTests.ts"
@@ -43,7 +43,8 @@ export const join = command(playSchema, async ({ id, privateTicket }) => {
 	const userR = Record("user", user.id)
 
 	// Every claimed ticket is kept forever
-	if (ratelimitKey("join", user.id, 600, 30)) error(429, tooManyRequests)
+	if (ratelimitKey("join", user.id, 600, 30))
+		error(429, tooManyRequestsMessage())
 
 	// Only for telling the user early: the slot is taken when the client claims the ticket
 	if (await placeFull(placeR, userR)) return { full: true }
@@ -80,7 +81,7 @@ export const start = command(playSchema, async ({ id, privateTicket }) => {
 					"Dedicated gameserver start rate limited for id",
 					placeId
 				)
-				error(429, tooManyRequests)
+				error(429, tooManyRequestsMessage())
 			}
 		} else {
 			console.log("Requesting dedicated gameserver for id", placeId)
@@ -111,7 +112,7 @@ export const closeForm: ClientForm<typeof closeSchema.inferIn> = form(
 		// Not findPlace, as its private ticket check would hide private places from moderators
 		if (user.permissionLevel < 4) {
 			const owns = await ownsItem(f, user.id, new EconPlace(placeId))
-			if (!owns.ok) error(500, economyConnFailed)
+			if (!owns.ok) error(500, economyConnFailedMessage())
 			if (!owns.value) error(403, m.place_server_close_forbidden())
 		}
 

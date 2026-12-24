@@ -9,7 +9,7 @@ import {
 	reuploadSaved,
 	updateAsset,
 } from "#lib/server/db/catalog.ts"
-import { assetListing, economyConnFailed } from "#lib/server/economy.ts"
+import { assetListing, economyConnFailedMessage } from "#lib/server/economy.ts"
 import { isImage, isMesh, isRobloxModel } from "#lib/server/fileType.ts"
 import filter from "#lib/server/filter.ts"
 import { formFile } from "#lib/server/formFile.ts"
@@ -85,7 +85,7 @@ export const settingsForm: ClientForm<typeof schema.infer> = form(
 		if (forSale) {
 			const { fetch: f } = getRequestEvent()
 			const listing = await assetListing(f, assetId, asset.type)
-			if (!listing.ok) error(500, economyConnFailed)
+			if (!listing.ok) error(500, economyConnFailedMessage())
 			if (listing.value.inPackage)
 				invalid(issues.forSale(m.catalog_package_item_for_sale()))
 		}

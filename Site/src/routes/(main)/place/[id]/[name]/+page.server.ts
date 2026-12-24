@@ -6,7 +6,7 @@ import { assetRegex } from "#lib/paramTests.ts"
 import { authorise } from "#lib/server/auth.ts"
 import config from "#lib/server/config.ts"
 import { placePageOf } from "#lib/server/db/places.ts"
-import { economyConnFailed, itemOwner } from "#lib/server/economy.ts"
+import { economyConnFailedMessage, itemOwner } from "#lib/server/economy.ts"
 import { Record } from "#lib/server/surreal.ts"
 import { couldMatch, encode } from "#lib/urlName.ts"
 import type { PageServerLoadEvent } from "./$types"
@@ -29,7 +29,7 @@ export async function load({
 	if (!found) error(404, m.place_not_found())
 
 	const owner = await itemOwner(f, new EconPlace(id))
-	if (!owner.ok) error(500, economyConnFailed)
+	if (!owner.ok) error(500, economyConnFailedMessage())
 	const place = { ...found, ownerUser: owner.value }
 
 	const isOwner = place.ownerUser?.id === user.id

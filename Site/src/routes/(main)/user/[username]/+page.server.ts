@@ -6,7 +6,7 @@ import { authorise } from "#lib/server/auth.ts"
 import { ownedGroupsOf } from "#lib/server/db/groups.ts"
 import { ownedPlacesOf } from "#lib/server/db/places.ts"
 import { userPageOf } from "#lib/server/db/social.ts"
-import { economyConnFailed } from "#lib/server/economy.ts"
+import { economyConnFailedMessage } from "#lib/server/economy.ts"
 import { Record } from "#lib/server/surreal.ts"
 import type { PageServerLoadEvent } from "./$types"
 
@@ -20,7 +20,7 @@ export async function load({ fetch: f, locals, params }: PageServerLoadEvent) {
 	if (!userExists) error(404, m.account_not_found())
 
 	const inv = await inventory(f, new EconUser(userExists.id))
-	if (!inv.ok) error(500, economyConnFailed)
+	if (!inv.ok) error(500, economyConnFailedMessage())
 
 	const owned = [...inv.value.One]
 	const placeIds = owned.filter(i => i instanceof Place).map(i => i.ID)

@@ -8,7 +8,7 @@ import {
 	searchUsers,
 } from "#lib/server/db/search.ts"
 import { packageItemIds } from "#lib/server/packageItems.ts"
-import { ratelimited, tooManyRequests } from "#lib/server/ratelimit.ts"
+import { ratelimited, tooManyRequestsMessage } from "#lib/server/ratelimit.ts"
 import type { PageServerLoadEvent } from "./$types"
 
 export async function load({
@@ -31,7 +31,7 @@ export async function load({
 
 	// fuzzy scans are expensive, so repeat searches are limited per client
 	if (ratelimited("search", getClientAddress, 60, 30))
-		error(429, tooManyRequests)
+		error(429, tooManyRequestsMessage())
 
 	// TODO: make this full-text search because that would be much nicer
 	switch (category) {

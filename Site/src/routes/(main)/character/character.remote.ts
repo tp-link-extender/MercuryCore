@@ -26,9 +26,9 @@ import {
 	unequipAsset,
 	unequipPackage,
 } from "#lib/server/db/character.ts"
-import { economyConnFailed } from "#lib/server/economy.ts"
+import { economyConnFailedMessage } from "#lib/server/economy.ts"
 import { packageItems } from "#lib/server/packageItems.ts"
-import { ratelimited, tooManyRequests } from "#lib/server/ratelimit.ts"
+import { ratelimited, tooManyRequestsMessage } from "#lib/server/ratelimit.ts"
 import requestRender from "#lib/server/requestRender.ts"
 import { Record } from "#lib/server/surreal.ts"
 import { idTest } from "#lib/typeTests.ts"
@@ -62,12 +62,12 @@ async function getEquipData(id: string, requireVisible = true) {
 	const owns = await ownsOne(f, o, i)
 	if (!owns.ok) {
 		console.error("ownsOne failed")
-		error(500, economyConnFailed)
+		error(500, economyConnFailedMessage())
 	}
 	if (!owns.value) {
 		if (asset.type === 32) error(400, m.asset_not_owned())
 		const copies = await ownsMany(f, o, new LimitedAsset(assetId))
-		if (!copies.ok) error(500, economyConnFailed)
+		if (!copies.ok) error(500, economyConnFailedMessage())
 		if (copies.value <= 0) error(400, m.asset_not_owned())
 	}
 
@@ -182,7 +182,8 @@ export const regenForm = form(async () => {
 	const { locals, getClientAddress } = getRequestEvent()
 	const { user } = await authorise(locals)
 
-	if (ratelimited("regen", getClientAddress, 2)) error(429, tooManyRequests)
+	if (ratelimited("regen", getClientAddress, 2))
+		error(429, tooManyRequestsMessage())
 
 	// reported back so the page can say when the render didn't finish, instead of leaving the avatar as it was
 	return { rendered: await rerender(user) }

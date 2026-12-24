@@ -3,7 +3,7 @@ import { assetSearch } from "#lib/assetSearch.ts"
 import { authorise } from "#lib/server/auth.ts"
 import { searchAssets } from "#lib/server/db/search.ts"
 import { packageItemIds } from "#lib/server/packageItems.ts"
-import { ratelimited, tooManyRequests } from "#lib/server/ratelimit.ts"
+import { ratelimited, tooManyRequestsMessage } from "#lib/server/ratelimit.ts"
 import type { RequestEvent } from "./$types"
 
 export async function GET({
@@ -17,7 +17,7 @@ export async function GET({
 	if (!query) error(400, "Missing search query")
 
 	if (ratelimited("search", getClientAddress, 60, 30))
-		error(429, tooManyRequests)
+		error(429, tooManyRequestsMessage())
 
 	return Response.json(await searchAssets(query, await packageItemIds(f)))
 }

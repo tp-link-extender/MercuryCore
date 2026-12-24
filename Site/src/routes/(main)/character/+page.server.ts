@@ -8,7 +8,7 @@ import {
 	wardrobeOf,
 	wornStatesOf,
 } from "#lib/server/db/character.ts"
-import { economyConnFailed, ownedAssetIds } from "#lib/server/economy.ts"
+import { economyConnFailedMessage, ownedAssetIds } from "#lib/server/economy.ts"
 import { packageItems } from "#lib/server/packageItems.ts"
 import { Record } from "#lib/server/surreal.ts"
 import type { PageServerLoadEvent } from "./$types"
@@ -21,7 +21,7 @@ export async function load({ fetch: f, locals }: PageServerLoadEvent) {
 	if (!bodyColours) error(404, m.asset_user_not_found())
 
 	const ids = await ownedAssetIds(f, user.id)
-	if (!ids.ok) error(500, economyConnFailed)
+	if (!ids.ok) error(500, economyConnFailedMessage())
 	if (ids.value.size === 0) return { assets: [], bodyColours }
 
 	const assets = await wardrobeOf({

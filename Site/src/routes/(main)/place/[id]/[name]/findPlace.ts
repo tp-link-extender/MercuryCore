@@ -4,7 +4,7 @@ import { m } from "#lib/paraglide/messages.js"
 import { authorise } from "#lib/server/auth.ts"
 import constantTimeEqual from "#lib/server/constantTimeEqual.ts"
 import { placeFlagsOf } from "#lib/server/db/places.ts"
-import { economyConnFailed, ownsItem } from "#lib/server/economy.ts"
+import { economyConnFailedMessage, ownsItem } from "#lib/server/economy.ts"
 import { Record } from "#lib/server/surreal.ts"
 import { getRequestEvent } from "$app/server"
 
@@ -29,7 +29,7 @@ export async function findPlace(id: string, privateTicket: string) {
 	if (!place) error(404, m.place_not_found())
 
 	const owns = await ownsItem(f, user.id, new EconPlace(placeId))
-	if (!owns.ok) error(500, economyConnFailed)
+	if (!owns.ok) error(500, economyConnFailedMessage())
 
 	if (
 		!owns.value &&

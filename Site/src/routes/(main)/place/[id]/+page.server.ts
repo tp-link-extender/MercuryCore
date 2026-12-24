@@ -4,7 +4,7 @@ import { m } from "#lib/paraglide/messages.js"
 import { assetRegex } from "#lib/paramTests.ts"
 import { authorise } from "#lib/server/auth.ts"
 import { placeSummaryOf } from "#lib/server/db/places.ts"
-import { economyConnFailed, ownsItem } from "#lib/server/economy.ts"
+import { economyConnFailedMessage, ownsItem } from "#lib/server/economy.ts"
 import { encode } from "#lib/urlName.ts"
 import type { PageServerLoadEvent } from "./$types"
 
@@ -21,7 +21,7 @@ export async function load({ fetch: f, locals, params }: PageServerLoadEvent) {
 			user.id,
 			new EconPlace(Number(params.id))
 		)
-		if (!owns.ok) error(500, economyConnFailed)
+		if (!owns.ok) error(500, economyConnFailedMessage())
 
 		if (!place.privateServer || owns.value)
 			redirect(302, `/place/${params.id}/${encode(place.name)}`)

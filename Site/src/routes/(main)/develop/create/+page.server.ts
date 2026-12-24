@@ -2,7 +2,7 @@ import { error } from "@sveltejs/kit"
 import { prices } from "economy/api"
 import { m } from "#lib/paraglide/messages.js"
 import { authorise } from "#lib/server/auth.ts"
-import { economyConnFailed } from "#lib/server/economy.ts"
+import { economyConnFailedMessage } from "#lib/server/economy.ts"
 import type { PageServerLoadEvent } from "./$types"
 import assetTypes, { canCreateAssetType } from "./assetTypes"
 
@@ -18,7 +18,7 @@ export const load = async ({ url, locals, fetch: f }: PageServerLoadEvent) => {
 		error(403, m.develop_asset_type_forbidden())
 
 	const fees = user.permissionLevel < 3 ? await prices(f) : undefined
-	if (fees && !fees.ok) error(503, economyConnFailed)
+	if (fees && !fees.ok) error(503, economyConnFailedMessage())
 	return {
 		assetType,
 		assetTypes: selectable.filter(type =>

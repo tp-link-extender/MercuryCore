@@ -6,7 +6,7 @@ import { assetPageOf } from "#lib/server/db/catalog.ts"
 import {
 	assetListing,
 	assetStock,
-	economyConnFailed,
+	economyConnFailedMessage,
 } from "#lib/server/economy.ts"
 import {
 	assetThumbnailPath,
@@ -44,7 +44,7 @@ export async function load({ fetch: f, locals, params }: RequestEvent) {
 	const ownerResult = await assetListing(f, id, asset.type)
 	if (!ownerResult.ok) {
 		console.error("asset owner lookup failed")
-		error(500, economyConnFailed)
+		error(500, economyConnFailedMessage())
 	}
 	const { inPackage, owner, source } = ownerResult.value
 	const isOwner = owner?.id === user.id
@@ -57,7 +57,7 @@ export async function load({ fetch: f, locals, params }: RequestEvent) {
 		redirect(302, `/catalog/${id}/${slug}`)
 
 	const stock = await assetStock(f, source, new User(user.id))
-	if (!stock.ok) error(500, economyConnFailed)
+	if (!stock.ok) error(500, economyConnFailedMessage())
 
 	// what the buyer receives along with the package itself
 	const items =
