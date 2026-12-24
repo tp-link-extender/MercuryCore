@@ -99,19 +99,17 @@ import VersionBadge from "#components/VersionBadge.svelte"
 		</div>
 
 		<div class="flex flex-col justify-between gap-3">
+			{#if place.ownerUser?.id === user.id || user.permissionLevel >= 4}
+				<a
+					href="/place/{place.id}/{data.slug}/settings"
+					class="btn btn-sm btn-secondary self-start">
+					<fa fa-sliders class="pr-2" aria-hidden="true"></fa>
+					{m.nav_settings()}
+				</a>
+			{/if}
 			<div class="card bg-darker p-4 pb-6 block">
 				<div class="flex justify-between">
 					<h1 class="text-2xl">{place.name}</h1>
-					{#if place.ownerUser?.id === user.id || user.permissionLevel >= 4}
-						<div>
-							<a
-								aria-label={m.place_settings_label()}
-								href="/place/{place.id}/{data.slug}/settings"
-								class="btn btn-sm btn-secondary">
-								<fa fa-sliders></fa>
-							</a>
-						</div>
-					{/if}
 				</div>
 				<span class="flex py-2">
 					<b class="pr-2">{m.place_by()}</b>

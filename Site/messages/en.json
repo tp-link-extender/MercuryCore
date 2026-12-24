@@ -823,7 +823,6 @@
 	"place_launch_starting": "Starting server for \"{name}\"... This may take a minute.",
 	"place_launch_success": "\"{name}\" is ready to play! Have fun!",
 	"place_launch_waiting": "Get ready to join \"{name}\" by {owner}!",
-	"place_settings_label": "Place settings",
 	"place_by": "by",
 	"place_unknown_owner": "Unknown owner",
 	"place_online": "Online",
