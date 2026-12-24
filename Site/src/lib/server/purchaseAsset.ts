@@ -59,7 +59,7 @@ export async function purchaseAsset(
 				Record("user", user.id),
 				Record("user", owner.id),
 				"ItemPurchase",
-				`${user.username} just purchased your item ${asset.name}`,
+				asset.name,
 				String(id)
 			)
 		} catch (err) {

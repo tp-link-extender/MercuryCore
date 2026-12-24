@@ -7,7 +7,7 @@ IF array::len($accepted) > 0 {
 	UPDATE $notices SET read = true WHERE !read;
 
 	IF $user NOT IN $user2->friends->user AND $user2 NOT IN $user->friends->user {
-		LET $notice = fn::notify($user, $user2, "NewFriend", $note, $relativeId);
+		LET $notice = fn::notify($user, $user2, "NewFriend", NONE, $relativeId);
 		RELATE $user2->friends->$user SET notification = $notice[0].id;
 	};
 };

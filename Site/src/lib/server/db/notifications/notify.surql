@@ -1,1 +1,1 @@
-fn::notify($sender, $receiver, $type, $note, $relativeId);
+fn::notify($sender, $receiver, $type, $detail, $relativeId);

@@ -63,7 +63,7 @@ export const commentForm: ClientForm<typeof commentSchema.infer> = form(
 				Record("user", user.id),
 				Record("user", ownerId),
 				"AssetComment",
-				`${user.username} commented on your asset: ${filtered}`,
+				filtered,
 				newCommentId
 			)
 	}

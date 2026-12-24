@@ -139,7 +139,6 @@ const socialSetup = `
 	CREATE user:a, user:b;
 	LET $user = user:a;
 	LET $user2 = user:b;
-	LET $note = "Current";
 	LET $relativeId = "a";
 `
 
@@ -165,7 +164,7 @@ for (const [create, remove, type] of [
 			SELECT note, read FROM notification WHERE type = "${type}";
 		`)
 			expect(results.slice(-2)).toEqual([
-				["Current", "History"],
+				[null, "History"],
 				[{ note: "History", read: false }],
 			])
 		}
@@ -186,7 +185,7 @@ for (const action of ["acceptExisting", "decline"])
 		`)
 			expect(results.slice(-2)).toEqual([
 				[
-					{ note: "Current", read: true },
+					{ note: null, read: true },
 					{ note: "History", read: false },
 				],
 				[],
@@ -239,15 +238,95 @@ test.skipIf(!surreal)(
 		${sql("readSelected")}
 		LET $user = user:a;
 		LET $user2 = user:b;
-		LET $note = "Second";
 		${sql("../social/request")}
 		${sql("../social/cancel")}
 		SELECT note, read FROM notification;
 		SELECT * FROM request;
 	`)
-		expect(results.slice(-2)).toEqual([
-			[{ note: "Current", read: false }],
-			[],
+		expect(results.slice(-2)).toEqual([[{ note: null, read: false }], []])
+	}
+)
+
+const backfill = init.match(/UPDATE notification SET .+?;/gs)?.join("\n")
+
+test.skipIf(!surreal)(
+	"older notifications gain their detail once and keep their sentence",
+	() => {
+		const legacy = [
+			[
+				"AsssetComment",
+				"Al commented on your asset: a: b\\nc",
+				"a: b\nc",
+			],
+			["AssetComment", "Al commented on your asset: hi", "hi"],
+			[
+				"CommentReply",
+				"Al replied to your comment: x replied to your comment: y",
+				"x replied to your comment: y",
+			],
+			["AssetCommentReply", "Al replied to your comment: hi", "hi"],
+			["ForumPostReply", "Al replied to your post: hi", "hi"],
+			["ForumReplyReply", "Al replied to your reply: hi", "hi"],
+			["ItemPurchase", "Al just purchased your item: Hat", "Hat"],
+			[
+				"ItemPurchase",
+				"Al just purchased your item Hat: Red",
+				"Hat: Red",
+			],
+		]
+		const results = runQueries(`
+		${schema}
+		CREATE user:a, user:b;
+		${legacy
+			.map(
+				([type, note], i) =>
+					`RELATE user:a->notification:n${i}->user:b SET read=false, type="${type}", note="${note}", relativeId="r";`
+			)
+			.join("\n")}
+		${backfill}
+		${backfill}
+		SELECT id, type, detail, note != NONE AS kept FROM notification ORDER BY id;
+	`)
+		expect(results.at(-1)).toMatchObject(
+			legacy.map(([type, , detail]) => ({
+				detail,
+				kept: true,
+				type: type === "AsssetComment" ? "AssetComment" : type,
+			}))
+		)
+	}
+)
+
+test.skipIf(!surreal)(
+	"the list reports whether a quoted comment is still visible",
+	() => {
+		const comments = init.match(
+			/DEFINE TABLE OVERWRITE comment SCHEMAFULL.+?(?=DEFINE TABLE)/s
+		)?.[0]
+		const results = runQueries(`
+		${schema}
+		${comments}
+		CREATE user:a, user:b;
+		CREATE comment:shown SET type=["status"], visibility="Visible";
+		CREATE comment:gone SET type=["status"], visibility="Deleted";
+		CREATE comment:removed SET type=["status"], visibility="Moderated";
+		${["shown", "gone", "removed", "missing"]
+			.map(
+				(id, i) =>
+					`RELATE user:a->notification:n${i}->user:b SET read=false, type="CommentReply", detail="hi", relativeId="${id}";`
+			)
+			.join("\n")}
+		LET $user = user:b;
+		LET $pageSize = 10;
+		LET $offset = 0;
+		${notificationListQuery(list, false, true)}
+	`)
+		const rows = results.at(-1) as { commentVisibility?: string | null }[]
+		expect(rows.map(row => row.commentVisibility ?? null)).toEqual([
+			"Visible",
+			"Deleted",
+			"Moderated",
+			null,
 		])
 	}
 )

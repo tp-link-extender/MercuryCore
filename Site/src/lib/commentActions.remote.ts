@@ -54,7 +54,7 @@ export const replyForm = form(
 				Record("user", user.id),
 				Record("user", creatorId),
 				"CommentReply",
-				`${user.username} replied to your comment: ${filtered}`,
+				filtered,
 				newCommentId
 			)
 	}

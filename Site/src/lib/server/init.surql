@@ -119,12 +119,30 @@ DEFINE TABLE OVERWRITE moderation SCHEMAFULL TYPE RELATION FROM user TO user ENF
 DEFINE TABLE OVERWRITE notification SCHEMAFULL TYPE RELATION FROM user TO user ENFORCED;
 	DEFINE FIELD OVERWRITE id ON notification TYPE string;
 	DEFINE FIELD OVERWRITE created ON notification TYPE datetime DEFAULT ALWAYS time::now();
-	DEFINE FIELD OVERWRITE note ON notification TYPE string;
+	# The English sentence saved by older versions of the Site, only shown if a notification can't be translated
+	DEFINE FIELD OVERWRITE note ON notification TYPE option<string>;
+	# The quoted comment or item name, which the sentence is built around when it's shown
+	DEFINE FIELD OVERWRITE detail ON notification TYPE option<string>;
 	DEFINE FIELD OVERWRITE read ON notification TYPE bool;
 	DEFINE FIELD OVERWRITE relativeId ON notification TYPE string;
 	DEFINE FIELD OVERWRITE type ON notification TYPE string;
 	DEFINE INDEX IF NOT EXISTS notificationRecipientCreated ON notification FIELDS out, created;
 	DEFINE INDEX IF NOT EXISTS notificationRecipientReadCreated ON notification FIELDS out, read, created;
+# Early asset comments were saved with a misspelt type
+UPDATE notification SET type = "AssetComment" WHERE type = "AsssetComment";
+# Fill in detail from the sentences saved by older versions, which are kept in case this needs to be run differently
+UPDATE notification SET detail = array::join(array::slice(string::split(note, " commented on your asset: "), 1), " commented on your asset: ")
+	WHERE detail = NONE AND note != NONE AND type IN ["AssetComment"] AND string::contains(note, " commented on your asset: ");
+UPDATE notification SET detail = array::join(array::slice(string::split(note, " replied to your comment: "), 1), " replied to your comment: ")
+	WHERE detail = NONE AND note != NONE AND type IN ["AssetCommentReply", "CommentReply"] AND string::contains(note, " replied to your comment: ");
+UPDATE notification SET detail = array::join(array::slice(string::split(note, " replied to your post: "), 1), " replied to your post: ")
+	WHERE detail = NONE AND note != NONE AND type IN ["ForumPostReply"] AND string::contains(note, " replied to your post: ");
+UPDATE notification SET detail = array::join(array::slice(string::split(note, " replied to your reply: "), 1), " replied to your reply: ")
+	WHERE detail = NONE AND note != NONE AND type IN ["ForumReplyReply"] AND string::contains(note, " replied to your reply: ");
+UPDATE notification SET detail = array::join(array::slice(string::split(note, " just purchased your item: "), 1), " just purchased your item: ")
+	WHERE detail = NONE AND note != NONE AND type IN ["ItemPurchase"] AND string::contains(note, " just purchased your item: ");
+UPDATE notification SET detail = array::join(array::slice(string::split(note, " just purchased your item "), 1), " just purchased your item ")
+	WHERE detail = NONE AND note != NONE AND type IN ["ItemPurchase"] AND string::contains(note, " just purchased your item ");
 
 BEGIN TRANSACTION;
 DEFINE TABLE OVERWRITE place SCHEMAFULL TYPE NORMAL;
@@ -447,9 +465,9 @@ DEFINE FUNCTION OVERWRITE fn::getComments($comment: record<comment>, $depth: num
 	FROM $comment;
 };
 
-DEFINE FUNCTION OVERWRITE fn::notify($sender: record, $receiver: record, $type: string, $note: string, $relativeId: string) {
+DEFINE FUNCTION OVERWRITE fn::notify($sender: record, $receiver: record, $type: string, $detail: option<string>, $relativeId: string) {
 	RETURN RELATE $sender->notification->$receiver CONTENT {
-		note: $note,
+		detail: $detail,
 		read: false,
 		relativeId: $relativeId,
 		type: $type,

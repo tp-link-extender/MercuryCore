@@ -25,9 +25,8 @@ export type Pair = {
 	user2: RecordId<"user">
 }
 
-/** The notification an action sends, and the id it's about, such as the acting user's. */
+/** What the notification an action sends is about, such as the acting user. */
 export interface Notice {
-	note: string
 	relativeId: string
 }
 

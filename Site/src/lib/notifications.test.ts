@@ -3,6 +3,7 @@ import {
 	notificationNotes,
 	notificationOptions,
 	notificationSelection,
+	notificationText,
 	notificationUrl,
 	selectionLabel,
 } from "./notifications.ts"
@@ -45,4 +46,39 @@ test("comment replies share a display label", () => {
 	expect(notificationNotes.AssetCommentReply()).toBe(
 		notificationNotes.CommentReply()
 	)
+})
+
+test("notification sentences are built from their parts", () => {
+	const username = "Al"
+	const detail = "hi"
+	expect(notificationText({ type: "Follower", username })).toBe(
+		"Al is now following you!"
+	)
+	expect(notificationText({ detail, type: "ItemPurchase", username })).toBe(
+		"Al just purchased your item hi"
+	)
+	expect(notificationText({ detail, type: "CommentReply", username })).toBe(
+		"Al replied to your comment: hi"
+	)
+})
+
+test("hidden comments are never quoted, even by an older sentence", () => {
+	const note = "Al commented on your asset: secret"
+	for (const detail of ["secret", undefined])
+		expect(
+			notificationText({
+				detail,
+				hidden: true,
+				note,
+				type: "AssetComment",
+				username: "Al",
+			})
+		).toBe("Al commented on your asset.")
+})
+
+test("the saved sentence is used when one can't be built", () => {
+	for (const type of ["AssetComment", "Message"] as const)
+		expect(notificationText({ note: "Old", type, username: "Al" })).toBe(
+			"Old"
+		)
 })

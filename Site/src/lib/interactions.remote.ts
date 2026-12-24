@@ -40,8 +40,7 @@ async function getInteractData(username: string) {
 	return { pair, user }
 }
 
-const acceptNotice = (user: { id: string; username: string }): Notice => ({
-	note: `${user.username} is now friends with you!`,
+const acceptNotice = (user: { id: string }): Notice => ({
 	relativeId: user.id,
 })
 
@@ -52,10 +51,7 @@ export const followForm = form(schema, async ({ id: username }, issues) => {
 	const limit = ratelimitRemoteKey(issues, "follow", user.id, 600, 30)
 	if (limit) invalid(limit)
 
-	await follow(pair, {
-		note: `${user.username} is now following you!`,
-		relativeId: user.id,
-	})
+	await follow(pair, { relativeId: user.id })
 })
 
 export const unfollowForm = form(schema, async ({ id: username }) => {
@@ -82,10 +78,7 @@ export const requestForm = form(schema, async ({ id: username }, issues) => {
 		return
 	}
 
-	await requestFriend(pair, {
-		note: `${user.username} has sent you a friend request.`,
-		relativeId: user.id,
-	})
+	await requestFriend(pair, { relativeId: user.id })
 })
 
 export const cancelForm = form(schema, async ({ id: username }) => {

@@ -1,5 +1,5 @@
 import { notificationPageSize } from "#lib/notificationPageSize.ts"
-import type { NotificationType } from "#lib/notifications.ts"
+import { type NotificationType, notificationText } from "#lib/notifications.ts"
 import { dbQuery } from "#lib/server/db/query.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
 import countQuery from "./notifications/count.surql"
@@ -18,12 +18,36 @@ export interface Notification {
 	id: string
 	// set by the route from the type, and read by the client
 	link?: string
+	// the translated sentence
 	note: string
 	read: boolean
 	relativeId?: string
 	sender: BasicUser
 	type: NotificationType
 }
+
+interface NotificationRow extends Omit<Notification, "note"> {
+	commentVisibility?: string
+	detail?: string
+	note?: string
+}
+
+const present = ({
+	commentVisibility,
+	detail,
+	note,
+	...notification
+}: NotificationRow): Notification => ({
+	...notification,
+	note: notificationText({
+		detail,
+		// Comments from before the current comment system can't be found, so are still quoted
+		hidden: commentVisibility != null && commentVisibility !== "Visible",
+		note,
+		type: notification.type,
+		username: notification.sender.username,
+	}),
+})
 
 export interface NotificationDestination {
 	relativeId?: string
@@ -41,9 +65,10 @@ export async function notificationSummary(user: RecordId<"user">): Promise<{
 	unreadNotificationCount: number
 	notification: Notification | undefined
 }> {
-	const [unreadNotificationCount, [notification]] = await dbQuery<
-		[number, Notification[]]
+	const [unreadNotificationCount, [row]] = await dbQuery<
+		[number, NotificationRow[]]
 	>(toastQuery, { offset: 0, pageSize: 1, user })
+	const notification = row && present(row)
 	if (notification) delete notification.relativeId
 	return { notification, unreadNotificationCount }
 }
@@ -60,27 +85,28 @@ export async function notificationsOf(
 	{ unreadOnly, page, oldestFirst }: NotificationListOptions
 ): Promise<Notification[]> {
 	const query = notificationListQuery(listQuery, unreadOnly, oldestFirst)
-	const [notifications] = await dbQuery<[Notification[]]>(query, {
+	const [rows] = await dbQuery<[NotificationRow[]]>(query, {
 		offset: (page - 1) * notificationPageSize,
 		pageSize: notificationPageSize,
 		user,
 	})
-	return notifications
+	return rows.map(present)
 }
 
 /**
  * Sends a notification from one user to another.
  * @param type The kind of notification, such as "Follower" or "AssetComment", which decides its link.
+ * @param detail The quoted comment or item name.
  * @param relativeId The id of what the notification is about.
  */
 export async function notify(
 	sender: RecordId<"user">,
 	receiver: RecordId<"user">,
 	type: NotificationType,
-	note: string,
+	detail: string,
 	relativeId: string
 ): Promise<void> {
-	await dbQuery(notifyQuery, { note, receiver, relativeId, sender, type })
+	await dbQuery(notifyQuery, { detail, receiver, relativeId, sender, type })
 }
 
 /**

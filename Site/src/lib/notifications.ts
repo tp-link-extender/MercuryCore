@@ -20,6 +20,70 @@ export const notificationNotes = Object.freeze({
 
 export type NotificationType = keyof typeof notificationNotes
 
+interface Sentence {
+	detail?: string
+	username: string
+}
+
+interface QuotingSentence {
+	quoted: (inputs: { username: string; detail: string }) => string
+	unquoted: (inputs: { username: string }) => string
+}
+
+const commentReply: QuotingSentence = {
+	quoted: m.notification_text_comment_reply,
+	unquoted: m.notification_text_comment_reply_hidden,
+}
+
+const commentSentences: { [_: string]: QuotingSentence } = Object.freeze({
+	AssetComment: {
+		quoted: m.notification_text_asset_comment,
+		unquoted: m.notification_text_asset_comment_hidden,
+	},
+	AssetCommentReply: commentReply,
+	CommentReply: commentReply,
+	ForumPostReply: {
+		quoted: m.notification_text_post_reply,
+		unquoted: m.notification_text_post_reply_hidden,
+	},
+	ForumReplyReply: {
+		quoted: m.notification_text_reply_reply,
+		unquoted: m.notification_text_reply_reply_hidden,
+	},
+})
+
+/**
+ * Builds the sentence of a notification in the current locale.
+ * @param hidden Whether the quoted comment has been deleted or moderated.
+ * @param note The sentence saved by older versions of the Site, used if a translated one can't be built.
+ */
+export function notificationText({
+	type,
+	username,
+	detail,
+	hidden = false,
+	note = "",
+}: Sentence & {
+	type: NotificationType
+	hidden?: boolean
+	note?: string
+}): string {
+	if (type === "Follower") return m.notification_text_follower({ username })
+	if (type === "FriendRequest")
+		return m.notification_text_friend_request({ username })
+	if (type === "NewFriend")
+		return m.notification_text_new_friend({ username })
+
+	const comment = commentSentences[type]
+	// The saved sentence quotes the comment too, so it must not be used for a hidden one
+	if (comment && hidden) return comment.unquoted({ username })
+	if (detail == null) return note
+	if (comment) return comment.quoted({ detail, username })
+	return type === "ItemPurchase"
+		? m.notification_text_item_purchase({ detail, username })
+		: note
+}
+
 interface ListOptions {
 	currentPage?: number
 	oldestFirst: boolean
