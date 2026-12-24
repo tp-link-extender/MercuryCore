@@ -126,7 +126,6 @@
 									checked={banner.textLight}
 									onchange={e =>
 										e.currentTarget.form?.requestSubmit()}
-									id="bannerTextLight"
 									class="valid" />
 							</form>
 							{banner.textLight ? "Light" : "Dark"}
