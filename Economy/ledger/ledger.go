@@ -158,7 +158,25 @@ func (l *Ledger) OwnsMany(o Owner, i CanOwnMany) Quantity {
 	return inv.Many[i]
 }
 
-func (l *Ledger) transferHistory(n int, keep func(Transfer) bool) (twids []TransferWithID, err error) {
+// decodeTransfer reads one entry of the ledger bucket.
+func decodeTransfer(k, v []byte) (TransferWithID, error) {
+	t, err := DeserialiseTransfer(bytes.NewReader(v))
+	if err != nil {
+		return TransferWithID{}, fmt.Errorf("decode transfer: %w", err)
+	}
+
+	id, err := DeserialiseTransferID(k)
+	if err != nil {
+		return TransferWithID{}, fmt.Errorf("decode transfer ID: %w", err)
+	}
+
+	return TransferWithID{
+		ID: id,
+		Transfer: t,
+	}, nil
+}
+
+func (l *Ledger) TransferHistory(n int) (twids []TransferWithID, err error) {
 	// funky return ordering
 	return twids, l.db.View(func(tx *bolt.Tx) error {
 		bucket := tx.Bucket(bucketNameBytes)
@@ -169,32 +187,16 @@ func (l *Ledger) transferHistory(n int, keep func(Transfer) bool) (twids []Trans
 		c := bucket.Cursor()
 
 		for k, v := c.Last(); v != nil && len(twids) < n; k, v = c.Prev() {
-			t, err := DeserialiseTransfer(bytes.NewReader(v))
+			twid, err := decodeTransfer(k, v)
 			if err != nil {
-				return fmt.Errorf("decode transfer: %w", err)
+				return err
 			}
 
-			if keep != nil && !keep(t) {
-				continue
-			}
-
-			id, err := DeserialiseTransferID(k)
-			if err != nil {
-				return fmt.Errorf("decode transfer ID: %w", err)
-			}
-
-			twids = append(twids, TransferWithID{
-				ID: id,
-				Transfer: t,
-			})
+			twids = append(twids, twid)
 		}
 
 		return nil
 	})
-}
-
-func (l *Ledger) TransferHistory(n int) (twids []TransferWithID, err error) {
-	return l.transferHistory(n, nil)
 }
 
 func (l *Ledger) TransferHistoryOwner(n int, o Owner) (twids []TransferWithID, err error) {
@@ -230,20 +232,12 @@ func (l *Ledger) TransferHistoryOwner(n int, o Owner) (twids []TransferWithID, e
 				continue
 			}
 
-			t, err := DeserialiseTransfer(bytes.NewReader(v))
+			twid, err := decodeTransfer(tidBytes, v)
 			if err != nil {
-				return fmt.Errorf("decode transfer: %w", err)
+				return err
 			}
 
-			id, err := DeserialiseTransferID(tidBytes)
-			if err != nil {
-				return fmt.Errorf("decode transfer ID: %w", err)
-			}
-
-			twids = append(twids, TransferWithID{
-				ID: id,
-				Transfer: t,
-			})
+			twids = append(twids, twid)
 		}
 
 		return nil
@@ -919,17 +913,12 @@ func (l *Ledger) backfillOwnerIndex() error {
 		}
 
 		return bucket.ForEach(func(k, v []byte) error {
-			t, err := DeserialiseTransfer(bytes.NewReader(v))
+			twid, err := decodeTransfer(k, v)
 			if err != nil {
-				return fmt.Errorf("decode transfer: %w", err)
+				return err
 			}
 
-			tid, err := DeserialiseTransferID(k)
-			if err != nil {
-				return fmt.Errorf("decode transfer ID: %w", err)
-			}
-
-			return indexTransfer(tx, tid, t)
+			return indexTransfer(tx, twid.ID, twid.Transfer)
 		})
 	})
 }
