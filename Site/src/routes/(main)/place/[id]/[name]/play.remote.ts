@@ -15,7 +15,7 @@ import {
 	startGameserver,
 } from "#lib/server/orbiter.ts"
 import {
-	ratelimit,
+	ratelimited,
 	ratelimitKey,
 	tooManyRequests,
 } from "#lib/server/ratelimit.ts"
@@ -63,7 +63,7 @@ export const start = command(playSchema, async ({ id, privateTicket }) => {
 	let request = pendingStarts.get(placeId)
 	if (!request) {
 		const limited =
-			ratelimit("serverstart", getClientAddress, 20) ||
+			ratelimited("serverstart", getClientAddress, 20) ||
 			ratelimitKey("serverstart", user.id, 20)
 		if (limited) {
 			const servers = await listGameservers(f)

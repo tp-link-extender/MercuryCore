@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import {
 	addressNetwork,
-	ratelimit,
 	ratelimited,
 	ratelimitKey,
 	ratelimitRemote,
@@ -62,23 +61,12 @@ describe("ratelimited", () => {
 	})
 })
 
-describe("ratelimit", () => {
-	test("returns a 429 failure once the limit is passed", () => {
-		const c = category()
-		expect(ratelimit(c, address, 60, 1)).toBeUndefined()
-
-		const failure = ratelimit(c, address, 60, 1)
-		expect(failure?.status).toBe(429)
-		expect(failure?.data).toEqual({ msg: tooManyRequests })
-	})
-})
-
 describe("ratelimitKey", () => {
 	test("counts each key separately", () => {
 		const c = category()
-		expect(ratelimitKey(c, "user-a", 60, 1)).toBeUndefined()
-		expect(ratelimitKey(c, "user-b", 60, 1)).toBeUndefined()
-		expect(ratelimitKey(c, "user-a", 60, 1)?.status).toBe(429)
+		expect(ratelimitKey(c, "user-a", 60, 1)).toBe(false)
+		expect(ratelimitKey(c, "user-b", 60, 1)).toBe(false)
+		expect(ratelimitKey(c, "user-a", 60, 1)).toBe(true)
 	})
 })
 

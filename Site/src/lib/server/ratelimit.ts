@@ -1,13 +1,12 @@
 // TODO: Possibly move this to the database instead of server state
 
 import { isIPv6 } from "node:net"
-import { fail } from "@sveltejs/kit"
 import type { Issues } from "#lib/validate.ts"
 import { FixedWindow } from "./fixedWindow"
 
 const windows = new FixedWindow()
 
-const msg = "Too many requests"
+export const tooManyRequests = "Too many requests"
 
 /**
  * Gives the network an address belongs to, for counting requests by.
@@ -39,27 +38,25 @@ export const clientAddress = (getClientAddress: () => string) => {
 }
 
 /**
- * Counts a request under a key chosen by the caller, such as a username, instead of the client's address.
+ * Like `ratelimited`, but counts requests under a key chosen by the caller, such as a username, instead of the client's address.
  * @param category The category to ratelimit by.
  * @param key What to count requests by within the category.
  * @param timeWindow The length of the time window in seconds.
  * @param maxRequests The maximum number of requests allowed in the time window.
  * @returns Whether the request is over the limit.
  */
-function hit(
+export function ratelimitKey(
 	category: string,
 	key: string,
 	timeWindow: number,
 	maxRequests = 1
-) {
+): boolean {
 	if (windows.hit(`${key}\0${category}`, timeWindow * 1000, maxRequests))
 		return false
 
 	console.log(`Ratelimited ${category}`)
 	return true
 }
-
-export const tooManyRequests = msg
 
 /** Whether a request is over the limit, for callers that report the failure themselves.
  * @param category The category to ratelimit by.
@@ -73,48 +70,12 @@ export function ratelimited(
 	timeWindow: number,
 	maxRequests = 1
 ) {
-	return hit(
+	return ratelimitKey(
 		category,
 		clientAddress(getClientAddress),
 		timeWindow,
 		maxRequests
 	)
-}
-
-/** Allows for a function to be ratelimited by a category, and returns a 429 failure if too many requests are sent.
- * @param category The category to ratelimit by.
- * @param getClientAddress The client's IP address, set by the adapter. Behind a proxy this relies on ADDRESS_HEADER and XFF_DEPTH being set.
- * @param timeWindow The length of the time window in seconds. It starts at the first request, and the count resets when it ends.
- * @param maxRequests The maximum number of requests allowed in the time window.
- * @returns A failure with a "Too many requests" message, if the ratelimit is exceeded.
- * @example
- *	const limit = ratelimit("comment", getClientAddress, 5)
- *	if (limit) return limit
- */
-export function ratelimit(
-	category: string,
-	getClientAddress: () => string,
-	timeWindow: number,
-	maxRequests = 1
-) {
-	if (hit(category, clientAddress(getClientAddress), timeWindow, maxRequests))
-		return fail(429, { msg })
-}
-
-/** Like `ratelimit`, but counts requests under a key chosen by the caller, such as a username, instead of the client's address.
- * @param category The category to ratelimit by.
- * @param key What to count requests by within the category.
- * @param timeWindow The length of the time window in seconds.
- * @param maxRequests The maximum number of requests allowed in the time window.
- * @returns A failure with a "Too many requests" message, if the ratelimit is exceeded.
- */
-export function ratelimitKey(
-	category: string,
-	key: string,
-	timeWindow: number,
-	maxRequests = 1
-) {
-	if (hit(category, key, timeWindow, maxRequests)) return fail(429, { msg })
 }
 
 /** Allows for a remote form function to be ratelimited by a category, and returns a 429 issue if too many requests are sent.
@@ -135,8 +96,8 @@ export function ratelimitRemote(
 	timeWindow: number,
 	maxRequests = 1
 ) {
-	if (hit(category, clientAddress(getClientAddress), timeWindow, maxRequests))
-		return issues(msg)
+	if (ratelimited(category, getClientAddress, timeWindow, maxRequests))
+		return issues(tooManyRequests)
 }
 
 /** Like `ratelimitRemote`, but counts requests under a key chosen by the caller, such as a username, instead of the client's address.
@@ -153,5 +114,6 @@ export function ratelimitRemoteKey(
 	timeWindow: number,
 	maxRequests = 1
 ) {
-	if (hit(category, key, timeWindow, maxRequests)) return issues(msg)
+	if (ratelimitKey(category, key, timeWindow, maxRequests))
+		return issues(tooManyRequests)
 }
