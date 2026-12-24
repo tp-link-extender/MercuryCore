@@ -31,6 +31,14 @@
 {/if}
 
 <style>
+	/* An unread notification is a button, so it doesn't get the hover colour of a link */
+	span {
+		transition: 0.2s color;
+	}
+	button:hover span {
+		color: var(--grey-text);
+	}
+
 	.preview {
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
