@@ -54,7 +54,7 @@ const dataSchema = type({
 
 const uploadLimit = (
 	issues: Issues,
-	category: "placeUpload" | "placeThumbnailUpload",
+	category: "placeUpload" | "placeImageUpload",
 	userId: string
 ): ReturnType<Issues> | undefined =>
 	ratelimitRemote(
@@ -78,7 +78,7 @@ export const viewForm: ClientForm<typeof viewSchema.inferIn> = form(
 		if (!nname) return issues.name("Place must have a name")
 		if (icon && icon.size > 1e6) return issues.icon(m.place_icon_size())
 
-		// Every changed description is kept in the place's history, and encoding an icon is slow, so changes can't be unlimited
+		// Every changed description is kept in the place's history, so changes can't be unlimited
 		const viewLimit = ratelimitRemoteKey(
 			issues,
 			"placeView",
@@ -88,25 +88,28 @@ export const viewForm: ClientForm<typeof viewSchema.inferIn> = form(
 		)
 		if (viewLimit) return viewLimit
 
-		let preview: Uint8Array | undefined
-		if (thumbnail && thumbnail.size > 0) {
-			if (thumbnail.size > 20e6)
-				return issues.thumbnail(m.place_thumbnail_size())
-			const limit = uploadLimit(issues, "placeThumbnailUpload", user.id)
+		if (thumbnail && thumbnail.size > 20e6)
+			return issues.thumbnail(m.place_thumbnail_size())
+		// Encoding an icon can take several seconds
+		if (icon?.size || thumbnail?.size) {
+			const limit = uploadLimit(issues, "placeImageUpload", user.id)
 			if (limit) return limit
+		}
+
+		let preview: Uint8Array | undefined
+		if (thumbnail && thumbnail.size > 0)
 			try {
 				preview = await preparePlaceThumbnail(thumbnail)
 			} catch {
 				return issues.thumbnail(m.place_thumbnail_invalid())
 			}
-		}
 
 		let iconImage: Uint8Array | undefined
 		if (icon && icon.size > 0)
 			try {
 				iconImage = await sharp(await readSafeImageBuffer(icon))
 					.resize(270, 270)
-					.avif({ effort: 9 })
+					.avif({ effort: 6 })
 					.toBuffer()
 			} catch {
 				return issues.icon(m.place_icon_invalid())
