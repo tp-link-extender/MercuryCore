@@ -129,6 +129,7 @@
 				<label>
 					<span>{m.catalog_from()} <output>{formatNumber(filters.from)}</output></span>
 					<input type="range" min="0" max="999" value={filters.from}
+						style="--fill: {(filters.from / 999) * 100}%"
 						oninput={event => {
 							filters.from = Math.min(event.currentTarget.valueAsNumber, filters.to)
 							event.currentTarget.valueAsNumber = filters.from
@@ -138,6 +139,7 @@
 				<label>
 					<span>{m.catalog_to()} <output>{formatNumber(filters.to)}</output></span>
 					<input type="range" min="0" max="999" value={filters.to}
+						style="--fill: {(filters.to / 999) * 100}%"
 						oninput={event => {
 							filters.to = Math.max(event.currentTarget.valueAsNumber, filters.from)
 							event.currentTarget.valueAsNumber = filters.to
@@ -206,14 +208,43 @@
 		display: flex;
 		justify-content: space-between;
 	}
+	/* Drawn here, as browsers may give a native slider a light track even in a dark colour scheme */
 	input[type="range"] {
+		appearance: none;
 		background: transparent;
 		border: none;
-		appearance: auto;
-		color-scheme: dark;
-		accent-color: var(--accent-primary, #8951ed);
+		padding: 0;
+		height: 1rem;
 		width: 100%;
 		cursor: pointer;
+		--colour: var(--accent-primary, #8951ed);
+		--track: linear-gradient(to right, var(--colour) var(--fill), var(--accent2) var(--fill));
+	}
+	input[type="range"]::-webkit-slider-runnable-track {
+		height: 0.375rem;
+		border-radius: 1rem;
+		background: var(--track);
+	}
+	input[type="range"]::-webkit-slider-thumb {
+		appearance: none;
+		width: 1rem;
+		height: 1rem;
+		/* centres the thumb on the thinner track */
+		margin-top: -0.3125rem;
+		border-radius: 50%;
+		background: var(--colour);
+	}
+	input[type="range"]::-moz-range-track {
+		height: 0.375rem;
+		border-radius: 1rem;
+		background: var(--track);
+	}
+	input[type="range"]::-moz-range-thumb {
+		width: 1rem;
+		height: 1rem;
+		border: none;
+		border-radius: 50%;
+		background: var(--colour);
 	}
 	@media (max-width: 767px) {
 		section {
