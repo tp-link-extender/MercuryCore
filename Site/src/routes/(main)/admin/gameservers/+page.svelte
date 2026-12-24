@@ -16,11 +16,11 @@
 
 <SidebarShell bind:tabData>
 	{#if !data.orbiterReachable}
-		<p class="text-red-500">
+		<h2 class="text-center text-red-500">
 			Orbiter unreachable: gameservers cannot be listed while it does not respond.
-		</p>
+		</h2>
 	{:else if data.gameservers.length === 0}
-		<p>No gameservers are running.</p>
+		<h2 class="text-center">No gameservers are running.</h2>
 	{:else}
 		<div class="overflow-x-auto">
 			<table class="w-full">

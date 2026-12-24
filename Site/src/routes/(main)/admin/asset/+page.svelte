@@ -30,7 +30,7 @@
 		<AssetApprove {asset} {num} total={data.assets.length} onissue={message => reviewIssue = message} />
 	{/each}
 	{#if !data.assets.length && !data.thumbnails.length}
-		<p class="col-span-full">No assets are waiting for review.</p>
+		<h2 class="col-span-full text-center">No assets are waiting for review.</h2>
 	{/if}
 	{#if data.pages > 1}
 		<div class="col-span-full">

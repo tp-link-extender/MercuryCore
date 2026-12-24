@@ -45,7 +45,7 @@
 					</tr>
 				{:else}
 					<tr>
-						<td colspan="5">No reports to review.</td>
+						<td colspan="5"><h3 class="text-center pt-6">No reports to review.</h3></td>
 					</tr>
 				{/each}
 			</tbody>

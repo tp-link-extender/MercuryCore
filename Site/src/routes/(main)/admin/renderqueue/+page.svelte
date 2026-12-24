@@ -81,7 +81,7 @@
 						</table>
 					</div>
 				{:else}
-					<p>No renders currently in progress.</p>
+					<h3 class="text-center pt-6">No renders currently in progress.</h3>
 				{/if}
 			</div>
 		</div>

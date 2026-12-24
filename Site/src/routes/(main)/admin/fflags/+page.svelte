@@ -67,7 +67,7 @@
 					</tr>
 				{:else}
 					<tr>
-						<td colspan="3">No flags are set. Add one above.</td>
+						<td colspan="3"><h3 class="text-center pt-6">No flags are set. Add one above.</h3></td>
 					</tr>
 				{/each}
 			</tbody>
