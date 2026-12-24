@@ -61,7 +61,7 @@
 </script>
 
 <form {...formData} {...rest} {@attach watchBlocked}>
-	<fieldset class={inline ? "input-group" : "pb-2"}>
+	<fieldset class={inline ? "input-group" : "pb-2 max-w-200"}>
 		{@render children()}
 		{#if submit}
 			<button
