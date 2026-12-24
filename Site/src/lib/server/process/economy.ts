@@ -5,14 +5,28 @@ const cwd = "../Economy"
 const name = `Economy${process.platform === "win32" ? ".exe" : ""}`
 const path = `${cwd}/${name}`
 
-const startEconomy = async () => {
+async function needsBuild(): Promise<boolean> {
+	const executable = Bun.file(path)
+	if (!(await executable.exists())) return true
+
+	const builtAt = executable.lastModified
+	const inputs = new Bun.Glob("**/*.{go,mod,sum}")
+	for await (const file of inputs.scan({ cwd })) {
+		if (/^cmd[\\/]/.test(file) || file.endsWith("_test.go")) continue
+		if (Bun.file(`${cwd}/${file}`).lastModified > builtAt) return true
+	}
+
+	return false
+}
+
+async function startEconomy(): Promise<void> {
 	// Kept on globalThis rather than in this module, for the same reason as the SurrealDB start
 	if (globalThis.mercuryEconomyStarted) return
 	globalThis.mercuryEconomyStarted = true
 
-	if (!(await Bun.file(path).exists())) {
+	if (await needsBuild()) {
 		console.log(
-			"Economy service does not exist. Attempting to build it with Go..."
+			"Building the missing or outdated Economy service with Go..."
 		)
 		try {
 			const exitCode = await Bun.spawn(["go", "build"], { cwd }).exited
@@ -43,7 +57,7 @@ const startEconomy = async () => {
 		proc.kill()
 	})
 
-	void proc.exited.then(() => {
+	proc.exited.then(() => {
 		console.error("Economy service process exited unexpectedly.")
 		process.exit(1)
 	})
