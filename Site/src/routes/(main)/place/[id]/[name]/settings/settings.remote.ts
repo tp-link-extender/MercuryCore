@@ -52,6 +52,9 @@ const dataSchema = type({
 	id: idTest,
 })
 
+const editablePlace = (id: string): ReturnType<typeof ownedPlace> =>
+	ownedPlace(id, "You do not have permission to update this page.")
+
 const uploadLimit = (
 	issues: Issues,
 	category: "placeUpload" | "placeImageUpload",
@@ -68,10 +71,7 @@ const uploadLimit = (
 export const viewForm: ClientForm<typeof viewSchema.inferIn> = form(
 	viewSchema,
 	async ({ id, name, icon, thumbnail, description }, issues) => {
-		const { placeId, user } = await ownedPlace(
-			id,
-			"You do not have permission to update this page."
-		)
+		const { placeId, user } = await editablePlace(id)
 
 		// An empty name would leave the place with no page URL to open
 		const nname = name.trim()
@@ -150,10 +150,7 @@ export const viewForm: ClientForm<typeof viewSchema.inferIn> = form(
 export const networkForm: ClientForm<typeof networkSchema.inferIn> = form(
 	networkSchema,
 	async ({ id, clientVersion, maxPlayers }) => {
-		const { placeId } = await ownedPlace(
-			id,
-			"You do not have permission to update this page."
-		)
+		const { placeId } = await editablePlace(id)
 
 		await updatePlaceNetwork(placeId, {
 			clientVersion,
@@ -170,10 +167,7 @@ export const networkForm: ClientForm<typeof networkSchema.inferIn> = form(
 export const privacyForm: ClientForm<typeof privacySchema.inferIn> = form(
 	privacySchema,
 	async ({ id, privateServer }) => {
-		const { placeId } = await ownedPlace(
-			id,
-			"You do not have permission to update this page."
-		)
+		const { placeId } = await editablePlace(id)
 
 		await setPlacePrivacy(placeId, Boolean(privateServer))
 		return { success: "Privacy settings updated successfully!" }
@@ -183,12 +177,9 @@ export const privacyForm: ClientForm<typeof privacySchema.inferIn> = form(
 export const privatelinkForm: ClientForm<typeof ticketSchema.inferIn> = form(
 	ticketSchema,
 	async ({ id }) => {
-		const { placeId: linkPlaceId } = await ownedPlace(
-			id,
-			"You do not have permission to update this page."
-		)
+		const { placeId } = await editablePlace(id)
 
-		await regeneratePrivateTicket(linkPlaceId)
+		await regeneratePrivateTicket(placeId)
 		return { success: "Regenerated!" }
 	}
 )
@@ -196,10 +187,7 @@ export const privatelinkForm: ClientForm<typeof ticketSchema.inferIn> = form(
 export const dataForm: ClientForm<typeof dataSchema.inferIn> = form(
 	dataSchema,
 	async ({ id, file }, issues) => {
-		const { placeId: dataPlaceId, user } = await ownedPlace(
-			id,
-			"You do not have permission to update this page."
-		)
+		const { placeId, user } = await editablePlace(id)
 
 		const { fetch: f } = getRequestEvent()
 		const limit = uploadLimit(issues, "placeUpload", user.id)
@@ -209,7 +197,7 @@ export const dataForm: ClientForm<typeof dataSchema.inferIn> = form(
 		if (file.size > 100e6)
 			return issues.file("File must be less than 100MB in size")
 		try {
-			if (!(await publishPlace(f, dataPlaceId, file)))
+			if (!(await publishPlace(f, placeId, file)))
 				return issues.file(
 					"File must be a Roblox place file (XML or binary)"
 				)
