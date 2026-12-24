@@ -1,8 +1,9 @@
 import { error, type RequestEvent } from "@sveltejs/kit"
+import { m } from "#lib/paraglide/messages.js"
 import {
 	ratelimited,
 	ratelimitKey,
-	tooManyRequests,
+	tooManyRequestsMessage,
 } from "#lib/server/ratelimit.ts"
 
 export function studioVersion(request: Request): "2013" | "2016" {
@@ -11,9 +12,9 @@ export function studioVersion(request: Request): "2013" | "2016" {
 	const version =
 		request.headers.get("x-mercury-studio-version") ?? agentYear ?? null
 	if (agentYear && agentYear !== version)
-		error(400, "Conflicting Studio versions")
+		error(400, m.client_conflicting_studio_versions())
 	if (version !== "2013" && version !== "2016")
-		error(400, "Unsupported Studio version")
+		error(400, m.client_unsupported_studio_version())
 	return version
 }
 
@@ -31,15 +32,16 @@ export function studioUpload(
 		error(403, "Forbidden")
 	const mime = request.headers.get("content-type")?.split(";", 1)[0]
 	if (mime !== (create ? "multipart/form-data" : "application/octet-stream"))
-		error(415, "Invalid upload type")
+		error(415, m.client_invalid_upload_type())
 	const size = Number(request.headers.get("content-length"))
 	if (!Number.isSafeInteger(size) || size <= 0)
-		error(400, "Missing place data")
-	if (size > 100e6 + (create ? 16384 : 0)) error(413, "Place exceeds 100 MB")
+		error(400, m.client_missing_place_data())
+	if (size > 100e6 + (create ? 16384 : 0))
+		error(413, m.client_place_too_large())
 	if (
 		ratelimited("placeUpload", getClientAddress, 3600, 60) ||
 		ratelimitKey("placeUploadUser", user.id, 3600, 20)
 	)
-		error(429, tooManyRequests)
+		error(429, tooManyRequestsMessage())
 	return { size, user }
 }

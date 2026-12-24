@@ -36,8 +36,8 @@ export async function POST(event: RequestEvent): Promise<Response> {
 	const file = form.get("file")
 	const settings = form.get("settings")
 	if (!(file instanceof File) || typeof settings !== "string")
-		error(400, "Missing place or settings")
-	if (file.size > 100e6) error(413, "Place exceeds 100 MB")
+		error(400, m.client_missing_place_or_settings())
+	if (file.size > 100e6) error(413, m.client_place_too_large())
 	const fields = new URLSearchParams(settings)
 	const publicationId = fields.get("publicationId") ?? ""
 	if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(publicationId))
@@ -52,7 +52,7 @@ export async function POST(event: RequestEvent): Promise<Response> {
 		description.length > 1000 ||
 		!maxPlayersTest.allows(maxPlayers)
 	)
-		error(400, "Invalid game settings")
+		error(400, m.client_invalid_game_settings())
 	const publicationKey = `${user.id}:${publicationId}`
 	const hash = createHash("sha256").update(
 		JSON.stringify([version, settings])
@@ -87,7 +87,7 @@ export async function POST(event: RequestEvent): Promise<Response> {
 	if (issue) error(limit === undefined ? 503 : 409, issue)
 	const price = await prices(event.fetch)
 	if (!price.ok || String(price.value.placePrice) !== fields.get("price"))
-		error(409, "Check the current price before creating a game")
+		error(409, m.client_check_current_price())
 	try {
 		const game = await createGame(
 			event.fetch,
@@ -106,7 +106,7 @@ export async function POST(event: RequestEvent): Promise<Response> {
 		if (err instanceof PlaceLimitReachedError && limit !== undefined)
 			error(409, m.place_creation_limit({ limit }))
 		if (err instanceof InvalidPlaceUploadError)
-			error(422, "Invalid place file")
+			error(422, m.client_invalid_place_file())
 		// A simultaneous request may have reserved the key since the first lookup.
 		const existing = await previousPublication()
 		if (existing) return existing

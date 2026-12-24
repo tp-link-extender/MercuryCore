@@ -12,7 +12,7 @@
 </script>
 
 <svelte:head>
-	<title>{name} Studio</title>
+	<title>{m.client_studio_title({ siteName: name })}</title>
 </svelte:head>
 
 <LoginShell {name} {tagline} {descriptions} embedded pad>

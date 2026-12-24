@@ -28,7 +28,7 @@
 		toolboxLink({ ...filters, library: tab === tabs[1], page: 1 })
 </script>
 
-<Head name="{name} Studio" title={m.toolbox_title()} />
+<Head name={m.client_studio_title({ siteName: name })} title={m.toolbox_title()} />
 <main data-account={account}>
 	{#if filters.legacy}
 		<dialog data-scripts={m.toolbox_enable_scripts()} data-error={m.toolbox_action_failed()}>

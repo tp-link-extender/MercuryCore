@@ -44,7 +44,7 @@
 		? m.studio_create_new_count({ count: placeCount, limit }) : m.studio_create_new())
 </script>
 
-<Head name="{name} Studio" {title} />
+<Head name={m.client_studio_title({ siteName: name })} {title} />
 
 <NavbarShell
 	siteName={name}

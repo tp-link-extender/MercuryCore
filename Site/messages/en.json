@@ -1107,5 +1107,17 @@
 	"public_statistics_friends_per_user": "Friends per user",
 	"public_statistics_followers_per_user": "Followers per user",
 	"public_email_invalid": "must be a valid RFC-5321 email address",
-	"public_recovery_token_invalid": "must be a valid recovery token"
+	"public_recovery_token_invalid": "must be a valid recovery token",
+	"client_studio_title": "{siteName} Studio",
+	"client_place_file_not_found": "Place file not found",
+	"client_invalid_place_file": "Invalid place file",
+	"client_incomplete_place_upload": "Incomplete place upload",
+	"client_missing_place_or_settings": "Missing place or settings",
+	"client_place_too_large": "Place exceeds 100 MB",
+	"client_invalid_game_settings": "Invalid game settings",
+	"client_check_current_price": "Check the current price before creating a game",
+	"client_conflicting_studio_versions": "Conflicting Studio versions",
+	"client_unsupported_studio_version": "Unsupported Studio version",
+	"client_invalid_upload_type": "Invalid upload type",
+	"client_missing_place_data": "Missing place data"
 }

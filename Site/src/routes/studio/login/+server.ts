@@ -6,7 +6,7 @@ import config from "#lib/server/config.ts"
 import { createSession, isModerated } from "#lib/server/db/sessions.ts"
 import { authenticate, loginSchema } from "#lib/server/login.ts"
 import { mobilePost } from "#lib/server/mobileSession.ts"
-import { tooManyRequests } from "#lib/server/ratelimit.ts"
+import { tooManyRequestsMessage } from "#lib/server/ratelimit.ts"
 import { studioPage } from "../studioPage.ts"
 import type { RequestEvent } from "./$types"
 import StudioLogin from "./StudioLogin.svelte"
@@ -48,7 +48,7 @@ export async function POST(event: RequestEvent): Promise<Response> {
 	if (!loginSchema.allows(credentials))
 		return page(event, m.login_invalid(), 400)
 	const user = await authenticate(credentials, event.getClientAddress)
-	if (user === "limited") return page(event, tooManyRequests, 429)
+	if (user === "limited") return page(event, tooManyRequestsMessage(), 429)
 	if (user === "invalid") return page(event, m.login_invalid(), 401)
 	const { id } = user.id
 	if (typeof id !== "string") throw new TypeError("Invalid user ID")
