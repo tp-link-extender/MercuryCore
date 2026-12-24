@@ -20,7 +20,7 @@ COPY --from=install --chown=bun:bun /app/Site/node_modules /app/Site/node_module
 COPY --chown=bun:bun Economy/client Economy/client
 COPY --chown=bun:bun Assets Assets
 COPY --chown=bun:bun Site Site
-COPY --chown=bun:bun mercury.core.ts mercury.core.ts
+COPY --chown=bun:bun mercury.core.ts package.json ./
 WORKDIR /app/Site
 # Placeholders satisfy the build-time env check; the real values are passed at runtime
 RUN ORBITER_KEY=build-placeholder OPEN_CLOUD_KEY=build-placeholder bun run build

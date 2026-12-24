@@ -6,7 +6,7 @@ import extractorSvelte from "@unocss/extractor-svelte"
 import UnoCSS from "unocss/vite"
 import { defineConfig, type PluginOption } from "vite"
 import devtoolsJson from "vite-plugin-devtools-json"
-import rawConfig from "../mercury.core"
+import rawConfig from "../mercury.core.ts"
 
 /* oxlint-disable typescript/no-unsafe-type-assertion -- URL.origin always has the scheme://host shape the CSP type wants */
 const orbiterOrigin = new URL(rawConfig.Orbiter.PublicURL)
@@ -23,7 +23,11 @@ const withoutIndexHtml = (plugins: PluginOption[]): PluginOption[] =>
 
 export default defineConfig({
 	// the landing page's 3D scene pulls in three.js, which is inherently larger than the default 500 kB warning limit
-	build: { chunkSizeWarningLimit: 1000 },
+	build: {
+		chunkSizeWarningLimit: 1000,
+		// The timings of plugins aren't a problem with the code, so don't warn about them
+		rolldownOptions: { checks: { bundlerTimings: false } },
+	},
 	plugins: [
 		paraglideVitePlugin({
 			emitTsDeclarations: true,

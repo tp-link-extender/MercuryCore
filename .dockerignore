@@ -5,6 +5,7 @@
 !Economy/client
 !Economy/client/**
 !mercury.core.ts
+!package.json
 
 Economy/mydb.db
 Economy/Economy
