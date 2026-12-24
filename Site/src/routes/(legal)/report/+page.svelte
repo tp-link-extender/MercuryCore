@@ -23,7 +23,7 @@
 		Tell us how you think {subject} is breaking the rules.
 	</h2>
 
-	<Form {formData}>
+	<Form {formData} submit="<fa fa-flag></fa> Submit">
 		<Select
 			{formData}
 			options={reports}

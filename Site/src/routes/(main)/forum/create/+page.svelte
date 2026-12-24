@@ -18,7 +18,7 @@
 </div>
 
 <div class="ctnr pt-12 light-text">
-	<Form {formData} submit="Post">
+	<Form {formData} submit="<fa fa-paper-plane-top></fa> Post">
 		<!-- <Input
 			{formData}
 			name="title"

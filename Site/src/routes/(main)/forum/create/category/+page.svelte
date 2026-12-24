@@ -12,7 +12,7 @@
 <h1 class="ctnr">Create a forum category</h1>
 
 <div class="ctnr pt-12 light-text">
-	<Form {formData} submit="Create">
+	<Form {formData} submit="<fa fa-plus></fa> Create">
 		<Input
 			{formData}
 			name="name"

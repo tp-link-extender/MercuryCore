@@ -17,7 +17,7 @@
 {#if data.creationIssue}
 	<p role="alert" class="ctnr pt-12 text-red-500">{data.creationIssue}</p>
 {:else}
-	<Form {formData} nopad class="ctnr pt-12 light-text" submit="Create">
+	<Form {formData} class="ctnr pt-12 light-text" submit="<fa fa-plus></fa> Create">
 		<Input
 			{formData}
 			name="name"

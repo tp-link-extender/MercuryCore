@@ -28,7 +28,7 @@
 		<a href="/register" class="no-underline">{m.nav_register()}</a>
 	</p>
 
-	<Form {formData} class="pt-6" submit={m.recover_submit()}>
+	<Form {formData} class="pt-6" submit="<fa fa-envelope></fa> {m.recover_submit()}">
 		<Input
 			{formData}
 			column

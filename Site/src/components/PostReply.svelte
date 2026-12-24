@@ -25,6 +25,7 @@
 			{#if pending}
 				{m.common_working()}
 			{:else}
+				<fa fa-message class="pr-2"></fa>
 				{m.comment_comment()}
 			{/if}
 		</button>

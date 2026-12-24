@@ -34,7 +34,7 @@
 			<a href="/register" class="no-underline">{m.nav_register()}</a>
 		</p>
 
-		<Form {formData} class="pt-6" submit={m.nav_login()}>
+		<Form {formData} class="pt-6" submit="<fa fa-right-to-bracket></fa> {m.nav_login()}">
 			<Input
 				{formData}
 				column

@@ -15,7 +15,7 @@
 	{formData}
 	nopad
 	class="ctnr pt-12 light-text"
-	submit="Create ({data.currencySymbol}{data.price})">
+	submit="<fa fa-plus></fa> Create ({data.currencySymbol}{data.price})">
 	<Input
 		{formData}
 		name="name"

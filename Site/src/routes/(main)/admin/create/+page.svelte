@@ -53,7 +53,7 @@
 			formData={formData}
 			nopad
 			enctype="multipart/form-data"
-			submit={submitLabel}>
+			submit="<fa fa-plus></fa> {submitLabel}">
 			<Select
 				formData={formData}
 				options={Object.values(types)}

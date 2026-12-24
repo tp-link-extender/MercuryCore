@@ -21,7 +21,7 @@
 <AdminHeading siteName={data.siteName} title="FFlags" />
 
 {#snippet flagEditor()}
-	<Form formData={setForm} submit="Save flag">
+	<Form formData={setForm} submit="<fa fa-save></fa> Save flag">
 		<Input
 			formData={setForm}
 			name="name"

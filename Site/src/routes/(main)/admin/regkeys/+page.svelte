@@ -31,7 +31,7 @@
 
 <SidebarShell bind:tabData>
 	<Tab bind:tabData>
-		<Form {formData} submit="Create">
+		<Form {formData} submit="<fa fa-plus></fa> Create">
 			<Input
 				{formData}
 				name="enableRegKeyCustom"

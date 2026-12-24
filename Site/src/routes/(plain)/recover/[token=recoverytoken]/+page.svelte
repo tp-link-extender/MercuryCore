@@ -32,7 +32,7 @@
 			</a>
 		</p>
 
-		<Form {formData} class="pt-6" submit={m.recover_reset_submit()}>
+		<Form {formData} class="pt-6" submit="<fa fa-key></fa> {m.recover_reset_submit()}">
 			<input {...formData.fields.token.as("hidden", data.token)} />
 			<Input
 				{formData}

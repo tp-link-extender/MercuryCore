@@ -56,7 +56,7 @@
 			<a href="/login" class="no-underline">{m.nav_login()}</a>
 		</p>
 
-		<Form formData={register} class="pt-6" submit={m.nav_register()}>
+		<Form formData={register} class="pt-6" submit="<fa fa-user-plus></fa> {m.nav_register()}">
 			<Input
 				formData={register}
 				column
@@ -109,7 +109,7 @@
 		<Form
 			formData={initialAccount}
 			class="pt-6"
-			submit={m.register_initial_submit()}>
+			submit="<fa fa-user-plus></fa> {m.register_initial_submit()}">
 			<Input
 				formData={initialAccount}
 				column

@@ -30,6 +30,7 @@
 			{players.length}/{maxPlayers} currently playing
 		</div>
 		<button onclick={onJoin} id="join" class="btn btn-sm btn-primary">
+			<fa fa-play class="pr-2"></fa>
 			Join server
 		</button>
 		{#if canClose}

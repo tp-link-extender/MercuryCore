@@ -287,6 +287,7 @@
 			<a
 				class="btn btn-primary"
 				href="https://setup.{data.domain}/{launcherFile}">
+				<fa fa-download class="pr-2"></fa>
 				Download launcher
 			</a>
 		{/if}
