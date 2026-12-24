@@ -168,7 +168,7 @@
 		id={bodyPart}
 		popover="auto"
 		class="light-text p-4">
-		<h1 class="text-lg pb-2">Choose a {bodyPart} color</h1>
+		<h1 class="text-lg pb-2">Choose a {bodyPart} colour</h1>
 		<div class="text-left max-w-108 flex flex-wrap gap-2">
 			{#each brickColours as colour}
 				{@const swatchForm = paintForms[`${bodyPart}-${colour}`]}
