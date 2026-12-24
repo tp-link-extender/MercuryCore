@@ -1,5 +1,6 @@
 import { error, redirect } from "@sveltejs/kit"
 import { PackageSource, User } from "economy/types"
+import { m } from "#lib/paraglide/messages.js"
 import { authorise } from "#lib/server/auth.ts"
 import { assetPageOf } from "#lib/server/db/catalog.ts"
 import {
@@ -17,20 +18,27 @@ import { Record } from "#lib/server/surreal.ts"
 import { couldMatch, encode } from "#lib/urlName.ts"
 import type { RequestEvent } from "./$types"
 
+// Functions, so each message is translated in the request's locale
 const noTexts = Object.freeze([
-	"Cancel",
-	"No thanks",
-	"I've reconsidered",
-	"Not really",
-	"Nevermind",
+	m.comment_cancel,
+	m.asset_no_thanks,
+	m.asset_reconsidered,
+	m.asset_not_really,
+	m.asset_nevermind,
 ])
-const failTexts = Object.freeze(["Bruh", "Okay", "Aight", "Rip", "Aw man..."])
+const failTexts = Object.freeze([
+	m.asset_fail_bruh,
+	m.asset_fail_okay,
+	m.asset_fail_aight,
+	m.asset_fail_rip,
+	m.asset_fail_aw_man,
+])
 
 export async function load({ fetch: f, locals, params }: RequestEvent) {
 	const { user } = await authorise(locals)
 	const id = Number(params.id)
 	const asset = await assetPageOf(id, Record("user", user.id))
-	if (!asset) error(404, "Not Found")
+	if (!asset) error(404, m.asset_not_found())
 
 	// resolve the source's owner to the profile data the page uses
 	const ownerResult = await assetListing(f, id, asset.type)
@@ -42,7 +50,7 @@ export async function load({ fetch: f, locals, params }: RequestEvent) {
 	const isOwner = owner?.id === user.id
 	// Pending and moderated assets are only shown to their owner and to Catalog Managers and above, so their name and description stay private until approved
 	if (asset.visibility !== "Visible" && !isOwner && user.permissionLevel < 3)
-		error(404, "Not Found")
+		error(404, m.asset_not_found())
 
 	const slug = encode(asset.name)
 	if (!couldMatch(asset.name, params.name))
@@ -76,8 +84,8 @@ export async function load({ fetch: f, locals, params }: RequestEvent) {
 			items,
 			price: BigInt(asset.price),
 		},
-		failText: failTexts[Math.floor(Math.random() * failTexts.length)],
-		noText: noTexts[Math.floor(Math.random() * noTexts.length)],
+		failText: failTexts[Math.floor(Math.random() * failTexts.length)](),
+		noText: noTexts[Math.floor(Math.random() * noTexts.length)](),
 		owned: stock.value.owned,
 		owner,
 		purchaseId: crypto.randomUUID(),

@@ -5,6 +5,8 @@
 	import SidebarShell from "#components/SidebarShell.svelte"
 	import TabData from "#components/TabData.ts"
 	import { catalogTabTypes } from "#lib/assetTypes.ts"
+	import { m } from "#lib/paraglide/messages.js"
+	import { emptyMessage } from "../character/emptyMessage.ts"
 	import { getAsset } from "./inventory.remote"
 
 	const { data } = $props()
@@ -29,9 +31,9 @@
 	const assets = $derived(await getAsset(tabType))
 </script>
 
-<Head name={data.siteName} title="Inventory" />
+<Head name={data.siteName} title={m.nav_inventory()} />
 
-<h1 class="ctnr pb-8">Inventory</h1>
+<h1 class="ctnr pb-8">{m.nav_inventory()}</h1>
 
 <SidebarShell bind:tabData syncUrl>
 	<div class="w-full min-w-0">
@@ -48,13 +50,13 @@
 			</div>
 		{:else}
 			<h2 class="pt-12 text-center">
-				You don't have any {tabData.currentTab} yet.
+				{emptyMessage(tabData.currentTab)}
 			</h2>
 			{#if Object.hasOwn(catalogTabTypes, tabData.currentTab)}
 				<h3 class="pt-4 text-center">
-					Head to the
-					<a href="/catalog?tab={tabData.currentTab}">Catalog</a>
-					to get some!
+					{m.asset_head_to_before()}
+					<a href="/catalog?tab={tabData.currentTab}">{m.nav_catalog()}</a>
+					{m.asset_head_to_after()}
 				</h3>
 			{/if}
 		{/if}

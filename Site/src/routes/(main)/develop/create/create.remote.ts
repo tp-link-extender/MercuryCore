@@ -45,7 +45,7 @@ const schema = type({
 		.enumerated(...assetTypes)
 		// TODO: compare with the other method in admin creation flow
 		.configure({
-			problem: "must be a valid asset type",
+			problem: () => m.asset_type_invalid(),
 		}),
 })
 
@@ -173,7 +173,7 @@ export const formData: ClientForm<typeof schema.infer> = form(
 		} catch (e) {
 			console.error(e)
 		}
-		if (!stored) invalid(issues("Failed to create asset"))
+		if (!stored) invalid(issues(m.asset_create_failed()))
 
 		let outcome: Outcome
 		try {
@@ -202,7 +202,7 @@ export const formData: ClientForm<typeof schema.infer> = form(
 		} catch (e) {
 			console.error("Saving asset files failed")
 			console.error(e)
-			invalid(issues("Failed to save asset files"))
+			invalid(issues(m.asset_save_files_failed()))
 		}
 		if (outcome === "rejected") invalid(issues(m.catalog_upload_failed()))
 		if (outcome === "unknown") {

@@ -1,5 +1,6 @@
 import { error } from "@sveltejs/kit"
 import { allowedTypes, packageWearable } from "#lib/character.ts"
+import { m } from "#lib/paraglide/messages.js"
 import { authorise } from "#lib/server/auth.ts"
 import { bodyColoursOf } from "#lib/server/db/appearance.ts"
 import {
@@ -17,7 +18,7 @@ export type Asset = WardrobeAsset
 export async function load({ fetch: f, locals }: PageServerLoadEvent) {
 	const { user } = await authorise(locals)
 	const bodyColours = await bodyColoursOf(user.username)
-	if (!bodyColours) error(404, "User not found")
+	if (!bodyColours) error(404, m.asset_user_not_found())
 
 	const ids = await ownedAssetIds(f, user.id)
 	if (!ids.ok) error(500, economyConnFailed)

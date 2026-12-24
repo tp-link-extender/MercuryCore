@@ -5,6 +5,7 @@
 	import Head from "#components/Head.svelte"
 	import types from "#lib/assetTypes.ts"
 	import { assetUploadOptions } from "#lib/assetUpload.ts"
+	import { formatNumber } from "#lib/i18n.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { autoApproveAssets } from "#lib/permissionLevels.ts"
 	import { reuploadForm, settingsForm } from "./settings.remote.js"
@@ -15,14 +16,14 @@
 	const upload = $derived(assetUploadOptions(types[data.type]))
 </script>
 
-<Head name={data.siteName} title="{data.name} Settings" />
+<Head name={data.siteName} title={m.asset_settings_title({ name: data.name })} />
 
 <div class="ctnr light-text">
 	<div class="pb-4">
-		<h1>Configure {data.name}</h1>
+		<h1>{m.asset_configure({ name: data.name })}</h1>
 		<a href="/catalog/{data.id}/{data.slug}" class="no-underline">
 			<fa fa-caret-left></fa>
-			Back to asset
+			{m.asset_back()}
 		</a>
 	</div>
 
@@ -32,40 +33,40 @@
 	<Form
 		formData={settingsForm}
 		enctype="multipart/form-data"
-		submit=" <fa fa-save></fa> Save changes">
+		submit=" <fa fa-save></fa> {m.asset_save_changes()}">
 		<input {...settingsForm.fields.id.as("hidden", String(data.id))} />
 		<Input
 			formData={settingsForm}
 			name="name"
-			label="Name"
+			label={m.asset_name()}
 			defaultValue={data.name}
-			placeholder="Make sure to make it accurate" />
+			placeholder={m.develop_asset_name_placeholder()} />
 		<Textarea
 			formData={settingsForm}
 			name="description"
-			label="Description"
+			label={m.studio_description()}
 			defaultValue={data.description ?? undefined}
-			placeholder="Up to 1,000 characters" />
+			placeholder={m.develop_asset_description_placeholder({ maxLength: formatNumber(1000) })} />
 		<Input
 			formData={settingsForm}
 			type="number"
 			name="price"
-			label="Price"
+			label={m.asset_price()}
 			defaultValue={data.price.toString()} />
 		<Input
 			formData={settingsForm}
 			type="checkbox"
 			name="forSale"
-			label="For sale"
+			label={m.develop_asset_for_sale()}
 			defaultValue={data.forSale} />
 	</Form>
 
 	<hr />
 
 	<div class="pt-6 pb-4">
-		<h2 class="text-xl">Reupload asset</h2>
+		<h2 class="text-xl">{m.asset_reupload_heading()}</h2>
 		<p class="grey-text">
-			Replace the file for this asset.
+			{m.asset_reupload_description()}
 			{#if data.visibility === "Moderated" && user.permissionLevel < 4}
 				{m.catalog_reupload_moderated()}
 			{:else if autoApproveAssets(user.permissionLevel)}
@@ -82,20 +83,20 @@
 		<Form
 			formData={reuploadForm}
 			enctype="multipart/form-data"
-			submit=" <fa fa-upload></fa> Upload file">
+			submit=" <fa fa-upload></fa> {m.asset_upload_file()}">
 			<input {...reuploadForm.fields.id.as("hidden", String(data.id))} />
 			<Input
 				formData={reuploadForm}
 				type="file"
 				name="asset"
-				label="New asset file"
+				label={m.asset_new_file()}
 				accept={upload?.accept}
 				help={upload?.help ?? (data.imageAssetId
-					? "Max image size: 20 MB. Supports most popular image formats."
-					: "Max file size: 20 MB.")} />
+					? m.develop_image_upload_help({ maxMB: formatNumber(20) })
+					: m.asset_max_file_size({ maxMB: formatNumber(20) }))} />
 		</Form>
 	{:else}
-		<p class="grey-text">Packages cannot be reuploaded.</p>
+		<p class="grey-text">{m.asset_package_reupload_unavailable()}</p>
 	{/if}
 	{/if}
 </div>

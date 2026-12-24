@@ -9,8 +9,10 @@
 		characterTabTypes,
 	} from "#lib/assetTypes.ts"
 	import { brickColours, brickNames, brickToHex } from "#lib/brickColours.ts"
+	import { m } from "#lib/paraglide/messages.js"
 	import AvatarItem from "./AvatarItem.svelte"
 	import { paintForm, regenForm } from "./character.remote"
+	import { emptyMessage } from "./emptyMessage.ts"
 
 	const { data } = $props()
 
@@ -66,6 +68,17 @@
 		Torso: "left-12 top-14 size-22"
 	})
 
+	const bodyPartText: {
+		[_: string]: { label(): string; choose(): string }
+	} = Object.freeze({
+		Head: { choose: m.asset_choose_colour_head, label: m.asset_body_part_head },
+		LeftArm: { choose: m.asset_choose_colour_left_arm, label: m.asset_body_part_left_arm },
+		LeftLeg: { choose: m.asset_choose_colour_left_leg, label: m.asset_body_part_left_leg },
+		RightArm: { choose: m.asset_choose_colour_right_arm, label: m.asset_body_part_right_arm },
+		RightLeg: { choose: m.asset_choose_colour_right_leg, label: m.asset_body_part_right_leg },
+		Torso: { choose: m.asset_choose_colour_torso, label: m.asset_body_part_torso },
+	})
+
 	// tabs that exist in the catalog; the rest (Heads, Torso, limbs, Body parts) have no catalog tab to link to
 	const catalogTabs = new Set(Object.keys(catalogTabTypes))
 
@@ -81,10 +94,10 @@
 	)
 </script>
 
-<Head name={data.siteName} title="Character" />
+<Head name={data.siteName} title={m.nav_character()} />
 
 <div class="ctnr light-text">
-	<h1>Character</h1>
+	<h1>{m.nav_character()}</h1>
 	<div class="grid lg:grid-cols-4 gap-4 pt-6">
 		<div class="<md:col-span-3 flex <sm:flex-col lg:flex-col gap-4">
 			<div class="card w-full p-4">
@@ -95,16 +108,16 @@
 						<fa
 							fa-rotate
 							class={[{ "animate-spin": regenForm.pending > 0 }]}></fa>
-						{regenForm.pending > 0 ? "Regenerating…" : "Regenerate"}
+						{regenForm.pending > 0 ? m.asset_regenerating() : m.asset_regenerate()}
 					</button>
 				</form>
 				{#if regenForm.result?.rendered === false}
 					<p class="text-red-600 pt-2 text-center">
-						The avatar could not be rendered. Try again later.
+						{m.asset_avatar_render_failed()}
 					</p>
 				{/if}
 				<img
-					alt="Your character"
+					alt={m.asset_your_character()}
 					class={[
 						"w-full transition-opacity duration-300",
 						{ "opacity-50": regenForm.pending > 0 }
@@ -112,7 +125,7 @@
 					src={avatarUrl} />
 			</div>
 			<div class="card w-full p-4">
-				Body colours
+				{m.asset_body_colours()}
 				<div class="flex justify-center pt-4">
 					<div class="relative h-60 w-46">
 						{#each Object.keys(bodyParts) as bodyPart}
@@ -124,7 +137,7 @@
 								class="btn bodyPart absolute p-0 {styles[
 									bodyPart
 								]}"
-								aria-label={bodyPart}>
+								aria-label={bodyPartText[bodyPart].label()}>
 							</button>
 						{/each}
 					</div>
@@ -145,16 +158,16 @@
 					{/each}
 				</div>
 			{:else if tabData.currentTab === "Recent"}
-				<h2 class="pt-12 text-center">No recently worn items.</h2>
+				<h2 class="pt-12 text-center">{m.asset_none_recent()}</h2>
 			{:else}
 				<h2 class="pt-12 text-center">
-					You don't have any {tabData.currentTab === "Body parts" ? "body parts" : tabData.currentTab} yet.
+					{emptyMessage(tabData.currentTab)}
 				</h2>
 				{#if catalogTabs.has(tabData.currentTab)}
 					<h3 class="pt-4 text-center">
-						Head to the
-						<a href="/catalog?tab={tabData.currentTab}">Catalog</a>
-						to get some!
+						{m.asset_head_to_before()}
+						<a href="/catalog?tab={tabData.currentTab}">{m.nav_catalog()}</a>
+						{m.asset_head_to_after()}
 					</h3>
 				{/if}
 			{/if}
@@ -168,7 +181,7 @@
 		id={bodyPart}
 		popover="auto"
 		class="light-text p-4">
-		<h1 class="text-lg pb-2">Choose a {bodyPart} colour</h1>
+		<h1 class="text-lg pb-2">{bodyPartText[bodyPart].choose()}</h1>
 		<div class="text-left max-w-108 flex flex-wrap gap-2">
 			{#each brickColours as colour}
 				{@const swatchForm = paintForms[`${bodyPart}-${colour}`]}

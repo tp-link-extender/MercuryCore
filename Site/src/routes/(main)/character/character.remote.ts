@@ -15,6 +15,7 @@ import {
 	packageConflicting,
 	packageWearable,
 } from "#lib/character.ts"
+import { m } from "#lib/paraglide/messages.js"
 import { assetRegex } from "#lib/paramTests.ts"
 import { authorise } from "#lib/server/auth.ts"
 import { paintBodyPart } from "#lib/server/db/appearance.ts"
@@ -46,11 +47,11 @@ async function getEquipData(id: string, requireVisible = true) {
 	const { fetch: f, locals } = getRequestEvent()
 	const { user } = await authorise(locals)
 
-	if (!assetRegex.test(id)) error(400, `Invalid asset ID: ${id}`)
+	if (!assetRegex.test(id)) error(400, m.asset_invalid_id({ id }))
 	const assetId = Number(id)
 
 	const asset = await equipDataOf(assetId)
-	if (!asset) error(404, "Item not found")
+	if (!asset) error(404, m.asset_item_not_found())
 
 	// packages are their own item type in the ledger, so ownership has to be checked against Package rather than UnlimitedAsset
 	const o = new EconUser(user.id)
@@ -64,16 +65,15 @@ async function getEquipData(id: string, requireVisible = true) {
 		error(500, economyConnFailed)
 	}
 	if (!owns.value) {
-		if (asset.type === 32) error(400, "You don't own this item")
+		if (asset.type === 32) error(400, m.asset_not_owned())
 		const copies = await ownsMany(f, o, new LimitedAsset(assetId))
 		if (!copies.ok) error(500, economyConnFailed)
-		if (copies.value <= 0) error(400, "You don't own this item")
+		if (copies.value <= 0) error(400, m.asset_not_owned())
 	}
 
-	if (!allowedTypes.includes(asset.type))
-		error(400, "Can't equip this type of item")
+	if (!allowedTypes.includes(asset.type)) error(400, m.asset_cannot_equip())
 	if (requireVisible && asset.visibility !== "Visible")
-		error(400, "This item hasn't been approved yet")
+		error(400, m.asset_not_approved())
 
 	return { asset, id: assetId, user }
 }
@@ -104,7 +104,7 @@ export const equipForm = form(equipSchema, async ({ id }, issues) => {
 				packageWearable.includes(item.type)
 		)
 		if (children.length === 0)
-			return issues("This package has no items to equip")
+			return issues(m.asset_package_nothing_to_equip())
 
 		await equipPackage({
 			children: children.map(item => Record("asset", item.id)),
@@ -131,7 +131,7 @@ export const equipForm = form(equipSchema, async ({ id }, issues) => {
 		type: oneEquippable.includes(asset.type) ? asset.type : undefined,
 		user: Record("user", user.id),
 	})
-	if (!equipped) return issues("You can only wear 3 hats")
+	if (!equipped) return issues(m.asset_hat_limit())
 
 	return rerender(user)
 })
@@ -171,7 +171,7 @@ export const paintForm = form(paintSchema, async ({ c, p }, issues) => {
 		!(brickColours as readonly number[]).includes(bodyColour) ||
 		!isBodyPart(p)
 	)
-		return issues("Invalid body colour")
+		return issues(m.asset_invalid_body_colour())
 
 	await paintBodyPart(user.id, p, bodyColour)
 

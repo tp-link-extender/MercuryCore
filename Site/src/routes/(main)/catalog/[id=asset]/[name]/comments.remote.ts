@@ -34,7 +34,7 @@ export const commentForm: ClientForm<typeof commentSchema.infer> = form(
 		const { user } = await authorise(locals)
 
 		const content = unfiltered.trim()
-		if (!content) invalid(issues.content("Comment must have content"))
+		if (!content) invalid(issues.content(m.asset_comment_empty()))
 
 		const limit = ratelimitRemote(issues, "comment", getClientAddress, 5)
 		if (limit) invalid(limit)
@@ -92,11 +92,8 @@ export const buyForm: ClientForm<typeof buySchema.infer> = form(
 			shownPrice,
 			purchaseId.toLowerCase()
 		)
-		if (result === "changed")
-			return issues(
-				"This item's price has changed. Reload the page to see the new price."
-			)
-		if (result === "rejected") return issues("Purchase failed")
+		if (result === "changed") return issues(m.asset_price_changed())
+		if (result === "rejected") return issues(m.asset_purchase_failed())
 		if (result === "unknown")
 			return issues(m.economy_purchase_unconfirmed())
 	}
@@ -112,9 +109,9 @@ export const rerenderForm = form(rerenderSchema, async ({ id: assetId }) => {
 
 	const id = Number(assetId)
 	const asset = await assetFind(id)
-	if (!asset) error(404, "Not Found")
+	if (!asset) error(404, m.asset_not_found())
 	if (asset.visibility === "Moderated")
-		error(400, "Can't rerender a moderated asset")
+		error(400, m.asset_rerender_moderated())
 	if (asset.type === 10 && asset.visibility !== "Visible")
 		error(400, m.model_rerender_pending())
 
@@ -124,7 +121,7 @@ export const rerenderForm = form(rerenderSchema, async ({ id: assetId }) => {
 			error(409, m.mesh_rerender_unavailable())
 	}
 	const renderType = renderTypeOf(asset.type)
-	if (!renderType) error(400, "Can't rerender this type of asset")
+	if (!renderType) error(400, m.asset_rerender_type())
 
 	try {
 		await requestRender(f, renderType, id)
@@ -133,6 +130,6 @@ export const rerenderForm = form(rerenderSchema, async ({ id: assetId }) => {
 		}
 	} catch (e) {
 		console.error(e)
-		error(500, "Failed to request render")
+		error(500, m.asset_render_failed())
 	}
 })

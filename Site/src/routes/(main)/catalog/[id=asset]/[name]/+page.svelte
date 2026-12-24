@@ -9,12 +9,12 @@
 	import TabData from "#components/TabData.ts"
 	import TabNav from "#components/TabNav.svelte"
 	import User from "#components/User.svelte"
-	import types from "#lib/assetTypes.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { encode } from "#lib/urlName.ts"
 	import { failureOf, plainIssues } from "#lib/validate.ts"
 	import { likeForm } from "../../../like.remote"
 	import { buyForm, commentForm, rerenderForm } from "./comments.remote"
+	import { typeLabel } from "./typeLabel.ts"
 
 	let replyingTo = $state("")
 	let commentsCollapsed = $state({})
@@ -66,7 +66,7 @@
 		{/each}
 	{:else}
 		<h3 class="text-center pt-6">
-			No comments yet. Be the first to post one!
+			{m.asset_no_comments()}
 		</h3>
 	{/if}
 {/snippet}
@@ -92,7 +92,7 @@
 					{#if data.asset.isOwner || user.permissionLevel >= 4}
 						<div>
 							<a
-								aria-label="Asset settings"
+								aria-label={m.asset_settings_label()}
 								href="/catalog/{data.asset
 									.id}/{data.slug}/settings"
 								class="btn btn-sm btn-secondary">
@@ -111,7 +111,7 @@
 												fa-arrows-rotate
 												class="pr-2">
 											</fa>
-											<b>Rerender</b>
+											<b>{m.place_thumbnail_rerender_button()}</b>
 										</button>
 									</form>
 								</li>
@@ -121,7 +121,7 @@
 				</div>
 			</div>
 			<div class="flex">
-				<strong class="pr-2">by</strong>
+				<strong class="pr-2">{m.asset_by()}</strong>
 
 				{#if data.owner}
 					<User
@@ -131,14 +131,14 @@
 						thin
 						bg="accent" />
 				{:else}
-					<i>Unknown owner</i>
+					<i>{m.asset_unknown_owner()}</i>
 				{/if}
 			</div>
 			<p class="pt-2">
 				{#if data.asset.description}
 					{data.asset.description}
 				{:else}
-					<em>No description available</em>
+					<em>{m.asset_no_description()}</em>
 				{/if}
 			</p>
 
@@ -151,18 +151,18 @@
 				<div class="w-full md:w-1/3">
 					<p class="pb-2">
 						<strong>{data.sold}</strong>
-						sold
+						{m.asset_sold()}
 					</p>
 					<p>
-						<strong>Type</strong>
-						{types[data.asset.type]}
+						<strong>{m.asset_type_heading()}</strong>
+						{typeLabel(data.asset.type)}
 					</p>
 				</div>
 				<div class="w-full md:w-2/3 flex flex-row-reverse">
 					{#if data.asset.forSale}
 						<div class="card light-text p-4">
 							{#if itsFree}
-								<b class="pb-2">Free</b>
+								<b class="pb-2">{m.toolbox_free()}</b>
 							{:else}
 								<span class="text-emerald-600">
 									{data.currencySymbol}
@@ -174,13 +174,13 @@
 									popovertarget="buy"
 									class="btn btn-success">
 									<strong class="text-xl">
-										{itsFree ? "Get" : "Buy now"}
+										{itsFree ? m.toolbox_get() : m.asset_buy_now()}
 									</strong>
 								</button>
 							{:else}
 								<strong
 									class="btn btn-dark bg-a3 pointer-events-none text-xl">
-									Owned
+									{m.toolbox_owned()}
 								</strong>
 							{/if}
 						</div>
@@ -220,7 +220,7 @@
 		</Tab>
 	{:else}
 		<section class={{ "pb-32": comments.length > 0 }}>
-			<h2 class="text-xl pb-4">Comments</h2>
+			<h2 class="text-xl pb-4">{m.asset_comments()}</h2>
 			{@render commentList()}
 		</section>
 	{/if}
@@ -229,16 +229,17 @@
 {#if !data.owned}
 <div id="buy" class="light-text p-4 min-w-120" popover="auto">
 	{#if itsFree || (data.userBalance !== undefined && data.userBalance >= data.asset.price)}
-		<h3 class="text-lg font-bold">Purchase {data.asset.name}</h3>
+		<h3 class="text-lg font-bold">{m.asset_purchase_title({ name: data.asset.name })}</h3>
 		<p class="pb-4">
-			Would you like to {itsFree ? "get" : "buy"}
-			{data.asset.name} for
 			{#if itsFree}
-				<strong>FREE?</strong>
+				{m.asset_confirm_get({ name: data.asset.name })}
+				<strong>{m.asset_free_question()}</strong>
 			{:else}
-				{data.currencySymbol}
-				{data.asset.price}
-				?
+				{m.asset_confirm_buy({
+					name: data.asset.name,
+					price: data.asset.price.toString(),
+					symbol: data.currencySymbol,
+				})}
 			{/if}
 		</p>
 
@@ -253,7 +254,7 @@
 				)} />
 			<input {...buyFormFor.fields.purchaseId.as("hidden", purchaseId)} />
 			<button type="submit" class="btn btn-success" disabled={buying}>
-				{buying ? m.common_working() : itsFree ? "Get" : "Buy now"}
+				{buying ? m.common_working() : itsFree ? m.toolbox_get() : m.asset_buy_now()}
 			</button>
 		</form>
 		<button
@@ -266,15 +267,15 @@
 		{#if data.userBalance === undefined}
 			<h3 class="text-lg font-bold">{m.economy_balance_unavailable()}</h3>
 		{:else}
-			<h3 class="text-lg font-bold">Insufficient funds</h3>
+			<h3 class="text-lg font-bold">{m.asset_insufficient_funds()}</h3>
 			<span>
-				You don't have enough {data.currencySymbol} to buy this item.
+				{m.asset_not_enough({ symbol: data.currencySymbol })}
 			</span>
 			<p>
-				You'll need <strong>
+				{m.asset_need_before()} <strong>
 					{data.asset.price - data.userBalance}
 				</strong>
-				more.
+				{m.asset_need_after()}
 			</p>
 		{/if}
 

@@ -2,6 +2,7 @@
 	// An equippable avatar item component
 
 	import fade from "#lib/fade.ts"
+	import { m } from "#lib/paraglide/messages.js"
 	import { equipForm, unequipForm } from "./character.remote"
 
 	const {
@@ -42,7 +43,7 @@
 		{#if asset.wearing}
 			<small
 				class="top-0 end-0 absolute p-2 py-1 rounded-1.5 font-bold bg-blue-500">
-				Wearing
+				{m.asset_wearing()}
 			</small>
 		{/if}
 		<div class="text-center w-full pb-4">

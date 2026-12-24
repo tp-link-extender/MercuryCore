@@ -60,21 +60,21 @@ async function reuploadProblem(
 ): Promise<string | undefined> {
 	// items with textures (t-shirts, clothing, decals, faces) and images themselves must be actual images
 	if (asset.imageAssetId || asset.type === 1)
-		return (await isImage(file)) ? undefined : "File must be an image"
+		return (await isImage(file)) ? undefined : m.asset_file_not_image()
 	// natively rich formats: only accept files whose magic bytes match the asset type
 	if (modelTypes.has(asset.type))
 		return isRobloxModel(buf) || isMesh(buf)
 			? undefined
-			: "File must be a Roblox mesh or model file"
+			: m.asset_file_not_model()
 	// Other types (such as Lua or plugins) have no format to check, so only staff can replace them
-	if (permissionLevel < 3) return "Only staff can reupload this type of asset"
+	if (permissionLevel < 3) return m.asset_reupload_staff_only()
 }
 
 export const settingsForm: ClientForm<typeof schema.infer> = form(
 	schema,
 	async ({ id, description, forSale, name, price }, issues) => {
 		const { asset, assetId, user } = await editableAsset(id, {
-			forbidden: "You do not have permission to edit this asset",
+			forbidden: m.asset_edit_forbidden(),
 			minLevel: 4,
 		})
 
@@ -103,8 +103,8 @@ export const settingsForm: ClientForm<typeof schema.infer> = form(
 		return {
 			success:
 				changed && review
-					? "Asset data updated and is pending approval!"
-					: "Asset data updated successfully!",
+					? m.asset_updated_pending()
+					: m.asset_updated(),
 		}
 	}
 )
@@ -116,7 +116,7 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 
 		if (file.size === 0) invalid(issues.asset(m.catalog_upload_required()))
 		const { asset, assetId, user } = await editableAsset(id, {
-			forbidden: "You do not have permission to edit this asset",
+			forbidden: m.asset_edit_forbidden(),
 			minLevel: 4,
 		})
 		const sizeProblem = uploadSizeProblem(asset.type, file.size)
@@ -124,7 +124,7 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 
 		// packages are collections of assets and don't have a file of their own to replace
 		if (asset.type === 32)
-			invalid(issues.asset("Packages cannot be reuploaded"))
+			invalid(issues.asset(m.asset_package_reupload_forbidden()))
 
 		// A texture is not in the review queue, so it can only be replaced through its item, which is
 		if (asset.type === 1 && user.permissionLevel < 3)
