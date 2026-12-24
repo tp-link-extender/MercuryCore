@@ -1,6 +1,6 @@
 module Economy
 
-go 1.27.5
+go 1.28rc1
 
 require (
 	github.com/TwiN/go-color v1.4.1
