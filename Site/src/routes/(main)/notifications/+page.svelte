@@ -184,7 +184,7 @@
 		<div class="grid grid-cols-[minmax(0,1fr)]">
 			{#key list.generation}
 				<div
-					class="relative col-start-1 row-start-1 flex min-w-0 flex-col gap-1"
+					class="relative col-start-1 row-start-1 flex min-w-0 flex-col gap-3"
 					in:fade={{ duration: motion(200), delay: motion(150) }}
 					out:fade={{ duration: motion(150) }}>
 					{#each list.entries as entry (entry.key)}
