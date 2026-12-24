@@ -40,10 +40,12 @@ export const join = command(playSchema, async ({ id, privateTicket }) => {
 	const { placeR, user } = await findPlace(id, privateTicket)
 	const userR = Record("user", user.id)
 
+	// Every claimed ticket is kept, and slows down finding the status of the user and the players of the place
+	if (ratelimitKey("join", user.id, 600, 30)) error(429, tooManyRequests)
+
 	// Only for telling the user early: the slot is taken when the client claims the ticket
 	if (await placeFull(placeR, userR)) return { full: true }
 
-	// Invalidate all game sessions and create valid playing
 	const ticket = await startPlaying(placeR, userR)
 
 	return { full: false, ticket }

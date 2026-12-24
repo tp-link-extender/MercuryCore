@@ -82,6 +82,30 @@ test.skipIf(!surreal)("an unknown ticket claims nothing", () => {
 })
 
 test.skipIf(!surreal)(
+	"starting to play replaces the user's unclaimed ticket and keeps their claimed session",
+	() => {
+		const results = runQueries(`
+			${schema}
+			${placeFull}
+			CREATE user:a SET username = "a", permissionLevel = 1;
+			CREATE place:1;
+			${start("user:a", "place:1")}
+			${sql("claim")}
+			LET $claimed = $playing;
+			${start("user:a", "place:1")}
+			LET $unclaimed = $playing;
+			${start("user:a", "place:1")}
+			SELECT VALUE { claimed: id = $claimed, latest: id = $playing, replaced: id = $unclaimed }
+				FROM playing ORDER BY created;
+		`)
+		expect(results.at(-1)).toEqual([
+			{ claimed: true, latest: false, replaced: false },
+			{ claimed: false, latest: true, replaced: false },
+		])
+	}
+)
+
+test.skipIf(!surreal)(
 	"a full server only takes moderators and players who are already in it",
 	() => {
 		const attempt = (user: string, label: string): string => `

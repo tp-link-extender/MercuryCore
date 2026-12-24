@@ -174,7 +174,7 @@ export async function placeFull(
 }
 
 /**
- * Starts a play session for a user, which invalidates their other sessions.
+ * Starts a play session for a user, which deletes their other unclaimed tickets.
  * @returns The ticket the client joins with.
  */
 export async function startPlaying(
