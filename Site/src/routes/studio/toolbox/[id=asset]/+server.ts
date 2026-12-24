@@ -65,7 +65,12 @@ async function instanceData(
 				"Visible",
 				asset.fileVersion ?? "legacy"
 			)
-			if (!bytes || !validateModelUpload(bytes.buffer)) error(422)
+			// Versioned models were checked when they were uploaded, and the check can occupy the Site for half a second
+			if (
+				!bytes ||
+				(!asset.fileVersion && !validateModelUpload(bytes.buffer))
+			)
+				error(422)
 			return (await readPlaceFileFormat(new Blob([bytes]))) === "xml"
 				? encode(
 						substituteRobloxAssetUrls(
