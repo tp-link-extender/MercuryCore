@@ -5,40 +5,20 @@
 
 	let {
 		tabData = $bindable(),
-		space = false,
-		balanced = true,
 		syncUrl = false,
 		children,
 		class: class_ = ""
 	}: {
 		tabData: ReturnType<typeof TabData>
-		space?: boolean
-		balanced?: boolean
 		syncUrl?: boolean
 		children?: import("svelte").Snippet
 		class?: ClassValue
 	} = $props()
 </script>
 
-<div class={[
-	"flex <md:flex-wrap",
-	space ? "px-4" : ["ctnr", balanced && "max-w-240", class_],
-	!balanced && "md:gap-x-8"
-]}>
-	<TabNav
-		bind:tabData
-		{syncUrl}
-		vertical
-		class={["w-full md:w-75 pr-4 pb-6", { "pl-0": balanced && !space }]} />
-	{#if balanced}
-		<div class="flex w-full justify-center">
-			<div class={["w-full", { ["max-w-240 " + class_]: space }]}>
-				{@render children?.()}
-			</div>
-			<!-- I know this looks like a hack but it works like a charm -->
-			<div class="<md:hidden shrink-9999 w-75	min-w-4"></div>
-		</div>
-	{:else}
+<div class="ctnr flex <md:flex-wrap md:gap-x-8">
+	<TabNav bind:tabData {syncUrl} vertical class="w-full md:w-75 pl-0 pr-4 pb-6" />
+	<div class={["w-full min-w-0", class_]}>
 		{@render children?.()}
-	{/if}
+	</div>
 </div>

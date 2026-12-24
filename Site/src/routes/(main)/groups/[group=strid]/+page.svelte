@@ -12,7 +12,7 @@
 
 <Head name={data.siteName} title={data.name} />
 
-<div class="ctnr max-w-240">
+<div class="ctnr">
 	<div class="px-6">
 		<h1>{data.name}</h1>
 		<div class="flex">

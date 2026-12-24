@@ -73,7 +73,7 @@
 	</table>
 {/snippet}
 
-<SidebarShell bind:tabData class="max-w-280">
+<SidebarShell bind:tabData>
 	<Tab bind:tabData>
 		{@render flagEditor()}
 	</Tab>

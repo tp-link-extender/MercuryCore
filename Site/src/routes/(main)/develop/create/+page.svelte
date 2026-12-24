@@ -21,7 +21,7 @@
 
 <Head name={data.siteName} title={m.develop_create_title()} />
 
-<div class="ctnr max-w-200">
+<div class="ctnr">
 	<h1>{m.develop_create_title()}</h1>
 	<a href="/develop" class="no-underline accent-text">
 		<fa fa-caret-left></fa>
@@ -34,7 +34,7 @@
 	nopad
 	enctype="multipart/form-data"
 	submit={fee ? m.develop_create_paid({ price: `${data.currencySymbol}${formatNumber(fee)}` }) : m.develop_create_submit()}
-	class="ctnr pt-8 max-w-200 light-text">
+	class="ctnr pt-8 light-text">
 	<Select
 		formData={formData}
 		options={data.assetTypes}

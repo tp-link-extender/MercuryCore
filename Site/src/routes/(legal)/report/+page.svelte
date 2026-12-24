@@ -16,9 +16,9 @@
 	name={data.siteName}
 	title={isPlace ? "Report place" : `Report ${data.reportee}`} />
 
-<h1 class="ctnr max-w-180">Report</h1>
+<h1 class="ctnr">Report</h1>
 
-<div class="ctnr pt-12 max-w-180 light-text">
+<div class="ctnr pt-12 light-text">
 	<h2 class="text-xl pb-6">
 		Tell us how you think {subject} is breaking the rules.
 	</h2>

@@ -9,9 +9,9 @@
 
 <Head name={data.siteName} title="Create a forum category" />
 
-<h1 class="ctnr max-w-200">Create a forum category</h1>
+<h1 class="ctnr">Create a forum category</h1>
 
-<div class="ctnr pt-12 max-w-200 light-text">
+<div class="ctnr pt-12 light-text">
 	<Form {formData} submit="Create">
 		<Input
 			{formData}

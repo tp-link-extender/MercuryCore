@@ -36,7 +36,7 @@
 
 <AdminHeading siteName={data.siteName} title="Render queue" />
 
-<SidebarShell bind:tabData class="max-w-280">
+<SidebarShell bind:tabData>
 	<Tab bind:tabData>
 		<div class="<lg:flex flex-col lg:grid grid-cols-2 gap-4">
 			<div class="card light-text p-4">

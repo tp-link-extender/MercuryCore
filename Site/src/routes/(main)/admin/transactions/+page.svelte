@@ -14,9 +14,9 @@
 	)
 </script>
 
-<AdminHeading siteName={data.siteName} title="Transactions" class="" />
+<AdminHeading siteName={data.siteName} title="Transactions" />
 
-<SidebarShell bind:tabData class="max-w-300">
+<SidebarShell bind:tabData>
 	<TransactionTable
 		transactions={data.transactions}
 		ownerData={data.ownerData}

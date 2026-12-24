@@ -83,7 +83,7 @@
 
 <Head name={data.siteName} title={data.username} />
 
-<div class="ctnr max-w-240">
+<div class="ctnr">
 	{#if moderation}
 		<div class="pb-4">
 			<div class="alert alert-red break-words text-white" role="alert">

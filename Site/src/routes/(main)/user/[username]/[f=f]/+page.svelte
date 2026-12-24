@@ -23,7 +23,7 @@
 
 <Head name={data.siteName} {title} />
 
-<div class="ctnr max-w-full">
+<div class="ctnr">
 	<h1>{title} ({data.count})</h1>
 	<a href="/user/{data.username}" class="no-underline accent-text">
 		<fa fa-caret-left></fa>

@@ -29,7 +29,7 @@
 
 <AdminHeading siteName={data.siteName} title="Registration keys" />
 
-<SidebarShell bind:tabData class="max-w-280">
+<SidebarShell bind:tabData>
 	<Tab bind:tabData>
 		<Form {formData} submit="Create">
 			<Input

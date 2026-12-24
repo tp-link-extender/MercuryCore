@@ -9,12 +9,12 @@
 
 <Head name={data.siteName} title="Create a group" />
 
-<h1 class="ctnr max-w-200">Create a group</h1>
+<h1 class="ctnr">Create a group</h1>
 
 <Form
 	{formData}
 	nopad
-	class="ctnr pt-12 max-w-200 light-text"
+	class="ctnr pt-12 light-text"
 	submit="Create ({data.currencySymbol}{data.price})">
 	<Input
 		{formData}

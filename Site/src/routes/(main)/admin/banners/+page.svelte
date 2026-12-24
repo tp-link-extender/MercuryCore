@@ -32,7 +32,7 @@
 
 <AdminHeading siteName={data.siteName} title="Banners" />
 
-<SidebarShell bind:tabData class="max-w-280">
+<SidebarShell bind:tabData>
 	<Tab bind:tabData>
 		<Form {formData} submit="<fa fa-plus></fa> Create">
 			<Textarea

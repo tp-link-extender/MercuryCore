@@ -17,7 +17,7 @@
 
 <Head name={data.siteName} title="{data.name} Settings" />
 
-<div class="ctnr max-w-180 light-text">
+<div class="ctnr light-text">
 	<div class="pb-4">
 		<h1>Configure {data.name}</h1>
 		<a href="/catalog/{data.id}/{data.slug}" class="no-underline">

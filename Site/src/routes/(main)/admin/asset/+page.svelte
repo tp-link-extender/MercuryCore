@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { untrack } from "svelte"
-	import Head from "#components/Head.svelte"
+	import AdminHeading from "#components/AdminHeading.svelte"
 	import Pagination from "#components/Pagination.svelte"
 	import SidebarShell from "#components/SidebarShell.svelte"
 	import TabData from "#components/TabData.ts"
@@ -15,19 +15,10 @@
 	)
 </script>
 
-<Head name={data.siteName} title="Asset approval - Admin" />
-
-<div class="px-4 pb-6">
-	<h1>Asset approval &ndash; Admin</h1>
-	<a href="/admin" class="no-underline">
-		<fa fa-caret-left></fa>
-		Back to panel
-	</a>
-</div>
+<AdminHeading siteName={data.siteName} title="Asset approval" />
 
 <SidebarShell
 	bind:tabData
-	space
 	class="grid gap-4 grid-cols-2 xl:grid-cols-6 lg:grid-cols-5 md:grid-cols-3 sm:grid-cols-4">
 	{#if reviewIssue}
 		<p role="alert" class="col-span-full text-red-500">{reviewIssue}</p>

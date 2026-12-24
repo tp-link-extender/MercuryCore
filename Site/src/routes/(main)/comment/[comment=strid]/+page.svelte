@@ -55,7 +55,7 @@
 	{@const c = await comment}
 	{@const { comments, content, type, visibility } = c}
 	<!-- huge padding cuz otherwise the dropdown on the bottom comments arent visible lmfao -->
-	<div class={["ctnr max-w-280", { "pb-32": comments.length > 0 }]}>
+	<div class={["ctnr", { "pb-32": comments.length > 0 }]}>
 		<Breadcrumbs path={getBreadcrumb(c)} final={elide(content[0].text)} />
 
 		{#if visibility === "Deleted" || visibility === "Moderated"}

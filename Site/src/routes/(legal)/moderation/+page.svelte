@@ -30,7 +30,7 @@
 
 <Head name={data.siteName} title={actionType} />
 
-<div class="ctnr pt-8 max-w-200">
+<div class="ctnr pt-8">
 	<div class="card">
 		<div class="light-text p-4">
 			<h1 class="pb-6">

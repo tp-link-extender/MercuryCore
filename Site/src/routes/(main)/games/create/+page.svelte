@@ -12,12 +12,12 @@
 
 <Head name={data.siteName} title="Create a place" />
 
-<h1 class="ctnr max-w-200">Create a place</h1>
+<h1 class="ctnr">Create a place</h1>
 
 {#if data.creationIssue}
-	<p role="alert" class="ctnr pt-12 max-w-200 text-red-500">{data.creationIssue}</p>
+	<p role="alert" class="ctnr pt-12 text-red-500">{data.creationIssue}</p>
 {:else}
-	<Form {formData} nopad class="ctnr pt-12 max-w-200 light-text" submit="Create">
+	<Form {formData} nopad class="ctnr pt-12 light-text" submit="Create">
 		<Input
 			{formData}
 			name="name"

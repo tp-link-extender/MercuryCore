@@ -20,9 +20,9 @@
 	})
 </script>
 
-<AdminHeading siteName={data.siteName} title="Audit logs" class="" />
+<AdminHeading siteName={data.siteName} title="Audit logs" />
 
-<SidebarShell bind:tabData class="max-w-300">
+<SidebarShell bind:tabData>
 	<table class="w-full">
 		<thead>
 			<tr>

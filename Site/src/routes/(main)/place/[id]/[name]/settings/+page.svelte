@@ -29,7 +29,7 @@
 <!--
 	Pretty chuffed with this way of organising forms, makes it way easier to have multiple forms on a page without them messing each other up.
  -->
-<div class="ctnr max-w-220 light-text">
+<div class="ctnr light-text">
 	<div class="pb-4">
 		<h1>Configure {data.name}</h1>
 		<a href="/place/{data.id}/{data.slug}" class="no-underline">

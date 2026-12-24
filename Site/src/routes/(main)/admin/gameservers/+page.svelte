@@ -12,9 +12,9 @@
 	)
 </script>
 
-<AdminHeading siteName={data.siteName} title="Gameservers" class="max-w-240" />
+<AdminHeading siteName={data.siteName} title="Gameservers" />
 
-<SidebarShell bind:tabData class="max-w-240">
+<SidebarShell bind:tabData>
 	{#if !data.orbiterReachable}
 		<p class="text-red-500">
 			Orbiter unreachable: gameservers cannot be listed while it does not respond.

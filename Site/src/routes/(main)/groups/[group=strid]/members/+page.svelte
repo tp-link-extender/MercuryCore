@@ -7,7 +7,7 @@
 
 <Head name={data.siteName} title="Members of {data.name}" />
 
-<h1 class="ctnr max-w-full">Members of {data.name} ({data.memberCount})</h1>
+<h1 class="ctnr">Members of {data.name} ({data.memberCount})</h1>
 
 <div class="ctnr users pt-12 grid">
 	{#each data.members as user, num}

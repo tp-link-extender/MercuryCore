@@ -26,7 +26,7 @@
 
 <Head name={data.siteName} title="Settings" />
 
-<div class="ctnr max-w-220 light-text">
+<div class="ctnr light-text">
 	<div class="pb-4">
 		<h1>User settings</h1>
 		<a href="/user/{user.username}" class="no-underline">

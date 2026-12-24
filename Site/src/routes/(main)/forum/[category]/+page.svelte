@@ -21,7 +21,7 @@
 	{@const { name, posts, pages } = await category}
 	<Head name={data.siteName} title="{name} - Forum" />
 
-	<div class="ctnr max-w-200">
+	<div class="ctnr">
 		<Breadcrumbs path={[["Forum", "/forum"]]} final={name} />
 
 		<h1 class="pb-8">

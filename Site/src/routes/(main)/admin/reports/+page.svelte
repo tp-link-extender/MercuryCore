@@ -16,7 +16,7 @@
 
 <AdminHeading siteName={data.siteName} title="Abuse reports" />
 
-<SidebarShell bind:tabData class="max-w-280">
+<SidebarShell bind:tabData>
 	<table class="w-full">
 		<thead>
 			<tr>

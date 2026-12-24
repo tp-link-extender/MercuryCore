@@ -33,7 +33,7 @@
 
 <h1 class="ctnr pb-8">Inventory</h1>
 
-<SidebarShell bind:tabData balanced={false} syncUrl class="max-w-300">
+<SidebarShell bind:tabData syncUrl>
 	<div class="w-full min-w-0">
 		{#if assets.length > 0}
 			<div

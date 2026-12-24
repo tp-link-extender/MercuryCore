@@ -47,7 +47,7 @@
 
 <AdminHeading siteName={data.siteName} title="Asset creation" />
 
-<SidebarShell bind:tabData class="max-w-280">
+<SidebarShell bind:tabData>
 	<Tab bind:tabData>
 		<Form
 			formData={formData}

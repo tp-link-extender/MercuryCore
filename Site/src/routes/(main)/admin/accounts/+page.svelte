@@ -22,7 +22,7 @@
 	)
 </script>
 
-<AdminHeading siteName={data.siteName} title="Accounts" class="max-w-240" />
+<AdminHeading siteName={data.siteName} title="Accounts" />
 
 <SidebarShell bind:tabData>
 	<Tab bind:tabData>

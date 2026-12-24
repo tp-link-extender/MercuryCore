@@ -100,7 +100,7 @@
 
 <Head name={data.siteName} title="Admin" />
 
-<div class="ctnr 2xl:p-0 max-w-340">
+<div class="ctnr">
 	<h1>Admin panel</h1>
 	<h2 class="text-xl pb-4">
 		Your permission level is <span style="color: {perms[0]}">
@@ -111,7 +111,7 @@
 	<hr />
 </div>
 
-<SidebarShell bind:tabData space class="max-w-340">
+<SidebarShell bind:tabData>
 	{#each visibleCategories as category}
 		<Tab bind:tabData class="grid lg:grid-cols-4 gap-4">
 			{#each category.links as link, num}

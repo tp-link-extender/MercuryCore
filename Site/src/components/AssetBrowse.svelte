@@ -91,7 +91,7 @@
 
 <Head name={data.siteName} {title} />
 
-<div class="ctnr catalog light-text">
+<div class="ctnr light-text">
 	<h1 class="pb-8">{title}</h1>
 	<header class="grid sm:grid-cols-[1fr_1.05fr] items-center gap-3 pb-2">
 		<h2 class="text-xl">{tabData.currentTab}</h2>
@@ -180,9 +180,6 @@
 </div>
 
 <style>
-	.catalog {
-		max-width: 70rem;
-	}
 	header :global(input[type="search"])::placeholder {
 		color: var(--light-text);
 		opacity: 1;
