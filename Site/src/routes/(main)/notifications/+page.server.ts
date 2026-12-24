@@ -6,7 +6,7 @@ import { authorise } from "#lib/server/auth.ts"
 import {
 	markAllNotificationsRead,
 	markNotificationRead,
-	notificationCount,
+	notificationCounts,
 	setSelectedNotificationsRead,
 } from "#lib/server/db/notifications.ts"
 import pageQuery from "#lib/server/pageQuery.ts"
@@ -19,25 +19,28 @@ const listUrl = (url: URL): string => notificationUrl(notificationOptions(url))
 export async function load({ locals, parent, url }: PageServerLoadEvent) {
 	const { user } = await authorise(locals)
 	const { page, checkPages } = pageQuery(url)
-	const { unreadOnly, oldestFirst } = notificationOptions(url)
-	const resultCount = unreadOnly
-		? (await parent()).unreadNotificationCount
-		: await notificationCount(Record("user", user.id))
+	const { view, oldestFirst } = notificationOptions(url)
+	const counts = {
+		...(await notificationCounts(Record("user", user.id))),
+		unread: (await parent()).unreadNotificationCount,
+	}
+	const resultCount = counts[view]
 	const pages = Math.ceil(resultCount / notificationPageSize)
 	checkPages(pages)
 
 	return {
+		counts,
 		currentPage: page,
 		notificationItems: await getNotifications(user, {
 			oldestFirst,
 			page,
-			unreadOnly,
+			view,
 		}),
 		now: new Date(),
 		oldestFirst,
 		pages,
 		resultCount,
-		unreadOnly,
+		view,
 	}
 }
 

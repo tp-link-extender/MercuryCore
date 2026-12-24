@@ -112,7 +112,7 @@
 
 {#snippet tabLabel(tab: string)}
 	{#if tabSuffix}
-		<span class="inline-flex items-center gap-2">
+		<span class={["items-center gap-2", vertical ? "flex justify-between" : "inline-flex"]}>
 			{label(tab)}
 			{@render tabSuffix(tab)}
 		</span>

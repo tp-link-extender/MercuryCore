@@ -1,1 +1,1 @@
-(SELECT VALUE count() FROM notification WHERE out = $user GROUP ALL)[0] ?? 0;
+SELECT type, count() AS count FROM notification WHERE out = $user GROUP BY type;

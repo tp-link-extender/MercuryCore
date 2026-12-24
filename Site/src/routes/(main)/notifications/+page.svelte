@@ -1,49 +1,38 @@
 <script lang="ts">
-	
 	import { onMount } from "svelte"
-import { fromAction } from "svelte/attachments"
-	import Dropdown from "#components/Dropdown.svelte"
+	import { fromAction } from "svelte/attachments"
 	import Head from "#components/Head.svelte"
-	import NotificationBadge from "#components/NotificationBadge.svelte"
 	import NotificationLink from "#components/NotificationLink.svelte"
 	import Pagination from "#components/Pagination.svelte"
-	import Tab from "#components/Tab.svelte"
 	import { linkedTabData } from "#components/TabData.ts"
 	import TabNav from "#components/TabNav.svelte"
 	import Time from "#components/Time.svelte"
 	import User from "#components/User.svelte"
+	import { formatNumber } from "#lib/i18n.ts"
 	import { notificationPageSize } from "#lib/notificationPageSize.ts"
 	import {
-		notificationNotes,
-		notificationSelection,
+		type NotificationView,
 		notificationUrl,
-		type SelectionOption,
-		selectionLabel,
-		selectionOptions,
+		notificationViews,
 	} from "#lib/notifications.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { resultRange } from "#lib/resultRange.ts"
 	import { enhance } from "$app/forms"
-	import { afterNavigate } from "$app/navigation"
+	import { afterNavigate, goto } from "$app/navigation"
 
 	const { data } = $props()
-	const tabs = ["All", "Unread"]
-	let filterTabs = $derived(
-		linkedTabData(data.url, tabs, data.unreadOnly ? "Unread" : "All")
+
+	const viewLabels: { [_: string]: () => string } = Object.freeze({
+		all: m.account_all,
+		followers: m.account_followers,
+		requests: m.account_friend_requests,
+		unread: m.account_unread,
+	})
+	let viewTabs = $derived(
+		linkedTabData(data.url, [...notificationViews], data.view, "view")
 	)
-	const tabLabels: { [_: string]: () => string } = Object.freeze({
-		All: m.account_all,
-		Unread: m.account_unread
-	})
-	const selectionLabels: { [_: string]: () => string } = Object.freeze({
-		All: m.account_all,
-		None: m.account_none,
-		Read: m.account_read,
-		Select: m.account_select,
-		Unread: m.account_unread
-	})
-	const filterHref = (tab: string): string =>
-		notificationUrl({ oldestFirst: data.oldestFirst, unreadOnly: tab === "Unread" })
+	const viewHref = (view: string): string =>
+		notificationUrl({ oldestFirst: data.oldestFirst, view: view as NotificationView })
 	type NotificationItem = (typeof data.notificationItems)[number]
 
 	interface DateGroup {
@@ -80,216 +69,133 @@ import { fromAction } from "svelte/attachments"
 		localTime = true
 	})
 
-	const sortOptions = [
-		{ label: m.account_newest_first(), oldestFirst: false },
-		{ label: m.account_oldest_first(), oldestFirst: true },
-	]
-	const sortLabel = $derived(data.oldestFirst ? sortOptions[1].label : sortOptions[0].label)
-
 	const rangeOffset = $derived((data.currentPage - 1) * notificationPageSize)
 	const rangeLabel = $derived(resultRange(rangeOffset, data.notificationItems.length, data.resultCount))
 	let selected = $state<string[]>([])
 	const selectedItems = $derived(
 		data.notificationItems.filter(notification => selected.includes(notification.id))
 	)
-	const allSelected = $derived(selectedItems.length === data.notificationItems.length)
+	const allSelected = $derived(
+		selectedItems.length > 0 && selectedItems.length === data.notificationItems.length
+	)
 	const selectedStatus = $derived(selectedItems.some(notification => !notification.read) ? "read" : "unread")
-	const currentSelection = $derived(selectionLabels[selectionLabel(data.notificationItems, selectedItems)]())
 
-	function selectNotifications(option: SelectionOption): void {
-		selected = notificationSelection(data.notificationItems, option)
+	function selectAll(checked: boolean): void {
+		selected = checked ? data.notificationItems.map(notification => notification.id) : []
 	}
 
-	function selectGroup(ids: string[], checked: boolean): void {
-		selected = checked
-			? [...new Set([...selected, ...ids])]
-			: selected.filter(id => !ids.includes(id))
-	}
-
-	afterNavigate(() => selectNotifications("None"))
+	afterNavigate(() => selectAll(false))
 </script>
 
 <Head name={data.siteName} title={m.nav_notifications()} />
 
 <h1 class="ctnr">{m.account_notifications_heading({ count: data.unreadNotificationCount })}</h1>
 
-<div class="ctnr flex flex-col gap-4 pt-8">
-	<div class="flex flex-wrap items-center justify-between gap-2 p-2">
-		<TabNav bind:tabData={filterTabs} hrefForTab={filterHref} ariaLabel={m.account_filter_notifications()} labelForTab={tab => tabLabels[tab]()} compact>
-			{#snippet tabSuffix(tab)}
-				{#if tab === "Unread"}
-					<NotificationBadge count={data.unreadNotificationCount} />
-					<span class="sr-only">{m.account_unread_count({ count: data.unreadNotificationCount })}</span>
-				{/if}
+<div class="ctnr flex <md:flex-col gap-8 pt-6">
+	<div class="flex flex-col gap-6 md:w-56 shrink-0">
+		<TabNav tabData={viewTabs} hrefForTab={viewHref} ariaLabel={m.account_filter_notifications()} labelForTab={view => viewLabels[view]()} vertical class="w-full pl-0 <md:pr-4">
+			{#snippet tabSuffix(view)}
+				<span class="grey-text text-sm tabular-nums pr-3">{formatNumber(data.counts[view as NotificationView])}</span>
 			{/snippet}
 		</TabNav>
-		<div class="flex flex-wrap items-center justify-end gap-2">
-			{#if data.notificationItems.length > 0}
-				<Dropdown align="start">
-					{#snippet trigger({ expanded, toggle })}
-						<span class="flex items-center gap-2 px-1 py-1.5">
-							<input
-								type="checkbox"
-								checked={allSelected}
-								indeterminate={selectedItems.length > 0 && !allSelected}
-								onchange={event => selectNotifications(event.currentTarget.checked ? "All" : "None")}
-								aria-label={m.account_select_all_page()}
-								class="size-4 shrink-0 cursor-pointer" />
-							<button
-								type="button"
-								class="light-text cursor-pointer border-0 bg-transparent p-0 text-sm"
-								aria-label={m.account_selection_options({ selection: currentSelection })}
-								aria-controls="notification-selection-options"
-								aria-expanded={expanded}
-								onclick={toggle}>
-								{currentSelection}
-							</button>
-						</span>
-					{/snippet}
-					<ul id="notification-selection-options" class="rounded-3 p-2">
-						{#each selectionOptions as option (option)}
-							<li>
-								<button
-									type="button"
-									class="btn light-text px-3 py-1.5"
-									onclick={() => selectNotifications(option)}>{selectionLabels[option]()}</button>
-							</li>
-						{/each}
-					</ul>
-				</Dropdown>
-			{/if}
-			{#if selectedItems.length > 0}
-				<form
-					id="mark-selected-notifications"
-					method="POST"
-					action={notificationUrl(data, "markSelected")}
-					{@attach fromAction(enhance)}>
-					<input type="hidden" name="status" value={selectedStatus} />
-					<button type="submit" class="mark-read-link">
-						{selectedStatus === "read" ? m.account_mark_selected_read() : m.account_mark_selected_unread()}
-					</button>
-				</form>
-			{/if}
-			<form
-				method="POST"
-				action={notificationUrl(data, "markAll")}
-				{@attach fromAction(enhance)}>
-				<button type="submit" class="mark-read-link" disabled={data.unreadNotificationCount === 0}>
-					{m.account_mark_all_read()}
-				</button>
-			</form>
-		</div>
+		<label class="flex flex-col gap-2 text-sm <md:px-4">
+			<span class="grey-text">{m.account_sort_by()}</span>
+			<select
+				value={data.oldestFirst ? "oldest" : "newest"}
+				onchange={event =>
+					goto(notificationUrl({ oldestFirst: event.currentTarget.value === "oldest", view: data.view }))}>
+				<option value="newest">{m.account_newest_first()}</option>
+				<option value="oldest">{m.account_oldest_first()}</option>
+			</select>
+		</label>
 	</div>
 
-	{#each tabs as tab (tab)}
-		<Tab bind:tabData={filterTabs} linked class="flex flex-col gap-4">
-			{@render notificationPanel()}
-		</Tab>
-	{/each}
+	<div class="flex min-w-0 flex-1 flex-col gap-4">
+		<div class="flex min-h-10 flex-wrap items-center justify-between gap-2 px-4">
+			{#if data.notificationItems.length > 0}
+				<label class="flex cursor-pointer items-center gap-3 text-sm">
+					<input
+						type="checkbox"
+						checked={allSelected}
+						indeterminate={selectedItems.length > 0 && !allSelected}
+						onchange={event => selectAll(event.currentTarget.checked)}
+						class="size-4 shrink-0 cursor-pointer" />
+					{selectedItems.length > 0
+						? m.account_selected_count({ count: selectedItems.length })
+						: m.account_select_all_on_page()}
+				</label>
+			{/if}
+			<div class="ml-auto flex flex-wrap items-center gap-3">
+				{#if selectedItems.length > 0}
+					<form
+						id="mark-selected-notifications"
+						method="POST"
+						action={notificationUrl(data, "markSelected")}
+						{@attach fromAction(enhance)}>
+						<input type="hidden" name="status" value={selectedStatus} />
+						<button type="submit" class="btn btn-sm btn-primary">
+							{selectedStatus === "read" ? m.account_mark_selected_read() : m.account_mark_selected_unread()}
+						</button>
+					</form>
+				{:else}
+					<span class="grey-text text-sm tabular-nums" aria-live="polite">{rangeLabel}</span>
+					<form
+						method="POST"
+						action={notificationUrl(data, "markAll")}
+						{@attach fromAction(enhance)}>
+						<button type="submit" class="btn btn-sm btn-secondary" disabled={data.unreadNotificationCount === 0}>
+							{m.account_mark_all_read()}
+						</button>
+					</form>
+				{/if}
+			</div>
+		</div>
+
+		{#each dateGroups as group (group.title)}
+			<section class="flex flex-col gap-1">
+				<h2 class="grey-text px-4 pb-1 text-sm">{group.title}</h2>
+				{#each group.notifications as notification (notification.id)}
+					<div class={["card notification-card items-center gap-3 px-4 py-2", { "bg-darker": notification.read, "font-semibold": !notification.read }]}>
+						<input
+							type="checkbox"
+							name="notification"
+							form="mark-selected-notifications"
+							value={notification.id}
+							bind:group={selected}
+							aria-label={m.account_select_notification({ note: notification.note })}
+							class="size-4 shrink-0 cursor-pointer" />
+						<User user={notification.sender} size="2.5rem" bg="background" />
+						<div class="min-w-0 flex flex-1 <sm:flex-col sm:items-center sm:justify-between gap-x-4">
+							<div class="min-w-0 break-words">
+								<NotificationLink
+									{notification}
+									action={notificationUrl(data, "open")}
+									class="light-text break-words underline" />
+							</div>
+							<Time date={notification.created} class="grey-text text-sm font-normal shrink-0" />
+						</div>
+						<span class={["size-2 shrink-0 rounded-full bg-violet-500", { invisible: notification.read }]}></span>
+					</div>
+				{/each}
+			</section>
+		{:else}
+			<h2 class="pt-12 text-center">
+				{#if data.view === "unread"}
+					{m.account_no_unread_notifications()}
+				{:else if data.view === "all"}
+					{m.account_no_notifications()}
+				{:else}
+					{m.account_no_matching_notifications()}
+				{/if}
+			</h2>
+		{/each}
+		{#if data.pages > 1}
+			<Pagination totalPages={data.pages} />
+		{/if}
+	</div>
 </div>
 
-{#snippet notificationPanel()}
-	<div class="flex items-center justify-between gap-3 px-2">
-		<Dropdown align="start">
-			{#snippet trigger({ expanded, toggle })}
-				<button
-					type="button"
-					class="light-text cursor-pointer border-0 bg-transparent px-1 py-1.5 text-sm"
-					aria-label={m.account_sort_notifications({ sort: sortLabel })}
-					aria-controls="notification-sort-options"
-					aria-expanded={expanded}
-					onclick={toggle}>
-					{sortLabel}
-				</button>
-			{/snippet}
-			<ul id="notification-sort-options" class="rounded-3 p-2">
-				{#each sortOptions as { label, oldestFirst } (label)}
-					<li>
-						<a
-							href={notificationUrl({ unreadOnly: data.unreadOnly, oldestFirst })}
-							aria-current={data.oldestFirst === oldestFirst ? "page" : undefined}
-							class="btn light-text px-3 py-1.5">{label}</a>
-					</li>
-				{/each}
-			</ul>
-		</Dropdown>
-		<div class="grey-text shrink-0 text-sm tabular-nums" aria-live="polite">
-			{rangeLabel}
-		</div>
-	</div>
-
-	{#each dateGroups as group (group.title)}
-		{const groupIds = $derived(group.notifications.map(notification => notification.id))}
-		{const groupSelectedCount = $derived(groupIds.filter(id => selected.includes(id)).length)}
-		{const groupAllSelected = $derived(groupSelectedCount === groupIds.length)}
-		<section class="flex flex-col gap-4">
-			<h2 class="text-lg">
-				<label class="flex w-fit cursor-pointer items-center gap-3">
-					<input
-						type="checkbox"
-						checked={groupAllSelected}
-						indeterminate={groupSelectedCount > 0 && !groupAllSelected}
-						onchange={event => selectGroup(groupIds, event.currentTarget.checked)}
-						aria-label={m.account_select_all_in({ group: group.title })}
-						class="size-4 shrink-0 cursor-pointer" />
-					{group.title}
-				</label>
-			</h2>
-			{#each group.notifications as notification (notification.id)}
-				<div class={["card notification-card items-start gap-3 p-4", { "bg-darker": notification.read }]}>
-					<input
-						type="checkbox"
-						name="notification"
-						form="mark-selected-notifications"
-						value={notification.id}
-						bind:group={selected}
-						aria-label={m.account_select_notification({ note: notification.note })}
-						class="size-4 self-center shrink-0 cursor-pointer" />
-					<div class="min-w-0 flex flex-1 flex-col gap-4">
-						<div class="flex flex-wrap items-center justify-between gap-3">
-							<div class="flex items-center gap-3">
-								<User
-									user={notification.sender}
-									size="3rem"
-									bg="background" />
-								<h3 class="text-base">
-									{notificationNotes[notification.type]?.() ?? notification.type}
-								</h3>
-							</div>
-							<Time date={notification.created} class="grey-text text-sm" />
-						</div>
-						<NotificationLink
-							{notification}
-							action={notificationUrl(data, "open")}
-							class="light-text break-words underline" />
-					</div>
-				</div>
-			{/each}
-		</section>
-	{:else}
-		<h2 class="pt-12 text-center">
-			{data.unreadOnly ? m.account_no_unread_notifications() : m.account_no_notifications()}
-		</h2>
-	{/each}
-	{#if data.pages > 1}
-		<Pagination totalPages={data.pages} />
-	{/if}
-{/snippet}
-
 <style>
-	.mark-read-link {
-		padding: 0.375rem 0.25rem;
-		border: 0;
-		background: transparent;
-		color: hsl(var(--hue) 100% 66%);
-		font-size: 0.875rem;
-	}
-
-	.mark-read-link:hover:not(:disabled) {
-		color: var(--mainaccent);
-		cursor: pointer;
-	}
-
 	.notification-card {
 		flex-direction: row;
 	}

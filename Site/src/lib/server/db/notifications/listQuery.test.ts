@@ -13,10 +13,10 @@ const list = sql("list")
 
 test("sorting requires explicit query placeholders", () => {
 	expect(() =>
-		notificationListQuery("SELECT * FROM notification", false, true)
+		notificationListQuery("SELECT * FROM notification", "all", true)
 	).toThrow()
 	for (const oldest of [true, false]) {
-		const query = notificationListQuery(list, false, oldest)
+		const query = notificationListQuery(list, "all", oldest)
 		expect(query).toContain(
 			oldest ? "created ASC, id ASC" : "created DESC, id DESC"
 		)
@@ -52,13 +52,13 @@ test.skipIf(!surreal)(
 		LET $offset = 0;
 		${sql("count")}
 		${sql("unreadCount")}
-		${notificationListQuery(list, true, false)}
-		${notificationListQuery(list, false, true)}
+		${notificationListQuery(list, "unread", false)}
+		${notificationListQuery(list, "all", true)}
 		LET $offset = 1;
-		${notificationListQuery(list, false, true)}
+		${notificationListQuery(list, "all", true)}
 	`)
 		expect(results.slice(-6)).toMatchObject([
-			103,
+			[{ count: 103, type: "Follower" }],
 			2,
 			[{ id: "b", sender: { username: "Alice" } }],
 			[{ id: "a" }],
@@ -106,7 +106,7 @@ test.skipIf(!surreal)(
 			[{ note: "B" }],
 			0,
 			false,
-			2,
+			[{ count: 2, type: "Follower" }],
 		])
 	}
 )
@@ -320,7 +320,7 @@ test.skipIf(!surreal)(
 		LET $user = user:b;
 		LET $pageSize = 10;
 		LET $offset = 0;
-		${notificationListQuery(list, false, true)}
+		${notificationListQuery(list, "all", true)}
 	`)
 		expect(results.at(-1)).toMatchObject([
 			{ commentVisibility: "Visible" },
@@ -330,3 +330,18 @@ test.skipIf(!surreal)(
 		])
 	}
 )
+
+test.skipIf(!surreal)("the list can be filtered to one type", () => {
+	const results = runQueries(`
+		${setup}
+		RELATE user:a->notification:d->user:b SET read=true, type="FriendRequest", note="D", relativeId="d";
+		LET $pageSize = 10;
+		LET $offset = 0;
+		${notificationListQuery(list, "requests", false)}
+		${notificationListQuery(list, "followers", false)}
+	`)
+	expect(results.slice(-2)).toMatchObject([
+		[{ id: "d" }],
+		[{ id: "b" }, { id: "a" }],
+	])
+})
