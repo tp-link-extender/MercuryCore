@@ -49,7 +49,8 @@
 				{formData}
 				name="bannerTextLight"
 				label="Light text"
-				type="checkbox" />
+				type="checkbox"
+				defaultValue={true} />
 		</Form>
 	</Tab>
 
