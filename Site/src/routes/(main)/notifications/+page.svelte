@@ -4,13 +4,13 @@
 import { fromAction } from "svelte/attachments"
 	import Dropdown from "#components/Dropdown.svelte"
 	import Head from "#components/Head.svelte"
-	import LocalDate from "#components/LocalDate.svelte"
 	import NotificationBadge from "#components/NotificationBadge.svelte"
 	import NotificationLink from "#components/NotificationLink.svelte"
 	import Pagination from "#components/Pagination.svelte"
 	import Tab from "#components/Tab.svelte"
 	import { linkedTabData } from "#components/TabData.ts"
 	import TabNav from "#components/TabNav.svelte"
+	import Time from "#components/Time.svelte"
 	import User from "#components/User.svelte"
 	import { notificationPageSize } from "#lib/notificationPageSize.ts"
 	import {
@@ -256,7 +256,7 @@ import { fromAction } from "svelte/attachments"
 									{notificationNotes[notification.type]?.() ?? notification.type}
 								</h3>
 							</div>
-							<LocalDate date={notification.created} withTime class="grey-text text-sm" />
+							<Time date={notification.created} class="grey-text text-sm" />
 						</div>
 						<NotificationLink
 							{notification}

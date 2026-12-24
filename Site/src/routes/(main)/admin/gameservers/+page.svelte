@@ -1,9 +1,10 @@
 <script lang="ts">
+	
 	import { untrack } from "svelte"
 	import AdminHeading from "#components/AdminHeading.svelte"
 	import SidebarShell from "#components/SidebarShell.svelte"
 	import TabData from "#components/TabData.ts"
-	import { formatDateTime } from "#lib/i18n.ts"
+import Time from "#components/Time.svelte"
 	import { m } from "#lib/paraglide/messages.js"
 
 	const { data } = $props()
@@ -37,7 +38,7 @@
 						<tr>
 							<td><a href="/place/{id}">{id}</a></td>
 							<td>{g.pid}</td>
-							<td>{formatDateTime(g.startTime)}</td>
+							<td><Time date={g.startTime} /></td>
 						</tr>
 					{/each}
 				</tbody>

@@ -1,7 +1,9 @@
 <script lang="ts">
+	
 	import type { TransferWithID } from "economy/economy"
 	import type { Items } from "economy/items"
 	import { type Owner as EconOwner, User as EconUser } from "economy/types"
+import Time from "#components/Time.svelte"
 	import User from "#components/User.svelte"
 	import {
 		itemLabel,
@@ -9,7 +11,6 @@
 		type OwnerData,
 		orientTransfer,
 	} from "#lib/economy.ts"
-	import { formatDateTime } from "#lib/i18n.ts"
 	import { m } from "#lib/paraglide/messages.js"
 
 	const {
@@ -71,7 +72,7 @@
 <!-- Time -->
 <td>
 	<small class="tnum">
-		{formatDateTime(time)}
+		<Time date={time} />
 	</small>
 </td>
 

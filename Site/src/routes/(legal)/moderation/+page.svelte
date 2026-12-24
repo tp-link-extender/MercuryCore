@@ -1,6 +1,7 @@
 <script lang="ts">
+	
 	import Head from "#components/Head.svelte"
-	import { formatDateTime } from "#lib/i18n.ts"
+import Time from "#components/Time.svelte"
 	import { m } from "#lib/paraglide/messages.js"
 	import { reactivateForm } from "./reactivate.remote"
 
@@ -71,7 +72,7 @@
 			</p>
 
 			<p>
-				{m.public_moderation_reviewed()} <b>{formatDateTime(data.time)}</b>
+				{m.public_moderation_reviewed()} <b><Time date={data.time} /></b>
 			</p>
 
 			<p>

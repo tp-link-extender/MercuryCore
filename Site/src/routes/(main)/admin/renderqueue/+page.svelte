@@ -1,11 +1,12 @@
 <script lang="ts">
+	
 	import { untrack } from "svelte"
 	import AdminHeading from "#components/AdminHeading.svelte"
 	import SidebarShell from "#components/SidebarShell.svelte"
 	import Tab from "#components/Tab.svelte"
 	import TabData from "#components/TabData.ts"
+import Time from "#components/Time.svelte"
 	import User from "#components/User.svelte"
-	import { formatDateTime } from "#lib/i18n.ts"
 	import { renderStatusLabel, renderTypeLabel } from "#lib/optionLabels.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { tabLabel } from "#lib/tabLabel.ts"
@@ -141,12 +142,14 @@
 							{/if}
 							<td>{renderStatusLabel(task.status)}</td>
 							<td>
-								{formatDateTime(task.created)}
+								<Time date={task.created} />
 							</td>
 							<td>
-								{task.completed
-									? formatDateTime(task.completed)
-									: m.admin_not_applicable()}
+								{#if task.completed}
+									<Time date={task.completed} />
+								{:else}
+									{m.admin_not_applicable()}
+								{/if}
 							</td>
 						</tr>
 					{/each}

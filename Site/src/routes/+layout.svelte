@@ -1,8 +1,8 @@
 <script lang="ts">
 	import nprogress from "nprogress"
 	import { onMount, untrack } from "svelte"
-	import LocalDate from "#components/LocalDate.svelte"
 	import NotificationLink from "#components/NotificationLink.svelte"
+	import Time from "#components/Time.svelte"
 	import User from "#components/User.svelte"
 	import { dismissForm } from "#lib/notifications.remote.ts"
 	import { notificationNotes } from "#lib/notifications.ts"
@@ -105,7 +105,7 @@
 							{/if}
 						</div>
 						<small class="grey-text text-right">
-							<LocalDate date={notification.created} withTime />
+							<Time date={notification.created} />
 						</small>
 						{const dismiss = untrack(() => dismissForm.for(notification.id))}
 						<form {...dismiss}>

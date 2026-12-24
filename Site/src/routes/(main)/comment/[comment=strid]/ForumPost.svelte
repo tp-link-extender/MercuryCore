@@ -1,9 +1,10 @@
 <script lang="ts">
 	
+	
 	import CommentActionsMenu from "#components/CommentActionsMenu.svelte"
 	import CommentLike from "#components/CommentLike.svelte"
+import Time from "#components/Time.svelte"
 	import User from "#components/User.svelte"
-import { formatDateTime } from "#lib/i18n.ts"
 	import type { LikeForm } from "#lib/like2.ts"
 	import type { getComment } from "./comment.remote"
 
@@ -29,7 +30,7 @@ import { formatDateTime } from "#lib/i18n.ts"
 			<div class="flex justify-between items-center w-full">
 				<User user={comment.author} full />
 				<i class="px-4">
-					{formatDateTime(comment.created)}
+					<Time date={comment.created} />
 				</i>
 			</div>
 			<CommentActionsMenu

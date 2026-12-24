@@ -1,10 +1,11 @@
 <script lang="ts">
+	
 	import { untrack } from "svelte"
 	import AdminHeading from "#components/AdminHeading.svelte"
 	import SidebarShell from "#components/SidebarShell.svelte"
 	import TabData from "#components/TabData.ts"
+import Time from "#components/Time.svelte"
 	import User from "#components/User.svelte"
-	import { formatDateTime } from "#lib/i18n.ts"
 	import { reportCategoryLabel } from "#lib/optionLabels.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import Report from "./Report.svelte"
@@ -43,7 +44,7 @@
 						<td class="max-w-35">{reportCategoryLabel(report.category)}</td>
 						<td><User user={report.reporter} full thin /></td>
 						<td><User user={report.reportee} full thin /></td>
-						<td>{formatDateTime(report.time)}</td>
+						<td><Time date={report.time} /></td>
 					</tr>
 				{:else}
 					<tr>

@@ -1,7 +1,7 @@
 <script lang="ts">
+	import Time from "#components/Time.svelte"
 	
 	import User from "#components/User.svelte"
-import { formatDateTime } from "#lib/i18n.ts"
 
 	const { status }: { status: import("./$types").PageData["feed"][number] } =
 		$props()
@@ -15,7 +15,7 @@ import { formatDateTime } from "#lib/i18n.ts"
 			<User user={status.author} size="2rem" full bg="darker" />
 		</div>
 		<small>
-			<i>{formatDateTime(status.created)}</i>
+			<i><Time date={status.created} /></i>
 		</small>
 	</div>
 	<a

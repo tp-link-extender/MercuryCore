@@ -1,10 +1,12 @@
 <script lang="ts">
+	
 	import Accordion from "#components/Accordion.svelte"
 	import AccordionItem from "#components/AccordionItem.svelte"
 	import EllipsisMenu from "#components/EllipsisMenu.svelte"
 	import FormIssues from "#components/forms/FormIssues.svelte"
 	import Head from "#components/Head.svelte"
 	import ReportButton from "#components/ReportButton.svelte"
+import Time from "#components/Time.svelte"
 	import User from "#components/User.svelte"
 	import fade from "#lib/fade.ts"
 	import { formatDateTime } from "#lib/i18n.ts"
@@ -287,7 +289,7 @@
 									{strikeThrough}
 									bg="accent" />
 								<span class="italic">
-									{formatDateTime(comment.created)}
+									<Time date={comment.created} />
 								</span>
 							</div>
 							<p class="text-start mb-0">

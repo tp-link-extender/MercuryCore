@@ -1,3 +1,4 @@
+import { m } from "#lib/paraglide/messages.js"
 import { getLocale, type Locale } from "#lib/paraglide/runtime.js"
 
 export const localeNames: { [_: string]: string } = Object.freeze({
@@ -24,6 +25,31 @@ export function formatDate(
 ): string {
 	return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
 		new Date(value)
+	)
+}
+
+const relativeUnits: readonly [Intl.RelativeTimeFormatUnit, number][] =
+	Object.freeze([
+		["year", 365 * 86400e3],
+		["month", 30 * 86400e3],
+		["day", 86400e3],
+		["hour", 3600e3],
+		["minute", 60e3],
+	])
+
+/** Formats a date and time relative to another, such as "3 days ago" or "in 2 hours". Times less than a minute apart are "just now". */
+export function formatRelative(
+	value: Date | string | number,
+	now: number,
+	locale: Locale = getLocale()
+): string {
+	const difference = new Date(value).getTime() - now
+	const unit = relativeUnits.find(([, size]) => Math.abs(difference) >= size)
+	if (!unit) return m.common_just_now({}, { locale })
+	const [name, size] = unit
+	return new Intl.RelativeTimeFormat(locale).format(
+		Math.trunc(difference / size),
+		name
 	)
 }
 

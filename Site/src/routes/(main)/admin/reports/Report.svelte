@@ -1,7 +1,7 @@
 <script lang="ts">
+	import Time from "#components/Time.svelte"
 	
 	import User from "#components/User.svelte"
-import { formatDateTime } from "#lib/i18n.ts"
 	import { reportCategoryLabel } from "#lib/optionLabels.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { reportPath } from "#lib/reportUrl.ts"
@@ -38,7 +38,7 @@ import { formatDateTime } from "#lib/i18n.ts"
 			</tr>
 			<tr>
 				<td>{m.admin_time()}</td>
-				<td>{formatDateTime(report.time)}</td>
+				<td><Time date={report.time} /></td>
 			</tr>
 			<tr>
 				<td>{m.admin_url()}</td>

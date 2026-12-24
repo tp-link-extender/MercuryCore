@@ -2,11 +2,11 @@
 	import { onDestroy, untrack } from "svelte"
 	import EllipsisMenu from "#components/EllipsisMenu.svelte"
 	import Head from "#components/Head.svelte"
-	import LocalDate from "#components/LocalDate.svelte"
 	import ReportButton from "#components/ReportButton.svelte"
 	import Tab from "#components/Tab.svelte"
 	import TabData from "#components/TabData.ts"
 	import TabNav from "#components/TabNav.svelte"
+	import Time from "#components/Time.svelte"
 	import User from "#components/User.svelte"
 	import fade from "#lib/fade.ts"
 	import { launcherFiles } from "#lib/launcher.ts"
@@ -261,7 +261,7 @@
 				<div class="pb-4"><b>{stat.title}</b></div>
 				<p>
 					{#if stat.date !== undefined}
-						<LocalDate date={stat.date} />
+						<Time date={stat.date} />
 					{:else}
 						{stat.value}
 					{/if}

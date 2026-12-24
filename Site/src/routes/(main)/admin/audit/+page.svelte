@@ -1,10 +1,11 @@
 <script lang="ts">
+	
 	import { untrack } from "svelte"
 	import AdminHeading from "#components/AdminHeading.svelte"
 	import SidebarShell from "#components/SidebarShell.svelte"
 	import TabData from "#components/TabData.ts"
+import Time from "#components/Time.svelte"
 	import User from "#components/User.svelte"
-	import { formatDateTime } from "#lib/i18n.ts"
 	import { auditActionLabel } from "#lib/optionLabels.ts"
 	import { m } from "#lib/paraglide/messages.js"
 
@@ -41,7 +42,7 @@
 						<td class={colours[log.action]}>{auditActionLabel(log.action)}</td>
 						<td>{log.note}</td>
 						<td><User user={log.user} full thin /></td>
-						<td>{formatDateTime(log.created)}</td>
+						<td><Time date={log.created} /></td>
 					</tr>
 				{/each}
 			</tbody>

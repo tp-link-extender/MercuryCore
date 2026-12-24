@@ -1,4 +1,5 @@
 <script lang="ts">
+	
 	import { untrack } from "svelte"
 	import AdminHeading from "#components/AdminHeading.svelte"
 	import Form from "#components/forms/Form.svelte"
@@ -7,9 +8,9 @@
 	import SidebarShell from "#components/SidebarShell.svelte"
 	import Tab from "#components/Tab.svelte"
 	import TabData from "#components/TabData.ts"
+import Time from "#components/Time.svelte"
 	import User from "#components/User.svelte"
 	import fade from "#lib/fade.ts"
-	import { formatDateTime } from "#lib/i18n.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { tabLabel } from "#lib/tabLabel.ts"
 	import { disableForm, formData } from "./regkeys.remote.js"
@@ -101,7 +102,7 @@
 							<td>{regKey.usesLeft}</td>
 							<td>
 								{#if regKey.expiry}
-									{formatDateTime(regKey.expiry)}
+									<Time date={regKey.expiry} />
 									{#if new Date(regKey.expiry) <= new Date()}
 										<span class="text-red-500">{m.admin_expired()}</span>
 									{/if}
@@ -117,7 +118,7 @@
 								{/if}
 							</td>
 							<td>
-								{formatDateTime(regKey.created)}
+								<Time date={regKey.created} />
 							</td>
 						</tr>
 					{/each}

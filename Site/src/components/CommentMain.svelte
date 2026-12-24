@@ -1,10 +1,11 @@
 <script lang="ts">
+	
 	import Comment, { type UserType } from "#components/Comment.svelte"
 	import CommentActionsMenu from "#components/CommentActionsMenu.svelte"
 	import FormIssues from "#components/forms/FormIssues.svelte"
+import Time from "#components/Time.svelte"
 	import type { Comment as CommentType } from "#lib/comment.ts"
 	import { replyForm } from "#lib/commentActions.remote.ts"
-	import { formatDateTime } from "#lib/i18n.ts"
 	import type { LikeForm } from "#lib/like2.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import CommentLike from "./CommentLike.svelte"
@@ -56,7 +57,7 @@
 				{/if} -->
 		</a>
 		<small class="light-text pl-6">
-			{formatDateTime(comment.created)}
+			<Time date={comment.created} />
 		</small>
 	</div>
 	<p
