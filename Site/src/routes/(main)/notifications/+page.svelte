@@ -294,7 +294,7 @@
 		border-radius: 0.25rem;
 		/* unread rows share the usual checkbox colour, so these need their own to stand out */
 		background-color: var(--background);
-		border-color: var(--grey-text);
+		border-color: color-mix(in srgb, var(--grey-text) 60%, transparent);
 	}
 
 	.notification-card {
