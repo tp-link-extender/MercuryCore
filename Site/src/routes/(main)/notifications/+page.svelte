@@ -80,7 +80,7 @@
 		shown = ids
 		return {
 			entries: dateGroups.flatMap(group => [
-				{ key: `group ${group.title}`, title: group.title },
+				{ key: `group ${group.title}`, notifications: group.notifications, title: group.title },
 				...group.notifications.map(notification => ({ key: notification.id, notification })),
 			]),
 			generation,
@@ -105,6 +105,12 @@
 
 	function selectAll(checked: boolean): void {
 		selected = checked ? data.notificationItems.map(notification => notification.id) : []
+	}
+
+	function selectGroup(items: NotificationItem[], checked: boolean): void {
+		const ids = items.map(notification => notification.id)
+		const others = selected.filter(id => !ids.includes(id))
+		selected = checked ? [...others, ...ids] : others
 	}
 
 	const motion = (ms: number): number => (prefersReducedMotion.current ? 0 : ms)
@@ -229,7 +235,18 @@
 							in:fade={{ duration: motion(200), delay: motion(150) }}
 							out:fade={{ duration: motion(150) }}>
 							{#if "title" in entry}
-								<h2 class="grey-text px-4 pt-3 pb-1 text-sm">{entry.title}</h2>
+								{const chosen = $derived(entry.notifications.filter(notification => selected.includes(notification.id)).length)}
+										<h2 class="grey-text flex pt-3 pb-1 pl-3 text-sm">
+											<label class="flex cursor-pointer items-center gap-3">
+												<input
+													type="checkbox"
+													checked={chosen === entry.notifications.length}
+													indeterminate={chosen > 0 && chosen < entry.notifications.length}
+													onchange={event => selectGroup(entry.notifications, event.currentTarget.checked)}
+													class="shrink-0" />
+												{entry.title}
+											</label>
+										</h2>
 							{:else}
 								{const notification = $derived(entry.notification)}
 								<div class={["card notification-card min-h-14 items-stretch overflow-hidden transition-colors duration-300", { "bg-darker": notification.read }]}>
