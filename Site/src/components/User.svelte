@@ -125,7 +125,7 @@
 	.pfp {
 		@apply rounded-full transition-all duration-200;
 		/* a shadow rather than a border, so nothing moves. The avatar background can match what is behind it */
-		box-shadow: 0 0 0 1px color-mix(in srgb, var(--grey-text) 45%, transparent);
+		box-shadow: 0 0 0 1px color-mix(in srgb, var(--grey-text) 30%, transparent);
 	}
 	/* sus */
 	:global(a):hover .pfp {
