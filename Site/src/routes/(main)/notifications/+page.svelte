@@ -121,7 +121,7 @@
 	<div class="flex flex-col gap-6 md:w-56 shrink-0">
 		<TabNav tabData={viewTabs} hrefForTab={viewHref} ariaLabel={m.account_filter_notifications()} labelForTab={view => viewLabels[view]()} vertical class="w-full pl-0">
 			{#snippet tabSuffix(view)}
-				<span class="grey-text text-sm tabular-nums pr-3">{formatNumber(data.counts[view as NotificationView])}</span>
+				<span class="grey-text text-sm tabular-nums pr-3 <md:pr-0">{formatNumber(data.counts[view as NotificationView])}</span>
 			{/snippet}
 		</TabNav>
 		<div class="flex flex-col gap-2 text-sm <md:hidden">
