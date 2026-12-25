@@ -5,6 +5,7 @@
 	import { prefersReducedMotion } from "svelte/motion"
 	import { fade, slide } from "svelte/transition"
 	import Head from "#components/Head.svelte"
+	import NotificationBadge from "#components/NotificationBadge.svelte"
 	import NotificationLink from "#components/NotificationLink.svelte"
 	import Pagination from "#components/Pagination.svelte"
 	import { linkedTabData } from "#components/TabData.ts"
@@ -121,7 +122,16 @@
 	<div class="flex flex-col gap-6 md:w-56 shrink-0">
 		<TabNav tabData={viewTabs} hrefForTab={viewHref} ariaLabel={m.account_filter_notifications()} labelForTab={view => viewLabels[view]()} vertical class="w-full pl-0">
 			{#snippet tabSuffix(view)}
-				<span class="grey-text text-sm tabular-nums pr-3 <md:pr-0">{formatNumber(data.counts[view as NotificationView])}</span>
+				{const count = $derived(data.counts[view as NotificationView])}
+				{#if view === "unread" && count > 0}
+					<!-- the same indicator as in the navbar, which is hidden from screen readers -->
+					<span class="flex pr-3 <md:pr-0">
+						<NotificationBadge {count} />
+						<span class="sr-only">{formatNumber(count)}</span>
+					</span>
+				{:else}
+					<span class="grey-text text-sm tabular-nums pr-3 <md:pr-0">{formatNumber(count)}</span>
+				{/if}
 			{/snippet}
 		</TabNav>
 		<div class="flex flex-col gap-2 text-sm <md:hidden">
