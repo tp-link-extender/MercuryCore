@@ -224,7 +224,7 @@
 								{const notification = $derived(entry.notification)}
 								<div class={["card notification-card min-h-14 items-stretch overflow-hidden transition-colors duration-300", { "bg-darker": notification.read }]}>
 									<!-- The whole left end of the row selects the notification, not only the checkbox -->
-									<label class="flex shrink-0 cursor-pointer items-start px-3 pt-3 hover:bg-white/5">
+									<label class="flex shrink-0 cursor-pointer items-start px-3 pt-7 hover:bg-white/5">
 										<input
 											type="checkbox"
 											name="notification"
