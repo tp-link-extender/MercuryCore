@@ -912,7 +912,6 @@
 	"social_leave": "Leave",
 	"social_members": "Members",
 	"social_members_of": "Members of {name}",
-	"social_members_of_count": "Members of {name} ({count})",
 	"social_missing_category": "Missing category",
 	"social_no_comments": "No comments yet. Be the first to post one!",
 	"social_no_posts": "No posts",

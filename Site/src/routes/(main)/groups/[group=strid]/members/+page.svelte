@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Head from "#components/Head.svelte"
 	import UserCard from "#components/UserCard.svelte"
+	import { formatNumber } from "#lib/i18n.ts"
 	import { m } from "#lib/paraglide/messages.js"
 
 	const { data } = $props()
@@ -9,7 +10,7 @@
 <Head name={data.siteName} title={m.social_members_of({ name: data.name })} />
 
 <h1 class="ctnr">
-	{m.social_members_of_count({ name: data.name, count: data.memberCount })}
+	{m.social_members_of({ name: data.name })} <span class="grey-text">({formatNumber(data.memberCount)})</span>
 </h1>
 
 <div class="ctnr users pt-12 grid">

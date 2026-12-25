@@ -3,6 +3,7 @@
 
 	import Head from "#components/Head.svelte"
 	import UserCard from "#components/UserCard.svelte"
+	import { formatNumber } from "#lib/i18n.ts"
 	import { m } from "#lib/paraglide/messages.js"
 
 	const { data } = $props()
@@ -25,7 +26,7 @@
 <Head name={data.siteName} {title} />
 
 <div class="ctnr">
-	<h1>{title} ({data.count})</h1>
+	<h1>{title} <span class="grey-text">({formatNumber(data.count)})</span></h1>
 	<a href="/user/{data.username}" class="no-underline accent-text">
 		<fa fa-caret-left></fa>
 		{m.account_back_to_profile({ username: data.username })}
