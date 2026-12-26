@@ -8,7 +8,11 @@ import {
 	libraryTabTypes,
 } from "#lib/assetTypes.ts"
 import { authorise } from "#lib/server/auth.ts"
-import { type CatalogPage, catalogPage } from "#lib/server/db/catalog.ts"
+import {
+	type AssetSort,
+	type CatalogPage,
+	catalogPage,
+} from "#lib/server/db/catalog.ts"
 import { economyConnFailedMessage } from "#lib/server/economy.ts"
 import { packageItemIds } from "#lib/server/packageItems.ts"
 import pageQuery from "#lib/server/pageQuery.ts"
@@ -41,11 +45,11 @@ const price = (value: string | null, fallback: number): number =>
 
 export interface AssetBrowsePage extends CatalogPage {
 	filters: {
-		descending: boolean
 		from: number
 		limited: boolean
 		offsale: boolean
 		search: string
+		sort: AssetSort
 		to: number
 	}
 	tab: string
@@ -68,12 +72,13 @@ export async function browseAssets(
 	const requested = params.get("tab") ?? ""
 	const tab = Object.hasOwn(tabTypes, requested) ? requested : defaultTab
 	const to = price(params.get("to"), 999)
-	const filters = {
-		descending: params.get("sort") === "highest",
+	const sort = params.get("sort")
+	const filters: AssetBrowsePage["filters"] = {
 		from: Math.min(price(params.get("from"), 0), to),
 		limited: section === "catalog" && params.has("limited"),
 		offsale: params.has("offsale"),
 		search: assetSearch(params),
+		sort: sort === "highest" || sort === "lowest" ? sort : "recent",
 		to,
 	}
 

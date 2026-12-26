@@ -140,6 +140,7 @@
 	"catalog_filters": "Filter by",
 	"catalog_lowest": "Price (lowest)",
 	"catalog_highest": "Price (highest)",
+	"catalog_recently_added": "Recently Added",
 	"catalog_from": "Price from",
 	"catalog_to": "Price to",
 	"catalog_offsale": "Offsale",

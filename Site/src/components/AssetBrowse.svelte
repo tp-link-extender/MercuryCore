@@ -50,7 +50,7 @@
 
 	let filters = $state(untrack(() => ({ ...data.filters })))
 	const hasFilters = $derived(
-		filters.descending || filters.from > 0 || filters.to < 999 || filters.offsale || (!isLibrary && filters.limited)
+		filters.sort !== "recent" || filters.from > 0 || filters.to < 999 || filters.offsale || (!isLibrary && filters.limited)
 	)
 	const search = useSearchNavigation(() => {
 		filters = { ...data.filters }
@@ -59,7 +59,7 @@
 	function href(tab: string): string {
 		const params = new URLSearchParams({ tab })
 		if (filters.search.trim()) params.set("q", filters.search.trim())
-		if (filters.descending) params.set("sort", "highest")
+		if (filters.sort !== "recent") params.set("sort", filters.sort)
 		if (filters.from) params.set("from", String(filters.from))
 		if (filters.to < 999) params.set("to", String(filters.to))
 		if (filters.offsale) params.set("offsale", "1")
@@ -78,11 +78,11 @@
 
 	function resetFilters(): void {
 		filters = {
-			descending: false,
 			from: 0,
 			limited: false,
 			offsale: false,
 			search: filters.search,
+			sort: "recent",
 			to: 999,
 		}
 		update()
@@ -122,9 +122,10 @@
 			{/if}
 			<section class="grid gap-3 pt-3" aria-labelledby="filters">
 				<h2 class="text-base font-normal" id="filters">{m.catalog_filters()}</h2>
-				<select aria-labelledby="filters" bind:value={filters.descending} onchange={() => update()}>
-					<option value={false}>{m.catalog_lowest()}</option>
-					<option value={true}>{m.catalog_highest()}</option>
+				<select aria-labelledby="filters" bind:value={filters.sort} onchange={() => update()}>
+					<option value="recent">{m.catalog_recently_added()}</option>
+					<option value="lowest">{m.catalog_lowest()}</option>
+					<option value="highest">{m.catalog_highest()}</option>
 				</select>
 				<label>
 					<span>{m.catalog_from()} <output>{formatNumber(filters.from)}</output></span>

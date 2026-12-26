@@ -26,7 +26,7 @@ const setup = `
 	LET $to=20;
 	LET $offsale=false;
 	LET $limitedIds=NULL;
-	LET $descending=false;
+	LET $sort="lowest";
 	LET $limit=1;
 	LET $offset=0;
 `
@@ -59,7 +59,7 @@ test.skipIf(!surreal)(
 		${setup}
 		LET $offsale=true;
 		LET $limitedIds=[1,3];
-		LET $descending=true;
+		LET $sort="highest";
 		LET $limit=15;
 		${list}
 		LET $from=15;
@@ -72,6 +72,33 @@ test.skipIf(!surreal)(
 			null,
 			null,
 			1,
+			[{ id: 3 }],
+		])
+	}
+)
+
+test.skipIf(!surreal)(
+	"Catalog and Library sort by creation date before paging, with stable ties",
+	() => {
+		const results = runQueries(`
+			${setup}
+			UPDATE asset:1 SET created=d'2026-01-02T00:00:00Z';
+			UPDATE asset:2 SET created=d'2026-01-02T00:00:00Z';
+			UPDATE asset:3 SET created=d'2026-01-01T00:00:00Z';
+			LET $offsale=true;
+			LET $sort="recent";
+			LET $limit=2;
+			${list}
+			LET $offset=2;
+			${list}
+		`)
+		expect(results.slice(-7)).toMatchObject([
+			null,
+			3,
+			[{ id: 1 }, { id: 2 }],
+			null,
+			null,
+			3,
 			[{ id: 3 }],
 		])
 	}

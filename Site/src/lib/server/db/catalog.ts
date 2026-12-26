@@ -61,14 +61,16 @@ export interface AssetSettings {
 	visibility: string
 }
 
+export type AssetSort = "lowest" | "highest" | "recent"
+
 interface CatalogFilters {
-	descending: boolean
 	from: number
 	limitedIds: number[] | null
 	offsale: boolean
 	packageItems: number[]
 	page: number
 	search: string
+	sort: AssetSort
 	to: number
 	type: number
 }
