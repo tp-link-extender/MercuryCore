@@ -973,7 +973,7 @@
 	"FFlagRenderFeatherweightUseGeometryGenerator": "True",
 	"FFlagRenderFixAnchoredLag": "True",
 	"FFlagRenderFixCameraFocus": "False",
-	"FFlagRenderFixFog": "True",
+	"FFlagRenderFixFog": "False",
 	"FFlagRenderFixGBufferLOD": "True",
 	"FFlagRenderFixGuiOrder": "True",
 	"FFlagRenderFixLightGridDirty": "True",
