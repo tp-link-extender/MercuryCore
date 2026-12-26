@@ -101,7 +101,7 @@
 							</a>
 						</div>
 					{/if}
-					{#if user.permissionLevel >= 5 && [4, 8, 10, 11, 12, 32, 27, 28, 29, 30, 31].includes(data.asset.type) && data.asset.visibility !== "Moderated" && (data.asset.type !== 10 || data.asset.visibility === "Visible")}
+					{#if user.permissionLevel >= 5 && [4, 8, 10, 11, 12, 17, 32, 27, 28, 29, 30, 31].includes(data.asset.type) && data.asset.visibility !== "Moderated" && (data.asset.type !== 10 || data.asset.visibility === "Visible")}
 						<EllipsisMenu class="pt-2" pad={false}>
 							<ul class="p-2 rounded-3">
 								<li class="rounded-2">
