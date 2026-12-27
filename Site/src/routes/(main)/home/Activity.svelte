@@ -12,10 +12,10 @@
 	const { data }: { data: PageData } = $props()
 	// Reset pagination when a new feed arrives without remounting the sort control or composer.
 	let activity = $derived({
-		posts: data.feed,
+		failed: false,
 		hasMore: data.hasMore,
 		loading: false,
-		failed: false,
+		posts: data.feed,
 	})
 	let feed: HTMLElement
 
@@ -24,13 +24,13 @@
 		const last = posts.at(-1)
 		if (loading || !hasMore || !last) return
 		const source = data.feed
-		activity = { ...activity, loading: true, failed: false }
+		activity = { ...activity, failed: false, loading: true }
 		try {
 			const page = await getActivity({ after: last.id, oldest: data.oldest })
 			if (source !== data.feed) return
-			activity = { posts: [...posts, ...page.feed], hasMore: page.hasMore, loading: false, failed: false }
+			activity = { failed: false, hasMore: page.hasMore, loading: false, posts: [...posts, ...page.feed] }
 		} catch {
-			if (source === data.feed) activity = { ...activity, loading: false, failed: true }
+			if (source === data.feed) activity = { ...activity, failed: true, loading: false }
 			return
 		}
 		await tick()

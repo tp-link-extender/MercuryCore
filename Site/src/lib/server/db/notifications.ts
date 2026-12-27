@@ -1,5 +1,9 @@
 import { notificationPageSize } from "#lib/notificationPageSize.ts"
-import { type NotificationType, notificationText } from "#lib/notifications.ts"
+import {
+	type NotificationType,
+	type NotificationView,
+	notificationText,
+} from "#lib/notifications.ts"
 import { dbQuery } from "#lib/server/db/query.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
 import countQuery from "./notifications/count.surql"
@@ -11,7 +15,7 @@ import readAllQuery from "./notifications/readAll.surql"
 import readSelectedQuery from "./notifications/readSelected.surql"
 import unreadCountQuery from "./notifications/unreadCount.surql"
 
-const toastQuery = `${unreadCountQuery}\n${notificationListQuery(listQuery, true, false)}`
+const toastQuery = `${unreadCountQuery}\n${notificationListQuery(listQuery, "unread", false)}`
 
 export interface Notification {
 	created: Date
@@ -58,7 +62,7 @@ export interface NotificationDestination {
 export interface NotificationListOptions {
 	oldestFirst: boolean
 	page: number
-	unreadOnly: boolean
+	view: NotificationView
 }
 
 export async function notificationSummary(user: RecordId<"user">): Promise<{
@@ -73,18 +77,28 @@ export async function notificationSummary(user: RecordId<"user">): Promise<{
 	return { notification, unreadNotificationCount }
 }
 
-export async function notificationCount(
+/** How many notifications a user has in total, and of the types which can be filtered to. */
+export async function notificationCounts(
 	user: RecordId<"user">
-): Promise<number> {
-	const [count] = await dbQuery<[number]>(countQuery, { user })
-	return count
+): Promise<{ all: number; followers: number; requests: number }> {
+	const [rows] = await dbQuery<[{ type: NotificationType; count: number }[]]>(
+		countQuery,
+		{ user }
+	)
+	const of = (type: NotificationType): number =>
+		rows.find(row => row.type === type)?.count ?? 0
+	return {
+		all: rows.reduce((total, row) => total + row.count, 0),
+		followers: of("Follower"),
+		requests: of("FriendRequest"),
+	}
 }
 
 export async function notificationsOf(
 	user: RecordId<"user">,
-	{ unreadOnly, page, oldestFirst }: NotificationListOptions
+	{ view, page, oldestFirst }: NotificationListOptions
 ): Promise<Notification[]> {
-	const query = notificationListQuery(listQuery, unreadOnly, oldestFirst)
+	const query = notificationListQuery(listQuery, view, oldestFirst)
 	const [rows] = await dbQuery<[NotificationRow[]]>(query, {
 		offset: (page - 1) * notificationPageSize,
 		pageSize: notificationPageSize,
