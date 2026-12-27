@@ -18,6 +18,7 @@
 			| "number"
 			| "color"
 			| "date"
+			| "datetime-local"
 			| "checkbox"
 			| "file"
 			| "password"
@@ -32,7 +33,7 @@
 
 	const field = $derived(formData.fields[name])
 	// as() takes a literal input type, and this component's type is a union, so it is cast here. Email fields are text to the form, and the type attribute is set below
-	const attrs = $derived((field.as as AsField)(type === "email" ? "text" : type, defaultValue))
+	const attrs = $derived((field.as as AsField)(type === "email" || type === "datetime-local" ? "text" : type, defaultValue))
 </script>
 
 {#if type === "checkbox"}

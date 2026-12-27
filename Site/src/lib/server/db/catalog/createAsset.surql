@@ -16,6 +16,7 @@ LET $asset = CREATE ONLY asset CONTENT {
 	forSale: $forSale ?? true,
 	name: $name,
 	price: $price,
+	originalPrice: $price,
 	type: $assetType,
 	visibility: $visibility,
 };

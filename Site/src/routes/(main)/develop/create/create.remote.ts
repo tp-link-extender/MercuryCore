@@ -10,6 +10,7 @@ import {
 	prices,
 } from "economy/api"
 import { UnlimitedSource, User } from "economy/types"
+import { assetPriceSchema } from "#lib/assetPrice.ts"
 import { typeToNumber } from "#lib/assetTypes.ts"
 import { m } from "#lib/paraglide/messages.js"
 import { autoApproveAssets } from "#lib/permissionLevels.ts"
@@ -39,7 +40,7 @@ const schema = type({
 	"description?": "0 <= string <= 1000",
 	"forSale?": "boolean",
 	name: "3 <= string <= 50",
-	price: "0 <= number.integer <= 999",
+	price: assetPriceSchema,
 	// Object.keys(assets) doesn't work
 	type: type
 		.enumerated(...assetTypes)

@@ -44,6 +44,26 @@ const update = (
 	LET $review = ${review};
 	${sql("update")}
 `
+test.skipIf(!surreal)(
+	"RTV keeps the original price across edits, including legacy and free items",
+	() => {
+		const results = runQueries(`
+		${schema}
+		${functions}
+		CREATE asset:1 SET name = "Face", type = 18, visibility = "Visible", price = 0;
+		CREATE asset:2 SET name = "Face", type = 18, visibility = "Visible", price = 12, originalPrice = 10;
+		${update(1, "Face", "", false)}
+		${update(2, "Face", "", false)}
+		LET $assets = [asset:1, asset:2];
+		${sql("../tradeAssets")}
+	`)
+		expect(results.at(-1)).toEqual([
+			{ id: 1, name: "Face", originalPrice: 0, type: 18 },
+			{ id: 2, name: "Face", originalPrice: 10, type: 18 },
+		])
+	}
+)
+
 const reupload = (asset: number): string => `
 	LET $asset = asset:${asset};
 	LET $allowModerated = false;

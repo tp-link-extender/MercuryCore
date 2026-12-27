@@ -9,11 +9,14 @@
 	import SidebarShell from "#components/SidebarShell.svelte"
 	import Tab from "#components/Tab.svelte"
 	import TabData from "#components/TabData.ts"
-	import types from "#lib/assetTypes.ts"
+	import { maxAssetPrice } from "#lib/assetPrice.ts"
+	import types, { typeToNumber } from "#lib/assetTypes.ts"
 	import { assetUploadOptions } from "#lib/assetUpload.ts"
 	import { formatNumber } from "#lib/i18n.ts"
+	import { supportsLimited } from "#lib/limited.ts"
 	import { assetTypeNameLabel } from "#lib/optionLabels.ts"
 	import { m } from "#lib/paraglide/messages.js"
+	import { canManageLimiteds } from "#lib/permissionLevels.ts"
 	import { plainIssues } from "#lib/validate.ts"
 	import { formData } from "./create.remote.js"
 
@@ -80,8 +83,19 @@
 			<Input
 				formData={formData}
 				name="price"
+				min={0}
+				max={maxAssetPrice}
 				label={m.develop_asset_price()}
 				type="number" />
+
+			{#if canManageLimiteds(data.user.permissionLevel) && supportsLimited(typeToNumber[formData.fields.type.value() ?? ""])}
+				<Input {formData} name="limited" type="checkbox" label={m.catalog_limited()} />
+				{#if formData.fields.limited.value()}
+					<Input {formData} name="copies" type="number" label={m.limited_stock()} min="1" required />
+					<Input {formData} name="deadline" type="datetime-local" label={m.limited_deadline()} />
+					<Input {formData} name="offsale" type="checkbox" label={m.limited_offsale()} />
+				{/if}
+			{/if}
 
 			{#if isPackage}
 				<div class="pb-4">

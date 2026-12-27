@@ -1,0 +1,223 @@
+package ledger
+
+import (
+	"encoding/json"
+	"errors"
+	"time"
+
+	bolt "go.etcd.io/bbolt"
+)
+
+var ErrSaleClosed = errors.New("limited sale closed")
+var ErrLimitedOwned = errors.New("buyer already owns a copy of this limited asset")
+var ErrSaleChanged = errors.New("invalid or stale limited sale")
+var salesBucket = []byte("limitedSales")
+
+const maxCopies = 9007199254740991
+
+type LimitedSale struct {
+	ClosedAt int64
+	Enabled  bool
+	Deadline int64
+	Revision uint64
+}
+
+type LimitedListing struct {
+	LimitedSale
+	ID        uint32
+	Remaining Quantity
+	Available bool
+	BestPrice *Quantity // nil when no copies are listed, 0 for a free copy
+}
+
+func mintCopies(src LimitedSource, qty Quantity) Transfer {
+	return Transfer{
+		{Items: {Many: {src.Create(): qty}}},
+		{Owner: src},
+	}
+}
+
+func (s LimitedSale) Open(now int64) bool {
+	return s.Enabled && (s.Deadline == 0 || now < s.Deadline)
+}
+
+// The revision check and the mint share a transaction, so retrying an edit cannot add copies twice.
+func (s *LimitedSale) writer(src LimitedSource) func(*bolt.Tx) error {
+	if s == nil {
+		return nil
+	}
+	return func(tx *bolt.Tx) error {
+		if s.Deadline != 0 && s.Deadline <= time.Now().UnixMilli() {
+			return ErrSaleChanged
+		}
+		b, err := tx.CreateBucketIfNotExists(salesBucket)
+		if err != nil {
+			return err
+		}
+		data, err := json.Marshal(s)
+		if err != nil {
+			return err
+		}
+		return b.Put([]byte(src.String()), data)
+	}
+}
+
+// Older manual closures had no timestamp. Start their wait once on upgrade.
+// Sold-out sources can still use their original final transfer time.
+func (l *Ledger) backfillClosures() error {
+	return l.db.Update(func(tx *bolt.Tx) error {
+		b := tx.Bucket(salesBucket)
+		if b == nil {
+			return nil
+		}
+		now := time.Now().UnixMilli()
+		for item := range l.state.itemOwnersOne {
+			src, ok := item.(LimitedSource)
+			if !ok || l.state.manyOf(src, src.Create()) == 0 {
+				continue
+			}
+			sale, err := loadSale(tx, src)
+			if err != nil {
+				return err
+			}
+			if sale.Enabled || sale.ClosedAt != 0 {
+				continue
+			}
+			sale.ClosedAt = now
+			data, err := json.Marshal(sale)
+			if err != nil {
+				return err
+			}
+			if err := b.Put([]byte(src.String()), data); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+func loadSale(tx *bolt.Tx, src LimitedSource) (LimitedSale, error) {
+	b := tx.Bucket(salesBucket)
+	if b == nil || b.Get([]byte(src.String())) == nil {
+		return LimitedSale{Enabled: true}, nil
+	}
+	var s LimitedSale
+	err := json.Unmarshal(b.Get([]byte(src.String())), &s)
+	return s, err
+}
+
+func (l *Ledger) readSale(src LimitedSource) (sale LimitedSale, err error) {
+	err = l.db.View(func(tx *bolt.Tx) error {
+		var readErr error
+		sale, readErr = loadSale(tx, src)
+		return readErr
+	})
+	return sale, err
+}
+
+func (e *Economy) CreateStaffLimited(u User, qty Quantity, sale LimitedSale) (LimitedSource, error) {
+	if qty > maxCopies {
+		return LimitedSource{}, ErrSaleChanged
+	}
+	sale.ClosedAt = 0
+	if !sale.Enabled {
+		sale.ClosedAt = time.Now().UnixMilli()
+	}
+	sale.Revision = 1
+	src, _, err := e.createLimitedSource(u, qty, 0, &sale)
+	return src, err
+}
+
+func (e *Economy) EditLimited(src LimitedSource, add Quantity, sale LimitedSale) error {
+	l := e.ledger
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if !l.state.isIssuedSource(src) || add > maxCopies {
+		return ErrSaleChanged
+	}
+	old, err := l.readSale(src)
+	if err != nil {
+		return err
+	}
+	if old.Revision != sale.Revision {
+		return ErrSaleChanged
+	}
+	if sale.Enabled && len(l.state.reserved(src.Id, "")) != 0 {
+		return ErrTradeCopy
+	}
+	sale.Revision++
+	var transfers []Transfer
+	if add > 0 {
+		total := add
+		if owners := l.state.itemOwnersMany[src.Create()]; owners != nil {
+			for _, qty := range *owners {
+				if qty > maxCopies-total {
+					return ErrSaleChanged
+				}
+				total += qty
+			}
+		}
+		transfers = append(transfers, mintCopies(src, add))
+	}
+	if sale.Enabled && add == 0 && l.state.manyOf(src, src.Create()) == 0 {
+		return ErrNoStock
+	}
+	sale.ClosedAt = 0
+	if !sale.Enabled {
+		now := time.Now().UnixMilli()
+		sale.ClosedAt, err = l.closedAt(src, old, now)
+		if err != nil {
+			return err
+		}
+		if sale.ClosedAt == 0 {
+			sale.ClosedAt = now
+		}
+	}
+	_, err = l.commitBatchLocked(func(tx *bolt.Tx) error {
+		if sale.Enabled {
+			m, err := readMarket(tx, src)
+			if err != nil {
+				return err
+			}
+			if len(m.Offers) > 0 {
+				clear(m.Offers)
+				if err := m.save(src)(tx); err != nil {
+					return err
+				}
+			}
+		}
+		return sale.writer(src)(tx)
+	}, transfers...)
+	return err
+}
+
+func (e *Economy) LimitedListings() ([]LimitedListing, error) {
+	l := e.ledger
+	l.mu.RLock()
+	defer l.mu.RUnlock()
+	rows := []LimitedListing{}
+	err := l.db.View(func(tx *bolt.Tx) error {
+		now := time.Now().UnixMilli()
+		for item, owners := range l.state.itemOwnersOne {
+			src, ok := item.(LimitedSource)
+			if !ok || len(*owners) == 0 {
+				continue
+			}
+			sale, err := loadSale(tx, src)
+			if err != nil {
+				return err
+			}
+			left := l.state.manyOf(src, src.Create())
+			listing := LimitedListing{LimitedSale: sale, ID: src.ID(), Remaining: left, Available: left > 0 && sale.Open(now)}
+			if !listing.Available {
+				listing.BestPrice, err = bestPrice(tx, src)
+				if err != nil {
+					return err
+				}
+			}
+			rows = append(rows, listing)
+		}
+		return nil
+	})
+	return rows, err
+}

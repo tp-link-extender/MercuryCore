@@ -63,6 +63,15 @@ export const libraryTabTypes: { [_: string]: number } = Object.freeze({
 	Scripts: 5,
 })
 
+export const inventoryTabTypes: { [_: string]: number } = Object.freeze({
+	Decals: libraryTabTypes.Decals,
+	...catalogTabTypes,
+	Audio: libraryTabTypes.Audio,
+	Meshes: libraryTabTypes.Meshes,
+	Models: libraryTabTypes.Models,
+	Scripts: libraryTabTypes.Scripts,
+})
+
 /** Character wardrobe tabs, by label: the catalog tabs the character can wear, plus body parts. */
 export const characterTabTypes: { [_: string]: number } = Object.freeze({
 	Faces: 18,

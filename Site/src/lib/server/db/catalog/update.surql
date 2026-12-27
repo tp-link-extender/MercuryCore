@@ -1,11 +1,12 @@
 BEGIN TRANSACTION;
-LET $og = (SELECT name, fn::currentContent($this.description) AS description FROM ONLY $asset);
+LET $og = (SELECT name, originalPrice ?? price AS originalPrice, fn::currentContent($this.description) AS description FROM ONLY $asset);
 LET $changed = $og.name != $name OR $og.description != $description;
 
 UPDATE $asset MERGE {
 	name: $name,
-	forSale: $forSale,
+	forSale: $forSale ?? forSale,
 	price: $price,
+	originalPrice: $og.originalPrice,
 };
 
 IF $og.description != $description {

@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/synctest"
+	"time"
 )
 
 type testLedger struct {
@@ -476,6 +478,88 @@ func fixturePlan(t *testing.T) (*testLedger, []dbAsset, *prunePlan) {
 	}
 
 	return tl, assets, plan
+}
+
+func TestPrunePreservesLimitedMarket(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		check := func(err error) {
+			t.Helper()
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+		old := newTestLedger(t).l
+		e := ledger.NewEconomy(old, 0, 0, 0, 0, 0, 0, time.Hour)
+		a, b, c := ledger.User{Id: "anna"}, ledger.User{Id: "bob"}, ledger.User{Id: "cara"}
+		deadline := time.Now().Add(time.Hour).UnixMilli()
+		src, err := e.CreateStaffLimited(a, 3, ledger.LimitedSale{Enabled: true, Deadline: deadline})
+		check(err)
+		for _, buyer := range []ledger.User{b, a} {
+			_, _, err := e.BuyLimitedAsset(buyer, src, 0, 1)
+			check(err)
+		}
+		soldOut, err := e.CreateStaffLimited(a, 1, ledger.LimitedSale{Enabled: true})
+		check(err)
+		_, _, err = e.BuyLimitedAsset(b, soldOut, 0, 1)
+		check(err)
+		closed, err := e.Resellers(soldOut, b)
+		check(err)
+		time.Sleep(25 * time.Hour)
+		_, err = e.MintCurrency(c, 40)
+		check(err)
+		check(e.ListCopy(src, b, 1, 40))
+		page, err := e.Resellers(src, c)
+		check(err)
+		check(e.BuyResale(src, c, 1, 40, page.Offers[0].ID))
+		check(e.ListCopy(src, c, 1, 0))
+		check(e.ChangeTrade(a, ledger.TradeRequest{
+			Action: "offer", Other: b.Id,
+			Give: ledger.TradeSide{Copies: []ledger.TradeCopy{{Asset: src.Id, Serial: 2}}},
+			Receive: ledger.TradeSide{Copies: []ledger.TradeCopy{{Asset: soldOut.Id, Serial: 1}}},
+		}))
+		trades, err := e.Trades(b)
+		check(err)
+		before, err := e.Resellers(src, c)
+		check(err)
+
+		assets := []dbAsset{{ID: src.Id, Type: 2}, {ID: soldOut.Id, Type: 2}}
+		plan, err := buildPlan(old, assets, nil, nil, false, nil)
+		check(err)
+		out := filepath.Join(t.TempDir(), "pruned.db")
+		next, err := ledger.NewLedger(out)
+		check(err)
+		check(applyPlan(pkgplanner.New(next, 2, "prune"), plan))
+		check(next.Close())
+		if problems := verifyPlan(out, plan); len(problems) > 0 {
+			t.Fatal(problems)
+		}
+		next, err = ledger.NewLedger(out)
+		check(err)
+		defer next.Close()
+		e = ledger.NewEconomy(next, 0, 0, 0, 0, 0, 0, time.Hour)
+		after, err := e.Resellers(src, c)
+		check(err)
+		values, err := e.TradeValues([]ledger.TradeValueRequest{{ID: src.Id}})
+		check(err)
+		if len(values) != 1 || values[0].RTV != 10 {
+			t.Fatalf("prune changed resale history: %+v", values)
+		}
+		if after.Sale.Available || after.Sale.Deadline != deadline || after.OpensAt != before.OpensAt ||
+			len(after.Copies) != 1 || after.Copies[0].First != 1 || len(after.Offers) != 1 || after.Offers[0] != before.Offers[0] {
+			t.Fatalf("prune changed limited market: before %+v, after %+v", before, after)
+		}
+		check(e.BuyResale(src, b, 1, 0, before.Offers[0].ID))
+		reopened, err := e.Resellers(soldOut, b)
+		check(err)
+		if !reopened.CanSell || reopened.OpensAt != closed.OpensAt {
+			t.Fatalf("prune restarted the sell-out wait: %+v", reopened)
+		}
+		if len(reopened.Reserved) != 1 || reopened.Reserved[0] != 1 {
+			t.Fatal("prune lost a pending trade reservation")
+		}
+		check(e.ChangeTrade(b, ledger.TradeRequest{Action: "accept", ID: trades[0].ID}))
+		check(e.ListCopy(soldOut, a, 1, 1))
+	})
 }
 
 func TestPruneBuildsVerifiedLedger(t *testing.T) {

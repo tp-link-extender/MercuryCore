@@ -26,7 +26,7 @@
 		help?: string
 		after?: string
 		defaultValue?: boolean | string
-		type?: "text" | "number" | "color" | "date" | "checkbox" | "file" | "password" | "email"
+		type?: "text" | "number" | "color" | "date" | "datetime-local" | "checkbox" | "file" | "password" | "email"
 		inline?: boolean
 		column?: boolean
 		disabled?: boolean

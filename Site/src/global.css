@@ -553,6 +553,7 @@ input[type="password"],
 input[type="email"],
 input[type="number"],
 input[type="date"],
+input[type="datetime-local"],
 input:not([type]),
 textarea {
 	display: block;
@@ -599,6 +600,10 @@ input[type="checkbox"] {
 
 input[type="number"] {
 	width: 10rem;
+}
+
+input[type="datetime-local"] {
+	max-width: 16rem;
 }
 
 /* unused atm */

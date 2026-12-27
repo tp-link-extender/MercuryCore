@@ -189,10 +189,23 @@ func TestAllRoutesRegistered(t *testing.T) {
 		"countOwnersOne",
 		"countOwnersMany",
 		"inventory",
+		"inventoryCopies",
 		"placeInventory",
 		"balance",
 		"prices",
 		"stipend",
+		"createStaffLimited",
+		"editLimited",
+		"resellers",
+		"trades",
+		"closeTrades",
+		"tradeInventory",
+		"tradeValues",
+		"changeTrade",
+		"listCopy",
+		"cancelResale",
+		"buyResale",
+		"limitedListings",
 		"createLimitedSource",
 		"createUnlimitedSource",
 		"createUnlimitedSourceFree",
@@ -371,27 +384,32 @@ func TestBuyLimitedAssetOverHTTP(t *testing.T) {
 		t.Fatalf("limitedSources: %v, %v", items, err)
 	}
 
-	body := &bytes.Buffer{}
-
-	SerialiseItem(buyer, body)
-	SerialiseItem(src, body)
-	putUint64(body, 10)
-	putUint64(body, 3)
-
-	res := post(t, srv, "buyLimitedAsset", body)
-
-	defer res.Body.Close()
-
-	if res.StatusCode != http.StatusNoContent {
-		t.Fatalf("expected 204, got %d", res.StatusCode)
+	for _, attempt := range []struct {
+		qty uint64
+		status int
+	}{
+		{3, http.StatusBadRequest},
+		{1, http.StatusNoContent},
+		{1, http.StatusBadRequest},
+	} {
+		body := &bytes.Buffer{}
+		SerialiseItem(buyer, body)
+		SerialiseItem(src, body)
+		putUint64(body, 10)
+		putUint64(body, attempt.qty)
+		res := post(t, srv, "buyLimitedAsset", body)
+		res.Body.Close()
+		if res.StatusCode != attempt.status {
+			t.Fatalf("quantity %d: expected %d, got %d", attempt.qty, attempt.status, res.StatusCode)
+		}
 	}
 
-	if got := e.OwnsMany(buyer, src.Create()); got != 3 {
-		t.Fatalf("expected buyer to own 3 %v, got %d", src.Create(), got)
+	if got := e.OwnsMany(buyer, src.Create()); got != 1 {
+		t.Fatalf("expected buyer to own 1 %v, got %d", src.Create(), got)
 	}
 
-	if got := e.Balance(buyer); got != 170 {
-		t.Fatalf("expected buyer balance 170, got %d", got)
+	if got := e.Balance(buyer); got != 190 {
+		t.Fatalf("expected buyer balance 190, got %d", got)
 	}
 }
 

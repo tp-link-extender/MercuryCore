@@ -1,20 +1,71 @@
 import { error } from "@sveltejs/kit"
 import { type } from "arktype"
+import { inventoryCopies, type ResalePage } from "economy/api"
+import { User } from "economy/types"
+import { inventoryTabTypes } from "#lib/assetTypes.ts"
+import { m } from "#lib/paraglide/messages.js"
 import { authorise } from "#lib/server/auth.ts"
 import { inventoryAssetsOf } from "#lib/server/db/inventory.ts"
-import { economyConnFailedMessage, ownedAssetIds } from "#lib/server/economy.ts"
+import { userRecordOf } from "#lib/server/db/social.ts"
+import { economyConnFailedMessage, ownedAssets } from "#lib/server/economy.ts"
+import { valuedAssets } from "#lib/server/rtv.ts"
 import { Record } from "#lib/server/surreal.ts"
 import { getRequestEvent, query } from "$app/server"
 
-const getAssetSchema = type("number")
+const getAssetSchema = type({
+	tab: type.enumerated(...Object.keys(inventoryTabTypes)),
+	username: "string | undefined",
+})
 
-export const getAsset = query(getAssetSchema, async t => {
+async function copyRanges(
+	f: typeof fetch,
+	ownerId: string,
+	ids: number[]
+): Promise<Map<number, ResalePage["Copies"]>> {
+	const copies = new Map<number, ResalePage["Copies"]>()
+	for (let offset = 0; offset < ids.length; offset += 10000) {
+		const result = await inventoryCopies(
+			f,
+			new User(ownerId),
+			ids.slice(offset, offset + 10000)
+		)
+		if (!result.ok) error(500, economyConnFailedMessage())
+		for (const [id, ranges] of Object.entries(result.value))
+			if (ranges) copies.set(Number(id), ranges)
+	}
+	return copies
+}
+
+export const getAsset = query(getAssetSchema, async ({ tab, username }) => {
 	const { fetch: f, locals } = getRequestEvent()
 	const { user } = await authorise(locals)
-	const ids = await ownedAssetIds(f, user.id)
-	if (!ids.ok) error(500, economyConnFailedMessage())
+	const owner =
+		username == null
+			? user
+			: await userRecordOf(username, user.permissionLevel >= 3)
+	if (typeof owner?.id !== "string") error(404, m.account_not_found())
+	const ownerId = owner.id
+	const owned = await ownedAssets(f, ownerId)
+	if (!owned.ok) error(500, economyConnFailedMessage())
+	const { ids, limitedIds } = owned.value
 	const assets = await inventoryAssetsOf(
-		[...ids.value].map(id => Record("asset", id))
+		[...ids].map(id => Record("asset", id)),
+		inventoryTabTypes[tab],
+		ownerId === user.id
 	)
-	return assets.filter(asset => asset.type === t)
+	const limited = assets
+		.filter(asset => limitedIds.has(asset.id))
+		.map(asset => asset.id)
+	const [values, copies] = await Promise.all([
+		valuedAssets(f, limited),
+		copyRanges(f, ownerId, limited),
+	])
+	return assets.map(({ id, name, iconVersion }) => ({
+		copies: limitedIds.has(id) ? (copies.get(id) ?? []) : undefined,
+		iconVersion,
+		id,
+		limited: limitedIds.has(id),
+		name,
+		rtv: values.get(id)?.value,
+	}))
 })

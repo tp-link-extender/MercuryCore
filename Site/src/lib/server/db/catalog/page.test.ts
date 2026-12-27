@@ -11,8 +11,8 @@ const page = (asset: number): unknown =>
 		DEFINE FUNCTION fn::getComments($comment: record<comment>, $depth: number, $user: record<user>) {
 			RETURN SELECT record::id(id) AS id, $depth AS depth, $user AS viewer FROM $comment;
 		};
-		CREATE asset:1 SET name = "Item", type = 8, description = [{ text: "Text", updated: time::now() }];
-		CREATE asset:2 SET name = "Quiet", type = 8, description = [];
+		CREATE asset:1 SET name = "Item", type = 8, price = 15, originalPrice = 0, description = [{ text: "Text", updated: time::now() }];
+		CREATE asset:2 SET name = "Quiet", type = 8, price = 10, description = [];
 		CREATE comment:first SET type = ["asset", 1];
 		CREATE comment:second SET type = ["asset", 1];
 		CREATE comment:reply SET type = ["asset", 1, "first"];
@@ -22,6 +22,18 @@ const page = (asset: number): unknown =>
 		LET $user = user:viewer;
 		${sql("page")}
 	`).at(-1)
+
+test.skipIf(!surreal)(
+	"RTV uses the launch price, falling back to the Catalog price for older items",
+	() => {
+		expect(page(1)).toEqual([
+			expect.objectContaining({ originalPrice: 0, price: 15 }),
+		])
+		expect(page(2)).toEqual([
+			expect.objectContaining({ originalPrice: 10, price: 10 }),
+		])
+	}
+)
 
 test.skipIf(!surreal)("an asset is found with only its own comments", () => {
 	expect(page(1)).toEqual([

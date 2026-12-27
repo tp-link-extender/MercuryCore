@@ -1,26 +1,86 @@
 <script lang="ts">
-	import { untrack } from "svelte"
+	import type { ResaleAction } from "economy/api"
+	import { tick, untrack } from "svelte"
 	import AudioPlayer from "#components/AudioPlayer.svelte"
 	import Comment from "#components/Comment.svelte"
 	import EllipsisMenu from "#components/EllipsisMenu.svelte"
 	import Head from "#components/Head.svelte"
+	import LimitedBadge from "#components/LimitedBadge.svelte"
 	import PostReply from "#components/PostReply.svelte"
+	import RTV from "#components/RTV.svelte"
 	import Tab from "#components/Tab.svelte"
 	import TabData from "#components/TabData.ts"
 	import TabNav from "#components/TabNav.svelte"
 	import User from "#components/User.svelte"
+	import { formatDateTime, formatNumber } from "#lib/i18n.ts"
 	import { m } from "#lib/paraglide/messages.js"
+	import { canManageLimiteds } from "#lib/permissionLevels.ts"
 	import { tabLabel } from "#lib/tabLabel.ts"
 	import { typeLabel } from "#lib/typeLabel.ts"
 	import { encode } from "#lib/urlName.ts"
 	import { failureOf, plainIssues } from "#lib/validate.ts"
+	import { invalidateAll } from "$app/navigation"
 	import { likeForm } from "../../../like.remote"
+	import type { PageData } from "./$types"
 	import { buyForm, commentForm, rerenderForm } from "./comments.remote"
+	import Resellers from "./Resellers.svelte"
+	import { resaleAction } from "./resale.remote"
 
 	let replyingTo = $state("")
 	let commentsCollapsed = $state({})
 
 	const { data } = $props()
+
+	const sale = $derived(data.asset.limited)
+	const market = $derived(data.asset.resale)
+	const best = $derived(market?.offers[0])
+	const showResellLink = $derived(market && data.owned && !market.offers.some(offer => offer.mine))
+	const bestToBuy = $derived(market?.offers.find(offer => !offer.mine && offer.price === best?.price))
+	type Offer = NonNullable<PageData["asset"]["resale"]>["offers"][number]
+	let selected = $state<Offer>()
+	let selectedAsset = $state<number>()
+	let confirmation = $state<HTMLDivElement>()
+	let pending = $state(false)
+	let message = $state("")
+	let failed = $state(false)
+
+	function buy(offer: Offer): void {
+		selectedAsset = data.asset.id
+		selected = offer
+		confirmation?.showPopover()
+	}
+
+	async function submit(serial: number, change: ResaleAction): Promise<void> {
+		if (pending) return
+		pending = true
+		message = ""
+		failed = false
+		confirmation?.hidePopover()
+		try {
+			const result = await resaleAction({ change, id: data.asset.id, serial })
+			failed = result !== "done"
+			if (result === "unknown") message = m.limited_resale_uncertain()
+			else if (result === "rejected") message = m.limited_changed()
+			else if (change.action === "cancelResale") message = m.limited_cancel_success()
+			else if (change.action === "listCopy") message = m.limited_list_success({ serial: formatNumber(serial) })
+			else if (change.price === 0) message = m.limited_get_success({ serial: formatNumber(serial) })
+			else message = m.limited_resale_success({ serial: formatNumber(serial) })
+		} catch {
+			failed = true
+			message = m.limited_resale_uncertain()
+		} finally {
+			pending = false
+			await invalidateAll()
+		}
+	}
+
+	$effect(() => {
+		const deadline = data.asset.forSale ? sale?.Deadline ?? 0 : market?.canSell ? 0 : market?.opensAt ?? 0
+		if (!deadline || data.asset.visibility !== "Visible") return
+		const delay = deadline - data.asset.checkedAt
+		const timer = setTimeout(() => invalidateAll(), Math.min(Math.max(delay, 100), 2_147_483_647))
+		return () => clearTimeout(timer)
+	})
 
 	let { user } = $derived(data)
 	let itsFree = $derived(data.asset.price === 0n) // IT'S FREEEEEEEEEEEEEE
@@ -37,15 +97,6 @@
 	const buying = $derived(buyFormFor.pending > 0)
 	const purchaseError = $derived(
 		plainIssues(buyFormFor.fields.allIssues())[0]?.message ?? failureOf(buyFormFor.result)
-	)
-
-	let tabData = $state(
-		untrack(() =>
-			TabData(data.url, [
-				"Comments",
-				...(data.asset.items.length > 0 ? ["Package contents"] : []),
-			])
-		)
 	)
 </script>
 
@@ -73,24 +124,32 @@
 {/snippet}
 
 {#key data.asset.id}
+{let tabData = $state(untrack(() => TabData(data.url, [
+	"Comments",
+	...(data.asset.limited ? ["Resellers"] : []),
+	...(data.asset.items.length > 0 ? ["Package contents"] : []),
+])))}
 <div class="ctnr">
 	<div class="flex <sm:flex-col">
 		<div class="sm:pr-4 pb-4">
-			<img
-				class={[
-					"image transition-opacity duration-300 aspect-1 w-full sm:w-80vw max-w-100",
-					{ "opacity-50": rerenderFormFor.pending > 0 }
-				]}
-				src={rerenderFormFor.result?.icon ||
-					`/catalog/${data.asset.id}/${data.slug}/icon?v=${data.asset.iconVersion}`}
-				alt={data.asset.name} />
+			<div class="relative w-full sm:w-80vw max-w-100">
+				<img
+					class={[
+						"image block transition-opacity duration-300 aspect-1 w-full",
+						{ "opacity-50": rerenderFormFor.pending > 0 }
+					]}
+					src={rerenderFormFor.result?.icon ||
+						`/catalog/${data.asset.id}/${data.slug}/icon?v=${data.asset.iconVersion}`}
+					alt={data.asset.name} />
+				{#if data.asset.limited}<LimitedBadge large />{/if}
+			</div>
 		</div>
 		<div class="light-text w-full">
 			<div class="flex justify-between">
 				<h1>{data.asset.name}</h1>
 
 				<div class="flex flex-col items-center">
-					{#if data.asset.isOwner || user.permissionLevel >= 4}
+					{#if data.asset.isOwner || user.permissionLevel >= 4 || (data.asset.limited && canManageLimiteds(user.permissionLevel))}
 						<div>
 							<a
 								aria-label={m.asset_settings_label()}
@@ -151,23 +210,51 @@
 			<div class="flex flex-wrap pb-2">
 				<div class="w-full md:w-1/3">
 					<p class="pb-2">
-						<strong>{data.sold}</strong>
+						<strong>{formatNumber(data.sold)}</strong>
 						{m.asset_sold()}
 					</p>
+					{#if sale && data.asset.forSale}
+						<p>{m.limited_remaining({
+							remaining: formatNumber(sale.Remaining),
+							total: formatNumber(data.sold + BigInt(sale.Remaining))
+						})}</p>
+						{#if sale.Deadline}
+							<p>{m.limited_until({ time: formatDateTime(sale.Deadline, undefined, "UTC") })}</p>
+						{/if}
+					{:else if sale && !sale.Remaining && !best}
+						<strong>{m.limited_sold_out()}</strong>
+					{/if}
 					<p>
 						<strong>{m.asset_type_heading()}</strong>
 						{typeLabel(data.asset.type)}
 					</p>
+					{#if sale && data.asset.rtv != null}
+						<RTV amount={data.asset.rtv} symbol={data.currencySymbol} />
+					{/if}
 				</div>
-				<div class="w-full md:w-2/3 flex flex-row-reverse">
-					{#if data.asset.forSale}
-						<div class="card light-text p-4">
+				<div class="w-full md:w-2/3 flex flex-row-reverse items-start">
+					<div class={["card light-text p-4", { "min-w-52": best || !data.asset.forSale, "gap-2": best }]}>
+						{#if best}
+							<span class="flex justify-between gap-4">
+								<strong>{m.limited_best_price()}</strong>
+								<strong class="text-emerald-600">{#if itsFree}{m.toolbox_free()}{:else}{data.currencySymbol}{formatNumber(best.price)}{/if}</strong>
+							</span>
+							<button class="btn btn-success w-full text-xl font-bold" disabled={pending}
+								onclick={() => {
+									if (bestToBuy) return buy(bestToBuy)
+									tabData.currentTab = "Resellers"
+									message = m.limited_own_best()
+									failed = false
+								}}>
+								{itsFree ? m.toolbox_get() : m.asset_buy_now()}
+							</button>
+						{:else if data.asset.forSale}
 							{#if itsFree}
 								<b class="pb-2">{m.toolbox_free()}</b>
 							{:else}
 								<span class="text-emerald-600">
 									{data.currencySymbol}
-									{data.asset.price}
+									{formatNumber(data.asset.price)}
 								</span>
 							{/if}
 							{#if !data.owned}
@@ -184,14 +271,33 @@
 									{m.toolbox_owned()}
 								</strong>
 							{/if}
-						</div>
-					{/if}
+						{:else}
+							<button class="btn w-full disabled:bg-neutral-700 disabled:text-neutral-300 disabled:cursor-not-allowed" disabled>
+								<strong class="text-xl">{m.catalog_offsale()}</strong>
+							</button>
+						{/if}
+						{#if showResellLink}
+							<a class={["text-sm text-center no-underline", !best && "pt-2"]} href="?tab=Resellers#your-copies"
+								onclick={async event => {
+									if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+									event.preventDefault()
+									tabData.currentTab = "Resellers"
+									await tick()
+									document.getElementById("your-copies")?.focus()
+								}}>
+								{m.limited_resell_items()}
+							</a>
+						{/if}
+					</div>
 				</div>
 			</div>
 		</div>
 	</div>
 
-	{#if data.asset.items.length > 0}
+	{#if message}
+		<p role="status" class={["pb-4", failed ? "text-red-500" : "text-emerald-600"]}>{message}</p>
+	{/if}
+	{#if market || data.asset.items.length > 0}
 		<TabNav bind:tabData labelForTab={tabLabel} justify />
 
 		<Tab bind:tabData class={{ "pb-32": comments.length > 0 }}>
@@ -199,6 +305,9 @@
 		</Tab>
 
 		<Tab bind:tabData>
+			{#if market}
+				<Resellers {market} {pending} {buy} {submit} assetName={data.asset.name} symbol={data.currencySymbol} />
+			{:else}
 			<div
 				class="grid gap-4 grid-cols-2 xl:grid-cols-6 md:grid-cols-4 sm:grid-cols-3">
 				{#each data.asset.items as item}
@@ -218,6 +327,7 @@
 					</a>
 				{/each}
 			</div>
+			{/if}
 		</Tab>
 	{:else}
 		<section class={{ "pb-32": comments.length > 0 }}>
@@ -227,7 +337,36 @@
 	{/if}
 </div>
 
-{#if !data.owned}
+{#if market}
+	<div bind:this={confirmation} popover="auto" class="light-text p-5 w-112 max-w-95vw">
+		{#if selected && selectedAsset === data.asset.id}
+			{const offer = $derived(selected)}
+			<h3 class="text-lg font-bold pb-2">{m.asset_purchase_title({ name: data.asset.name })}</h3>
+			{const details = $derived({
+				serial: formatNumber(offer.serial),
+				name: data.asset.name,
+				seller: offer.seller?.username ?? m.asset_unknown_owner(),
+			})}
+			<p class="pb-4">{offer.price === 0 ? m.limited_get_confirm(details) : m.limited_buy_confirm({
+				...details,
+				price: formatNumber(offer.price),
+				symbol: data.currencySymbol,
+			})}</p>
+			{#if offer.price > 0 && data.userBalance === undefined}
+				<p>{m.economy_balance_unavailable()}</p>
+			{:else if (data.userBalance ?? 0n) < BigInt(offer.price)}
+				<p>{m.asset_insufficient_funds()}</p>
+			{:else}
+				<button class="btn btn-success" disabled={pending}
+					onclick={() => submit(offer.serial, { action: "buyResale", listing: offer.id, price: offer.price })}>
+					{offer.price === 0 ? m.toolbox_get() : m.asset_buy_now()}
+				</button>
+			{/if}
+			<button class="btn btn-dark" onclick={() => confirmation?.hidePopover()}>{m.comment_cancel()}</button>
+		{/if}
+	</div>
+{/if}
+{#if data.asset.forSale && !data.owned && !best}
 <div id="buy" class="light-text p-4 min-w-120" popover="auto">
 	{#if itsFree || (data.userBalance !== undefined && data.userBalance >= data.asset.price)}
 		<h3 class="text-lg font-bold">{m.asset_purchase_title({ name: data.asset.name })}</h3>
@@ -238,7 +377,7 @@
 			{:else}
 				{m.asset_confirm_buy({
 					name: data.asset.name,
-					price: data.asset.price.toString(),
+					price: formatNumber(data.asset.price),
 					symbol: data.currencySymbol,
 				})}
 			{/if}
@@ -274,7 +413,7 @@
 			</span>
 			<p>
 				{m.asset_need_before()} <strong>
-					{data.asset.price - data.userBalance}
+					{formatNumber(data.asset.price - data.userBalance)}
 				</strong>
 				{m.asset_need_after()}
 			</p>

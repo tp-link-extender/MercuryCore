@@ -103,7 +103,7 @@ export async function notify(
 	sender: RecordId<"user">,
 	receiver: RecordId<"user">,
 	type: NotificationType,
-	detail: string,
+	detail: string | undefined,
 	relativeId: string
 ): Promise<void> {
 	await dbQuery(notifyQuery, { detail, receiver, relativeId, sender, type })

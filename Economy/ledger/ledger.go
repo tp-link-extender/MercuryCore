@@ -277,7 +277,7 @@ func (l *Ledger) Transfer(tid TransferID, t Transfer) error {
 }
 
 // transferBatchLocked validates every transfer against a copy of state, then persists and applies them together. The caller must hold l.mu.
-func (l *Ledger) transferBatchLocked(tids []TransferID, transfers []Transfer, allowStipends bool) error {
+func (l *Ledger) transferBatchLocked(tids []TransferID, transfers []Transfer, allowStipends bool, save func(*bolt.Tx) error) error {
 	if len(tids) != len(transfers) {
 		return fmt.Errorf("batch has %d transfer IDs for %d transfers", len(tids), len(transfers))
 	}
@@ -320,6 +320,9 @@ func (l *Ledger) transferBatchLocked(tids []TransferID, transfers []Transfer, al
 			}
 		}
 
+		if save != nil {
+			return save(tx)
+		}
 		return nil
 	})
 	if err != nil {
@@ -341,15 +344,15 @@ func (l *Ledger) Import(tids []TransferID, transfers []Transfer) error {
 
 	defer l.mu.Unlock()
 
-	return l.transferBatchLocked(tids, transfers, true)
+	return l.transferBatchLocked(tids, transfers, true, nil)
 }
 
 // transferBatch applies transfers together under new IDs, in order.
 // Either the whole batch lands or none of it does, which is what multi-transfer operations like source creation need.
-func (l *Ledger) transferBatch(transfers ...Transfer) ([]TransferID, error) {
-	l.mu.Lock()
-
-	defer l.mu.Unlock()
+func (l *Ledger) commitBatchLocked(save func(*bolt.Tx) error, transfers ...Transfer) ([]TransferID, error) {
+	if len(transfers) == 0 && save != nil {
+		return nil, l.db.Update(save)
+	}
 
 	tids := make([]TransferID, len(transfers))
 
@@ -359,7 +362,13 @@ func (l *Ledger) transferBatch(transfers ...Transfer) ([]TransferID, error) {
 		tids[i].timestamp = tids[0].timestamp + uint64(i)
 	}
 
-	return tids, l.transferBatchLocked(tids, transfers, false)
+	return tids, l.transferBatchLocked(tids, transfers, false, save)
+}
+
+func (l *Ledger) transferBatch(transfers ...Transfer) ([]TransferID, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.commitBatchLocked(nil, transfers...)
 }
 
 func readState(db *bolt.DB) (State, error) {
@@ -402,6 +411,18 @@ func NewLedgerWithTimeout(dbPath string, timeout time.Duration) (*Ledger, error)
 		return nil, fmt.Errorf("backfill owner history index: %w", err)
 	}
 
+	if err := l.backfillClosures(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("backfill limited closures: %w",err)
+	}
+	if err := l.backfillResales(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("backfill resale history: %w", err)
+	}
+	if err := l.loadPending(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("load trades: %w", err)
+	}
 	return l, nil
 }
 

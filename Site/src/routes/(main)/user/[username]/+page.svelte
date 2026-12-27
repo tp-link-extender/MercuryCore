@@ -1,17 +1,18 @@
 <script lang="ts">
-	
 	import Accordion from "#components/Accordion.svelte"
 	import AccordionItem from "#components/AccordionItem.svelte"
 	import EllipsisMenu from "#components/EllipsisMenu.svelte"
 	import FormIssues from "#components/forms/FormIssues.svelte"
 	import Head from "#components/Head.svelte"
 	import ReportButton from "#components/ReportButton.svelte"
-import Time from "#components/Time.svelte"
+	import RTV from "#components/RTV.svelte"
+	import Time from "#components/Time.svelte"
 	import User from "#components/User.svelte"
 	import fade from "#lib/fade.ts"
 	import { rerenderForm } from "#lib/interactions.remote.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import permissionLevels from "#lib/permissionLevels.ts"
+	import Inventory from "../../inventory/Inventory.svelte"
 	import Interactions from "./Interactions.svelte"
 	import ProfilePlace from "./ProfilePlace.svelte"
 
@@ -184,10 +185,16 @@ import Time from "#components/Time.svelte"
 						{data.followingCount}
 					</h2>
 				</a>
+				<RTV amount={data.rtv} symbol={data.currencySymbol} profile />
 			</div>
 			{#if data.username !== user.username}
 				<div class="col-span-2 flex flex-wrap items-center justify-between gap-2 lg:col-span-1 lg:justify-end">
 					<Interactions {data} />
+					{#if !data.moderated}
+						<a href="/trades?with={encodeURIComponent(data.username)}" class="btn btn-secondary">
+							<fa fa-right-left class="pr-2"></fa>{m.trade_profile()}
+						</a>
+					{/if}
 					<EllipsisMenu>
 						<ul class="p-2 rounded-3">
 							<ReportButton
@@ -304,4 +311,11 @@ import Time from "#components/Time.svelte"
 			{/if}
 		</div>
 	</div>
+	<section class="pt-6">
+		<h2 class="pb-4">{m.profile_inventory_heading({ username: data.username })}</h2>
+		<Inventory
+			url={data.url}
+			symbol={data.currencySymbol}
+			username={data.username === user.username ? undefined : data.username} />
+	</section>
 </div>

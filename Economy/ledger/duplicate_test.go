@@ -8,6 +8,18 @@ import (
 	"time"
 )
 
+func TestLimitedSourceReservesCatalogID(t *testing.T) {
+	l := openTestLedger(t, filepath.Join(t.TempDir(), "ledger.db"))
+	e := NewEconomy(l, 0, 0, 0, 0, 0, 0, time.Hour)
+	src, err := e.CreateStaffLimited(User{"staff"}, 2, LimitedSale{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.CreateUnlimitedSourceAt(User{"another"}, UnlimitedSource{src.Id}); !errors.Is(err, ErrDuplicateItemID) {
+		t.Fatalf("unlimited source reused limited ID: %v", err)
+	}
+}
+
 // Two sources or places with the same id would share one ownership index and could be sold twice, so a mint must never reuse an id.
 func TestDuplicateMintedItemIDRejected(t *testing.T) {
 	l, err := NewLedger(filepath.Join(t.TempDir(), "ledger.db"))

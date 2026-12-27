@@ -3,6 +3,7 @@ import types, {
 	bodyPartTabTypes,
 	catalogTabTypes,
 	characterTabTypes,
+	inventoryTabTypes,
 	libraryTabs,
 	libraryTabTypes,
 	typeToNumber,
@@ -24,6 +25,14 @@ describe("assetTypes", () => {
 		for (const [label, type] of Object.entries(catalogTabTypes))
 			if (label in characterTabTypes)
 				expect(characterTabTypes[label]).toBe(type)
+	})
+
+	test("inventory keeps Decals first and includes every Catalog and Library type", () => {
+		expect(Object.keys(inventoryTabTypes)[0]).toBe("Decals")
+		expect(inventoryTabTypes).toEqual({
+			...catalogTabTypes,
+			...libraryTabTypes,
+		})
 	})
 
 	test("body part tabs are a subset of character tabs", () => {

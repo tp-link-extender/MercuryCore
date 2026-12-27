@@ -2,7 +2,7 @@
 	import { formatBalance } from "#lib/balance.ts"
 
 	interface Props {
-		amount: bigint | undefined
+		amount: bigint | number | undefined
 		compact?: boolean
 		symbol: string
 	}

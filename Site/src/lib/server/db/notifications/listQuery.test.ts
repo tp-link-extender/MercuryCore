@@ -144,6 +144,48 @@ const socialSetup = `
 
 const reversePair = "LET $user = user:b; LET $user2 = user:a;"
 
+for (const type of [
+	"TradeReceived",
+	"TradeAccepted",
+	"TradeDeclined",
+	"TradeCountered",
+])
+	test.skipIf(!surreal)(
+		`${type} is unread only for the recipient and retains its trade link when opened`,
+		() => {
+			const results = runQueries(`
+			${socialSetup}
+			UPDATE user:a SET username="Alice";
+			LET $sender = user:a;
+			LET $receiver = user:b;
+			LET $type = "${type}";
+			LET $detail = NONE;
+			LET $relativeId = "abcdefghijklmnopqrst";
+			${sql("notify")}
+			${sql("unreadCount")}
+			LET $user = user:b;
+			${sql("unreadCount")}
+			LET $notification = (SELECT VALUE id FROM notification)[0];
+			${sql("read")}
+			${sql("unreadCount")}
+		`)
+			expect(results.slice(-6)).toMatchObject([
+				0,
+				null,
+				1,
+				null,
+				[
+					{
+						relativeId: "abcdefghijklmnopqrst",
+						sender: { username: "Alice" },
+						type,
+					},
+				],
+				0,
+			])
+		}
+	)
+
 for (const [create, remove, type] of [
 	["request", "cancel", "FriendRequest"],
 	["follow", "unfollow", "Follower"],

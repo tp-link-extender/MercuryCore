@@ -1,9 +1,16 @@
 import { invalid, redirect } from "@sveltejs/kit"
 import { type } from "arktype"
-import { createPackageSourceFree, createUnlimitedSourceFree } from "economy/api"
+import {
+	createPackageSourceFree,
+	createStaffLimited,
+	createUnlimitedSourceFree,
+} from "economy/api"
 import { User as EconUser, type UnlimitedSource } from "economy/types"
+import { assetPriceSchema } from "#lib/assetPrice.ts"
 import types, { typeToNumber } from "#lib/assetTypes.ts"
+import { saleDeadline, supportsLimited } from "#lib/limited.ts"
 import { m } from "#lib/paraglide/messages.js"
+import { canManageLimiteds } from "#lib/permissionLevels.ts"
 import { authorise } from "#lib/server/auth.ts"
 import {
 	createPackageRecords,
@@ -42,9 +49,13 @@ const packageChildSchema = type({
 const schema = type({
 	"asset?": formFile,
 	"children?": packageChildSchema.array(),
+	"copies?": "number.integer",
+	"deadline?": "string",
 	"description?": "string <= 1000",
+	"limited?": "boolean",
 	name: "3 <= string <= 50",
-	price: "0 <= number.integer <= 999",
+	"offsale?": "boolean",
+	price: assetPriceSchema,
 	type: type
 		.enumerated(...Object.values(types))
 		// TODO: compare with the other method in normal creation flow
@@ -105,11 +116,35 @@ interface PackageChild {
 export const formData: ClientForm<typeof schema.inferIn> = form(
 	schema,
 	async (
-		{ asset, children = [], description, name, price, type: assetType },
+		{
+			asset,
+			children = [],
+			description,
+			name,
+			price,
+			type: assetType,
+			limited,
+			copies,
+			deadline,
+			offsale,
+		},
 		issues
 	) => {
 		const { fetch: f, locals } = getRequestEvent()
 		const { user } = await authorise(locals, 3)
+
+		const end = saleDeadline(deadline)
+		if (
+			(limited || copies != null || deadline || offsale) &&
+			(!canManageLimiteds(user.permissionLevel) ||
+				!supportsLimited(assetType) ||
+				!limited ||
+				!copies ||
+				copies < 1 ||
+				!Number.isSafeInteger(copies) ||
+				end == null)
+		)
+			invalid(issues(m.limited_invalid()))
 
 		// packages are collections of assets, so they need special handling
 		if (assetType === typeToNumber.Package)
@@ -169,7 +204,10 @@ export const formData: ClientForm<typeof schema.inferIn> = form(
 		try {
 			// The file is saved before the asset is recorded, as the asset is visible and on sale at once
 			id = await withStagedAsset(buf, async staged => {
-				const created = await createUnlimitedSourceFree(f, u)
+				const created =
+					limited && copies && end != null
+						? await createStaffLimited(f, u, copies, !offsale, end)
+						: await createUnlimitedSourceFree(f, u)
 				if (!created.ok) return
 				const { ID } = created.value
 				const stored = await publishNewStagedAssets(

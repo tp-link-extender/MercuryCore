@@ -940,7 +940,7 @@ func TestBuyLimitedAsset(t *testing.T) {
 	const (
 		stock = 5
 		price = 10
-		qty = 3
+		qty = 1
 	)
 
 	_, e := newTestEconomy(t)
@@ -954,6 +954,9 @@ func TestBuyLimitedAsset(t *testing.T) {
 		t.Fatalf("CreateLimitedSource: %v", err)
 	}
 
+	if _, _, err := e.BuyLimitedAsset(buyer, src, price, 3); !errors.Is(err, ErrPurchaseQuantity) {
+		t.Fatalf("expected bulk purchase rejection, got %v", err)
+	}
 	asset, _, err := e.BuyLimitedAsset(buyer, src, price, qty)
 	if err != nil {
 		t.Fatalf("BuyLimitedAsset: %v", err)
@@ -961,6 +964,9 @@ func TestBuyLimitedAsset(t *testing.T) {
 
 	if asset != src.Create() {
 		t.Fatalf("expected %v, got %v", src.Create(), asset)
+	}
+	if _, _, err := e.BuyLimitedAsset(buyer, src, price, 1); !errors.Is(err, ErrLimitedOwned) {
+		t.Fatalf("expected duplicate purchase rejection, got %v", err)
 	}
 
 	// the buyer actually receives the asset, which is what the ForceApply sale path used to drop
@@ -1016,13 +1022,14 @@ func TestBuyLimitedAssetPriceOverflow(t *testing.T) {
 
 // a source can't oversell itself
 func TestBuyLimitedAssetRespectsStock(t *testing.T) {
-	const stock = 2
+	const stock = 1
 
 	_, e := newTestEconomy(t)
 	buyer := User{"buyer"}
+	other := User{"other"}
 	creator := User{"creator"}
 
-	fund(t, e, creator, buyer)
+	fund(t, e, creator, buyer, other)
 
 	src, _, err := e.CreateLimitedSource(creator, stock)
 	if err != nil {
@@ -1033,7 +1040,7 @@ func TestBuyLimitedAssetRespectsStock(t *testing.T) {
 		t.Fatalf("BuyLimitedAsset: %v", err)
 	}
 
-	if _, _, err := e.BuyLimitedAsset(buyer, src, 10, 1); err == nil {
+	if _, _, err := e.BuyLimitedAsset(other, src, 10, 1); err == nil {
 		t.Fatalf("expected buying past stock to fail, got nil")
 	}
 }

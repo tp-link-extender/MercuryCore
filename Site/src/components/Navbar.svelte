@@ -47,6 +47,7 @@
 			["fa-money-bill-transfer", m.nav_economy(), "/economy"],
 			["fa-user-group", m.nav_friends(), "/friends"],
 			["fa-box-open-full", m.nav_inventory(), "/inventory"],
+			["fa-right-left", m.trade_title(), "/trades"],
 			["fa-user-pen", m.nav_character(), "/character"],
 			["fa-plus", m.nav_create(), "/develop"],
 			["fa-gears", m.nav_settings(), "/settings"]

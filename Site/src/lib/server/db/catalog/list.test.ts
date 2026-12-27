@@ -26,10 +26,66 @@ const setup = `
 	LET $to=20;
 	LET $offsale=false;
 	LET $limitedIds=NULL;
+	LET $closedIds=[];
+	LET $resalePrices={};
 	LET $sort="lowest";
 	LET $limit=1;
 	LET $offset=0;
 `
+
+test.skipIf(!surreal)(
+	"Resale prices govern availability, sorting, and price filters",
+	() => {
+		const results = runQueries(`${setup}
+		LET $resalePrices={"1":25,"3":12};
+		LET $limit=10;
+		${list}
+	`)
+		expect(results.slice(-2)).toMatchObject([
+			2,
+			[
+				{ id: 3, price: 12 },
+				{ id: 2, price: 20 },
+			],
+		])
+	}
+)
+
+test.skipIf(!surreal)(
+	"A free resale is available at a maximum price of 0",
+	() => {
+		const results = runQueries(`${setup}
+		LET $from=0;
+		LET $to=0;
+		LET $resalePrices={"3":0};
+		${list}
+	`)
+		expect(results.slice(-2)).toMatchObject([1, [{ id: 3, price: 0 }]])
+	}
+)
+
+test.skipIf(!surreal)("Nine-digit price bounds are inclusive", () => {
+	const results = runQueries(`${setup}
+		UPDATE asset:1 SET price=999999999;
+		LET $resalePrices={"3":999999999};
+		LET $from=999999999;
+		LET $to=999999999;
+		LET $limit=10;
+		${list}
+	`)
+	expect(results.slice(-2)).toMatchObject([
+		2,
+		[
+			{ id: 1, price: 999999999 },
+			{ id: 3, price: 999999999 },
+		],
+	])
+})
+
+test.skipIf(!surreal)("Closed Limiteds are excluded before pagination", () => {
+	const results = runQueries(`${setup} LET $closedIds=[1]; ${list}`)
+	expect(results.slice(-2)).toMatchObject([1, [{ id: 2 }]])
+})
 
 test.skipIf(!surreal)(
 	"Catalog counts all matching items before pagination",

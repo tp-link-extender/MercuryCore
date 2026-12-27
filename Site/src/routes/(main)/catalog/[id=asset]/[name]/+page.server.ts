@@ -1,8 +1,10 @@
 import { error, redirect } from "@sveltejs/kit"
-import { PackageSource, User } from "economy/types"
+import { tradeValues } from "economy/api"
+import { LimitedSource, PackageSource, User } from "economy/types"
 import { m } from "#lib/paraglide/messages.js"
 import { authorise } from "#lib/server/auth.ts"
 import { assetPageOf } from "#lib/server/db/catalog.ts"
+import { ownerRecordsOf } from "#lib/server/db/owners.ts"
 import {
 	assetListing,
 	assetStock,
@@ -56,8 +58,41 @@ export async function load({ fetch: f, locals, params }: RequestEvent) {
 	if (!couldMatch(asset.name, params.name))
 		redirect(302, `/catalog/${id}/${slug}`)
 
-	const stock = await assetStock(f, source, new User(user.id))
+	const [stock, values] = await Promise.all([
+		assetStock(f, source, new User(user.id)),
+		source instanceof LimitedSource
+			? tradeValues(f, [{ ID: id, OriginalPrice: asset.originalPrice }])
+			: undefined,
+	])
 	if (!stock.ok) error(500, economyConnFailedMessage())
+
+	const { market } = stock.value
+	const offers = market && asset.visibility === "Visible" ? market.Offers : []
+	const sellers = [...new Set(offers.map(offer => offer.Seller))]
+	const [profiles] =
+		sellers.length > 0
+			? await ownerRecordsOf({
+					assets: [],
+					groups: [],
+					users: sellers.map(seller => Record("user", seller)),
+				})
+			: [[]]
+	const byId = new Map(profiles.map(profile => [profile.id, profile]))
+	const resale = market
+		? {
+				canSell: market.CanSell && asset.visibility === "Visible",
+				copies: market.Copies,
+				offers: offers.map(offer => ({
+					id: offer.ID,
+					mine: offer.Seller === user.id,
+					price: offer.Price,
+					seller: byId.get(offer.Seller) ?? null,
+					serial: offer.Serial,
+				})),
+				opensAt: market.OpensAt,
+				reserved: market.Reserved ?? [],
+			}
+		: undefined
 
 	// what the buyer receives along with the package itself
 	const items =
@@ -68,12 +103,13 @@ export async function load({ fetch: f, locals, params }: RequestEvent) {
 	return {
 		asset: {
 			...asset,
+			checkedAt: Date.now(),
 			forSale:
 				asset.visibility === "Visible" &&
 				asset.forSale &&
 				asset.type !== 1 &&
 				!inPackage &&
-				(stock.value.available || stock.value.owned),
+				stock.value.available,
 			iconVersion: await fileVersion(
 				assetThumbnailPath(
 					id,
@@ -82,7 +118,10 @@ export async function load({ fetch: f, locals, params }: RequestEvent) {
 			),
 			isOwner,
 			items,
-			price: BigInt(asset.price),
+			limited: stock.value.sale,
+			price: BigInt(offers[0]?.Price ?? asset.price),
+			resale,
+			rtv: values?.ok ? values.value[0]?.RTV : undefined,
 		},
 		failText: failTexts[Math.floor(Math.random() * failTexts.length)](),
 		noText: noTexts[Math.floor(Math.random() * noTexts.length)](),

@@ -1,8 +1,13 @@
 import fs from "node:fs"
-import { error, invalid } from "@sveltejs/kit"
+import { error, invalid, redirect } from "@sveltejs/kit"
 import { type } from "arktype"
+import { editLimited } from "economy/api"
+import { LimitedSource } from "economy/types"
+import { assetPriceSchema } from "#lib/assetPrice.ts"
+import { saleDeadline, supportsLimited } from "#lib/limited.ts"
 import { m } from "#lib/paraglide/messages.js"
-import { autoApproveAssets } from "#lib/permissionLevels.ts"
+import { autoApproveAssets, canManageLimiteds } from "#lib/permissionLevels.ts"
+import { authorise } from "#lib/server/auth.ts"
 import {
 	type AssetCheck,
 	recordReupload,
@@ -38,8 +43,50 @@ const schema = type({
 	// I made it in my mind because
 	// I blame it on my ADD, baby
 	name: "3 <= string <= 50",
-	price: "0 <= number.integer <= 999",
+	price: assetPriceSchema,
 })
+
+const saleSchema = type({
+	add: "number.integer",
+	"deadline?": "string",
+	"forSale?": "boolean",
+	id: "string",
+	revision: "string",
+})
+
+export const saleForm: ClientForm<typeof saleSchema.infer> = form(
+	saleSchema,
+	async ({ id, revision, forSale, add, deadline }, issues) => {
+		const { fetch: f, locals } = getRequestEvent()
+		const { user } = await authorise(locals, 3)
+		if (!canManageLimiteds(user.permissionLevel))
+			error(403, m.asset_edit_forbidden())
+		const { assetId, asset } = await editableAsset(id, {
+			forbidden: m.asset_edit_forbidden(),
+			minLevel: 3,
+		})
+		const end = saleDeadline(deadline)
+		if (
+			!supportsLimited(asset.type) ||
+			end == null ||
+			add < 0 ||
+			!Number.isSafeInteger(add) ||
+			!Number.isSafeInteger(Number(revision)) ||
+			Number(revision) < 0
+		)
+			invalid(issues(m.limited_invalid()))
+		const saved = await editLimited(
+			f,
+			new LimitedSource(assetId),
+			add,
+			Boolean(forSale),
+			end,
+			Number(revision)
+		)
+		if (!saved) invalid(issues(m.limited_failed()))
+		redirect(303, `/catalog/${assetId}`)
+	}
+)
 
 const reuploadSchema = type({
 	asset: formFile,
@@ -82,11 +129,13 @@ export const settingsForm: ClientForm<typeof schema.infer> = form(
 		if (asset.type === 1 && user.permissionLevel < 3)
 			invalid(issues(m.catalog_settings_texture()))
 
-		if (forSale) {
+		let saleFlag: boolean | null = Boolean(forSale)
+		if (forSale || supportsLimited(asset.type)) {
 			const { fetch: f } = getRequestEvent()
 			const listing = await assetListing(f, assetId, asset.type)
 			if (!listing.ok) error(500, economyConnFailedMessage())
-			if (listing.value.inPackage)
+			if (listing.value.source instanceof LimitedSource) saleFlag = null
+			if (forSale && listing.value.inPackage)
 				invalid(issues.forSale(m.catalog_package_item_for_sale()))
 		}
 
@@ -94,7 +143,7 @@ export const settingsForm: ClientForm<typeof schema.infer> = form(
 		const changed = await updateAsset({
 			asset: Record("asset", assetId),
 			description: filter(description || ""),
-			forSale: Boolean(forSale),
+			forSale: saleFlag,
 			name: filter(name),
 			price,
 			review,
