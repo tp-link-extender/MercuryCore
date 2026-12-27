@@ -1,28 +1,32 @@
 import {
 	countOwnersOne,
 	inventory,
-	ownersMany,
+	type LimitedListing,
+	limitedListings,
 	ownersOne,
 	ownsOne,
+	type ResalePage,
+	resellers,
 } from "economy/api"
 import type { TransferWithID } from "economy/economy"
-import type { Items } from "economy/items"
 import {
 	type CanOwnOne,
 	Group,
 	type Item,
-	LimitedAsset,
 	LimitedSource,
-	Package,
 	PackageSource,
-	UnlimitedAsset,
 	UnlimitedSource,
 	User,
 } from "economy/types"
 import { isAssetLike, type OwnerData } from "#lib/economy.ts"
 import { m } from "#lib/paraglide/messages.js"
-import { ownerRecordsOf, ownerUserOf } from "#lib/server/db/owners.ts"
+import {
+	type OwnerUser,
+	ownerRecordsOf,
+	ownerUserOf,
+} from "#lib/server/db/owners.ts"
 import { Record } from "#lib/server/surreal.ts"
+import { type OwnedAssets, ownedAssetsFromInventory } from "./ownedAssets.ts"
 
 export const economyConnFailed = "Cannot connect to Economy service"
 /** economyConnFailed as shown to a user, in the locale of the request. */
@@ -32,7 +36,7 @@ export const economyConnFailedMessage = (): string =>
 export type ReturnValue<T> = Promise<{ ok: true; value: T } | { ok: false }>
 export type ReturnErr = { ok: true } | { ok: false; msg: string }
 
-export type OwnedUser = BasicUser & { id: string }
+export type OwnedUser = OwnerUser
 
 const ownerUser = (id: string): Promise<OwnedUser | null> => ownerUserOf(id)
 
@@ -115,9 +119,20 @@ export async function assetOwner(
 	return result.ok ? { ok: true, value: result.value.owner } : result
 }
 
+export async function limitedSale(
+	f: typeof fetch,
+	id: number
+): Promise<LimitedListing | undefined> {
+	const result = await limitedListings(f)
+	if (!result.ok) throw new Error(economyConnFailedMessage())
+	return result.value.find(sale => sale.ID === id)
+}
+
 interface AssetStock {
 	available: boolean
+	market?: ResalePage
 	owned: boolean
+	sale?: LimitedListing
 	sold: bigint
 }
 
@@ -143,41 +158,28 @@ export async function assetStock(
 		}
 	}
 
-	// The source holds unsold copies. A single buyer can hold more than 1 copy.
-	const owners = await ownersMany(f, source.Create())
-	if (!owners.ok) return owners
-	let available = false
-	let owned = false
-	let sold = 0n
-	for (const [holder, quantity] of owners.value.map) {
-		if (holder instanceof LimitedSource && holder.ID === source.ID) {
-			available = quantity > 0n
-			continue
-		}
-		sold += quantity
-		if (holder instanceof User && holder.ID === user.ID)
-			owned = quantity > 0n
+	const result = await resellers(f, source, user)
+	if (!result.ok) return { ok: false }
+	const market = result.value
+	return {
+		ok: true,
+		value: {
+			available: market.Sale.Available,
+			market,
+			owned: market.Copies.length > 0,
+			sale: market.Sale,
+			sold: BigInt(market.Sold),
+		},
 	}
-	return { ok: true, value: { available, owned, sold } }
 }
 
-export async function ownedAssetIds(
+export async function ownedAssets(
 	f: typeof globalThis.fetch,
 	userId: string
-): Promise<ReturnValue<Set<number>>> {
+): Promise<ReturnValue<OwnedAssets>> {
 	const items = await inventory(f, new User(userId))
 	if (!items.ok) return items
-	return { ok: true, value: ownedIdsFromInventory(items.value) }
-}
-
-export function ownedIdsFromInventory(items: Items): Set<number> {
-	const ids = new Set<number>()
-	for (const item of items.One)
-		if (item instanceof UnlimitedAsset || item instanceof Package)
-			ids.add(item.ID)
-	for (const [item, quantity] of items.Many)
-		if (item instanceof LimitedAsset && quantity > 0n) ids.add(item.ID)
-	return ids
+	return { ok: true, value: ownedAssetsFromInventory(items.value) }
 }
 
 /** Whether a user owns an item, without resolving the owner's profile data. */

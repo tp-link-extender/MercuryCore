@@ -21,7 +21,7 @@ const renderTimeout = 60_000
 
 /**
  * Requests a render from the Orbiter
- * @param renderType The type of render to request: "Clothing", "Avatar", "Place", "Model", "Mesh", "Package", "Torso", "LeftArm", "RightArm", "LeftLeg", or "RightLeg".
+ * @param renderType The type of render to request: "Clothing", "Avatar", "Place", "Model", "Mesh", "Head", "Package", "Torso", "LeftArm", "RightArm", "LeftLeg", or "RightLeg".
  * @param relativeId If "Avatar", the id of the user to render their avatar, otherwise the id of the asset to render.
  * @param relativeName If "Avatar", the name of the user to render their avatar.
  * @param wait Whether to wait for the render to be completed before resolving.

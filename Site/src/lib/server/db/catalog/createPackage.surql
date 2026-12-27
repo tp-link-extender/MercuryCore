@@ -7,6 +7,7 @@ LET $package = CREATE ONLY asset CONTENT {
 	description: [{
 		text: $description ?? "",
 	}],
+	forSale: $forSale ?? true,
 	name: $name,
 	price: $price,
 	type: 32, # package

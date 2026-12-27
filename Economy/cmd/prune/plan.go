@@ -30,6 +30,8 @@ type (
 	}
 
 	prunePlan struct {
+		trades []ledger.Trade
+		markets map[uint32]ledger.LimitedSnapshot
 		removed map[uint32]removedAsset
 		orphanImages []uint32
 		balances map[uint32]map[string]uint64 // currency ID -> user -> quantity
@@ -403,6 +405,7 @@ func buildPlan(led *ledger.Ledger, assets []dbAsset, packageChildren []dbPackage
 		itemsOne: make(map[uint32]map[string]struct{}),
 		itemsMany: make(map[uint32]map[string]uint64),
 		limitedStock: make(map[uint32]uint64),
+		markets: make(map[uint32]ledger.LimitedSnapshot),
 		burnedCurrency: make(map[uint32]uint64),
 		packageBurned: make(map[uint32]uint64),
 		movedCurrency: make(map[uint32]uint64),
@@ -484,6 +487,11 @@ func buildPlan(led *ledger.Ledger, assets []dbAsset, packageChildren []dbPackage
 				Id: id,
 			}]
 			plan.limitedStock[id] = uint64(stock)
+			snapshot, err := led.SnapshotLimited(item)
+			if err != nil {
+				return nil, fmt.Errorf("snapshot limited %d: %w", id, err)
+			}
+			plan.markets[id] = snapshot
 		case ledger.UnlimitedAsset:
 			users, err := userOwners(owners)
 			if err != nil {
@@ -617,5 +625,21 @@ func buildPlan(led *ledger.Ledger, assets []dbAsset, packageChildren []dbPackage
 		}
 	}
 
+	plan.trades, err = led.SnapshotTrades()
+	if err != nil {
+		return nil, err
+	}
+	for i, trade := range plan.trades {
+		if trade.Status != "pending" {
+			continue
+		}
+		for _, side := range []ledger.TradeSide{trade.Give, trade.Receive} {
+			for _, item := range side.Copies {
+				if _, ok := plan.markets[item.Asset]; !ok {
+					plan.trades[i].Status = "closed"
+				}
+			}
+		}
+	}
 	return plan, nil
 }

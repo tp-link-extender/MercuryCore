@@ -41,6 +41,7 @@ export const assetTypeNameLabel = (name: string): string =>
 const renderTypes: { [_: string]: () => string } = Object.freeze({
 	Avatar: m.asset_type_avatar,
 	Clothing: m.catalog_clothing,
+	Head: m.asset_type_head,
 	LeftArm: m.asset_body_part_left_arm,
 	LeftLeg: m.asset_body_part_left_leg,
 	Mesh: m.asset_type_mesh,

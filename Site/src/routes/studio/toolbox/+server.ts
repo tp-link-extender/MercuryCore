@@ -24,13 +24,13 @@ async function browse(
 	const type = libraryTabTypes[filters.category]
 	// The Catalog query enforces Visible and applies the ID scope before counting and paging.
 	const args = {
-		descending: false,
 		from: 0,
 		limitedIds: filters.library ? null : [...owned],
 		offsale: !filters.library,
 		packageItems: filters.library ? await packageItemIds(f) : [],
 		page: filters.page,
 		search: filters.search,
+		sort: "lowest" as const,
 		to: filters.library && !filters.paid ? 0 : Number.MAX_SAFE_INTEGER,
 		type,
 	}

@@ -176,13 +176,8 @@ func applyPlan(p *pkgplanner.Planner, plan *prunePlan) error {
 		}
 	}
 
-	for _, id := range sortedUint32Keys(plan.itemsMany) {
-		for _, user := range sortedStringKeys(plan.itemsMany[id]) {
-			qty := plan.itemsMany[id][user]
-			if qty == 0 {
-				continue
-			}
-
+	for _, id := range sortedUint32Keys(plan.markets) {
+		for _, batch := range plan.markets[id].Batches {
 			if err := p.Emit("limitedItem", {
 				{
 					Owner: ledger.LimitedSource{
@@ -192,14 +187,12 @@ func applyPlan(p *pkgplanner.Planner, plan *prunePlan) error {
 						Many: {
 							ledger.LimitedAsset{
 								Id: id,
-							}: ledger.Quantity(qty),
+							}: batch.Count,
 						},
 					},
 				},
 				{
-					Owner: ledger.User{
-						Id: user,
-					},
+					Owner: batch.Holder,
 				},
 			}); err != nil {
 				return err
@@ -207,5 +200,8 @@ func applyPlan(p *pkgplanner.Planner, plan *prunePlan) error {
 		}
 	}
 
-	return p.Flush()
+	if err := p.RestoreLimitedMarkets(plan.markets); err != nil {
+		return err
+	}
+	return p.RestoreTrades(plan.trades)
 }

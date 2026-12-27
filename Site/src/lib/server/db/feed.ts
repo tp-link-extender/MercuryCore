@@ -1,40 +1,61 @@
 import { dbQuery } from "#lib/server/db/query.ts"
 import { type PlaceIconRow, withPlaceIconVersions } from "#lib/server/images.ts"
 import type { RecordId } from "#lib/server/surreal.ts"
+import activityQuery from "./feed/activity.surql"
 import homeQuery from "./feed/home.surql"
+import type { PreviewPost } from "./forums.ts"
 
-export interface HomePlace {
-	dislikeCount: number
+interface HomePlace {
+	clientVersion: number
 	iconVersion: string
 	id: number
-	likeCount: number
+	lastPlayed: Date
 	name: string
-	playerCount: number
 }
 
-export interface FeedPost {
-	author: BasicUser
+interface FeedPost extends PreviewPost {
 	created: Date
-	currentContent: string
-	id: string
-	// not counted yet, so always 0
 	replies: number
-	visibility: "Visible" | "Moderated" | "Deleted"
 }
 
-/**
- * Finds what the home page shows a user: the places to join, their friends, and the status feed.
- */
+interface HomeTopic extends PreviewPost {
+	category: string
+	replies: number
+}
+
+interface Activity {
+	feed: FeedPost[]
+	hasMore: boolean
+}
+
+interface Friends {
+	friendCount: number
+	friends: UserWithModeration[]
+}
+
+const pageSize = 10
+
+export async function activityOf(
+	user: RecordId<"user">,
+	oldest: boolean,
+	after?: RecordId<"comment">
+): Promise<Activity> {
+	const [posts] = await dbQuery<[FeedPost[]]>(activityQuery, {
+		after,
+		limit: pageSize + 1,
+		oldest,
+		user,
+	})
+	return { feed: posts.slice(0, pageSize), hasMore: posts.length > pageSize }
+}
+
 export async function homeOf(
 	user: RecordId<"user">,
-	includeModerated: boolean
-): Promise<{
-	feed: FeedPost[]
-	friends: UserWithModeration[]
-	places: HomePlace[]
-}> {
-	const [rows, friends, feed] = await dbQuery<
-		[PlaceIconRow<HomePlace>[], UserWithModeration[], FeedPost[]]
-	>(homeQuery, { includeModerated, user })
-	return { feed, friends, places: await withPlaceIconVersions(rows) }
+	includeModerated: boolean,
+	forum: boolean
+): Promise<Friends & { places: HomePlace[]; topics: HomeTopic[] }> {
+	const [rows, friends, topics] = await dbQuery<
+		[PlaceIconRow<HomePlace>[], Friends, HomeTopic[]]
+	>(homeQuery, { forum, includeModerated, user })
+	return { ...friends, places: await withPlaceIconVersions(rows), topics }
 }

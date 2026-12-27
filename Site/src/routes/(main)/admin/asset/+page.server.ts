@@ -44,7 +44,7 @@ export async function load({
 				}
 			)
 			return Object.assign(asset, {
-				owner: owner?.ok ? owner.value : null,
+				owner: owner?.ok && !owner.value?.banned ? owner.value : null,
 			})
 		})
 	)

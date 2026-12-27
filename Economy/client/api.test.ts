@@ -2,6 +2,14 @@ import { describe, expect, test } from "bun:test"
 import {
 	balance,
 	balanceWithStipend,
+	changeResale,
+	changeTrade,
+	changeTradeWithID,
+	closeTrades,
+	tradeInventory,
+	tradeValues,
+	trades,
+	resellers,
 	countOwnersMany,
 	createPackageSource,
 	createGroupAt,
@@ -17,7 +25,7 @@ import {
 	stipend,
 } from "./api"
 import { Send, Transfer, TransferID, TransferWithID } from "./economy"
-import { Buf, BufReader, Items, ItemsOne, SerialiseItem } from "./items"
+import { Buf, BufReader, Items, ItemsOne, SerialiseItem, SerialiseUint64 } from "./items"
 import {
 	Currency,
 	DeserialiseItem,
@@ -63,6 +71,16 @@ const stub = (respond: (call: Call) => Response | Promise<Response>) => {
 
 	return { calls, fetchFn }
 }
+
+test("RTV sends the original Catalog prices and preserves zero values", async () => {
+	const values = [{ ID: 10, RTV: 0 }, { ID: 11, RTV: 145 }]
+	const { fetchFn, calls } = stub(() => Response.json(values))
+	const items = [{ ID: 10, OriginalPrice: 0 }, { ID: 11, OriginalPrice: 100 }]
+	const result = await tradeValues(fetchFn, items)
+	expect(calls[0].route).toBe("tradeValues")
+	expect(JSON.parse(new TextDecoder().decode(calls[0].body))).toEqual(items)
+	expect(result.ok && result.value).toEqual(values)
+})
 
 const itemOf = (body: Uint8Array) =>
 	DeserialiseItem(new BufReader(new Buf(body)))
@@ -429,6 +447,96 @@ describe("purchase", () => {
 			}
 			expect(new TextDecoder().decode(calls[0]!.body.slice(-36))).toBe(id)
 		})
+})
+
+describe("reselling a Limited", () => {
+	const source = new LimitedSource(42)
+	const user = new User("seller")
+	const listing = "abcdefghijklmnopqrst"
+
+	test("sends the seller, source, copy and price, and cancels by listing ID", async () => {
+		const { calls, fetchFn } = stub(() => new Response(null, { status: 204 }))
+		expect(await changeResale(fetchFn, source, user, 7, { action: "listCopy", price: 15 })).toBe("done")
+		expect(await changeResale(fetchFn, source, user, 7, { action: "cancelResale", listing })).toBe("done")
+		expect(calls.map(c => c.route)).toEqual(["listCopy", "cancelResale"])
+		const reader = new BufReader(new Buf(Uint8Array.from(calls[0].body)))
+		expect(DeserialiseItem(reader)).toEqual(source)
+		expect(DeserialiseItem(reader)).toEqual(user)
+		expect(reader.readUint64()).toBe(7n)
+		expect(reader.readUint64()).toBe(15n)
+		expect(new TextDecoder().decode(calls[1].body.slice(-20))).toBe(listing)
+	})
+
+	test("retries a lost purchase response with the same listing and confirmed price", async () => {
+		let first = true
+		const { calls, fetchFn } = stub(() => {
+			if (first) {
+				first = false
+				throw new Error("lost response")
+			}
+			return new Response(null, { status: 204 })
+		})
+		expect(await changeResale(fetchFn, source, user, 1, { action: "buyResale", listing, price: 8 })).toBe("done")
+		expect(calls.map(c => c.route)).toEqual(["buyResale", "buyResale"])
+		expect(calls[1].body).toEqual(calls[0].body)
+	})
+
+	test("returns the seller's copy ranges and listings", async () => {
+		const page = { Copies: [{ First: 1, Last: 2 }], Offers: [], CanSell: true }
+		const { fetchFn } = stub(() => Response.json(page))
+		expect(await resellers(fetchFn, source, user)).toEqual({ ok: true, value: page })
+	})
+})
+
+describe("trading", () => {
+	const actor = new User("alice")
+	const owner = new User("bob")
+	const ID = "abcdefghijklmnopqrst"
+
+	test("closes trades by user, optionally through a past ban", async () => {
+		const { calls, fetchFn } = stub(() => new Response(null, { status: 204 }))
+		expect(await closeTrades(fetchFn, owner)).toBe(true)
+		expect(await closeTrades(fetchFn, owner, 1234567890123)).toBe(true)
+		expect(calls[0].route).toBe("closeTrades")
+		expect(calls[0].body).toEqual(Buf.concat([SerialiseItem(owner), SerialiseUint64(0n)]).buf)
+		expect(calls[1].body).toEqual(Buf.concat([SerialiseItem(owner), SerialiseUint64(1234567890123n)]).buf)
+		expect(await closeTrades(stub(() => new Response(null, { status: 500 })).fetchFn, owner)).toBe(false)
+	})
+
+	test("reads only the actor's trades and specifies the counter when selecting copies", async () => {
+		const page = { Trades: [], Available: "23" }
+		const { calls, fetchFn } = stub(call => Response.json(call.route === "trades" ? page : []))
+		expect(await trades(fetchFn, actor)).toEqual({ ok: true, value: page })
+		expect(await tradeInventory(fetchFn, actor, owner, ID)).toEqual({ ok: true, value: [] })
+		expect(calls[1].body).toEqual(Buf.concat([SerialiseItem(actor), SerialiseItem(owner), new Buf(new TextEncoder().encode(ID))]).buf)
+	})
+
+	test("accepts a fixed offer by ID, with no client-supplied price", async () => {
+		const { calls, fetchFn } = stub(() => new Response(null, { status: 204 }))
+		const accept = { Action: "accept", ID } as const
+		expect(await changeTrade(fetchFn, actor, accept)).toBe("done")
+		expect(calls[0].route).toBe("changeTrade")
+		expect(calls[0].body).toEqual(Buf.concat([SerialiseItem(actor), new Buf(new TextEncoder().encode(JSON.stringify(accept)))]).buf)
+	})
+
+	test("uses Economy's new trade ID for counteroffer notifications", async () => {
+		const next = "12345678901234567890"
+		const { fetchFn } = stub(() => new Response(null, { status: 204, headers: { "Trade-ID": next } }))
+		const change = {
+			Action: "counter" as const,
+			ID,
+			Give: { Copies: [{ Asset: 123456789, Serial: 1 }], Currency: 0 },
+			Receive: { Copies: [], Currency: 5 },
+		}
+		expect(await changeTradeWithID(fetchFn, actor, change)).toEqual({ outcome: "done", id: next })
+	})
+
+	test("distinguishes reserved copies, insufficient funds, and uncertain outcomes", async () => {
+		for (const [status, expected] of [[409, "unavailable"], [402, "funds"], [500, "unknown"]] as const) {
+			const { fetchFn } = stub(() => new Response(null, { status }))
+			expect(await changeTrade(fetchFn, actor, { Action: "accept", ID })).toBe(expected)
+		}
+	})
 })
 
 describe("creation with a chosen ID", () => {

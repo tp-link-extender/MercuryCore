@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import { runQueries, surreal } from "../testDatabase.ts"
+import { runQueries, surreal, userVisibility } from "../testDatabase.ts"
 
 const sql = (name: string): string =>
 	readFileSync(join(import.meta.dir, `${name}.surql`), "utf8")
@@ -10,6 +10,7 @@ test.skipIf(!surreal)(
 	"both follow lists reach the 501st distinct user in username order",
 	() => {
 		const results = runQueries(`
+		${userVisibility}
 		CREATE user:me;
 		LET $id = user:me;
 		LET $includeModerated = false;
@@ -39,6 +40,7 @@ test.skipIf(!surreal)(
 	"request pages and badges count each incoming sender once",
 	() => {
 		const results = runQueries(`
+		${userVisibility}
 		CREATE user:me;
 		CREATE user:a SET username="Alice";
 		CREATE user:b SET username="Bob";

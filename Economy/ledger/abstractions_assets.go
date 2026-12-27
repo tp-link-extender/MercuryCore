@@ -9,7 +9,11 @@ import (
 
 // CreateLimitedSource mints a limited source and stocks it with qty of the asset it creates.
 // The source has to go to the user while its stock has to go to the source, which needs two transfers. They are applied as one batch, so a failure in either leaves neither the charge nor the source behind.
-func (e *Economy) CreateLimitedSource(u User, qty Quantity) (src LimitedSource, tid TransferID, err error) {
+func (e *Economy) CreateLimitedSource(u User, qty Quantity) (LimitedSource, TransferID, error) {
+	return e.createLimitedSource(u, qty, e.LimitedSourcePrice, nil)
+}
+
+func (e *Economy) createLimitedSource(u User, qty, price Quantity, sale *LimitedSale) (src LimitedSource, tid TransferID, err error) {
 	if qty == 0 {
 		return src, tid, ErrNoStock
 	}
@@ -21,7 +25,7 @@ func (e *Economy) CreateLimitedSource(u User, qty Quantity) (src LimitedSource, 
 			{
 				Owner: u,
 				Items: {
-					Many: currencyItems(e.defaultCurrency, e.LimitedSourcePrice),
+					Many: currencyItems(e.defaultCurrency, price),
 				},
 			},
 			{
@@ -32,23 +36,11 @@ func (e *Economy) CreateLimitedSource(u User, qty Quantity) (src LimitedSource, 
 				},
 			},
 		}
-		stock := Transfer{
-			{
-				Items: {
-					Many: {
-						src.Create(): qty,
-					},
-				},
-			},
-			{
-				Owner: src,
-				Items: {},
-			},
-		}
-
 		var tids []TransferID
-
-		tids, err = e.ledger.transferBatch(handover, stock)
+		l := e.ledger
+		l.mu.Lock()
+		tids, err = l.commitBatchLocked(sale.writer(src), handover, mintCopies(src, qty))
+		l.mu.Unlock()
 		tid = tids[0]
 
 		if err == nil {
@@ -163,7 +155,21 @@ func (e *Economy) buyLimitedAsset(u User, src LimitedSource, priceEach, qty Quan
 		},
 	}
 
-	if tid, err = e.ledger.transferPurchase(p, func(*State) (Transfer, error) {
+	if tid, err = e.ledger.transferPurchase(p, func(s *State) (Transfer, error) {
+		if qty != 1 {
+			return Transfer{}, ErrPurchaseQuantity
+		}
+		sale, err := e.ledger.readSale(src)
+		if err != nil {
+			return Transfer{}, err
+		}
+		if !sale.Open(time.Now().UnixMilli()) {
+			return Transfer{}, ErrSaleClosed
+		}
+		// Only the original seller limits buyers to one copy. Resales transfer individual serials.
+		if s.manyOf(u, a) > 0 {
+			return Transfer{}, ErrLimitedOwned
+		}
 		return tf, nil
 	}); err != nil {
 		return a, tid, fmt.Errorf("buy limited asset transfer %v: %w", tid, err)

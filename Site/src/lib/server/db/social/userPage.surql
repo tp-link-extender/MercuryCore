@@ -28,11 +28,11 @@ SELECT
 	LIMIT 40) AS comments,
 
 	count(SELECT VALUE id FROM array::distinct(array::concat($parent->friends->user, $parent<-friends<-user))
-		WHERE $includeModerated OR !(<-moderation[WHERE active = true])) AS friendCount,
+		WHERE fn::userVisible(id, $includeModerated)) AS friendCount,
 	count(SELECT VALUE id FROM array::distinct($parent<-follows<-user)
-		WHERE $includeModerated OR !(<-moderation[WHERE active = true])) AS followerCount,
+		WHERE fn::userVisible(id, $includeModerated)) AS followerCount,
 	count(SELECT VALUE id FROM array::distinct($parent->follows->user)
-		WHERE $includeModerated OR !(<-moderation[WHERE active = true])) AS followingCount,
+		WHERE fn::userVisible(id, $includeModerated)) AS followingCount,
 
 	$user IN <->friends<->user AS friends,
 	$user IN <-follows<-user AS following,
@@ -43,7 +43,7 @@ SELECT
 	(SELECT
 		record::id(id) AS id,
 		name,
-		count(array::distinct(<-member<-user[WHERE $includeModerated OR !(<-moderation[WHERE active = true])])) AS memberCount
+		count(array::distinct(<-member<-user[WHERE fn::userVisible(id, $includeModerated)])) AS memberCount
 	FROM $parent->member->group) AS groups
 FROM user WHERE usernameLower = string::lowercase($username)
-AND ($includeModerated OR id NOT IN (SELECT VALUE out FROM moderation WHERE active = true));
+AND fn::userVisible(id, $includeModerated);

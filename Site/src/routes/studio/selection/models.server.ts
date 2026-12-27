@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto"
+import { parseAssetPrice } from "#lib/assetPrice.ts"
 import type { AssetRow } from "#lib/server/db/catalog.ts"
 
 export const revision = (userId: string, asset: AssetRow): string =>
@@ -104,7 +105,7 @@ export function modelDetails(
 ): ModelDetails | undefined {
 	const name = fields.get("name")?.trim() ?? ""
 	const description = fields.get("description")?.trim() ?? ""
-	const price = fields.get("salePrice") ?? ""
+	const price = parseAssetPrice(fields.get("salePrice"))
 	const saleFlags = fields.getAll("forSale")
 	// The hidden false value is followed by true when the checkbox is checked. Older forms omit both.
 	const forSale = saleFlags.at(-1) ?? "true"
@@ -112,7 +113,7 @@ export function modelDetails(
 		name.length < 3 ||
 		name.length > 50 ||
 		description.length > 1000 ||
-		!/^(0|[1-9]\d{0,2})$/.test(price) ||
+		price === undefined ||
 		(forSale !== "true" && forSale !== "false") ||
 		(saleFlags.length > 1 &&
 			(saleFlags.length !== 2 ||
@@ -124,7 +125,7 @@ export function modelDetails(
 		description,
 		forSale: forSale === "true",
 		name,
-		price: Number(price),
+		price,
 	}
 }
 

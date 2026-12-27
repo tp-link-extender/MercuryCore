@@ -20,6 +20,17 @@ export function notificationLink(
 		case "FriendRequest":
 		case "NewFriend":
 			return `/user/${notification.sender.username}`
+		case "TradeReceived":
+		case "TradeAccepted":
+		case "TradeDeclined":
+		case "TradeCountered":
+			if (notification.relativeId)
+				return `/trades?trade=${encodeURIComponent(notification.relativeId)}`
+			if (notification.type === "TradeAccepted")
+				return "/trades?tab=completed"
+			if (notification.type === "TradeDeclined")
+				return "/trades?tab=closed"
+			return "/trades"
 		case "AssetComment":
 		case "AssetCommentReply":
 		case "CommentReply":

@@ -4,7 +4,7 @@ import { mkdtemp, readdir, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import sharp from "sharp"
-import { runQueries, surreal } from "./db/testDatabase.ts"
+import { runQueries, surreal, userVisibility } from "./db/testDatabase.ts"
 import {
 	placeIconPath,
 	placePreviewPath,
@@ -198,7 +198,7 @@ function thumbnailSchema(): string {
 		init.indexOf("DEFINE TABLE OVERWRITE render "),
 		init.indexOf("DEFINE TABLE OVERWRITE thumbnailCache ")
 	)
-	return placeSchema + renderSchema
+	return `${placeSchema}${renderSchema}${userVisibility}`
 }
 
 test.skipIf(!surreal)(

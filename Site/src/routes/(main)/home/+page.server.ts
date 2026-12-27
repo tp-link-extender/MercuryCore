@@ -1,28 +1,24 @@
-import { m } from "#lib/paraglide/messages.js"
+import { launcherPlatform } from "#lib/launcher.ts"
 import { authorise } from "#lib/server/auth.ts"
-import { homeOf } from "#lib/server/db/feed.ts"
+import config from "#lib/server/config.ts"
+import { activityOf, homeOf } from "#lib/server/db/feed.ts"
 import { Record } from "#lib/server/surreal.ts"
-import type { PageServerLoadEvent } from "./$types"
+import type { PageServerLoad } from "./$types"
 
-// lazy eval 💞
-const greets: readonly ((u: string) => string)[] = Object.freeze([
-	u => m.account_greet_hi({ username: u }),
-	u => m.account_greet_hello({ username: u }),
-])
-
-export async function load({ locals }: PageServerLoadEvent) {
+export const load = (async ({ locals, request, url }) => {
 	const { user } = await authorise(locals)
-	// (main)/+layout.server.ts will handle most redirects for logged-out users, but sometimes errors for this page.
-
-	const { feed, friends, places } = await homeOf(
-		Record("user", user.id),
-		user.permissionLevel >= 3
-	)
-
+	const id = Record("user", user.id)
+	const oldest = url.searchParams.get("sort") === "oldest"
+	const [home, activity] = await Promise.all([
+		homeOf(id, user.permissionLevel >= 3, config.Pages.includes("Forum")),
+		activityOf(id, oldest),
+	])
 	return {
-		feed,
-		friends,
-		greet: greets[Math.floor(Math.random() * greets.length)](user.username),
-		places,
+		...home,
+		...activity,
+		launcher: launcherPlatform(request.headers.get("user-agent")),
+		oldest,
+		orbiterURL: config.Orbiter.PublicURL,
+		scheme: config.LauncherURI,
 	}
-}
+}) satisfies PageServerLoad

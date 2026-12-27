@@ -3,6 +3,7 @@ package main
 import (
 	. "Economy/ledger"
 	"encoding/binary"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -24,10 +25,23 @@ var (
 		{"countOwnersOne", (*EconomyServer).countOwnersOneRoute},
 		{"countOwnersMany", (*EconomyServer).countOwnersManyRoute},
 		{"inventory", (*EconomyServer).inventoryRoute},
+		{"inventoryCopies", (*EconomyServer).inventoryCopiesRoute},
 		{"placeInventory", (*EconomyServer).placeInventoryRoute},
 		{"balance", (*EconomyServer).balanceRoute},
 		{"prices", (*EconomyServer).pricesRoute},
 		{"stipend", (*EconomyServer).stipendRoute},
+		{"createStaffLimited", (*EconomyServer).createStaffLimitedRoute},
+		{"editLimited", (*EconomyServer).editLimitedRoute},
+		{"resellers", (*EconomyServer).resellersRoute},
+		{"trades", (*EconomyServer).tradesRoute},
+		{"closeTrades", (*EconomyServer).closeTradesRoute},
+		{"tradeInventory", (*EconomyServer).tradeInventoryRoute},
+		{"tradeValues", (*EconomyServer).tradeValuesRoute},
+		{"changeTrade", (*EconomyServer).changeTradeRoute},
+		{"listCopy", (*EconomyServer).listCopyRoute},
+		{"cancelResale", (*EconomyServer).cancelResaleRoute},
+		{"buyResale", (*EconomyServer).buyResaleRoute},
+		{"limitedListings", (*EconomyServer).limitedListingsRoute},
 		{"createLimitedSource", (*EconomyServer).createLimitedSourceRoute},
 		{"createUnlimitedSource", (*EconomyServer).createUnlimitedSourceRoute},
 		// The caller must have authorised a staff member (permission level 3+): the Economy has no permission model and only the shared key protects this route.
@@ -349,6 +363,94 @@ func (e *EconomyServer) createGroupRoute(w http.ResponseWriter, b *body) {
 	answerCreated(w, "create group", g, err)
 }
 
+func (e *EconomyServer) resellersRoute(w http.ResponseWriter, b *body) {
+	src := readItem[LimitedSource](b)
+	user := readItem[User](b)
+	if b.refused(w) { return }
+	page, err := e.Resellers(src, user)
+	if err != nil {
+		refuse(w, "resellers", err)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(page)
+}
+
+func (e *EconomyServer) listCopyRoute(w http.ResponseWriter, b *body) {
+	src := readItem[LimitedSource](b)
+	user := readItem[User](b)
+	serial := Quantity(b.uint64("copy number"))
+	price := Quantity(b.uint64("price"))
+	if b.refused(w) { return }
+	acknowledge(w, "list limited copy", e.ListCopy(src,user,serial,price))
+}
+
+func resaleID(b *body) string {
+	id,err := io.ReadAll(b.r)
+	if err != nil || !groupIDPattern.Match(id) {
+		b.fail("invalid listing ID")
+	}
+	return string(id)
+}
+
+func (e *EconomyServer) cancelResaleRoute(w http.ResponseWriter, b *body) {
+	src := readItem[LimitedSource](b)
+	user := readItem[User](b)
+	serial := Quantity(b.uint64("copy number"))
+	id := resaleID(b)
+	if b.refused(w) { return }
+	acknowledge(w, "cancel resale", e.CancelResale(src,user,serial,id))
+}
+
+func (e *EconomyServer) buyResaleRoute(w http.ResponseWriter, b *body) {
+	src := readItem[LimitedSource](b)
+	user := readItem[User](b)
+	serial := Quantity(b.uint64("copy number"))
+	price := Quantity(b.uint64("price"))
+	id := resaleID(b)
+	if b.refused(w) { return }
+	acknowledge(w, "buy resale", e.BuyResale(src,user,serial,price,id))
+}
+
+func readSale(b *body) LimitedSale {
+	return LimitedSale{
+		Enabled: b.uint32("enabled") == 1,
+		Deadline: int64(b.uint64("deadline")),
+		Revision: b.uint64("revision"),
+	}
+}
+
+func (e *EconomyServer) createStaffLimitedRoute(w http.ResponseWriter, b *body) {
+	u := readItem[User](b)
+	qty := b.uint64("stock")
+	sale := readSale(b)
+	if b.refused(w) {
+		return
+	}
+	src, err := e.CreateStaffLimited(u, Quantity(qty), sale)
+	answerCreated(w, "create staff limited", src, err)
+}
+
+func (e *EconomyServer) editLimitedRoute(w http.ResponseWriter, b *body) {
+	src := readItem[LimitedSource](b)
+	qty := b.uint64("additional copies")
+	sale := readSale(b)
+	if b.refused(w) {
+		return
+	}
+	acknowledge(w,"edit limited",e.EditLimited(src, Quantity(qty), sale))
+}
+
+func (e *EconomyServer) limitedListingsRoute(w http.ResponseWriter, b *body) {
+	rows, err := e.LimitedListings()
+	if err != nil {
+		fail(w, http.StatusInternalServerError, "read sales: %v",err)
+		return
+	}
+	w.Header().Set("Content-Type","application/json")
+	json.NewEncoder(w).Encode(rows)
+}
+
 func (e *EconomyServer) createLimitedSourceRoute(w http.ResponseWriter, b *body) {
 	u := readItem[User](b)
 	qty := b.uint64("stock quantity")
@@ -464,6 +566,26 @@ func (e *EconomyServer) inventoryRoute(w http.ResponseWriter, b *body) {
 	}
 
 	writeSerialised(w, "inventory", e.Inventory(o))
+}
+
+func (e *EconomyServer) inventoryCopiesRoute(w http.ResponseWriter, b *body) {
+	user := readItem[User](b)
+	if b.refused(w) {
+		return
+	}
+	var ids []uint32
+	data, err := io.ReadAll(b.r)
+	if err != nil || json.Unmarshal(data, &ids) != nil || ids == nil {
+		fail(w, http.StatusBadRequest, "invalid inventory asset IDs")
+		return
+	}
+	copies, err := e.InventoryCopies(user, ids)
+	if err != nil {
+		refuse(w, "read inventory copies", err)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(copies)
 }
 
 func (e *EconomyServer) limitedSourcesRoute(w http.ResponseWriter, b *body) {

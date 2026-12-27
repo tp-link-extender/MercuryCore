@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import { runQueries, surreal } from "../testDatabase.ts"
+import { runQueries, surreal, userVisibility } from "../testDatabase.ts"
 import { notificationListQuery } from "./listQuery.ts"
 
 const sql = (name: string): string =>
@@ -31,6 +31,7 @@ const schema = init
 	?.join("\n")
 const notify = /DEFINE FUNCTION OVERWRITE fn::notify\(.+?\n\};/s.exec(init)?.[0]
 const setup = `
+	${userVisibility}
 	${schema}
 	CREATE user:a SET username = "Alice";
 	CREATE user:b SET username = "Bob";
@@ -39,6 +40,22 @@ const setup = `
 	RELATE user:a->notification:b->user:b SET read=false, created=d'2025-01-01T00:00:00Z', type="Follower", note="B", relativeId="b";
 	RELATE user:b->notification:c->user:a SET read=false, type="Follower", note="C", relativeId="c";
 `
+
+test.skipIf(!surreal)(
+	"Banned senders are hidden from notifications and totals",
+	() => {
+		const results = runQueries(`
+		${setup}
+		RELATE user:b->moderation->user:a SET active=true, type="Ban";
+		LET $pageSize = 10;
+		LET $offset = 0;
+		${sql("count")}
+		${sql("unreadCount")}
+		${notificationListQuery(list, "all", false)}
+	`)
+		expect(results.slice(-3)).toEqual([[], 0, []])
+	}
+)
 
 test.skipIf(!surreal)(
 	"pagination and unread summaries stay accurate beyond 100 rows",
@@ -134,6 +151,7 @@ test.skipIf(!surreal)(
 )
 
 const socialSetup = `
+	${userVisibility}
 	${schema}
 	${notify}
 	CREATE user:a, user:b;
@@ -143,6 +161,48 @@ const socialSetup = `
 `
 
 const reversePair = "LET $user = user:b; LET $user2 = user:a;"
+
+for (const type of [
+	"TradeReceived",
+	"TradeAccepted",
+	"TradeDeclined",
+	"TradeCountered",
+])
+	test.skipIf(!surreal)(
+		`${type} is unread only for the recipient and retains its trade link when opened`,
+		() => {
+			const results = runQueries(`
+			${socialSetup}
+			UPDATE user:a SET username="Alice";
+			LET $sender = user:a;
+			LET $receiver = user:b;
+			LET $type = "${type}";
+			LET $detail = NONE;
+			LET $relativeId = "abcdefghijklmnopqrst";
+			${sql("notify")}
+			${sql("unreadCount")}
+			LET $user = user:b;
+			${sql("unreadCount")}
+			LET $notification = (SELECT VALUE id FROM notification)[0];
+			${sql("read")}
+			${sql("unreadCount")}
+		`)
+			expect(results.slice(-6)).toMatchObject([
+				0,
+				null,
+				1,
+				null,
+				[
+					{
+						relativeId: "abcdefghijklmnopqrst",
+						sender: { username: "Alice" },
+						type,
+					},
+				],
+				0,
+			])
+		}
+	)
 
 for (const [create, remove, type] of [
 	["request", "cancel", "FriendRequest"],
@@ -305,6 +365,7 @@ test.skipIf(!surreal)(
 				init
 			)?.[0]
 		const results = runQueries(`
+		${userVisibility}
 		${schema}
 		${comments}
 		CREATE user:a, user:b;

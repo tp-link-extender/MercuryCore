@@ -2,6 +2,7 @@
 	// User profile link component
 
 	import type { ClassValue } from "svelte/elements"
+	import { m } from "#lib/paraglide/messages.js"
 
 	const statusColours = Object.freeze({
 		Offline: "transparent", 
@@ -30,7 +31,7 @@
 		bg = "accent2",
 		class: class_ = ""
 	}: {
-		user: BasicUser | string
+		user: BasicUser | string | null
 		full?: boolean
 		thin?: boolean
 		image?: boolean
@@ -82,7 +83,9 @@
 	</span>
 {/snippet}
 
-{#if typeof user === "string"}
+{#if user == null}
+	<i>{m.transaction_unknown_user()}</i>
+{:else if typeof user === "string"}
 	<a href="/user/{user}" class={["no-underline text-inherit", class_, { "line-through": strikeThrough }]}>@{user}</a>
 {:else if image}
 	<div class={["flex", class_, { "items-center": full }]}>

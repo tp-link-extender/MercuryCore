@@ -14,6 +14,7 @@ DEFINE TABLE OVERWRITE asset SCHEMAFULL TYPE NORMAL;
 	DEFINE FIELD OVERWRITE forSale ON asset TYPE bool DEFAULT true;
 	DEFINE FIELD OVERWRITE name ON asset TYPE string;
 	DEFINE FIELD OVERWRITE price ON asset TYPE int DEFAULT 0;
+	DEFINE FIELD OVERWRITE originalPrice ON asset TYPE option<int>;
 	# Regenerated with every change a reviewer has to see, so a decision only applies to what they were shown. Assets which have not changed since before this field existed have none
 	DEFINE FIELD OVERWRITE reviewToken ON asset TYPE option<string>;
 	DEFINE FIELD OVERWRITE type ON asset TYPE int;
@@ -68,6 +69,14 @@ DEFINE TABLE OVERWRITE commentLink SCHEMAFULL TYPE RELATION FROM comment TO comm
 
 DEFINE TABLE OVERWRITE createdComment SCHEMAFULL TYPE RELATION FROM user TO comment ENFORCED;
 	DEFINE FIELD OVERWRITE id ON createdComment TYPE string;
+	# Only top-level statuses are indexed by author for Home. Visibility is checked when reading, so moderation takes effect immediately.
+	DEFINE FIELD IF NOT EXISTS statusAuthor ON createdComment TYPE option<record<user>>
+		VALUE IF out.type = ["status"] { in } ELSE { NONE };
+	# Backfill existing statuses once, before building the index in a separate transaction.
+	IF (INFO FOR TABLE createdComment).indexes.statusByAuthor IS NONE {
+		UPDATE createdComment SET statusAuthor = in WHERE out.type = ["status"] RETURN NONE;
+	};
+	DEFINE INDEX IF NOT EXISTS statusByAuthor ON createdComment FIELDS statusAuthor;
 
 DEFINE TABLE OVERWRITE dislikes SCHEMAFULL TYPE RELATION FROM user TO asset | comment | place ENFORCED;
 	DEFINE FIELD OVERWRITE id ON dislikes TYPE string;
@@ -239,6 +248,7 @@ DEFINE TABLE OVERWRITE playHistory SCHEMAFULL TYPE NORMAL;
 	# Whether the session was ended by the user claiming another ticket, rather than by its pings stopping
 	DEFINE FIELD OVERWRITE replaced ON playHistory TYPE bool;
 	DEFINE FIELD OVERWRITE user ON playHistory TYPE record<user>;
+	DEFINE INDEX IF NOT EXISTS playHistoryUser ON playHistory FIELDS user;
 
 DEFINE FUNCTION OVERWRITE fn::endSessions($sessions: array<record<playing>>, $replaced: bool) {
 	INSERT INTO playHistory (
@@ -411,6 +421,15 @@ DEFINE FUNCTION OVERWRITE fn::clampPages($count: number, $pages: number) {
 	RETURN math::max([math::ceil(<float> $count / 50), 1]);
 };
 
+# Staff may see warnings, but only the Accounts panel lists banned and terminated accounts.
+DEFINE FUNCTION OVERWRITE fn::userVisible($account: record<user>, $includeWarnings: bool) {
+	RETURN !($account<-moderation[WHERE active AND (!$includeWarnings OR type IN ["Ban", "Termination"])]);
+};
+
+DEFINE FUNCTION OVERWRITE fn::authorVisible($post: record<comment>) {
+	RETURN !($post<-createdComment<-user[WHERE !fn::userVisible(id, true)]);
+};
+
 DEFINE FUNCTION OVERWRITE fn::currentContent($thing: array) {
 	RETURN (SELECT text, updated FROM $thing
 	ORDER BY updated)[$].text
@@ -462,7 +481,7 @@ DEFINE FUNCTION OVERWRITE fn::getComments($comment: record<comment>, $depth: num
 				slug: "", // replaced l8r
 			}
 		}) AS info
-	FROM $comment;
+	FROM $comment WHERE fn::authorVisible(id);
 };
 
 DEFINE FUNCTION OVERWRITE fn::notify($sender: record, $receiver: record, $type: string, $detail: option<string>, $relativeId: string) {

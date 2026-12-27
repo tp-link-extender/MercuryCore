@@ -3,6 +3,7 @@ package main
 import (
 	"Economy/ledger"
 	"fmt"
+	"reflect"
 	"time"
 )
 
@@ -15,6 +16,13 @@ func verifyPlan(path string, plan *prunePlan) []string {
 	}
 
 	defer l.Close()
+
+	for id, expected := range plan.markets {
+		got, err := l.SnapshotLimited(ledger.LimitedSource{Id: id})
+		if err != nil || !reflect.DeepEqual(got, expected) {
+			problems = append(problems, fmt.Sprintf("limited %d sale, serials, or offers changed during pruning: %v", id, err))
+		}
+	}
 
 	for currency, users := range plan.balances {
 		got := l.OwnersMany(ledger.Currency{

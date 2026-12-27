@@ -1,1 +1,2 @@
-SELECT record::id(id) AS id, name, price, type FROM asset WHERE id IN $ids;
+SELECT record::id(id) AS id, name, fileVersion FROM asset
+WHERE id IN $ids AND type = $type AND ($own OR visibility = "Visible");

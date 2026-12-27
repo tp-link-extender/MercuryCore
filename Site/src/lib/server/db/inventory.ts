@@ -4,20 +4,21 @@ import type { RecordId } from "#lib/server/surreal.ts"
 import unlimitedAssetsQuery from "./inventory/unlimitedAssets.surql"
 
 export interface InventoryAsset {
+	fileVersion?: string
 	iconVersion: string
 	id: number
 	name: string
-	price: number
-	type: number
 }
 
-/** Finds the unlimited assets and package sources with these ids, which the inventory lists. */
+/** Finds the owned items for the selected inventory tab. */
 export async function inventoryAssetsOf(
-	ids: RecordId<"asset">[]
+	ids: RecordId<"asset">[],
+	type: number,
+	own: boolean
 ): Promise<InventoryAsset[]> {
 	const [rows] = await dbQuery<[Omit<InventoryAsset, "iconVersion">[]]>(
 		unlimitedAssetsQuery,
-		{ ids }
+		{ ids, own, type }
 	)
 	return withAssetIconVersions(rows)
 }

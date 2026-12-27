@@ -7,6 +7,7 @@ import (
 )
 
 type State struct {
+	pending map[string]Trade
 	ownerItems map[Owner]*Items
 	itemOwnersOne map[CanOwnOne]*OwnersOne
 	itemOwnersMany map[CanOwnMany]*OwnersMany
@@ -19,6 +20,7 @@ type State struct {
 // Two records with the same id would share an inventory and ownership index, so one could be sold twice or credited to the wrong owner.
 // Live transfers reject this; replaying existing history stays permissive, so a ledger written before the check still loads.
 func (s *State) duplicateMint(t Transfer) error {
+	minted := make(map[uint32]bool)
 	for _, send := range t {
 		if send.Owner != nil {
 			continue
@@ -28,6 +30,17 @@ func (s *State) duplicateMint(t Transfer) error {
 			if _, exists := s.itemOwnersOne[item]; exists {
 				return fmt.Errorf("%w: %v", ErrDuplicateItemID, item)
 			}
+
+			// The Site uses a single asset ID across all 3 source types.
+			src, ok := item.(Source)
+			if !ok {
+				continue
+			}
+			id := src.ID()
+			if minted[id] || s.itemOwnersOne[LimitedSource{id}] != nil || s.itemOwnersOne[UnlimitedSource{id}] != nil || s.itemOwnersOne[PackageSource{id}] != nil {
+				return fmt.Errorf("%w: %v", ErrDuplicateItemID, item)
+			}
+			minted[id] = true
 		}
 	}
 
@@ -331,6 +344,12 @@ func (s State) CanApply(t Transfer) error {
 		}
 
 		for com, qty := range send.Items.Many {
+			if user, ok := send.Owner.(User); ok && com == (Currency{}) && len(s.pending) != 0 {
+				available := s.spendable(user, "")
+				if available < s.manyOf(user, com) && qty >= available {
+					return ErrTradeFunds
+				}
+			}
 			if send.Owner != nil && s.manyOf(send.Owner, com) < qty {
 				errs = append(errs, fmt.Errorf("insufficient quantity of item %v for user %s", com, send.Owner))
 			}
@@ -411,6 +430,7 @@ func (s *State) tryApply(tid TransferID, t Transfer) error {
 
 func makeState() State {
 	return {
+		pending: make(map[string]Trade),
 		ownerItems: make(map[Owner]*Items),
 		itemOwnersOne: make(map[CanOwnOne]*OwnersOne),
 		itemOwnersMany: make(map[CanOwnMany]*OwnersMany),
@@ -421,6 +441,7 @@ func makeState() State {
 // clone makes a deep enough copy to validate a batch of transfers without touching live state.
 func (s *State) clone() State {
 	out := makeState()
+	out.pending = s.pending
 
 	for o, inv := range s.ownerItems {
 		c := inv.clone()

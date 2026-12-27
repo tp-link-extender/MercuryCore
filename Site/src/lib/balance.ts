@@ -5,7 +5,7 @@ export const balanceDependency = "app:balance"
 export const balanceRetryMs = 30000
 
 export const formatBalance = (
-	amount: bigint | undefined,
+	amount: bigint | number | undefined,
 	grouped = true
 ): string =>
 	amount === undefined ? "—" : formatNumber(amount, { useGrouping: grouped })

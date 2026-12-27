@@ -1,5 +1,6 @@
 <script lang="ts">
 	import FormField from "#components/forms/FormField.svelte"
+	import { maxAssetPrice } from "#lib/assetPrice.ts"
 	import { m } from "#lib/paraglide/messages.js"
 
 	const { price, currency, legacy, home, createUrl, model, publicationId, account }: {
@@ -24,7 +25,7 @@
 	{#if model}
 		{#if legacy}<input type="hidden" name="account" value={account} />{/if}
 		<FormField forId="salePrice" label={m.develop_asset_price()}>
-			<input id="salePrice" type="number" name="salePrice" min="0" max="999" value="0" required />
+			<input id="salePrice" type="number" name="salePrice" min="0" max={maxAssetPrice} value="0" required />
 		</FormField>
 		<input type="hidden" name="forSale" value="false" />
 		<label><input type="checkbox" name="forSale" value="true" checked /> {m.develop_asset_for_sale()}</label>

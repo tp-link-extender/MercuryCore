@@ -170,12 +170,16 @@ for (const item of decisions)
 		expect(results.at(-1)).toBe(item.matched ? 1 : 0)
 	})
 
-test.skipIf(!surreal)("staff package records retain a Script version", () => {
-	const results = runQueries(`
+for (const forSale of [true, false])
+	test.skipIf(!surreal)(
+		`staff package forSale=${forSale} keeps versioned and regular children offsale`,
+		() => {
+			const results = runQueries(`
 		${assetSchema}
 		LET $id=100;
 		LET $name="Package";
 		LET $price=10;
+		LET $forSale=${forSale};
 		LET $description="";
 		LET $childRows=[
 			{id: 101, name:"Script", description:[{text:""}], type:5, fileVersion:"${version}", visibility:"Visible", forSale:false},
@@ -184,14 +188,20 @@ test.skipIf(!surreal)("staff package records retain a Script version", () => {
 		${sql("createPackage").replaceAll(/#.*$/gm, "")}
 		SELECT fileVersion, type, visibility, forSale FROM asset ORDER BY type;
 	`)
-	expect(results.at(-1)).toEqual([
-		{
-			fileVersion: version,
-			forSale: false,
-			type: 5,
-			visibility: "Visible",
-		},
-		{ fileVersion: null, forSale: false, type: 8, visibility: "Visible" },
-		{ fileVersion: null, forSale: true, type: 32, visibility: "Visible" },
-	])
-})
+			expect(results.at(-1)).toEqual([
+				{
+					fileVersion: version,
+					forSale: false,
+					type: 5,
+					visibility: "Visible",
+				},
+				{
+					fileVersion: null,
+					forSale: false,
+					type: 8,
+					visibility: "Visible",
+				},
+				{ fileVersion: null, forSale, type: 32, visibility: "Visible" },
+			])
+		}
+	)

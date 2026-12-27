@@ -3,6 +3,7 @@ import { m } from "#lib/paraglide/messages.js"
 // Display names for tabs and tab groups whose names are identifiers, also used in ?tab= values
 const labels: { [_: string]: () => string } = Object.freeze({
 	Administration: m.admin_category_administration,
+	Audio: m.library_audio,
 	"Banner list": m.admin_tab_banner_list,
 	"Body parts": m.asset_body_parts,
 	Catalog: m.nav_catalog,
@@ -22,6 +23,9 @@ const labels: { [_: string]: () => string } = Object.freeze({
 	Keys: m.admin_tab_keys,
 	"Left Arm": m.asset_type_left_arm,
 	"Left Leg": m.asset_type_left_leg,
+	Limited: m.catalog_limited,
+	Meshes: m.library_meshes,
+	Models: m.library_models,
 	Moderation: m.admin_category_moderation,
 	"My library": m.develop_my_library,
 	Network: m.place_network,
@@ -31,8 +35,10 @@ const labels: { [_: string]: () => string } = Object.freeze({
 	Privacy: m.place_privacy,
 	Recent: m.asset_recent,
 	"Render queue": m.admin_render_queue,
+	Resellers: m.limited_resellers,
 	"Right Arm": m.asset_type_right_arm,
 	"Right Leg": m.asset_type_right_leg,
+	Scripts: m.library_scripts,
 	Servers: m.place_servers,
 	Shirts: m.catalog_shirts,
 	Statistics: m.footer_statistics,

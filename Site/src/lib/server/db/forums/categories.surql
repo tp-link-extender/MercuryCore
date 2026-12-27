@@ -5,7 +5,7 @@ SELECT
 		# The post is found by its id first, as SurrealDB otherwise computes the author of every comment on the Site
 		LET $latest = SELECT VALUE id FROM (
 			SELECT id, created FROM comment
-			WHERE type = $type AND visibility = "Visible"
+			WHERE type = $type AND visibility = "Visible" AND fn::authorVisible(id)
 			ORDER BY created DESC LIMIT 1
 		);
 		# Without the time it was created, which the list doesn't show
@@ -18,6 +18,6 @@ SELECT
 	name,
 	{
 		LET $type = ["forum", record::id(id)];
-		RETURN count(SELECT 1 FROM comment WHERE type = $type AND visibility = "Visible");
+		RETURN count(SELECT 1 FROM comment WHERE type = $type AND visibility = "Visible" AND fn::authorVisible(id));
 	} AS postCount
 FROM forumCategory;

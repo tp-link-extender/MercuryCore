@@ -16,9 +16,20 @@ export const notificationNotes = Object.freeze({
 	ItemPurchase: m.notification_item_purchase,
 	Message: m.notification_message,
 	NewFriend: m.notification_new_friend,
+	TradeAccepted: m.notification_trade_accepted,
+	TradeCountered: m.notification_trade_countered,
+	TradeDeclined: m.notification_trade_declined,
+	TradeReceived: m.notification_trade_received,
 })
 
 export type NotificationType = keyof typeof notificationNotes
+
+export const tradeNotificationTypes = Object.freeze({
+	accept: "TradeAccepted",
+	counter: "TradeCountered",
+	decline: "TradeDeclined",
+	offer: "TradeReceived",
+} as const)
 
 interface Sentence {
 	detail?: string
@@ -73,6 +84,14 @@ export function notificationText({
 		return m.notification_text_friend_request({ username })
 	if (type === "NewFriend")
 		return m.notification_text_new_friend({ username })
+	if (type === "TradeReceived")
+		return m.notification_text_trade_received({ username })
+	if (type === "TradeAccepted")
+		return m.notification_text_trade_accepted({ username })
+	if (type === "TradeDeclined")
+		return m.notification_text_trade_declined({ username })
+	if (type === "TradeCountered")
+		return m.notification_text_trade_countered({ username })
 
 	const comment = commentSentences[type]
 	// The saved sentence quotes the comment too, so it must not be used for a hidden one

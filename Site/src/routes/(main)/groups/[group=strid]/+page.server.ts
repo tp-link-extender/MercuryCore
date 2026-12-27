@@ -21,5 +21,5 @@ export async function load({ fetch: f, locals, params }: PageServerLoadEvent) {
 	const owner = await itemOwner(f, new EconGroup(params.group))
 	if (!owner.ok) error(500, economyConnFailedMessage())
 
-	return { ...group, owner: owner.value }
+	return { ...group, owner: owner.value?.banned ? null : owner.value }
 }

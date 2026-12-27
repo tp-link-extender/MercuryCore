@@ -21,6 +21,7 @@ export type RenderType =
 	| "Model"
 	| "Mesh"
 	| "Package"
+	| "Head"
 	| "Torso"
 	| "LeftArm"
 	| "RightArm"
@@ -35,6 +36,7 @@ const assetRenderTypes: Readonly<{ [_: number]: RenderType }> = Object.freeze({
 	10: "Model",
 	11: "Clothing",
 	12: "Clothing",
+	17: "Head",
 	27: "Torso",
 	28: "RightArm",
 	29: "LeftArm",

@@ -34,6 +34,7 @@ export interface CatalogAsset {
 	forSale: boolean
 	iconVersion: string
 	id: number
+	limited?: boolean
 	name: string
 	price: number
 }
@@ -45,6 +46,7 @@ export interface AssetPage {
 	forSale: boolean
 	id: number
 	name: string
+	originalPrice: number
 	price: number
 	type: number
 	visibility: string
@@ -61,14 +63,18 @@ export interface AssetSettings {
 	visibility: string
 }
 
+export type AssetSort = "lowest" | "highest" | "recent"
+
 interface CatalogFilters {
-	descending: boolean
+	closedIds?: number[]
 	from: number
 	limitedIds: number[] | null
 	offsale: boolean
 	packageItems: number[]
 	page: number
+	resalePrices?: { [id: string]: number }
 	search: string
+	sort: AssetSort
 	to: number
 	type: number
 }
@@ -85,7 +91,7 @@ export async function catalogPage(args: CatalogFilters): Promise<CatalogPage> {
 	const offset = (args.page - 1) * limit
 	const [, resultCount, rows] = await dbQuery<
 		[unknown, number, Omit<CatalogAsset, "iconVersion">[]]
-	>(listQuery, { ...args, limit, offset })
+	>(listQuery, { closedIds: [], resalePrices: {}, ...args, limit, offset })
 	return {
 		assets: await withAssetIconVersions(rows),
 		offset,
@@ -202,7 +208,7 @@ export function assetSettingsOf(
 export async function updateAsset(args: {
 	asset: RecordId<"asset">
 	description: string
-	forSale: boolean
+	forSale: boolean | null
 	name: string
 	price: number
 	review: boolean
@@ -478,6 +484,7 @@ export async function createPackageRecords(args: {
 		visibility: string
 	}[]
 	description?: string
+	forSale: boolean
 	id: number
 	name: string
 	price: number

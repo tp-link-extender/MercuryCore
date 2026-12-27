@@ -1,9 +1,16 @@
 import { invalid, redirect } from "@sveltejs/kit"
 import { type } from "arktype"
-import { createPackageSourceFree, createUnlimitedSourceFree } from "economy/api"
+import {
+	createPackageSourceFree,
+	createStaffLimited,
+	createUnlimitedSourceFree,
+} from "economy/api"
 import { User as EconUser, type UnlimitedSource } from "economy/types"
+import { assetPriceSchema } from "#lib/assetPrice.ts"
 import types, { typeToNumber } from "#lib/assetTypes.ts"
+import { saleDeadline, supportsLimited } from "#lib/limited.ts"
 import { m } from "#lib/paraglide/messages.js"
+import { canManageLimiteds } from "#lib/permissionLevels.ts"
 import { authorise } from "#lib/server/auth.ts"
 import {
 	createPackageRecords,
@@ -42,9 +49,13 @@ const packageChildSchema = type({
 const schema = type({
 	"asset?": formFile,
 	"children?": packageChildSchema.array(),
+	"copies?": "number.integer",
+	"deadline?": "string",
 	"description?": "string <= 1000",
+	"limited?": "boolean",
 	name: "3 <= string <= 50",
-	price: "0 <= number.integer <= 999",
+	"offsale?": "boolean",
+	price: assetPriceSchema,
 	type: type
 		.enumerated(...Object.values(types))
 		// TODO: compare with the other method in normal creation flow
@@ -101,21 +112,53 @@ interface PackageChild {
 	type: number
 }
 
+interface PackageDetails {
+	description?: string
+	forSale: boolean
+	name: string
+	price: number
+}
+
 // Rejections are thrown with invalid rather than returned, so the form keeps the values that were submitted. A returned issue counts as a success to the client, which resets the form
 export const formData: ClientForm<typeof schema.inferIn> = form(
 	schema,
 	async (
-		{ asset, children = [], description, name, price, type: assetType },
+		{
+			asset,
+			children = [],
+			description,
+			name,
+			price,
+			type: assetType,
+			limited,
+			copies,
+			deadline,
+			offsale,
+		},
 		issues
 	) => {
 		const { fetch: f, locals } = getRequestEvent()
 		const { user } = await authorise(locals, 3)
 
+		const forSale = !offsale
+		const end = saleDeadline(deadline)
+		if (
+			(limited || copies != null || deadline) &&
+			(!canManageLimiteds(user.permissionLevel) ||
+				!supportsLimited(assetType) ||
+				!limited ||
+				!copies ||
+				copies < 1 ||
+				!Number.isSafeInteger(copies) ||
+				end == null)
+		)
+			invalid(issues(m.limited_invalid()))
+
 		// packages are collections of assets, so they need special handling
 		if (assetType === typeToNumber.Package)
 			return createPackage(
 				children,
-				{ description, name, price },
+				{ description, forSale, name, price },
 				user,
 				f,
 				issues
@@ -149,6 +192,7 @@ export const formData: ClientForm<typeof schema.inferIn> = form(
 					{
 						assetType,
 						description: description && filter(description),
+						forSale,
 						name: filter(name),
 						price,
 						visibility: "Visible",
@@ -167,9 +211,12 @@ export const formData: ClientForm<typeof schema.inferIn> = form(
 		// The route is staff-only, so creation is free; the Economy has no permission model of its own. A failure after this point leaves the source owned by the user, with no way to refund it yet: a refund route in the Economy is the proper fix.
 		let id: number | undefined
 		try {
-			// The file is saved before the asset is recorded, as the asset is visible and on sale at once
+			// The file is saved before the asset is recorded, as the asset is visible at once.
 			id = await withStagedAsset(buf, async staged => {
-				const created = await createUnlimitedSourceFree(f, u)
+				const created =
+					limited && copies && end != null
+						? await createStaffLimited(f, u, copies, forSale, end)
+						: await createUnlimitedSourceFree(f, u)
 				if (!created.ok) return
 				const { ID } = created.value
 				const stored = await publishNewStagedAssets(
@@ -178,6 +225,8 @@ export const formData: ClientForm<typeof schema.inferIn> = form(
 						createStaffAsset({
 							assetType,
 							description: description && filter(description),
+							// Economy controls Limited availability, including any later reopening.
+							forSale: limited || forSale,
 							id: ID,
 							name: filter(name),
 							price,
@@ -210,21 +259,12 @@ async function createPackage(
 		name: string
 		type: string
 	}[],
-	{
-		description,
-		name,
-		price,
-	}: {
-		description: string | undefined
-		name: string
-		price: number
-	},
+	details: PackageDetails,
 	user: { id: string },
 	f: typeof globalThis.fetch,
 	issues: RemoteFormInvalidField<typeof schema.inferIn>
 ) {
 	const fail = (msg: string): never => invalid(issues(msg))
-	const filteredName = filter(name)
 
 	// every asset in a package needs a name, description, type and file
 	if (children.length < 2) return fail(m.admin_package_minimum())
@@ -296,13 +336,7 @@ async function createPackage(
 					)
 				)
 			}
-		return await publishPackage(
-			validChildren,
-			{ description, filteredName, price },
-			user,
-			f,
-			fail
-		)
+		return await publishPackage(validChildren, details, user, f, fail)
 	} finally {
 		for (const child of validChildren) await child.staged?.dispose()
 	}
@@ -310,15 +344,12 @@ async function createPackage(
 
 async function publishPackage(
 	validChildren: PackageChild[],
-	{
-		description,
-		filteredName,
-		price,
-	}: { description?: string; filteredName: string; price: number },
+	{ description, forSale, name, price }: PackageDetails,
 	user: { id: string },
 	f: typeof globalThis.fetch,
 	fail: (message: string) => never
 ): Promise<never> {
+	const filteredName = filter(name)
 	// Asset ids come from the Economy service, so a package's contents are owned there and can only ever be sold as part of the bundle. Every child needs its own unlimited source, and the package needs a package source holding all of them.
 	// The route is staff-only, so creation is free; the Economy has no permission model of its own. A failure after this point leaves the sources owned by the user, with no way to refund them yet: a refund route in the Economy is the proper fix.
 	const u = new EconUser(user.id)
@@ -361,6 +392,7 @@ async function publishPackage(
 					visibility: "Visible", // created by catalog managers, immediately visible
 				})),
 				description: description && filter(description),
+				forSale,
 				id,
 				name: filteredName,
 				price,

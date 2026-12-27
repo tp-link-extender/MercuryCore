@@ -12,7 +12,7 @@ SELECT
 	} AS commentVisibility,
 	(SELECT status, username FROM $parent<-user)[0] AS sender
 FROM (
-	SELECT * FROM notification WHERE out = $user {{filter}}
+	SELECT * FROM notification WHERE out = $user {{filter}} AND fn::userVisible(in, true)
 	ORDER BY created {{direction}}, id {{direction}}
 	LIMIT $pageSize START $offset
 );

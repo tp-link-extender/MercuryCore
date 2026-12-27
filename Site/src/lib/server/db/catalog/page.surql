@@ -7,6 +7,7 @@
 		name,
 		fileVersion,
 		price,
+		originalPrice ?? price AS originalPrice,
 		forSale,
 		type,
 		visibility,

@@ -12,6 +12,7 @@ import (
 // purchase identifies a purchase that may be retried. A nil purchase has no key, so repeating it buys again.
 type purchase struct {
 	key, request []byte
+	onRecord func(*bolt.Tx) error
 }
 
 // purchaseBucketName maps each purchase key to what was bought and the ID of the transfer that bought it.
@@ -21,7 +22,7 @@ const purchaseBucketName = "purchases"
 var (
 	purchaseBucketNameBytes = []byte(purchaseBucketName)
 	ErrPurchaseKeyReused = errors.New("purchase key was already used for a different purchase")
-	ErrPurchaseQuantity = errors.New("only limited assets can be bought in quantities other than one")
+	ErrPurchaseQuantity = errors.New("an original purchase must be for exactly one item")
 	ErrPurchaseSource = errors.New("source does not sell anything")
 )
 
@@ -116,6 +117,9 @@ func (l *Ledger) transferPurchase(p *purchase, prepare func(*State) (Transfer, e
 }
 
 func (p *purchase) record(tx *bolt.Tx, tid TransferID) error {
+	if p.onRecord != nil {
+		if err := p.onRecord(tx); err != nil { return err }
+	}
 	bucket, err := tx.CreateBucketIfNotExists(purchaseBucketNameBytes)
 	if err != nil {
 		return fmt.Errorf("create purchase bucket: %w", err)

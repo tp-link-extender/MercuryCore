@@ -2,7 +2,10 @@
 	// A catalog item component, used in the catalog and inventory pages.
 
 	import type { Snippet } from "svelte"
+	import CurrencyAmount from "#components/CurrencyAmount.svelte"
+	import LimitedBadge from "#components/LimitedBadge.svelte"
 	import fade from "#lib/fade.ts"
+	import { formatNumber } from "#lib/i18n.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { encode } from "#lib/urlName.ts"
 
@@ -11,6 +14,7 @@
 		children,
 		preview,
 		priceLabel,
+		serial,
 		catalog = false,
 		num,
 		showPrice = true,
@@ -20,15 +24,18 @@
 		asset: {
 			forSale?: boolean
 			iconVersion: string
+			limited?: boolean
 			id: number
 			name: string
-			price: number | bigint
+			price?: number | bigint
+			rtv?: number
 		}
 		catalog?: boolean
 		children?: Snippet
 		/** A self-contained card for the Studio dock. */
 		preview?: string
 		priceLabel?: string
+		serial?: number
 		num: number
 		showPrice?: boolean
 		total: number
@@ -45,19 +52,28 @@
 	title={preview ? asset.name : undefined}
 	class={["card bg-a h-full no-underline", catalog ? "px-4 pt-4 pb-3" : "p-4"]}>
 	<div class="text-center pb-4">
-		<img
-			src={preview ?? `${assetUrl}/icon?v=${asset.iconVersion}`}
-			loading="lazy"
-			alt={asset.name}
-			class={["w-85%", catalog && "inline-block aspect-square object-contain"]} />
+		<div class="relative inline-block w-85% align-top">
+			<img
+				src={preview ?? `${assetUrl}/icon?v=${asset.iconVersion}`}
+				loading="lazy"
+				alt={asset.name}
+				class={["w-full block", catalog && "aspect-square object-contain"]} />
+			{#if asset.limited}<LimitedBadge {serial} />{/if}
+		</div>
 	</div>
 	<p class={{ "flex-1 pb-0": catalog }}>{asset.name}</p>
-	{#if priceLabel}
+	{#if asset.limited && asset.rtv != null}
+		<p class="pt-1 pb-0">
+			{m.rtv()} <CurrencyAmount {symbol} amount={asset.rtv} compact />
+		</p>
+	{:else if priceLabel}
 		<p class="grey-text pt-1 pb-0">{priceLabel}</p>
-	{:else if catalog && asset.forSale === false}
+	{:else if showPrice && catalog && asset.forSale === false}
 		<p class="grey-text pt-1 pb-0">{m.catalog_offsale()}</p>
-	{:else if showPrice}
-		<p class={["text-emerald-600", catalog && "pt-1 pb-0"]}>{symbol}{asset.price}</p>
+	{:else if showPrice && asset.price != null}
+		<p class={["text-emerald-600", catalog && "pt-1 pb-0"]}>
+			{symbol}{formatNumber(asset.price)}
+		</p>
 	{/if}
 	{#if preview}
 		{@render children?.()}

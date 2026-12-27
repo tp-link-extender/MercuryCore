@@ -4,6 +4,7 @@ import {
 	notificationOptions,
 	notificationText,
 	notificationUrl,
+	tradeNotificationTypes,
 } from "./notifications.ts"
 
 test("notification actions preserve the view and page across redirects", () => {
@@ -46,6 +47,19 @@ test("notification sentences are built from their parts", () => {
 	expect(notificationText({ detail, type: "CommentReply", username })).toBe(
 		"Al replied to your comment: hi"
 	)
+})
+
+test("each trade action has a notification heading and names the acting user", () => {
+	for (const [action, heading, sentence] of [
+		["offer", "New trade offer", "Al sent you a trade offer."],
+		["accept", "Trade accepted", "Al accepted your trade."],
+		["decline", "Trade declined", "Al declined your trade."],
+		["counter", "New counteroffer", "Al countered your trade."],
+	] as const) {
+		const type = tradeNotificationTypes[action]
+		expect<string>(notificationNotes[type]()).toBe(heading)
+		expect(notificationText({ type, username: "Al" })).toBe(sentence)
+	}
 })
 
 test("hidden comments are never quoted, even by an older sentence", () => {

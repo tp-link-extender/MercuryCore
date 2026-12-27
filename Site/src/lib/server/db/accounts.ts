@@ -212,9 +212,13 @@ export async function setUserLocale(id: string, locale: string): Promise<void> {
 	await dbQuery(localeQuery, { locale, user: Record("user", id) })
 }
 
-/** Lists every user and whether they are moderated, for the administrator accounts page. */
-export async function adminUsers(): Promise<UserWithModeration[]> {
-	const [users] = await dbQuery<UserWithModeration[][]>(adminUsersQuery)
+interface AdminUser extends UserWithModeration {
+	banned: boolean
+}
+
+/** Lists all accounts, including users whose profiles are hidden. */
+export async function adminUsers(): Promise<AdminUser[]> {
+	const [users] = await dbQuery<AdminUser[][]>(adminUsersQuery)
 	return users
 }
 

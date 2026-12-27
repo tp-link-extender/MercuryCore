@@ -30,9 +30,12 @@ export async function load({
 
 	const owner = await itemOwner(f, new EconPlace(id))
 	if (!owner.ok) error(500, economyConnFailedMessage())
-	const place = { ...found, ownerUser: owner.value }
+	const place = {
+		...found,
+		ownerUser: owner.value?.banned ? null : owner.value,
+	}
 
-	const isOwner = place.ownerUser?.id === user.id
+	const isOwner = owner.value?.id === user.id
 	const hasTicket = ticketMatches(privateTicket, place)
 	if (!isOwner && place.privateServer && !hasTicket)
 		error(404, m.place_not_found())

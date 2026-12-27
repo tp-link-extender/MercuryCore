@@ -31,10 +31,23 @@ type Route =
 	| "countOwnersOne"
 	| "countOwnersMany"
 	| "inventory"
+	| "inventoryCopies"
 	| "placeInventory"
 	| "balance"
 	| "prices"
 	| "stipend"
+	| "createStaffLimited"
+	| "editLimited"
+	| "resellers"
+	| "trades"
+	| "closeTrades"
+	| "tradeInventory"
+	| "tradeValues"
+	| "changeTrade"
+	| "buyResale"
+	| "cancelResale"
+	| "listCopy"
+	| "limitedListings"
 	| "createLimitedSource"
 	| "createUnlimitedSource"
 	| "createUnlimitedSourceFree"
@@ -505,6 +518,195 @@ export const packageItems = (f: Fetch): ReturnValue<ItemsOne> =>
 		Buf.alloc(0),
 		parseItemsOne
 	)
+
+export interface ResaleOffer {
+	ID: string
+	Price: number
+	Seller: string
+	Serial: number
+}
+
+export interface ResalePage {
+	Reserved: number[]
+	Sale: LimitedListing
+	Sold: number
+	CanSell: boolean
+	OpensAt: number
+	Copies: { First: number; Last: number }[]
+	Offers: ResaleOffer[]
+}
+
+export const inventoryCopies = (
+	f: Fetch, owner: User, ids: number[]
+): ReturnValue<{ [_: number]: ResalePage["Copies"] | undefined }> =>
+	postParse(f, "inventoryCopies", Buf.concat([
+		SerialiseItem(owner), new Buf(new TextEncoder().encode(JSON.stringify(ids)))
+	]), res => res.json())
+
+const resaleOwner = (src: LimitedSource, user: User): Buf =>
+	Buf.concat([SerialiseItem(src), SerialiseItem(user)])
+
+export const resellers = (f: Fetch, src: LimitedSource, user: User): ReturnValue<ResalePage> =>
+	postParse(f, "resellers", resaleOwner(src, user), res => res.json())
+
+export type ResaleAction =
+	| { action: "listCopy"; price: number }
+	| { action: "cancelResale"; listing: string }
+	| { action: "buyResale"; listing: string; price: number }
+
+export async function changeResale(
+	f: Fetch,
+	src: LimitedSource,
+	user: User,
+	serial: number,
+	change: ResaleAction
+): Promise<Outcome> {
+	const parts = [resaleOwner(src, user), SerialiseUint64(BigInt(serial))]
+	if ("price" in change) parts.push(SerialiseUint64(BigInt(change.price)))
+	if ("listing" in change) parts.push(new Buf(new TextEncoder().encode(change.listing)))
+	const body = Buf.concat(parts)
+	if (change.action === "buyResale") return (await settle(f, change.action, body)).outcome
+	try {
+		const res = await request(f, change.action, body, mutationTimeout)
+		if (res.status === 204) return "done"
+		return res.status >= 500 ? "unknown" : "rejected"
+	} catch {
+		return "unknown"
+	}
+}
+
+export interface TradeCopy {
+	Asset: number
+	Serial: number
+}
+
+export interface TradeSide {
+	Copies: TradeCopy[]
+	Currency: number
+}
+
+export interface Trade {
+	ID: string
+	CounterID?: string
+	Sender: string
+	Recipient: string
+	Status: "pending" | "completed" | "countered" | "declined" | "expired" | "closed"
+	Created: number
+	Expires: number
+	Give: TradeSide
+	Receive: TradeSide
+}
+
+export interface TradeStock {
+	Asset: number
+	Copies: { First: number; Last: number }[]
+	Owned?: { First: number; Last: number }[]
+}
+
+export type TradeRequest =
+	| { Action: "offer"; Other: string; Give: TradeSide; Receive: TradeSide }
+	| { Action: "counter"; ID: string; Give: TradeSide; Receive: TradeSide }
+	| { Action: "accept" | "decline"; ID: string }
+
+export const trades = (f: Fetch, actor: User): ReturnValue<{ Trades: Trade[]; Available: string }> =>
+	postParse(f, "trades", SerialiseItem(actor), res => res.json())
+
+export async function closeTrades(f: Fetch, user: User, through = 0): Promise<boolean> {
+	const body = Buf.concat([SerialiseItem(user), SerialiseUint64(BigInt(through))])
+	try {
+		return (await request(f, "closeTrades", body, mutationTimeout)).status === 204
+	} catch {
+		return false
+	}
+}
+
+export const tradeInventory = (f: Fetch, actor: User, owner: User, counter = ""): ReturnValue<TradeStock[]> =>
+	postParse(f, "tradeInventory", Buf.concat([
+		SerialiseItem(actor), SerialiseItem(owner), new Buf(new TextEncoder().encode(counter))
+	]), res => res.json())
+
+export const tradeValues = (
+	f: Fetch, items: { ID: number; OriginalPrice: number }[]
+): ReturnValue<{ ID: number; RTV: number }[]> =>
+	postParse(f, "tradeValues", new Buf(new TextEncoder().encode(JSON.stringify(items))), res => res.json())
+
+interface TradeResult {
+	outcome: Outcome | "funds" | "unavailable"
+	id?: string
+}
+
+export async function changeTradeWithID(
+	f: Fetch, actor: User, change: TradeRequest
+): Promise<TradeResult> {
+	const body = Buf.concat([SerialiseItem(actor), new Buf(new TextEncoder().encode(JSON.stringify(change)))])
+	try {
+		const res = await request(f, "changeTrade", body, mutationTimeout)
+		if (res.status === 204) return { outcome: "done", id: res.headers.get("Trade-ID") ?? undefined }
+		if (res.status === 402) return { outcome: "funds" }
+		if (res.status === 409) return { outcome: "unavailable" }
+		return { outcome: res.status >= 500 ? "unknown" : "rejected" }
+	} catch {
+		return { outcome: "unknown" }
+	}
+}
+
+export const changeTrade = async (
+	f: Fetch, actor: User, change: TradeRequest
+): Promise<TradeResult["outcome"]> => (await changeTradeWithID(f, actor, change)).outcome
+
+export interface LimitedListing {
+	BestPrice: number | null
+	ID: number
+	Available: boolean
+	Deadline: number
+	Enabled: boolean
+	Remaining: number
+	Revision: number
+}
+
+export const limitedListings = (f: Fetch): ReturnValue<LimitedListing[]> =>
+	postParse(f, "limitedListings", Buf.alloc(0), res => res.json())
+
+function saleBody(
+	item: User | LimitedSource,
+	copies: number,
+	enabled: boolean,
+	deadline: number,
+	revision: number
+): Buf {
+	return Buf.concat([
+		SerialiseItem(item),
+		SerialiseUint64(BigInt(copies)),
+		SerialiseUint32(enabled ? 1 : 0),
+		SerialiseUint64(BigInt(deadline)),
+		SerialiseUint64(BigInt(revision)),
+	])
+}
+
+export const createStaffLimited = (
+	f: Fetch,
+	user: User,
+	copies: number,
+	enabled: boolean,
+	deadline: number
+): ReturnValue<LimitedSource> =>
+	create(f, "createStaffLimited", saleBody(user, copies, enabled, deadline, 0), LimitedSource)
+
+export async function editLimited(
+	f: Fetch,
+	source: LimitedSource,
+	add: number,
+	enabled: boolean,
+	deadline: number,
+	revision: number
+): Promise<boolean> {
+	try {
+		const body = saleBody(source, add, enabled, deadline, revision)
+		return (await request(f, "editLimited", body, mutationTimeout)).status === 204
+	} catch {
+		return false
+	}
+}
 
 export const limitedSources = (f: Fetch): ReturnValue<ItemsOne> =>
 	postParse(

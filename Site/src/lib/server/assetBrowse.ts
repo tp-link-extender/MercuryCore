@@ -1,6 +1,6 @@
 import { error, type RequestEvent } from "@sveltejs/kit"
-import { limitedSources } from "economy/api"
-import { LimitedSource } from "economy/types"
+import { limitedListings } from "economy/api"
+import { maxAssetPrice, parseAssetPrice } from "#lib/assetPrice.ts"
 import { assetSearch } from "#lib/assetSearch.ts"
 import {
 	catalogTabTypes,
@@ -8,44 +8,23 @@ import {
 	libraryTabTypes,
 } from "#lib/assetTypes.ts"
 import { authorise } from "#lib/server/auth.ts"
-import { type CatalogPage, catalogPage } from "#lib/server/db/catalog.ts"
+import {
+	type AssetSort,
+	type CatalogPage,
+	catalogPage,
+} from "#lib/server/db/catalog.ts"
 import { economyConnFailedMessage } from "#lib/server/economy.ts"
 import { packageItemIds } from "#lib/server/packageItems.ts"
 import pageQuery from "#lib/server/pageQuery.ts"
 import { ratelimited, tooManyRequestsMessage } from "#lib/server/ratelimit.ts"
 
-async function fetchLimitedIds(f: typeof fetch): Promise<number[]> {
-	const sources = await limitedSources(f)
-	if (!sources.ok) error(500, economyConnFailedMessage())
-	return [...sources.value.set]
-		.filter(item => item instanceof LimitedSource)
-		.map(item => item.ID)
-}
-
-// Only the public source IDs are shared. Purchases and stock checks always use the live ledger.
-let limitedIdsCache: Promise<number[]> | undefined
-let expires = 0
-function limitedAssetIds(f: typeof fetch): Promise<number[]> {
-	if (limitedIdsCache && Date.now() < expires) return limitedIdsCache
-	expires = Date.now() + 30_000
-	const pending = fetchLimitedIds(f).catch((err: unknown) => {
-		if (limitedIdsCache === pending) limitedIdsCache = undefined
-		throw err
-	})
-	limitedIdsCache = pending
-	return pending
-}
-
-const price = (value: string | null, fallback: number): number =>
-	value && /^\d{1,3}$/.test(value) ? Number(value) : fallback
-
 export interface AssetBrowsePage extends CatalogPage {
 	filters: {
-		descending: boolean
 		from: number
 		limited: boolean
 		offsale: boolean
 		search: string
+		sort: AssetSort
 		to: number
 	}
 	tab: string
@@ -67,30 +46,47 @@ export async function browseAssets(
 	const defaultTab = section === "library" ? libraryTabs[0] : "Hats"
 	const requested = params.get("tab") ?? ""
 	const tab = Object.hasOwn(tabTypes, requested) ? requested : defaultTab
-	const to = price(params.get("to"), 999)
-	const filters = {
-		descending: params.get("sort") === "highest",
-		from: Math.min(price(params.get("from"), 0), to),
+	const to = parseAssetPrice(params.get("to")) ?? maxAssetPrice
+	const sort = params.get("sort")
+	const filters: AssetBrowsePage["filters"] = {
+		from: Math.min(parseAssetPrice(params.get("from")) ?? 0, to),
 		limited: section === "catalog" && params.has("limited"),
 		offsale: params.has("offsale"),
 		search: assetSearch(params),
+		sort: sort === "highest" || sort === "lowest" ? sort : "recent",
 		to,
 	}
 
 	if (filters.search && ratelimited("search", getClientAddress, 60, 30))
 		error(429, tooManyRequestsMessage())
 
-	const [packageItems, limitedIds] = await Promise.all([
+	const [packageItems, listings] = await Promise.all([
 		packageItemIds(fetch),
-		filters.limited ? limitedAssetIds(fetch) : null,
+		section === "catalog" ? limitedListings(fetch) : null,
 	])
+	if (listings && !listings.ok) error(500, economyConnFailedMessage())
+	const sales = new Map(listings?.value.map(sale => [sale.ID, sale]))
+	const resalePrices: { [id: string]: number } = {}
+	const closedIds: number[] = []
+	for (const sale of sales.values())
+		if (sale.BestPrice != null) resalePrices[sale.ID] = sale.BestPrice
+		else if (!sale.Available) closedIds.push(sale.ID)
 	const results = await catalogPage({
 		...filters,
-		limitedIds,
+		closedIds,
+		limitedIds: filters.limited ? [...sales.keys()] : null,
 		packageItems,
 		page,
+		resalePrices,
 		type: tabTypes[tab],
 	})
 	checkPages(results.pages)
+	for (const asset of results.assets) {
+		const sale = sales.get(asset.id)
+		if (!sale) continue
+		asset.limited = true
+		asset.forSale =
+			sale.BestPrice != null || (asset.forSale && sale.Available)
+	}
 	return { ...results, filters, tab }
 }

@@ -4,6 +4,7 @@
 	import Select from "#components/forms/Select.svelte"
 	import Textarea from "#components/forms/Textarea.svelte"
 	import Head from "#components/Head.svelte"
+	import { maxAssetPrice } from "#lib/assetPrice.ts"
 	import { assetUploadOptions } from "#lib/assetUpload.ts"
 	import { formatNumber } from "#lib/i18n.ts"
 	import { assetTypeNameLabel } from "#lib/optionLabels.ts"
@@ -56,6 +57,8 @@
 	<Input
 		formData={formData}
 		name="price"
+		min={0}
+		max={maxAssetPrice}
 		label={m.develop_asset_price()}
 		type="number" />
 	<Input

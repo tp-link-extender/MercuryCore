@@ -1,7 +1,7 @@
 import { inventory } from "economy/api"
 import { User } from "economy/types"
 import { createdIdsFromInventory } from "#lib/server/createdAssets.ts"
-import { ownedIdsFromInventory } from "#lib/server/economy.ts"
+import { ownedAssetsFromInventory } from "#lib/server/ownedAssets.ts"
 
 /** Creators can hold the source without a separate copy. Library excludes package contents. */
 export async function toolboxIds(
@@ -15,5 +15,5 @@ export async function toolboxIds(
 		includePackages,
 	})
 	if (!created.ok) throw new Error("Asset sources unavailable")
-	return ownedIdsFromInventory(items.value).union(created.value)
+	return ownedAssetsFromInventory(items.value).ids.union(created.value)
 }

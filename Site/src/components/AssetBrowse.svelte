@@ -6,6 +6,7 @@
 	import SearchInput from "#components/SearchInput.svelte"
 	import { linkedTabData } from "#components/TabData.ts"
 	import TabNav from "#components/TabNav.svelte"
+	import { maxAssetPrice, validAssetPrice } from "#lib/assetPrice.ts"
 	import { assetSearchLimit } from "#lib/assetSearch.ts"
 	import { libraryTabs } from "#lib/assetTypes.ts"
 	import { formatNumber } from "#lib/i18n.ts"
@@ -48,20 +49,37 @@
 		],
 	})
 
-	let filters = $state(untrack(() => ({ ...data.filters })))
+	interface FilterInputs extends Omit<AssetBrowsePage["filters"], "from" | "to"> {
+		from?: number
+		to?: number
+	}
+
+	const filterInputs = (): FilterInputs => ({
+		...data.filters,
+		from: data.filters.from || undefined,
+		to: data.filters.to === maxAssetPrice ? undefined : data.filters.to,
+	})
+	let filters = $state(untrack(filterInputs))
+	const from = $derived(filters.from ?? 0)
+	const to = $derived(filters.to ?? maxAssetPrice)
+	const priceError = $derived(
+		!validAssetPrice(from) || !validAssetPrice(to)
+			? m.catalog_price_bounds({ max: formatNumber(maxAssetPrice) })
+			: from > to ? m.catalog_price_order() : ""
+	)
 	const hasFilters = $derived(
-		filters.descending || filters.from > 0 || filters.to < 999 || filters.offsale || (!isLibrary && filters.limited)
+		filters.sort !== "recent" || filters.from != null || filters.to != null || filters.offsale || (!isLibrary && filters.limited)
 	)
 	const search = useSearchNavigation(() => {
-		filters = { ...data.filters }
+		filters = filterInputs()
 	})
 
 	function href(tab: string): string {
 		const params = new URLSearchParams({ tab })
 		if (filters.search.trim()) params.set("q", filters.search.trim())
-		if (filters.descending) params.set("sort", "highest")
-		if (filters.from) params.set("from", String(filters.from))
-		if (filters.to < 999) params.set("to", String(filters.to))
+		if (filters.sort !== "recent") params.set("sort", filters.sort)
+		if (!priceError && from > 0) params.set("from", String(from))
+		if (!priceError && to < maxAssetPrice) params.set("to", String(to))
 		if (filters.offsale) params.set("offsale", "1")
 		if (!isLibrary && filters.limited) params.set("limited", "1")
 		return `/${section}?${params}`
@@ -72,18 +90,17 @@
 
 	function update(delay = 0): void {
 		search.schedule(() => {
+			if (priceError) return
 			search.submit(filters.search, href(data.tab))
 		}, delay)
 	}
 
 	function resetFilters(): void {
 		filters = {
-			descending: false,
-			from: 0,
 			limited: false,
 			offsale: false,
 			search: filters.search,
-			to: 999,
+			sort: "recent",
 		}
 		update()
 	}
@@ -122,30 +139,26 @@
 			{/if}
 			<section class="grid gap-3 pt-3" aria-labelledby="filters">
 				<h2 class="text-base font-normal" id="filters">{m.catalog_filters()}</h2>
-				<select aria-labelledby="filters" bind:value={filters.descending} onchange={() => update()}>
-					<option value={false}>{m.catalog_lowest()}</option>
-					<option value={true}>{m.catalog_highest()}</option>
+				<select aria-labelledby="filters" bind:value={filters.sort} onchange={() => update()}>
+					<option value="recent">{m.catalog_recently_added()}</option>
+					<option value="lowest">{m.catalog_lowest()}</option>
+					<option value="highest">{m.catalog_highest()}</option>
 				</select>
-				<label>
-					<span>{m.catalog_from()} <output>{formatNumber(filters.from)}</output></span>
-					<input type="range" min="0" max="999" value={filters.from}
-						style="--fill: {(filters.from / 999) * 100}%"
-						oninput={event => {
-							filters.from = Math.min(event.currentTarget.valueAsNumber, filters.to)
-							event.currentTarget.valueAsNumber = filters.from
-							update(250)
-						}} />
+				<label class="grid min-w-0 gap-1">
+					{m.catalog_from()}
+					<input type="number" name="from" min="0" max={maxAssetPrice} inputmode="numeric"
+						placeholder={m.catalog_min()} bind:value={filters.from} oninput={() => update(250)}
+						aria-invalid={Boolean(priceError)} aria-describedby={priceError ? "price-error" : undefined} />
 				</label>
-				<label>
-					<span>{m.catalog_to()} <output>{formatNumber(filters.to)}</output></span>
-					<input type="range" min="0" max="999" value={filters.to}
-						style="--fill: {(filters.to / 999) * 100}%"
-						oninput={event => {
-							filters.to = Math.max(event.currentTarget.valueAsNumber, filters.from)
-							event.currentTarget.valueAsNumber = filters.to
-							update(250)
-						}} />
+				<label class="grid min-w-0 gap-1">
+					{m.catalog_to()}
+					<input type="number" name="to" min="0" max={maxAssetPrice} inputmode="numeric"
+						placeholder={m.catalog_max()} bind:value={filters.to} oninput={() => update(250)}
+						aria-invalid={Boolean(priceError)} aria-describedby={priceError ? "price-error" : undefined} />
 				</label>
+				{#if priceError}
+					<p id="price-error" role="status" class="col-span-full text-sm text-red-400">{priceError}</p>
+				{/if}
 				<label class="flex items-center gap-2">
 					<input type="checkbox" bind:checked={filters.offsale} onchange={() => update()} />
 					{m.catalog_offsale()}
@@ -204,47 +217,11 @@
 		padding: 0.375rem 1.5rem 0.375rem 0.375rem;
 		font-size: 0.8125rem;
 	}
-	label span {
-		display: flex;
-		justify-content: space-between;
-	}
-	/* Drawn here, as browsers may give a native slider a light track even in a dark colour scheme */
-	input[type="range"] {
-		appearance: none;
-		background: transparent;
-		border: none;
-		padding: 0;
-		height: 1rem;
+	input[type="number"] {
 		width: 100%;
-		cursor: pointer;
-		--colour: var(--accent-primary, #8951ed);
-		--track: linear-gradient(to right, var(--colour) var(--fill), var(--accent2) var(--fill));
-	}
-	input[type="range"]::-webkit-slider-runnable-track {
-		height: 0.375rem;
-		border-radius: 1rem;
-		background: var(--track);
-	}
-	input[type="range"]::-webkit-slider-thumb {
-		appearance: none;
-		width: 1rem;
-		height: 1rem;
-		/* centres the thumb on the thinner track */
-		margin-top: -0.3125rem;
-		border-radius: 50%;
-		background: var(--colour);
-	}
-	input[type="range"]::-moz-range-track {
-		height: 0.375rem;
-		border-radius: 1rem;
-		background: var(--track);
-	}
-	input[type="range"]::-moz-range-thumb {
-		width: 1rem;
-		height: 1rem;
-		border: none;
-		border-radius: 50%;
-		background: var(--colour);
+		min-width: 0;
+		padding: 0.5rem;
+		font-size: 0.875rem;
 	}
 	@media (max-width: 767px) {
 		section {

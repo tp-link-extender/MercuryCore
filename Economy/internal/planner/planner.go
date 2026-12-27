@@ -63,6 +63,17 @@ func (p *Planner) Flush() error {
 	return nil
 }
 
+func (p *Planner) RestoreTrades(trades []ledger.Trade) error {
+	return p.ledger.RestoreTrades(trades)
+}
+
+func (p *Planner) RestoreLimitedMarkets(snapshots map[uint32]ledger.LimitedSnapshot) error {
+	if err := p.Flush(); err != nil || len(snapshots) == 0 {
+		return err
+	}
+	return p.ledger.RestoreLimitedMarkets(snapshots)
+}
+
 // Emit queues a transfer, flushing once a full batch is ready.
 func (p *Planner) Emit(category string, tf ledger.Transfer) error {
 	p.seq++

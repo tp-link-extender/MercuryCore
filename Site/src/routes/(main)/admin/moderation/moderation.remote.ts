@@ -1,5 +1,7 @@
 import { invalid } from "@sveltejs/kit"
 import { type } from "arktype"
+import { closeTrades } from "economy/api"
+import { User } from "economy/types"
 import { formatDate } from "#lib/i18n.ts"
 import { m } from "#lib/paraglide/messages.js"
 import { authorise } from "#lib/server/auth.ts"
@@ -31,7 +33,7 @@ const schema = type({
 export const formData: ClientForm<typeof schema.inferIn> = form(
 	schema,
 	async ({ username, action, banDate, reason }, issues) => {
-		const { locals, getClientAddress } = getRequestEvent()
+		const { locals, getClientAddress, fetch: f } = getRequestEvent()
 		const { user } = await authorise(locals, 4)
 
 		// Rejections are logged with their reason: they write nothing and throw nothing, so without a line here a refused moderation is indistinguishable from a lost request in the server logs
@@ -115,6 +117,16 @@ export const formData: ClientForm<typeof schema.inferIn> = form(
 			// The date field is sent with every action when JavaScript is off, though only a ban has an end
 			timeEnds: action === "Ban" && banDate ? banDate : new Date(),
 		})
+
+		// A moderation must still take effect if Economy is down. The next trade read retries the closure.
+		if (
+			(action === "Ban" || action === "Termination") &&
+			!(await closeTrades(f, new User(getModeratee.id)))
+		)
+			console.error(
+				"Failed to close trades after moderation",
+				getModeratee.id
+			)
 
 		await sendModerationDiscordWebhook({
 			action,

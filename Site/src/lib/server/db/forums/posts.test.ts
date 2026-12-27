@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import { runQueries, surreal } from "../testDatabase.ts"
+import { runQueries, surreal, userVisibility } from "../testDatabase.ts"
 
 // The test shell takes the query as a single line, so comments have to go
 const sql = (name: string): string =>
@@ -28,6 +28,7 @@ const post = (
 `
 
 const setup = `
+	${userVisibility}
 	DEFINE FUNCTION fn::currentContent($thing: array) {
 		RETURN (SELECT text, updated FROM $thing ORDER BY updated)[$].text
 	};
