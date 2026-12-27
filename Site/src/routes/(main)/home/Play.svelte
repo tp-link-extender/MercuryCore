@@ -20,7 +20,7 @@
 
 	const download = $derived(launcherFiles[data.launcher === "other" ? "windows" : data.launcher])
 	const message = $derived.by((): string => {
-		const name = place.name
+		const {name} = place
 		switch (launcher.current) {
 			case "fail": return m.place_launch_failed({ name })
 			case "full": return m.place_full({ name })
