@@ -22,9 +22,10 @@ type TradeValue struct {
 }
 
 const (
-	maxSamples = 30
-	halfLife   = 90 * 24 * time.Hour
-	baseWeight = 3
+	maxSamples        = 30
+	halfLife          = 90 * 24 * time.Hour
+	baseWeight        = 3
+	freeSingleCopyRTV = 10
 )
 
 var resaleHistoryBucket = []byte("limitedResaleHistory")
@@ -131,11 +132,18 @@ func (l *Ledger) backfillResales() error {
 	})
 }
 
-// Treat the scarcity-adjusted launch price as three sales. Actual prices already reflect scarcity.
+// The floor for free Limiteds halves each time the supply quadruples, down to 1 currency unit.
+// Apply it after weighting so it does not inflate an established resale value.
 func realisticTradeValue(original, supply Quantity, sales []resaleSample, now uint64) Quantity {
-	base := float64(original) * (1 + 1/math.Sqrt(float64(max(1, supply))))
+	scarcity := 1 / math.Sqrt(float64(max(1, supply)))
+	var floor Quantity
+	if original == 0 {
+		floor = max(1, Quantity(math.Round(freeSingleCopyRTV*scarcity)))
+	}
+	// Treat the scarcity-adjusted launch price as three sales. Actual prices already reflect scarcity.
+	base := float64(original) * (1 + scarcity)
 	if len(sales) == 0 {
-		return Quantity(math.Round(base))
+		return max(floor, Quantity(math.Round(base)))
 	}
 	// Limit isolated spikes until there are enough independent prices for a median.
 	anchor := base
@@ -154,7 +162,7 @@ func realisticTradeValue(original, supply Quantity, sales []resaleSample, now ui
 		sum += weight * min(float64(sale.Price), 3*anchor)
 		weights += weight
 	}
-	return Quantity(math.Round(sum / weights))
+	return max(floor, Quantity(math.Round(sum/weights)))
 }
 
 func (e *Economy) TradeValues(items []TradeValueRequest) ([]TradeValue, error) {
