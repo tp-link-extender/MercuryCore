@@ -28,7 +28,7 @@
 <div class={["ctnr home", { "without-forum": !forum }]}>
 	<div class="banner">
 		<a class="identity" href="/user/{user.username}">
-			<User {user} image size="var(--face)" bg="accent" />
+			<User {user} image size="var(--headshot)" bg="accent" />
 			<h1>{m.account_greet_hi({ username: user.username })}</h1>
 		</a>
 		<a class="profile" href="/user/{user.username}">
@@ -74,7 +74,7 @@
 		<Carousel title={m.nav_friends()} count={formatNumber(data.friendCount)} href="/friends" action={m.account_see_all()}>
 			{#each data.friends as friend (friend.username)}
 				<a class="friend" href="/user/{friend.username}" title={friend.username}>
-					<User user={friend} image size="var(--size)" bg="accent" />
+					<User user={friend} image size="var(--headshot)" bg="accent" />
 					<span class={{ "line-through": friend.moderated }}>{friend.username}</span>
 				</a>
 			{:else}
@@ -113,6 +113,9 @@
 		--panel: #19191d;
 		--muted: #b6b3c1;
 		--link: #c1acf9;
+		/* The centre column is 55% of Home after the sidebars and gaps. */
+		--headshot: clamp(72px, calc(55cqi / 8), 96px);
+		container-type: inline-size;
 		display: grid;
 		max-width: clamp(75rem, 90vw, 94rem);
 		grid-template-columns: 16% minmax(0, 1fr) 23.5%;
@@ -141,7 +144,6 @@
 	}
 	.banner {
 		grid-area: banner;
-		--face: 64px;
 		padding-block: 8px;
 		gap: 12px;
 		justify-content: space-between;
@@ -165,8 +167,7 @@
 	.shortcuts [aria-current] { background: #2b1e45; color: #d4beff; font-weight: 600; }
 	.home .profile:hover, .home .shortcuts a:hover { background: #392c51; color: white; }
 	.home .identity:hover { color: #dfceff; }
-	.games, .friends { container-type: inline-size; }
-	.games { grid-area: games; }
+	.games { grid-area: games; container-type: inline-size; }
 	.game {
 		position: relative;
 		isolation: isolate;
@@ -197,7 +198,7 @@
 	.empty a { color: var(--link); font-size: 14px; }
 	.empty a:hover { text-decoration: underline; }
 	.empty fa { font-size: 10px; }
-	.friends { grid-area: friends; --track-gap: 0px; --size: clamp(72px, 12.5cqi, 96px); --fade: 0px; }
+	.friends { grid-area: friends; --track-gap: 0px; --fade: 0px; }
 	.friend { width: calc(100% / 6); display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 2px; color: var(--light-text); font-size: 14px; }
 	.home .friend:hover { color: var(--link); }
 	.friend span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 100%; }
@@ -220,13 +221,21 @@
 	}
 	.home .topic:hover { background: #282331; color: white; }
 	@media (min-width: 1024px) and (max-width: 1180px) {
-		.home { grid-template-columns: 155px minmax(0, 1fr) 252px; column-gap: 22px; }
+		.home {
+			grid-template-columns: 155px minmax(0, 1fr) 252px;
+			column-gap: 22px;
+			--headshot: max(72px, calc((100cqi - 155px - 252px - 44px) / 8));
+		}
 		.latest { padding: 14px; }
 		.latest strong { font-size: 24px; }
+	}
+	@media (min-width: 1024px) {
+		.home.without-forum { --headshot: 96px; }
 	}
 	@media (max-width: 1023px) {
 		:global(main:has(> .ctnr.home)) { padding-top: 16px; }
 		.home, .home.without-forum {
+			--headshot: clamp(48px, 17cqi, 76px);
 			display: flex;
 			flex-direction: column;
 			gap: 16px;
@@ -235,7 +244,7 @@
 		}
 		.home > :global(*) { width: 100%; }
 		.home :global(h2) { font-size: 18px; }
-		.banner { --face: 48px; padding-block: 6px; gap: 10px; }
+		.banner { padding-block: 6px; gap: 10px; }
 		.identity { gap: 10px; }
 		h1 { font-size: 21px; }
 		.profile { font-size: 12px; padding: 7px 9px; gap: 6px; }
@@ -246,7 +255,6 @@
 		.game small, .latest span { font-size: 12px; }
 		.latest { width: 79%; padding: 15px; }
 		.latest strong { font-size: 23px; }
-		.friends { --size: clamp(48px, 17cqi, 76px); }
 		.friend { width: 20%; gap: 8px; font-size: 12px; }
 		aside { gap: 10px; }
 		.topic, .topic + .topic {
@@ -260,11 +268,11 @@
 		.topic:only-child { width: 100%; }
 	}
 	@media (max-width: 380px) {
+		.banner, .identity { gap: 7px; }
 		.profile fa { display: none; }
 	}
 	@media (max-width: 360px) {
-		.banner { --face: 44px; gap: 7px; }
-		.identity { gap: 7px; }
+		.profile { padding-inline: 6px; }
 		h1 { font-size: 17px; }
 		.latest { width: 82%; padding: 11px; }
 		.latest strong { font-size: 21px; }
