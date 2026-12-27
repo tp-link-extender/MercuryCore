@@ -27,6 +27,7 @@
 <style>
 	article {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 9px;
 		border: 1px solid #29282f;
 		border-radius: 10px;
@@ -34,7 +35,15 @@
 		padding: 16px 18px;
 	}
 	article :global(.font-bold) { font-weight: 580; padding-left: 11px; overflow-wrap: anywhere; }
-	p { white-space: pre-wrap; overflow-wrap: anywhere; padding: 0; color: #e3e1e9; }
+	p {
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+		/* A single cluster of combining characters can be wider than the card and cannot wrap. */
+		max-width: 100%;
+		overflow-x: auto;
+		padding: 0;
+		color: #e3e1e9;
+	}
 	a:hover p { color: white; }
 	small { color: var(--muted); font-size: 13px; }
 	@media (max-width: 1023px) {
