@@ -25,7 +25,6 @@
 			forSale?: boolean
 			iconVersion: string
 			limited?: boolean
-			resale?: boolean
 			id: number
 			name: string
 			price?: number | bigint
@@ -73,12 +72,7 @@
 		<p class="grey-text pt-1 pb-0">{m.catalog_offsale()}</p>
 	{:else if showPrice && asset.price != null}
 		<p class={["text-emerald-600", catalog && "pt-1 pb-0"]}>
-			{#if asset.resale}{m.limited_best_price()} {/if}
-			{#if asset.resale && (asset.price === 0 || asset.price === 0n)}
-				{m.toolbox_free()}
-			{:else}
-				{symbol}{formatNumber(asset.price)}
-			{/if}
+			{symbol}{formatNumber(asset.price)}
 		</p>
 	{/if}
 	{#if preview}

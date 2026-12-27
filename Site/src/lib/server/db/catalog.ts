@@ -37,7 +37,6 @@ export interface CatalogAsset {
 	limited?: boolean
 	name: string
 	price: number
-	resale?: boolean
 }
 
 export interface AssetPage {

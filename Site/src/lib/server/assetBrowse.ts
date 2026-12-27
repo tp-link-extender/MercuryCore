@@ -85,8 +85,8 @@ export async function browseAssets(
 		const sale = sales.get(asset.id)
 		if (!sale) continue
 		asset.limited = true
-		asset.resale = sale.BestPrice != null
-		asset.forSale = asset.resale || (asset.forSale && sale.Available)
+		asset.forSale =
+			sale.BestPrice != null || (asset.forSale && sale.Available)
 	}
 	return { ...results, filters, tab }
 }
