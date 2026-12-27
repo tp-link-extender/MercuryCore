@@ -240,6 +240,7 @@ DEFINE TABLE OVERWRITE playHistory SCHEMAFULL TYPE NORMAL;
 	# Whether the session was ended by the user claiming another ticket, rather than by its pings stopping
 	DEFINE FIELD OVERWRITE replaced ON playHistory TYPE bool;
 	DEFINE FIELD OVERWRITE user ON playHistory TYPE record<user>;
+	DEFINE INDEX IF NOT EXISTS playHistoryUser ON playHistory FIELDS user;
 
 DEFINE FUNCTION OVERWRITE fn::endSessions($sessions: array<record<playing>>, $replaced: bool) {
 	INSERT INTO playHistory (

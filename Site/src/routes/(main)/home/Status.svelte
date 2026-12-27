@@ -1,41 +1,44 @@
 <script lang="ts">
 	import Time from "#components/Time.svelte"
-	
 	import User from "#components/User.svelte"
+	import { formatNumber } from "#lib/i18n.ts"
+	import { m } from "#lib/paraglide/messages.js"
+	import type { PageData } from "./$types"
 
-	const { status }: { status: import("./$types").PageData["feed"][number] } =
-		$props()
-
-	let hidden = $derived(status.visibility !== "Visible")
+	const { status }: { status: PageData["feed"][number] } = $props()
 </script>
 
-<div class={["card overflow-clip", { "opacity-33": hidden }]}>
-	<div class="flex flex-wrap items-center justify-between gap-x-2 p-3 pb-1.5">
-		<div class="flex items-center">
-			<User user={status.author} size="2rem" full bg="darker" />
-		</div>
-		<small>
-			<i><Time date={status.created} /></i>
-		</small>
+<article>
+	<div class="flex flex-wrap items-center justify-between gap-2">
+		<User user={status.author} size="2rem" full bg="darker" />
+		<small><Time date={status.created} /></small>
 	</div>
-	<a
-		href="/comment/{status.id}"
-		class="light-text text-start no-underline p-3 pt-1.5 flex flex-wrap justify-between">
-		<p class="p-0 min-w-0 break-words">
-			{status.currentContent}
-		</p>
+	<a href="/comment/{status.id}" class="flex flex-wrap justify-between items-center gap-2 no-underline">
+		<p>{status.currentContent}</p>
 		{#if status.replies > 0}
-			<!-- ughh auto margins... but it works -->
-			<span class="grey-text ml-auto">
-				<fa fa-message class="pe-2"></fa>
-				{status.replies}
-			</span>
+			<small>
+				<fa class="fa-messages" aria-label={m.home_replies()}></fa>
+				{formatNumber(status.replies)}
+			</small>
 		{/if}
 	</a>
-</div>
+</article>
 
 <style>
-	.card {
-		border: 1px solid var(--accent2);
+	article {
+		display: grid;
+		gap: 9px;
+		border: 1px solid #29282f;
+		border-radius: 10px;
+		background: var(--panel);
+		padding: 16px 18px;
+	}
+	article :global(.font-bold) { font-weight: 580; padding-left: 11px; overflow-wrap: anywhere; }
+	p { white-space: pre-wrap; overflow-wrap: anywhere; padding: 0; color: #e3e1e9; }
+	a:hover p { color: white; }
+	small { color: var(--muted); font-size: 13px; }
+	@media (max-width: 1023px) {
+		article { padding: 13px 14px; }
+		small { font-size: 12px; }
 	}
 </style>
