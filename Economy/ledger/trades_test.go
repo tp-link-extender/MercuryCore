@@ -80,6 +80,54 @@ func TestCloseTradesForModeration(t *testing.T) {
 	})
 }
 
+func TestTradingAfterEarlySellout(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		l := openTestLedger(t, filepath.Join(t.TempDir(), "deadline.db"))
+		e := usualEconomy(l)
+		alice, bob := User{"alice"}, User{"bob"}
+		deadline := time.Now().Add(48 * time.Hour)
+		src, err := e.CreateStaffLimited(User{"staff"}, 2, LimitedSale{Enabled: true, Deadline: deadline.UnixMilli()})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, buyer := range []User{alice, bob} {
+			if _, _, err := e.BuyLimitedAsset(buyer, src, 0, 1); err != nil {
+				t.Fatal(err)
+			}
+		}
+		offer := TradeRequest{
+			Action: "offer", Other: bob.Id,
+			Give:    TradeSide{Copies: []TradeCopy{{Asset: src.Id, Serial: 1}}},
+			Receive: TradeSide{Copies: []TradeCopy{{Asset: src.Id, Serial: 2}}},
+		}
+		checkLocked := func() {
+			t.Helper()
+			mine, err := e.TradeInventory(alice, alice, "")
+			if err != nil || len(mine) != 1 || len(mine[0].Owned) == 0 || len(mine[0].Copies) != 0 {
+				t.Fatalf("expected a disabled owned copy, got %+v, %v", mine, err)
+			}
+			theirs, err := e.TradeInventory(alice, bob, "")
+			if err != nil || len(theirs) != 0 {
+				t.Fatalf("locked copy in partner inventory: %+v, %v", theirs, err)
+			}
+			if err := e.ChangeTrade(alice, offer); !errors.Is(err, ErrTradeCopy) {
+				t.Fatalf("expected locked offer, got %v", err)
+			}
+		}
+		time.Sleep(24 * time.Hour)
+		if page, err := e.Resellers(src, alice); err != nil || !page.CanSell {
+			t.Fatalf("early sellout should still allow resales: %+v, %v", page, err)
+		}
+		checkLocked()
+		time.Sleep(time.Until(deadline.Add(24*time.Hour - time.Millisecond)))
+		checkLocked()
+		time.Sleep(time.Millisecond)
+		if err := e.ChangeTrade(alice, offer); err != nil {
+			t.Fatalf("expected trade to open exactly 24 hours after deadline: %v", err)
+		}
+	})
+}
+
 func TestTrading(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		path := filepath.Join(t.TempDir(), "trades.db")

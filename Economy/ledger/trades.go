@@ -248,6 +248,10 @@ func (l *Ledger) tradeCopies(user User, asset uint32, except string) (TradeStock
 	if err != nil || !page.CanSell {
 		return stock, err
 	}
+	// An early sellout or manual closure can open resales before the scheduled trade window.
+	if deadline := page.Sale.Deadline; deadline > 0 && deadline > time.Now().Add(-24*time.Hour).UnixMilli() {
+		return stock, nil
+	}
 	locked := l.state.reserved(asset, except)
 	for serial := range m.Offers {
 		locked[serial] = true
