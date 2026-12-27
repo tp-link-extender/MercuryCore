@@ -201,7 +201,7 @@
 	.empty a:hover { text-decoration: underline; }
 	.empty fa { font-size: 10px; }
 	.friends { grid-area: friends; --track-gap: 0px; --size: clamp(72px, 12.5cqi, 96px); --fade: 0px; }
-	.friend { width: 20%; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 2px; color: var(--light-text); font-size: 14px; }
+	.friend { width: calc(100% / 6); display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 2px; color: var(--light-text); font-size: 14px; }
 	.home .friend:hover { color: var(--link); }
 	.friend span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 100%; }
 	.home :global(.pfp img) { clip-path: circle(50%); }
@@ -253,7 +253,7 @@
 		.latest { width: 79%; padding: 15px; }
 		.latest strong { font-size: 23px; }
 		.friends { --size: clamp(48px, 17cqi, 76px); }
-		.friend { width: 25%; gap: 8px; font-size: 12px; }
+		.friend { width: 20%; gap: 8px; font-size: 12px; }
 		aside { gap: 10px; }
 		.topic, .topic + .topic {
 			width: 79%;
