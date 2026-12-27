@@ -271,6 +271,44 @@ for (const { currentVisibility, currentVersion, restored } of [
 		}
 	)
 
+test.skipIf(!surreal)(
+	"staff can publish regular and versioned assets offsale without changing their price or visibility",
+	() => {
+		const create = sql("createSingleAsset")
+		const results = runQueries(`
+		${assetSchema}
+		LET $name = "Staff asset";
+		LET $description = "";
+		LET $price = 25;
+		LET $visibility = "Visible";
+		LET $forSale = false;
+		LET $id = 100;
+		LET $assetType = 17;
+		LET $version = NULL;
+		${create}
+		LET $id = 101;
+		LET $assetType = 10;
+		LET $version = "${newVersion}";
+		${create}
+		SELECT fileVersion, forSale, price, visibility FROM asset ORDER BY id;
+	`)
+		expect(results.at(-1)).toEqual([
+			{
+				fileVersion: null,
+				forSale: false,
+				price: 25,
+				visibility: "Visible",
+			},
+			{
+				fileVersion: newVersion,
+				forSale: false,
+				price: 25,
+				visibility: "Visible",
+			},
+		])
+	}
+)
+
 test.skipIf(!surreal)("staff single assets are visible and unversioned", () => {
 	const results = runQueries(`
 		${assetSchema}

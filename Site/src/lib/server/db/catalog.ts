@@ -484,6 +484,7 @@ export async function createPackageRecords(args: {
 		visibility: string
 	}[]
 	description?: string
+	forSale: boolean
 	id: number
 	name: string
 	price: number

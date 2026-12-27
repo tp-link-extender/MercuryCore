@@ -87,13 +87,13 @@
 				max={maxAssetPrice}
 				label={m.develop_asset_price()}
 				type="number" />
+			<Input {formData} name="offsale" type="checkbox" label={m.catalog_offsale()} />
 
 			{#if canManageLimiteds(data.user.permissionLevel) && supportsLimited(typeToNumber[formData.fields.type.value() ?? ""])}
 				<Input {formData} name="limited" type="checkbox" label={m.catalog_limited()} />
 				{#if formData.fields.limited.value()}
 					<Input {formData} name="copies" type="number" label={m.limited_stock()} min="1" required />
 					<Input {formData} name="deadline" type="datetime-local" label={m.limited_deadline()} />
-					<Input {formData} name="offsale" type="checkbox" label={m.limited_offsale()} />
 				{/if}
 			{/if}
 

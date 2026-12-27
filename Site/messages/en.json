@@ -240,7 +240,6 @@
 	"limited_failed": "The sale could not be confirmed. Refresh to check the current stock before trying again.",
 	"limited_save": "Save Limited sale",
 	"limited_until": "Sale ends {time} UTC",
-	"limited_offsale": "Publish offsale",
 	"catalog_reset_filters": "Reset filters",
 	"catalog_empty": "No items match your search or filters.",
 	"library_models": "Models",
