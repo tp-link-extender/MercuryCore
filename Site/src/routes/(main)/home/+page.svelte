@@ -104,9 +104,7 @@
 			<a class="discussion" href="/forum"><fa class="fa-plus" aria-hidden="true"></fa>{m.home_discussion()}</a>
 		</aside>
 	{/if}
-	{#key data.feed}
-		<Activity {data} />
-	{/key}
+	<Activity {data} />
 </div>
 
 <style>

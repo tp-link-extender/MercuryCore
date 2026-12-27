@@ -69,6 +69,14 @@ DEFINE TABLE OVERWRITE commentLink SCHEMAFULL TYPE RELATION FROM comment TO comm
 
 DEFINE TABLE OVERWRITE createdComment SCHEMAFULL TYPE RELATION FROM user TO comment ENFORCED;
 	DEFINE FIELD OVERWRITE id ON createdComment TYPE string;
+	# Only top-level statuses are indexed by author for Home. Visibility is checked when reading, so moderation takes effect immediately.
+	DEFINE FIELD IF NOT EXISTS statusAuthor ON createdComment TYPE option<record<user>>
+		VALUE IF out.type = ["status"] { in } ELSE { NONE };
+	# Backfill existing statuses once, before building the index in a separate transaction.
+	IF (INFO FOR TABLE createdComment).indexes.statusByAuthor IS NONE {
+		UPDATE createdComment SET statusAuthor = in WHERE out.type = ["status"] RETURN NONE;
+	};
+	DEFINE INDEX IF NOT EXISTS statusByAuthor ON createdComment FIELDS statusAuthor;
 
 DEFINE TABLE OVERWRITE dislikes SCHEMAFULL TYPE RELATION FROM user TO asset | comment | place ENFORCED;
 	DEFINE FIELD OVERWRITE id ON dislikes TYPE string;

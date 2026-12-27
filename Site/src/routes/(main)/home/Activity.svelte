@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick, untrack } from "svelte"
+	import { tick } from "svelte"
 	import Form from "#components/forms/Form.svelte"
 	import Input from "#components/forms/Input.svelte"
 	import User from "#components/User.svelte"
@@ -10,29 +10,32 @@
 	import Status from "./Status.svelte"
 
 	const { data }: { data: PageData } = $props()
-	let posts = $state.raw(untrack(() => data.feed))
-	let hasMore = $state(untrack(() => data.hasMore))
-	let loading = $state(false)
-	let failed = $state(false)
+	// Reset pagination when a new feed arrives without remounting the sort control or composer.
+	let activity = $derived({
+		posts: data.feed,
+		hasMore: data.hasMore,
+		loading: false,
+		failed: false,
+	})
 	let feed: HTMLElement
 
 	async function showMore(): Promise<void> {
+		const { posts, loading, hasMore } = activity
 		const last = posts.at(-1)
 		if (loading || !hasMore || !last) return
-		loading = true
-		failed = false
+		const source = data.feed
+		activity = { ...activity, loading: true, failed: false }
 		try {
-			const first = posts.length
 			const page = await getActivity({ after: last.id, oldest: data.oldest })
-			posts = [...posts, ...page.feed]
-			hasMore = page.hasMore
-			await tick()
-			feed?.querySelectorAll("article")[first]?.querySelector("a")?.focus({ preventScroll: true })
+			if (source !== data.feed) return
+			activity = { posts: [...posts, ...page.feed], hasMore: page.hasMore, loading: false, failed: false }
 		} catch {
-			failed = true
-		} finally {
-			loading = false
+			if (source === data.feed) activity = { ...activity, loading: false, failed: true }
+			return
 		}
+		await tick()
+		if (source === data.feed)
+			feed?.querySelectorAll("article")[posts.length]?.querySelector("a")?.focus({ preventScroll: true })
 	}
 </script>
 
@@ -61,15 +64,15 @@
 			</button>
 		</Form>
 	</div>
-	{#each posts as status (status.id)}
+	{#each activity.posts as status (status.id)}
 		<Status {status} />
 	{:else}
 		<p class="text-center py-4">{m.account_no_status_posts()}</p>
 	{/each}
-	{#if failed}<p role="alert">{m.home_more_error()}</p>{/if}
-	{#if hasMore}
-		<button class="load" disabled={loading} onclick={showMore}>
-			{loading ? m.common_working() : m.home_more()}
+	{#if activity.failed}<p role="alert">{m.home_more_error()}</p>{/if}
+	{#if activity.hasMore}
+		<button class="load" disabled={activity.loading} onclick={showMore}>
+			{activity.loading ? m.common_working() : m.home_more()}
 			<fa class="fa-chevron-down" aria-hidden="true"></fa>
 		</button>
 	{/if}

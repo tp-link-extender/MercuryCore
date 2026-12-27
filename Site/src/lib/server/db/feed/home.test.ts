@@ -3,8 +3,12 @@ import { runQueries, sqlIn, surreal } from "../testDatabase.ts"
 
 const sql = sqlIn(import.meta.dir)
 const init = sql("../../init")
+const commentSchema = init.slice(
+	init.indexOf("DEFINE TABLE OVERWRITE comment "),
+	init.indexOf("DEFINE TABLE OVERWRITE group ")
+)
 const schema = `
-	${init.slice(init.indexOf("DEFINE TABLE OVERWRITE comment "), init.indexOf("DEFINE TABLE OVERWRITE group "))}
+	${commentSchema}
 	${init.slice(init.indexOf("DEFINE FUNCTION OVERWRITE fn::currentContent"), init.indexOf("DEFINE FUNCTION OVERWRITE fn::getComments"))}
 	${init.slice(init.indexOf("DEFINE TABLE OVERWRITE playing "), init.indexOf("DEFINE TABLE OVERWRITE recentlyWorn "))}
 	CREATE user:me SET username = "Me";
@@ -20,6 +24,30 @@ const schema = `
 	LET $includeModerated = false;
 	LET $forum = true;
 `
+
+test.skipIf(!surreal)(
+	"Only top-level statuses are indexed for existing and new comments across restarts",
+	() => {
+		const results = runQueries(`
+			${commentSchema.slice(0, commentSchema.indexOf("DEFINE FIELD IF NOT EXISTS statusAuthor"))}
+			CREATE user:me;
+			CREATE comment:old SET type = ["status"];
+			CREATE comment:asset SET type = ["asset", 1];
+			RELATE user:me->createdComment->comment:old;
+			RELATE user:me->createdComment->comment:asset;
+			${commentSchema}
+			SELECT VALUE out FROM createdComment WHERE statusAuthor = user:me;
+			${commentSchema}
+			CREATE comment:new SET type = ["status"];
+			CREATE comment:reply SET type = ["status", "old"];
+			RELATE user:me->createdComment->comment:new;
+			RELATE user:me->createdComment->comment:reply;
+			SELECT VALUE out FROM createdComment WHERE statusAuthor = user:me ORDER BY out;
+		`)
+		expect(results).toContainEqual(["comment:old"])
+		expect(results.at(-1)).toEqual(["comment:new", "comment:old"])
+	}
+)
 
 test.skipIf(!surreal)(
 	"Activity includes the viewer, friends, followers, and people followed without duplicates",

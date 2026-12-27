@@ -4,11 +4,15 @@
 		$user->friends->user, $user<-friends<-user,
 		$user->follows->user, $user<-follows<-user
 	));
+	# Look up each author separately, as SurrealDB can scan the whole table for a large IN list.
+	LET $statuses = array::flatten($audience.map(|$person|
+		(SELECT VALUE out FROM createdComment WHERE statusAuthor = $person)
+	));
 	# Page from the last visible post so new activity cannot shift the next page.
 	LET $boundary = $after.created;
 	LET $ids = SELECT VALUE id FROM (
 		SELECT id, created, IF $oldest { created } ELSE { NONE } AS ascending
-		FROM array::flatten((SELECT VALUE ->createdComment->comment FROM $audience))
+		FROM $statuses
 		WHERE type = ["status"] AND visibility = "Visible"
 			AND ($after IS NONE
 				OR (created = $boundary AND id < $after)
