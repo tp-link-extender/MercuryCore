@@ -31,7 +31,7 @@
 			<User {user} image size="var(--headshot)" bg="accent" />
 			<h1>{m.account_greet_hi({ username: user.username })}</h1>
 		</a>
-		<a class="profile" href="/user/{user.username}">
+		<a class="btn btn-secondary profile" href="/user/{user.username}">
 			<fa class="fa-circle-user" aria-hidden="true"></fa>
 			{m.account_view_profile()}
 		</a>
@@ -151,9 +151,6 @@
 	.identity { color: #fbf9ff; gap: 16px; min-width: 0; }
 	h1 { font-size: 28px; font-weight: 600; letter-spacing: -.4px; overflow-wrap: anywhere; }
 	.profile {
-		color: #e0dcee;
-		background: #ffffff06;
-		border: 1px solid #4a4554;
 		padding: 8px 14px;
 		gap: 8px;
 		font-size: 14px;
@@ -165,7 +162,7 @@
 	.shortcuts a { gap: 14px; padding: 13px 16px; color: #d1d0da; border-radius: 8px; font-weight: 450; }
 	.shortcuts fa { width: 20px; text-align: center; font-size: 17px; }
 	.shortcuts [aria-current] { background: #2b1e45; color: #d4beff; font-weight: 600; }
-	.home .profile:hover, .home .shortcuts a:hover { background: #392c51; color: white; }
+	.home .shortcuts a:hover { background: #392c51; color: white; }
 	.home .identity:hover { color: #dfceff; }
 	.games { grid-area: games; container-type: inline-size; }
 	.game {
