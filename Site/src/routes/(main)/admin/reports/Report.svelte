@@ -55,9 +55,11 @@
 		</tbody>
 	</table>
 
-	<a href="/admin/moderation?report={report.id}" class="btn btn-secondary">
-		{m.admin_moderate_reportee()}
-	</a>
+	{#if report.reportee}
+		<a href="/admin/moderation?report={report.id}" class="btn btn-secondary">
+			{m.admin_moderate_reportee()}
+		</a>
+	{/if}
 </div>
 
 <style>

@@ -5,8 +5,8 @@ export interface Report {
 	category: string
 	id: string
 	note: string
-	reportee: BasicUser
-	reporter: BasicUser
+	reportee: BasicUser | null
+	reporter: BasicUser | null
 	time: string
 	url: string
 }

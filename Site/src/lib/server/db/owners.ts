@@ -4,8 +4,11 @@ import { Record, type RecordId } from "#lib/server/surreal.ts"
 import ownersQuery from "./owners/records.surql"
 import ownerUserQuery from "./owners/user.surql"
 
-/** A user as an owner is shown: who they are and whether they're online. */
-export type OwnerUser = BasicUser & { id: string }
+/** Ownership checks still need the account ID when the public profile is hidden. */
+export interface OwnerUser extends BasicUser {
+	banned: boolean
+	id: string
+}
 
 /**
  * Finds a user as an owner is shown.

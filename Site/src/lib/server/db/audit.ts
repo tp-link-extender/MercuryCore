@@ -7,7 +7,7 @@ export interface AuditLog {
 	action: "Account" | "Administration" | "Economy" | "Moderation"
 	created: Date
 	note: string
-	user: BasicUser
+	user: BasicUser | null
 }
 
 /** Lists the audit log, newest first. */

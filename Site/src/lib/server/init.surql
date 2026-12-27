@@ -421,6 +421,15 @@ DEFINE FUNCTION OVERWRITE fn::clampPages($count: number, $pages: number) {
 	RETURN math::max([math::ceil(<float> $count / 50), 1]);
 };
 
+# Staff may see warnings, but only the Accounts panel lists banned and terminated accounts.
+DEFINE FUNCTION OVERWRITE fn::userVisible($account: record<user>, $includeWarnings: bool) {
+	RETURN !($account<-moderation[WHERE active AND (!$includeWarnings OR type IN ["Ban", "Termination"])]);
+};
+
+DEFINE FUNCTION OVERWRITE fn::authorVisible($post: record<comment>) {
+	RETURN !($post<-createdComment<-user[WHERE !fn::userVisible(id, true)]);
+};
+
 DEFINE FUNCTION OVERWRITE fn::currentContent($thing: array) {
 	RETURN (SELECT text, updated FROM $thing
 	ORDER BY updated)[$].text
@@ -472,7 +481,7 @@ DEFINE FUNCTION OVERWRITE fn::getComments($comment: record<comment>, $depth: num
 				slug: "", // replaced l8r
 			}
 		}) AS info
-	FROM $comment;
+	FROM $comment WHERE fn::authorVisible(id);
 };
 
 DEFINE FUNCTION OVERWRITE fn::notify($sender: record, $receiver: record, $type: string, $detail: option<string>, $relativeId: string) {

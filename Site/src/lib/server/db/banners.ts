@@ -27,7 +27,7 @@ export interface BannerRow {
 	active: boolean
 	bgColour: string
 	body: string
-	creator: BasicUser
+	creator: BasicUser | null
 	id: string
 	textLight: boolean
 }

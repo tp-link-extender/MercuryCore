@@ -20,7 +20,11 @@ import {
 } from "economy/types"
 import { isAssetLike, type OwnerData } from "#lib/economy.ts"
 import { m } from "#lib/paraglide/messages.js"
-import { ownerRecordsOf, ownerUserOf } from "#lib/server/db/owners.ts"
+import {
+	type OwnerUser,
+	ownerRecordsOf,
+	ownerUserOf,
+} from "#lib/server/db/owners.ts"
 import { Record } from "#lib/server/surreal.ts"
 import { type OwnedAssets, ownedAssetsFromInventory } from "./ownedAssets.ts"
 
@@ -32,7 +36,7 @@ export const economyConnFailedMessage = (): string =>
 export type ReturnValue<T> = Promise<{ ok: true; value: T } | { ok: false }>
 export type ReturnErr = { ok: true } | { ok: false; msg: string }
 
-export type OwnedUser = BasicUser & { id: string }
+export type OwnedUser = OwnerUser
 
 const ownerUser = (id: string): Promise<OwnedUser | null> => ownerUserOf(id)
 

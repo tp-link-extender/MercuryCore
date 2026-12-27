@@ -126,7 +126,7 @@ export async function load({ fetch: f, locals, params }: RequestEvent) {
 		failText: failTexts[Math.floor(Math.random() * failTexts.length)](),
 		noText: noTexts[Math.floor(Math.random() * noTexts.length)](),
 		owned: stock.value.owned,
-		owner,
+		owner: owner?.banned ? null : owner,
 		purchaseId: crypto.randomUUID(),
 		slug,
 		sold: stock.value.sold,

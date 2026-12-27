@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import { runQueries, surreal } from "../testDatabase.ts"
+import { runQueries, surreal, userVisibility } from "../testDatabase.ts"
 
 const membersQuery = readFileSync(
 	join(import.meta.dir, "members.surql"),
@@ -12,6 +12,7 @@ test.skipIf(!surreal)(
 	"at most 500 members are listed, with all of them counted",
 	() => {
 		const results = runQueries(`
+		${userVisibility}
 		CREATE group:big SET name = "Big";
 		FOR $i IN 0..501 {
 			LET $member = type::record("user", <string>$i);

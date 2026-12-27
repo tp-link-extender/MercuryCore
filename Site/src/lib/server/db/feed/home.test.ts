@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { runQueries, sqlIn, surreal } from "../testDatabase.ts"
+import { runQueries, sqlIn, surreal, userVisibility } from "../testDatabase.ts"
 
 const sql = sqlIn(import.meta.dir)
 const init = sql("../../init")
@@ -8,6 +8,7 @@ const commentSchema = init.slice(
 	init.indexOf("DEFINE TABLE OVERWRITE group ")
 )
 const schema = `
+	${userVisibility}
 	${commentSchema}
 	${init.slice(init.indexOf("DEFINE FUNCTION OVERWRITE fn::currentContent"), init.indexOf("DEFINE FUNCTION OVERWRITE fn::getComments"))}
 	${init.slice(init.indexOf("DEFINE TABLE OVERWRITE playing "), init.indexOf("DEFINE TABLE OVERWRITE recentlyWorn "))}
@@ -87,6 +88,35 @@ test.skipIf(!surreal)(
 			{ id: "me" },
 		])
 		expect(results.at(-1)).toMatchObject([{ id: "other" }])
+	}
+)
+
+test.skipIf(!surreal)(
+	"Home excludes banned authors from Activity and forum previews until reactivation",
+	() => {
+		const results = runQueries(`
+			${schema}
+			LET $includeModerated = true;
+			LET $oldest = false;
+			LET $after = NONE;
+			LET $limit = 11;
+			CREATE forumCategory:games SET name = "Games", description = "Games";
+			CREATE comment:topic SET type = ["forum", "games"];
+			CREATE comment:status SET type = ["status"];
+			RELATE user:friend->createdComment->comment:topic;
+			RELATE user:friend->createdComment->comment:status;
+			RELATE user:me->moderation->user:friend SET active = true, type = "Ban";
+			${sql("home")}
+			${sql("activity")}
+			UPDATE moderation SET active = false;
+			${sql("home")}
+			${sql("activity")}
+		`)
+		expect(results.slice(-7, -5)).toEqual([[], []])
+		expect(results.slice(-2)).toMatchObject([
+			[{ id: "topic" }],
+			[{ id: "status" }],
+		])
 	}
 )
 

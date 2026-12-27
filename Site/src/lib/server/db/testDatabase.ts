@@ -16,6 +16,12 @@ export const sqlIn =
 			""
 		)
 
+const init = sqlIn(import.meta.dir)("../init")
+export const userVisibility = init.slice(
+	init.indexOf("DEFINE FUNCTION OVERWRITE fn::userVisible"),
+	init.indexOf("DEFINE FUNCTION OVERWRITE fn::currentContent")
+)
+
 // The SQL shell saves history in its working directory.
 export function runQueries(query: string): unknown[] {
 	if (!surreal) throw new Error("Set SURREAL_BIN to the SurrealDB executable")

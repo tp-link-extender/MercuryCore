@@ -3,7 +3,7 @@
 		[$user],
 		$user->friends->user, $user<-friends<-user,
 		$user->follows->user, $user<-follows<-user
-	));
+	)).filter(|$person| fn::userVisible($person, true));
 	# Look up each author separately, as SurrealDB can scan the whole table for a large IN list.
 	LET $statuses = array::flatten($audience.map(|$person|
 		(SELECT VALUE out FROM createdComment WHERE statusAuthor = $person)
@@ -23,6 +23,6 @@
 	);
 	RETURN SELECT record::id(id) AS id, author, created,
 		fn::currentContent(content) AS currentContent,
-		count(<-commentLink<-comment[WHERE visibility = "Visible"]) AS replies
+		count(<-commentLink<-comment[WHERE visibility = "Visible" AND fn::authorVisible(id)]) AS replies
 	FROM $ids;
 };

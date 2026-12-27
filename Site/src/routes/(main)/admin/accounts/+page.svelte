@@ -47,6 +47,7 @@
 							<td>
 								<User
 									{user}
+									image={user.banned}
 									full
 									thin
 									bg="accent"
