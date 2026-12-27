@@ -101,7 +101,7 @@
 					<p class="empty">{m.social_no_posts()}</p>
 				{/each}
 			</Carousel>
-			<a class="discussion" href="/forum"><fa class="fa-plus" aria-hidden="true"></fa>{m.home_discussion()}</a>
+			<a class="btn btn-secondary discussion" href="/forum"><fa class="fa-plus" aria-hidden="true"></fa>{m.home_discussion()}</a>
 		</aside>
 	{/if}
 	<Activity {data} />
@@ -141,16 +141,13 @@
 	}
 	.banner {
 		grid-area: banner;
-		--face: 48px;
-		padding: 22px 20px;
+		--face: 64px;
+		padding-block: 8px;
 		gap: 12px;
 		justify-content: space-between;
-		border: 1px solid #393441;
-		border-radius: 12px;
-		background: linear-gradient(112deg, #2b243a, #1a191f 92%);
 	}
-	.identity { color: #fbf9ff; gap: 14px; min-width: 0; }
-	h1 { font-size: 23px; font-weight: 570; letter-spacing: -.4px; overflow-wrap: anywhere; }
+	.identity { color: #fbf9ff; gap: 16px; min-width: 0; }
+	h1 { font-size: 28px; font-weight: 600; letter-spacing: -.4px; overflow-wrap: anywhere; }
 	.profile {
 		color: #e0dcee;
 		background: #ffffff06;
@@ -166,7 +163,7 @@
 	.shortcuts a { gap: 14px; padding: 13px 16px; color: #d1d0da; border-radius: 8px; font-weight: 450; }
 	.shortcuts fa { width: 20px; text-align: center; font-size: 17px; }
 	.shortcuts [aria-current] { background: #2b1e45; color: #d4beff; font-weight: 600; }
-	.home .profile:hover, .home .shortcuts a:hover, .home .discussion:hover { background: #392c51; color: white; }
+	.home .profile:hover, .home .shortcuts a:hover { background: #392c51; color: white; }
 	.home .identity:hover { color: #dfceff; }
 	.games, .friends { container-type: inline-size; }
 	.games { grid-area: games; }
@@ -217,9 +214,6 @@
 		justify-content: center;
 		gap: 10px;
 		padding: 12px;
-		background: #292138;
-		border: 1px solid #53426e;
-		color: #dbcaff;
 		font-weight: 550;
 		font-size: 14px;
 		border-radius: 9px;
@@ -241,9 +235,9 @@
 		}
 		.home > :global(*) { width: 100%; }
 		.home :global(h2) { font-size: 18px; }
-		.banner { --face: 38px; padding: 20px 13px; gap: 10px; }
+		.banner { --face: 48px; padding-block: 6px; gap: 10px; }
 		.identity { gap: 10px; }
-		h1 { font-size: 18px; }
+		h1 { font-size: 21px; }
 		.profile { font-size: 12px; padding: 7px 9px; gap: 6px; }
 		.shortcuts { display: none; }
 		.games, aside { --track-gap: 9px; --fade: 18%; }
@@ -265,11 +259,13 @@
 		}
 		.topic:only-child { width: 100%; }
 	}
-	@media (max-width: 360px) {
-		.banner { padding-inline: 9px; gap: 7px; }
-		.identity { gap: 7px; }
-		h1 { font-size: 15px; }
+	@media (max-width: 380px) {
 		.profile fa { display: none; }
+	}
+	@media (max-width: 360px) {
+		.banner { --face: 44px; gap: 7px; }
+		.identity { gap: 7px; }
+		h1 { font-size: 17px; }
 		.latest { width: 82%; padding: 11px; }
 		.latest strong { font-size: 21px; }
 	}
