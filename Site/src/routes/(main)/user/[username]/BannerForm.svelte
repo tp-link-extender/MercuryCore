@@ -5,9 +5,10 @@
 	import type { PageData } from "./$types"
 	import type { BannerChange } from "./profileLayout.ts"
 
-	const { data, change, onpick }: {
+	const { data, change, disabled, onpick }: {
 		data: PageData
 		change?: BannerChange
+		disabled: boolean
 		onpick(change?: BannerChange): void
 	} = $props()
 	const choices = $derived(data.places.filter(place => !place.privateServer))
@@ -41,7 +42,7 @@
 	{:else if data.bannerPending}
 		<span role="status">{m.profile_banner_pending()}</span>
 	{/if}
-	<button type="button" class="pen btn btn-secondary" aria-haspopup="dialog" aria-label={m.profile_banner_edit()} {@attach tooltip} onclick={() => {
+	<button type="button" class="pen btn btn-secondary" {disabled} aria-haspopup="dialog" aria-label={m.profile_banner_edit()} {@attach tooltip} onclick={() => {
 		invalid = false
 		file.value = ""
 		game = change?.kind === "place" ? String(change.id) : ""
@@ -97,10 +98,10 @@
 </dialog>
 
 <style>
-	.banner-tools { position: absolute; top: 12px; right: 12px; display: flex; align-items: center; gap: 8px; }
+	.banner-tools { position: absolute; top: 12px; right: 12px; max-width: calc(100% - 24px); display: flex; align-items: center; gap: 8px; }
 	.banner-tools span { background: #100f16e6; color: white; border-radius: 9px; padding: 7px 10px; font-size: 13px; }
 	.pen, .close { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 9px; }
-	.pen { padding: 0; font-size: 1rem; }
+	.pen { flex: none; padding: 0; font-size: 1rem; }
 	.close { background: none; border: 0; cursor: pointer; font-size: 20px; color: var(--muted); }
 	.close:hover { background: #352459; color: white; }
 	dialog { width: min(31rem, 92vw); max-height: 90dvh; padding: 0; background: var(--background); border: 1px solid var(--accent2); border-radius: 14px; }

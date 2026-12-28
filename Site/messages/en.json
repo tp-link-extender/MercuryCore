@@ -332,7 +332,7 @@
 	"profile_banner_undo": "Discard banner change",
 	"profile_remove": "Use default banner",
 	"profile_banner_hint": ".png, .jpeg or .webp up to 10MB. Make sure the image is atleast 1920 x 320.",
-	"profile_banner_pending": "Banner awaiting moderation",
+	"profile_banner_pending": "Your banner is pending review",
 	"profile_banner_invalid": "Choose a PNG, JPEG, or WebP image at least 1920 × 320 and up to 10 MB.",
 	"profile_banner_stale": "This banner has already been reviewed or replaced.",
 	"profile_banner_unavailable": "This banner could not be loaded.",

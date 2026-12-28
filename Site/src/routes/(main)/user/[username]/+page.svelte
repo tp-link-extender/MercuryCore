@@ -72,7 +72,12 @@
 					{:else if !change && data.profileBanner}
 						<img src="/assets/profile-cover?user={encodeURIComponent(data.id)}&version={data.profileBanner}" alt="" />
 					{/if}
-					{#if owner && editActions}<BannerForm {data} {change} onpick={setChange} />{/if}
+					{#if owner && (editActions || data.bannerPending)}
+						<BannerForm {data} {change} disabled={editingAbout} onpick={next => {
+							edit()
+							setChange(next)
+						}} />
+					{/if}
 				</div>
 				<header class="identity">
 					<div class="portrait">
