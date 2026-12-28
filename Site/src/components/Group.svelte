@@ -1,7 +1,6 @@
 <script lang="ts">
 	import fade from "#lib/fade.ts"
 	import { formatNumber } from "#lib/i18n.ts"
-	import { tooltip } from "#lib/ui/tooltip.ts"
 
 	const {
 		group,
@@ -20,7 +19,6 @@
 
 <a
 	in:fade={{ num, total }}
-	{@attach tooltip} data-tooltip={group.name}
 	class="card text-center light-text bg-darker no-underline rounded-4"
 	href="/groups/{group.id}">
 	<span class="line-clamp-4 break-words">{group.name}</span>

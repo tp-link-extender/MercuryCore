@@ -2,7 +2,6 @@
 	import fade from "#lib/fade.ts"
 	import { formatNumber } from "#lib/i18n.ts"
 	import { likePercentage } from "#lib/like2.ts"
-	import { tooltip } from "#lib/ui/tooltip.ts"
 	import { encode } from "#lib/urlName.ts"
 
 	const {
@@ -44,7 +43,6 @@
 	in:fade|global={wide ? { duration: 0 } : { num, total }}
 	class:featured
 	class={["rounded-3 light-text no-underline", wide ? "wide" : "text-center"]}
-	{@attach tooltip} data-tooltip={"thumbnail" in place ? place.name : undefined}
 	href={href ?? url}>
 	<div class={["place-preview rounded-1 overflow-hidden bg-black", { "mb-2": !featured }]}>
 		<img
