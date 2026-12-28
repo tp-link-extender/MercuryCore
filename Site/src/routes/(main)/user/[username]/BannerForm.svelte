@@ -30,7 +30,7 @@
 		// Clearing the picker on its next opening also empties its live FileList.
 		const selection = new DataTransfer()
 		selection.items.add(files[0])
-		pick({ kind: "upload", files: selection.files })
+		pick({ files: selection.files, kind: "upload" })
 	}
 </script>
 
@@ -40,7 +40,7 @@
 	{:else if data.bannerPending}
 		<span role="status">{m.profile_banner_pending()}</span>
 	{/if}
-	<button type="button" class="pen" aria-haspopup="dialog" aria-label={m.profile_banner_edit()} {@attach tooltip} onclick={() => {
+	<button type="button" class="pen btn btn-secondary" aria-haspopup="dialog" aria-label={m.profile_banner_edit()} {@attach tooltip} onclick={() => {
 		invalid = false
 		file.value = ""
 		game = change?.kind === "place" ? String(change.id) : ""
@@ -97,11 +97,11 @@
 
 <style>
 	.banner-tools { position: absolute; top: 12px; right: 12px; display: flex; align-items: center; gap: 8px; }
-	.banner-tools span, .pen { background: #100f16e6; color: white; border-radius: 9px; }
-	.banner-tools span { padding: 7px 10px; font-size: 13px; }
-	.pen, .close { display: grid; place-items: center; width: 42px; height: 42px; border: 0; cursor: pointer; }
-	.close { background: none; border-radius: 9px; font-size: 20px; color: var(--muted); }
-	.pen:hover, .close:hover { background: #352459; color: white; }
+	.banner-tools span { background: #100f16e6; color: white; border-radius: 9px; padding: 7px 10px; font-size: 13px; }
+	.pen, .close { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 9px; }
+	.pen { padding: 0; font-size: 1rem; }
+	.close { background: none; border: 0; cursor: pointer; font-size: 20px; color: var(--muted); }
+	.close:hover { background: #352459; color: white; }
 	dialog { width: min(31rem, 92vw); max-height: 90dvh; padding: 0; background: var(--background); border: 1px solid var(--accent2); border-radius: 14px; }
 	dialog::backdrop { background: rgb(0 0 0 / 65%); }
 	.options, section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
@@ -115,7 +115,7 @@
 	input, select { flex: 1; min-width: 0; max-width: 100%; }
 	select { padding-right: 36px; }
 	@media (max-width: 520px) {
-		input, select, .btn { flex: none; width: 100%; }
+		input, select, dialog .btn { flex: none; width: 100%; }
 		.options { padding: 14px 16px 20px; }
 	}
 </style>

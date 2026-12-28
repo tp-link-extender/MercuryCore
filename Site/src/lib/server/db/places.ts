@@ -47,6 +47,8 @@ export async function studioPlacesOf(ids: number[]): Promise<StudioPlace[]> {
 }
 
 export interface OwnedPlace {
+	clientVersion: number
+	created: Date
 	dislikeCount: number
 	id: number
 	likeCount: number

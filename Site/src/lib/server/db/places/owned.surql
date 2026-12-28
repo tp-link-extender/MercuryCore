@@ -1,5 +1,7 @@
 SELECT
 	record::id(id) AS id,
+	created,
+	clientVersion,
 	privateServer,
 	name,
 	count(
@@ -7,4 +9,5 @@ SELECT
 	) AS playerCount,
 	count(<-likes) AS likeCount,
 	count(<-dislikes) AS dislikeCount
-FROM place WHERE id IN $ids AND !deleted AND (!privateServer OR $isOwnProfile);
+FROM place WHERE id IN $ids AND !deleted AND (!privateServer OR $isOwnProfile)
+ORDER BY created DESC, id DESC;

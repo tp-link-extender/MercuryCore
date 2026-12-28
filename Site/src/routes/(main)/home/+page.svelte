@@ -2,6 +2,7 @@
 	import Carousel from "#components/Carousel.svelte"
 	import Friend from "#components/Friend.svelte"
 	import Head from "#components/Head.svelte"
+	import Play from "#components/Play.svelte"
 	import Time from "#components/Time.svelte"
 	import User from "#components/User.svelte"
 	import { formatNumber } from "#lib/i18n.ts"
@@ -9,7 +10,6 @@
 	import { encode } from "#lib/urlName.ts"
 	import type { PageProps } from "./$types"
 	import Activity from "./Activity.svelte"
-	import Play from "./Play.svelte"
 
 	const { data }: PageProps = $props()
 	const user = $derived(data.user)

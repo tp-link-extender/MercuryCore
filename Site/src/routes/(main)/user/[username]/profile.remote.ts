@@ -7,6 +7,7 @@ import { assetRegex } from "#lib/paramTests.ts"
 import { authorise } from "#lib/server/auth.ts"
 import { prepareBanner } from "#lib/server/bannerImage.ts"
 import { updateProfile } from "#lib/server/db/accounts.ts"
+import { placeFlagsOf } from "#lib/server/db/places.ts"
 import { dbQuery } from "#lib/server/db/query.ts"
 import { economyConnFailedMessage } from "#lib/server/economy.ts"
 import filter from "#lib/server/filter.ts"
@@ -37,6 +38,19 @@ export const saveLayout = form(
 			60
 		)
 		if (limit) invalid(limit)
+		const ownsGame = async (id: number): Promise<boolean> => {
+			const owned = await ownsOne(f, new User(user.id), new Place(id))
+			if (!owned.ok) invalid(issues(economyConnFailedMessage()))
+			return owned.value
+		}
+		if (parsed.featuredGame != null) {
+			const id = parsed.featuredGame
+			if (
+				!(await ownsGame(id)) ||
+				(await placeFlagsOf(id))?.privateServer !== false
+			)
+				invalid(issues(m.profile_place_invalid()))
+		}
 		const saved = JSON.stringify(parsed)
 		if (banner) {
 			if (place !== undefined) invalid(issues(m.profile_invalid()))
@@ -55,11 +69,11 @@ export const saveLayout = form(
 		} else if (place !== undefined) {
 			const id = place === "default" ? undefined : Number(place)
 			if (id !== undefined) {
-				if (!assetRegex.test(place) || !id)
-					invalid(issues.place(m.profile_place_invalid()))
-				const owned = await ownsOne(f, new User(user.id), new Place(id))
-				if (!owned.ok) invalid(issues(economyConnFailedMessage()))
-				if (!owned.value)
+				if (
+					!assetRegex.test(place) ||
+					!id ||
+					(id !== parsed.featuredGame && !(await ownsGame(id)))
+				)
 					invalid(issues.place(m.profile_place_invalid()))
 			}
 			if (!(await selectBanner(user.id, saved, id)))

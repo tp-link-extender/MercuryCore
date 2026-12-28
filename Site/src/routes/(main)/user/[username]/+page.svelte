@@ -6,6 +6,7 @@
 	import Group from "#components/Group.svelte"
 	import Head from "#components/Head.svelte"
 	import Place from "#components/Place.svelte"
+	import Play from "#components/Play.svelte"
 	import ReportButton from "#components/ReportButton.svelte"
 	import RTV from "#components/RTV.svelte"
 	import User from "#components/User.svelte"
@@ -13,8 +14,8 @@
 	import { rerenderForm } from "#lib/interactions.remote.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import permissionLevels from "#lib/permissionLevels.ts"
-	import { encode } from "#lib/urlName.ts"
 	import { tooltip } from "#lib/ui/tooltip.ts"
+	import { encode } from "#lib/urlName.ts"
 	import Inventory from "../../inventory/Inventory.svelte"
 	import type { PageProps } from "./$types"
 	import About from "./About.svelte"
@@ -35,16 +36,17 @@
 	const perms = $derived(permissionLevels(data.permissionLevel))
 	const rerender = $derived(rerenderForm.for(data.username))
 	const stats = $derived([
-		{ label: m.nav_friends(), count: data.friendCount, href: owner ? "/friends" : `/user/${data.username}/friends` },
-		{ label: m.account_followers(), count: data.followerCount, href: owner ? "/friends?tab=followers" : `/user/${data.username}/followers` },
-		{ label: m.account_following(), count: data.followingCount, href: owner ? "/friends?tab=following" : `/user/${data.username}/following` },
+		{ count: data.friendCount, href: owner ? "/friends" : `/user/${data.username}/friends`, label: m.nav_friends() },
+		{ count: data.followerCount, href: owner ? "/friends?tab=followers" : `/user/${data.username}/followers`, label: m.account_followers() },
+		{ count: data.followingCount, href: owner ? "/friends?tab=following" : `/user/${data.username}/following`, label: m.account_following() },
 	])
 	const titles = $derived({
-		creations: m.account_creations(),
-		friends: m.nav_friends(),
-		avatar: m.account_avatar(),
 		about: m.profile_about(),
+		avatar: m.account_avatar(),
 		badges: m.profile_badges(),
+		creations: m.account_creations(),
+		featuredGame: m.profile_featured_game(),
+		friends: m.nav_friends(),
 		groups: m.nav_groups(),
 		inventory: m.nav_inventory(),
 	})
@@ -55,7 +57,7 @@
 {#key data.id}
 	<div class="ctnr profile">
 		<Moderation {data} />
-		<ProfileLayout saved={data.layout} {titles} counts={{ creations: data.places.length, friends: data.friendCount, groups: data.groups.length }}>
+		<ProfileLayout saved={data.layout} games={data.places} {titles} counts={{ creations: data.places.length, friends: data.friendCount }}>
 			{#snippet banner(edit, editActions, change, setChange)}
 				{const place = $derived(change?.kind === "place" ? data.places.find(item => item.id === change.id) : change ? undefined : data.bannerPlace)}
 				<div class="cover">
@@ -115,7 +117,7 @@
 				</header>
 			{/snippet}
 
-			{#snippet children(key, controls, editingLayout)}
+			{#snippet children(key, controls, editingLayout, featuredGame)}
 				{#if key === "creations"}
 					<Carousel title={titles.creations} {controls} expandable={data.places.length > 0}>
 						{#each data.places as place, num (place.id)}
@@ -146,7 +148,17 @@
 					</div>
 				{:else}
 					{@render controls()}
-					{#if key === "avatar"}
+					{#if key === "featuredGame"}
+						{const game = $derived(data.places.find(place => place.id === featuredGame))}
+						{#if game}
+							<div class="featured">
+								<Place place={game} num={0} total={1} featured />
+								{#key game.id}<Play {data} place={game} />{/key}
+							</div>
+						{:else}
+							<p class="empty no-game">{m.account_no_creations()}</p>
+						{/if}
+					{:else if key === "avatar"}
 						<div class="avatar">
 							<img draggable="false" class={{ "opacity-50": rerender.pending > 0 }} src={rerender.result?.avatarBody || `/api/avatar/${data.username}-body`} alt={data.username} />
 							{#if data.user.permissionLevel >= 5}
@@ -230,6 +242,11 @@
 	.actions > .btn { text-align: center; white-space: nowrap; }
 	.friends { container-type: inline-size; --track-gap: 0px; --fade: 0px; }
 	.groups { --track-gap: 20px; }
+	.featured { display: grid; grid-template-columns: minmax(0, 1fr); padding-top: 12px; gap: 13px; --play-height: 45px; --play-size: 16px; }
+	.empty.no-game { min-height: 136px; }
+	@media (min-width: 768px) {
+		:global(.half) .groups { --track-gap: 14px; --group-size: calc((100% - 28px) / 3); }
+	}
 	.avatar { position: relative; display: grid; place-items: center; height: 396px; background: var(--accent); border-radius: 12px; margin-top: 14px; }
 	.avatar img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
 	.empty { display: grid; place-items: center; width: 100%; text-align: center; min-height: 86px; padding: 0; }

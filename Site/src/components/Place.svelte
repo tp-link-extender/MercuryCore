@@ -9,7 +9,8 @@
 		place,
 		href,
 		num,
-		total
+		total,
+		featured = false
 	}: {
 		place: { id: number; name: string; thumbnail: string } | ({
 			id: number
@@ -21,6 +22,7 @@
 		href?: string
 		num: number
 		total: number
+		featured?: boolean
 	} = $props()
 
 	const slug = $derived(encode(place.name))
@@ -40,10 +42,11 @@
 
 <a
 	in:fade|global={wide ? { duration: 0 } : { num, total }}
+	class:featured
 	class={["rounded-3 light-text no-underline", wide ? "wide" : "text-center"]}
 	{@attach tooltip} data-tooltip={"thumbnail" in place ? place.name : undefined}
 	href={href ?? url}>
-	<div class="place-preview rounded-1 mb-2 overflow-hidden bg-black">
+	<div class={["place-preview rounded-1 overflow-hidden bg-black", { "mb-2": !featured }]}>
 		<img
 			src={image}
 			loading="lazy"
@@ -95,4 +98,16 @@
 	.wide img { object-fit: cover; }
 	.wide:hover p { color: var(--link); }
 	.wide span { color: var(--muted); font-size: 13px; }
+	.featured {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		gap: 6px 0;
+		width: 100%;
+	}
+	.featured .place-preview, .featured p { grid-column: 1 / -1; }
+	.featured p { padding: 6px 0 0; font-size: 20px; font-weight: 640; }
+	.featured span { font-size: 15px; }
+	@media (max-width: 767px) {
+		.featured p { font-size: 18px; padding-top: 4px; }
+	}
 </style>

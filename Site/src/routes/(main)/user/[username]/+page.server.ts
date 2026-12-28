@@ -1,6 +1,7 @@
 import { error } from "@sveltejs/kit"
 import { inventory } from "economy/api"
 import { Group as EconGroup, User as EconUser, Place } from "economy/types"
+import { launcherPlatform } from "#lib/launcher.ts"
 import { m } from "#lib/paraglide/messages.js"
 import { authorise } from "#lib/server/auth.ts"
 import config from "#lib/server/config.ts"
@@ -12,9 +13,14 @@ import { inventoryRTV } from "#lib/server/rtv.ts"
 import { Record } from "#lib/server/surreal.ts"
 import type { PageServerLoadEvent } from "./$types"
 
-import { defaults, parseLayout } from "./profileLayout.ts"
+import { defaults, parseLayout, setFeaturedGame } from "./profileLayout.ts"
 
-export async function load({ fetch: f, locals, params }: PageServerLoadEvent) {
+export async function load({
+	fetch: f,
+	locals,
+	params,
+	request,
+}: PageServerLoadEvent) {
 	const { user } = await authorise(locals)
 	const userExists = await userPageOf(
 		params.username,
@@ -37,6 +43,14 @@ export async function load({ fetch: f, locals, params }: PageServerLoadEvent) {
 	])
 
 	const { profileLayout, groups, bannerPlace, ...profile } = userExists
+	let layout = parseLayout(profileLayout) ?? defaults()
+	if (layout.featuredGame !== undefined) {
+		const games = places.filter(place => !place.privateServer)
+		if (user.id !== userExists.id && layout.hidden.includes("featuredGame"))
+			layout = setFeaturedGame(layout)
+		else if (!games.some(game => game.id === layout.featuredGame))
+			layout = setFeaturedGame(layout, games[0]?.id ?? null)
+	}
 	const thumbnailCount = config.Images.DefaultPlaceThumbnails.length
 	const uniqueGroups = new Map(
 		[...groupsOwned, ...groups].map(group => [group.id, group])
@@ -51,11 +65,14 @@ export async function load({ fetch: f, locals, params }: PageServerLoadEvent) {
 					}
 				: undefined,
 		groups: [...uniqueGroups.values()],
-		layout: parseLayout(profileLayout) ?? defaults(),
+		launcher: launcherPlatform(request.headers.get("user-agent")),
+		layout,
+		orbiterURL: config.Orbiter.PublicURL,
 		places: places.map(place => ({
 			...place,
 			thumbnail: place.id % thumbnailCount,
 		})),
 		rtv,
+		scheme: config.LauncherURI,
 	}
 }

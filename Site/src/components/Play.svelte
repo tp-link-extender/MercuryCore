@@ -1,13 +1,12 @@
 <script lang="ts">
 	import { onDestroy } from "svelte"
-	import { launcherFiles } from "#lib/launcher.ts"
+	import { type LauncherPlatform, launcherFiles } from "#lib/launcher.ts"
 	import { m } from "#lib/paraglide/messages.js"
-	import { PlaceLauncher } from "../place/[id]/[name]/launcher.svelte"
-	import type { PageData } from "./$types"
+	import { PlaceLauncher } from "../routes/(main)/place/[id]/[name]/launcher.svelte"
 
 	const { data, place }: {
-		data: PageData
-		place: PageData["places"][number]
+		data: { launcher: LauncherPlatform; orbiterURL: string; scheme: string; siteName: string; domain: string }
+		place: { id: number; name: string; clientVersion: number | string }
 	} = $props()
 	const id = $props.id()
 	const launcher = new PlaceLauncher({
@@ -56,15 +55,16 @@
 		display: inline-flex;
 		gap: 8px;
 		align-items: center;
-		height: 44px;
+		justify-content: center;
+		height: var(--play-height, 44px);
 		padding: 0 24px;
-		font-size: 15px;
+		font-size: var(--play-size, 15px);
 		font-weight: 550;
 		background: #702be1;
 		border-radius: 7px;
 	}
 	button.btn:hover { background: #803def; }
 	@media (max-width: 1023px) {
-		button.btn { height: 40px; font-size: 14px; padding-inline: 15px; }
+		button.btn { height: var(--play-height, 40px); font-size: var(--play-size, 14px); padding-inline: 15px; }
 	}
 </style>
