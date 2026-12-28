@@ -91,13 +91,14 @@
 			<Input {formData} name="offsale" type="checkbox" label={m.catalog_offsale()} />
 			<Input {formData} name="uploadAs" type="checkbox" label={m.admin_upload_as()} />
 			{#if formData.fields.uploadAs.value()}
+				{const uploaderName = $derived(formData.fields.uploader.as("text").name)}
 				<FormField
-					forId="uploader"
+					forId={uploaderName}
 					label={m.admin_uploader_username()}
 					help={m.admin_uploader_help()}
 					issues={plainIssues(formData.fields.uploader.issues(), m.admin_uploader_username())}>
 					<UsernamePicker
-						name="uploader"
+						name={uploaderName}
 						label={m.admin_uploader_username()}
 						help={m.admin_uploader_help()}
 						username={formData.fields.uploader.value()}
