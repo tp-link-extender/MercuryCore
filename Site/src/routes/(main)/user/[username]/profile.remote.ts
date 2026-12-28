@@ -4,20 +4,22 @@ import { ownsOne } from "economy/api"
 import { Place, User } from "economy/types"
 import { m } from "#lib/paraglide/messages.js"
 import { assetRegex } from "#lib/paramTests.ts"
+import { appleCatalogue, type NoteSong } from "#lib/server/appleMusic.ts"
 import { authorise } from "#lib/server/auth.ts"
 import { prepareBanner } from "#lib/server/bannerImage.ts"
 import { updateProfile } from "#lib/server/db/accounts.ts"
 import { placeFlagsOf } from "#lib/server/db/places.ts"
-import { dbQuery } from "#lib/server/db/query.ts"
+import { dbQuery, dbQueryOne } from "#lib/server/db/query.ts"
 import saveNoteQuery from "#lib/server/db/social/saveNote.surql"
+import updateNoteTextQuery from "#lib/server/db/social/updateNoteText.surql"
 import { economyConnFailedMessage } from "#lib/server/economy.ts"
 import filter from "#lib/server/filter.ts"
 import { formFile } from "#lib/server/formFile.ts"
 import { selectBanner, submitBanner } from "#lib/server/profileBanner.ts"
-import { ratelimitRemoteKey } from "#lib/server/ratelimit.ts"
+import { ratelimitKey, ratelimitRemoteKey } from "#lib/server/ratelimit.ts"
 import { Record } from "#lib/server/surreal.ts"
 import type { ClientForm } from "#lib/validate.ts"
-import { form, getRequestEvent } from "$app/server"
+import { command, form, getRequestEvent } from "$app/server"
 import { parseLayout } from "./profileLayout.ts"
 
 export const saveLayout = form(
@@ -88,9 +90,23 @@ export const saveLayout = form(
 	}
 )
 
+export const searchNoteSongs = command(
+	type("1 <= string <= 100"),
+	async term => {
+		const { user } = await authorise(getRequestEvent().locals)
+		if (!term.trim()) return []
+		if (ratelimitKey("profileMusic", user.id, 60, 10)) return null
+		return appleCatalogue.search(term, user.id).catch(() => null)
+	}
+)
+
 export const saveNote = form(
-	type({ "remove?": "'yes'", text: "string <= 60" }),
-	async ({ text, remove }, issues) => {
+	type({
+		"remove?": "'yes'",
+		text: "string <= 60",
+		"track?": "string <= 16",
+	}),
+	async ({ text, remove, track }, issues) => {
 		const { user } = await authorise(getRequestEvent().locals)
 		const limit = ratelimitRemoteKey(
 			issues,
@@ -101,11 +117,28 @@ export const saveNote = form(
 		)
 		if (limit) invalid(limit)
 		const content = filter(text.trim())
-		if (!remove && (!content || content.length > 60))
+		if (!remove && ((!content && !track) || content.length > 60))
 			invalid(issues.text(m.profile_note_invalid()))
+		const note = Record("profileNote", user.id)
+		let song: NoteSong | undefined
+		if (!remove && track) {
+			const id = Number(track)
+			if (!/^[1-9]\d*$/.test(track) || !Number.isSafeInteger(id))
+				invalid(issues.track(m.profile_music_unavailable()))
+			// Keep the saved metadata only if the same song is still on this user's live Note.
+			const updated = await dbQueryOne<typeof note>(updateNoteTextQuery, {
+				note,
+				text: content,
+				track: id,
+			})
+			if (updated) return { success: m.account_profile_updated() }
+			song = await appleCatalogue.find(id, user.id).catch(() => undefined)
+			if (!song) invalid(issues.track(m.profile_music_unavailable()))
+		}
 		await dbQuery(saveNoteQuery, {
-			note: Record("profileNote", user.id),
+			note,
 			remove: remove === "yes",
+			song: song ?? null,
 			text: content,
 		})
 		return { success: m.account_profile_updated() }

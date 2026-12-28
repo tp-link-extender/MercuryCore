@@ -7,6 +7,7 @@ import UnoCSS from "unocss/vite"
 import { defineConfig, type PluginOption } from "vite"
 import devtoolsJson from "vite-plugin-devtools-json"
 import rawConfig from "../mercury.core.ts"
+import { applePreviewOrigin } from "./src/lib/server/applePreviewOrigin.ts"
 
 /* oxlint-disable typescript/no-unsafe-type-assertion -- URL.origin always has the scheme://host shape the CSP type wants */
 const orbiterOrigin = new URL(rawConfig.Orbiter.PublicURL)
@@ -75,6 +76,7 @@ export default defineConfig({
 					"form-action": ["self"],
 					"frame-ancestors": ["self"],
 					"img-src": ["self", "data:", "blob:", "https:"],
+					"media-src": ["self", applePreviewOrigin],
 					"object-src": ["none"],
 					"script-src": ["self"],
 					"style-src": ["self", "unsafe-inline"],

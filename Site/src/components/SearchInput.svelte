@@ -6,9 +6,10 @@
 		element?: HTMLInputElement
 		label: string
 		maxlength?: number
-		name: string
+		name?: string
 		oninput?: HTMLInputAttributes["oninput"]
 		onkeydown?: HTMLInputAttributes["onkeydown"]
+		type?: "search" | "text"
 		value?: string
 	}
 
@@ -20,6 +21,7 @@
 		name,
 		oninput,
 		onkeydown,
+		type = "search",
 		value = $bindable(),
 	}: Props = $props()
 </script>
@@ -31,7 +33,8 @@
 	{name}
 	{oninput}
 	{onkeydown}
-	type="search"
+	{type}
+	inputmode={type === "text" ? "search" : undefined}
 	autocomplete="off"
 	placeholder={label}
 	aria-label={label}

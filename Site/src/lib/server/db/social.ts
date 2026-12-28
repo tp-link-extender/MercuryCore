@@ -1,3 +1,4 @@
+import type { NoteSong } from "#lib/server/appleMusic.ts"
 import { dbQuery, dbQueryOne } from "#lib/server/db/query.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
 import acceptExistingQuery from "./social/acceptExisting.surql"
@@ -53,7 +54,7 @@ export interface UserPage extends UserWithModeration {
 		timeEnds: Date
 		type: string
 	} | null
-	note?: { text: string; expires: Date } | null
+	note?: { text: string; expires: Date; song?: NoteSong | null } | null
 	outgoingRequest: boolean
 	permissionLevel: number
 	profileBanner?: string

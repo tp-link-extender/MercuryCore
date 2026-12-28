@@ -282,7 +282,15 @@ fn::tidySessions(SELECT VALUE id FROM playing);
 # Keep private Notes out of general user lookups. Each record uses its author's ID.
 DEFINE TABLE OVERWRITE profileNote SCHEMAFULL TYPE NORMAL;
 	DEFINE FIELD OVERWRITE id ON profileNote TYPE string;
-	DEFINE FIELD OVERWRITE text ON profileNote TYPE string ASSERT string::len($value) IN 1..=60;
+	DEFINE FIELD OVERWRITE text ON profileNote TYPE string ASSERT string::len($value) <= 60 AND ($value != "" OR $this.song IS NOT NONE);
+	DEFINE FIELD OVERWRITE song ON profileNote TYPE option<object>;
+		DEFINE FIELD OVERWRITE song.id ON profileNote TYPE int;
+		DEFINE FIELD OVERWRITE song.title ON profileNote TYPE string;
+		DEFINE FIELD OVERWRITE song.artist ON profileNote TYPE string;
+		DEFINE FIELD OVERWRITE song.artwork ON profileNote TYPE option<string>;
+		DEFINE FIELD OVERWRITE song.explicit ON profileNote TYPE option<bool>;
+		DEFINE FIELD OVERWRITE song.url ON profileNote TYPE string;
+		DEFINE FIELD OVERWRITE song.preview ON profileNote TYPE string;
 	DEFINE FIELD OVERWRITE expires ON profileNote TYPE datetime;
 	DEFINE INDEX IF NOT EXISTS profileNoteExpiry ON profileNote FIELDS expires;
 	DELETE profileNote WHERE expires <= time::now();

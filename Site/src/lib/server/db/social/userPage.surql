@@ -26,7 +26,7 @@ SELECT
 	} AS bannerPlace,
 	id = $user AND pendingBanner IS NOT NONE AS bannerPending,
 	IF id = $user OR $user IN <->friends<->user OR $user IN <-follows<-user {
-		(SELECT text, expires FROM type::record("profileNote", record::id($parent.id))
+		(SELECT text, song, expires FROM type::record("profileNote", record::id($parent.id))
 			WHERE expires > time::now())[0]
 	} AS note,
 	(SELECT username, status, !!(<-moderation[WHERE active = true]) AS moderated FROM array::distinct(array::concat($parent->friends->user, $parent<-friends<-user))
