@@ -279,6 +279,14 @@ DEFINE FUNCTION OVERWRITE fn::tidySessions($sessions: array<record<playing>>) {
 # Also moves the sessions from before playHistory existed. It's one statement, so if it's interrupted, nothing has moved and it starts again next time
 fn::tidySessions(SELECT VALUE id FROM playing);
 
+# Keep private Notes out of general user lookups. Each record uses its author's ID.
+DEFINE TABLE OVERWRITE profileNote SCHEMAFULL TYPE NORMAL;
+	DEFINE FIELD OVERWRITE id ON profileNote TYPE string;
+	DEFINE FIELD OVERWRITE text ON profileNote TYPE string ASSERT string::len($value) IN 1..=60;
+	DEFINE FIELD OVERWRITE expires ON profileNote TYPE datetime;
+	DEFINE INDEX IF NOT EXISTS profileNoteExpiry ON profileNote FIELDS expires;
+	DELETE profileNote WHERE expires <= time::now();
+
 DEFINE TABLE OVERWRITE recentlyWorn SCHEMAFULL TYPE RELATION FROM user TO asset ENFORCED;
 	DEFINE FIELD OVERWRITE id ON recentlyWorn TYPE string;
 	DEFINE FIELD OVERWRITE time ON recentlyWorn TYPE datetime DEFAULT ALWAYS time::now();

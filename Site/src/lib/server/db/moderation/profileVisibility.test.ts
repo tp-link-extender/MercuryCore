@@ -32,6 +32,7 @@ for (const { active, permissionLevel, visible } of [
 				${userVisibility}
 				${search}
 				${currentContent}
+				DEFINE TABLE profileNote;
 				CREATE user:viewer SET username="Viewer", permissionLevel=${permissionLevel};
 				CREATE user:target SET username="Moderated", usernameLower="moderated", description=[], status="Offline";
 				RELATE user:viewer->moderation->user:target SET active=${active}, note="Rule violation", type="Ban", time=d'2029-12-31T00:00:00Z', timeEnds=d'2030-01-01T00:00:00Z';
@@ -186,6 +187,7 @@ for (const permissionLevel of [2, 3, 5]) {
 				};
 				LET $search = "";
 				LET $username = "viewer";
+				DEFINE TABLE profileNote;
 				LET $pageSize = 1;
 				LET $offset = 0;
 				${lists}

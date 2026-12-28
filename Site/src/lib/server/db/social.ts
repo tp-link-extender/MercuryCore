@@ -53,6 +53,7 @@ export interface UserPage extends UserWithModeration {
 		timeEnds: Date
 		type: string
 	} | null
+	note?: { text: string; expires: Date } | null
 	outgoingRequest: boolean
 	permissionLevel: number
 	profileBanner?: string

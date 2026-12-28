@@ -114,6 +114,7 @@ test.skipIf(!surreal)(
 		${userVisibility}
 		${current}
 		DEFINE TABLE moderation;
+		DEFINE TABLE profileNote;
 		CREATE user:owner SET username="Owner", usernameLower="owner", description=[], profileLayout="original", profileBanner="old", pendingBanner="new";
 		CREATE place:123456789 SET name="Test", deleted=false, privateServer=true;
 		LET $user = user:owner;

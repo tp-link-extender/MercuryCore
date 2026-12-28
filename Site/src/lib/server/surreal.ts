@@ -114,6 +114,16 @@ async function reconnect(creds: DatabaseCredentials) {
 if (site) {
 	await reconnect(site)
 	await retryOnConflict(() => db.query(initQuery))
+	// Reads enforce the deadline even between clean-ups.
+	const cleanup = setInterval(async () => {
+		try {
+			await db.query("DELETE profileNote WHERE expires <= time::now()")
+		} catch (error) {
+			console.error("Failed to remove expired profile Notes", error)
+		}
+	}, 60_000)
+	cleanup.unref()
+	import.meta.hot?.dispose(() => clearInterval(cleanup))
 	logo()
 }
 
@@ -139,6 +149,7 @@ export interface RecordIdTypes {
 	playHistory: string
 	playing: string
 	posted: string
+	profileNote: string
 	recentlyWorn: string
 	regKey: string
 	render: string

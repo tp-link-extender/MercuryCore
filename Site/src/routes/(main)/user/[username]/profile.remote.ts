@@ -9,6 +9,7 @@ import { prepareBanner } from "#lib/server/bannerImage.ts"
 import { updateProfile } from "#lib/server/db/accounts.ts"
 import { placeFlagsOf } from "#lib/server/db/places.ts"
 import { dbQuery } from "#lib/server/db/query.ts"
+import saveNoteQuery from "#lib/server/db/social/saveNote.surql"
 import { economyConnFailedMessage } from "#lib/server/economy.ts"
 import filter from "#lib/server/filter.ts"
 import { formFile } from "#lib/server/formFile.ts"
@@ -83,6 +84,30 @@ export const saveLayout = form(
 				layout: saved,
 				user: Record("user", user.id),
 			})
+		return { success: m.account_profile_updated() }
+	}
+)
+
+export const saveNote = form(
+	type({ "remove?": "'yes'", text: "string <= 60" }),
+	async ({ text, remove }, issues) => {
+		const { user } = await authorise(getRequestEvent().locals)
+		const limit = ratelimitRemoteKey(
+			issues,
+			"profileNote",
+			user.id,
+			600,
+			30
+		)
+		if (limit) invalid(limit)
+		const content = filter(text.trim())
+		if (!remove && (!content || content.length > 60))
+			invalid(issues.text(m.profile_note_invalid()))
+		await dbQuery(saveNoteQuery, {
+			note: Record("profileNote", user.id),
+			remove: remove === "yes",
+			text: content,
+		})
 		return { success: m.account_profile_updated() }
 	}
 )

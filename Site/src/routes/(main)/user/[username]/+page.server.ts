@@ -20,6 +20,7 @@ export async function load({
 	locals,
 	params,
 	request,
+	setHeaders,
 }: PageServerLoadEvent) {
 	const { user } = await authorise(locals)
 	const userExists = await userPageOf(
@@ -28,6 +29,7 @@ export async function load({
 		user.permissionLevel >= 3
 	)
 	if (!userExists) error(404, m.account_not_found())
+	if (userExists.note) setHeaders({ "cache-control": "private, no-store" })
 
 	const inv = await inventory(f, new EconUser(userExists.id))
 	if (!inv.ok) error(500, economyConnFailedMessage())

@@ -23,6 +23,7 @@
 	import Interactions from "./Interactions.svelte"
 	import Moderation from "./Moderation.svelte"
 	import ProfileLayout from "./ProfileLayout.svelte"
+	import ProfileNote from "./ProfileNote.svelte"
 
 	const { data }: PageProps = $props()
 	const owner = $derived(data.id === data.user.id)
@@ -83,6 +84,9 @@
 					<div class="portrait">
 						<User user={data} image size="var(--size)" bg="accent"
 							rerender={{ avatar: rerender.result?.avatar, pending: !!rerender.pending }} />
+						{#if !editActions && (owner || data.note)}
+							<ProfileNote {data} {owner} />
+						{/if}
 					</div>
 					<div class="name">
 						<h1 class={{ "line-through": data.moderated }}>{data.username}</h1>
@@ -268,6 +272,7 @@
 	@media (max-width: 767px) {
 		:global(main:has(> .profile)) { padding-top: 0; }
 		.cover { aspect-ratio: auto; border-radius: 0; margin-inline: -1rem; }
+		.cover:has(+ .identity [data-profile-note]) .place-link { max-width: min(55%, 100% - 260px); }
 		.profile { font-size: 15px; }
 		.stats { font-size: 12px; }
 		.stats strong, .stats :global(h2) { font-size: 19px; }
