@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test"
+import { autoApproveAssets } from "#lib/permissionLevels.ts"
 import { runQueries, sqlIn, surreal, userVisibility } from "../testDatabase.ts"
 
 const sql = sqlIn(import.meta.dir)
@@ -6,6 +7,63 @@ const init = sql("../../init")
 const audit = /DEFINE FUNCTION OVERWRITE fn::auditLog\(.+?\n\};/s.exec(
 	init
 )?.[0]
+
+for (const level of [1, 2, 3, 4, 5])
+	test.skipIf(!surreal)(`profile banner submission at level ${level}`, () => {
+		const results = runQueries(`
+			${userVisibility}
+			CREATE user:owner SET username = "Owner", profileBanner = "live", pendingBanner = "previous", bannerSubmitted = time::now();
+			CREATE user:creator SET username = "Creator", bannerPlace = place:123456789;
+			LET $autoApprove = ${autoApproveAssets(level)};
+			LET $layout = "saved";
+			LET $user = user:owner;
+			LET $version = "new";
+			${sql("submitProfile")}
+			LET $user = user:creator;
+			LET $version = "replacement";
+			${sql("submitProfile")}
+			LET $offset = 0;
+			LET $limit = 24;
+			${sql("pendingProfiles")}
+			SELECT * FROM ONLY user:owner;
+			SELECT * FROM ONLY user:creator;
+		`)
+		expect(results.at(-10)).toMatchObject([
+			{ pendingBanner: "previous", profileBanner: "live" },
+		])
+		const owner = {
+			id: "user:owner",
+			profileLayout: "saved",
+			username: "Owner",
+		}
+		const creator = {
+			id: "user:creator",
+			profileLayout: "saved",
+			username: "Creator",
+		}
+		if (level >= 3) {
+			expect(results.slice(-4)).toEqual([
+				0,
+				[],
+				{ ...owner, profileBanner: "new" },
+				{ ...creator, profileBanner: "replacement" },
+			])
+			return
+		}
+		expect(results.at(-4)).toBe(2)
+		expect(results.at(-2)).toEqual({
+			...owner,
+			bannerSubmitted: expect.any(String),
+			pendingBanner: "new",
+			profileBanner: "live",
+		})
+		expect(results.at(-1)).toEqual({
+			...creator,
+			bannerPlace: "place:123456789",
+			bannerSubmitted: expect.any(String),
+			pendingBanner: "replacement",
+		})
+	})
 
 for (const [version, approve, expected, pending] of [
 	["new", true, "new", false],

@@ -561,7 +561,7 @@ textarea {
 	padding: 0.7rem 1rem;
 }
 
-input[type="file"] {
+input[type="file"]:where(:not([hidden])) {
 	display: block;
 	padding: 0;
 	cursor: pointer;

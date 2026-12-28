@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { m } from "#lib/paraglide/messages.js"
+	import { autoApproveAssets } from "#lib/permissionLevels.ts"
 	import { tooltip } from "#lib/ui/tooltip.ts"
 	import type { PageData } from "./$types"
 	import type { BannerChange } from "./profileLayout.ts"
@@ -36,7 +37,7 @@
 
 <div class="banner-tools">
 	{#if change}
-		<span role="status">{change.kind === "upload" ? m.profile_banner_review() : m.profile_banner_preview()}</span>
+		<span role="status">{change.kind === "upload" && !autoApproveAssets(data.user.permissionLevel) ? m.profile_banner_review() : m.profile_banner_preview()}</span>
 	{:else if data.bannerPending}
 		<span role="status">{m.profile_banner_pending()}</span>
 	{/if}

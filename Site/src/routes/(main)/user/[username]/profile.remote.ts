@@ -65,7 +65,7 @@ export const saveLayout = form(
 			const image = await prepareBanner(banner).catch(() =>
 				invalid(issues.banner(m.profile_banner_invalid()))
 			)
-			await submitBanner(user.id, saved, image)
+			await submitBanner(user, saved, image)
 		} else if (place !== undefined) {
 			const id = place === "default" ? undefined : Number(place)
 			if (id !== undefined) {

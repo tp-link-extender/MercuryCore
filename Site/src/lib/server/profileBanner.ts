@@ -1,8 +1,10 @@
 import { rm } from "node:fs/promises"
 import { type } from "arktype"
+import { autoApproveAssets } from "#lib/permissionLevels.ts"
 import pendingQuery from "./db/banners/pendingProfiles.surql"
 import reviewQuery from "./db/banners/reviewProfile.surql"
 import selectQuery from "./db/banners/selectProfile.surql"
+import submitQuery from "./db/banners/submitProfile.surql"
 import { dbQuery, dbQueryOne, txValue } from "./db/query.ts"
 import { Record } from "./surreal.ts"
 
@@ -29,25 +31,29 @@ async function discard(version?: string): Promise<void> {
 }
 
 export async function submitBanner(
-	id: string,
+	uploader: SessionUser,
 	layout: string,
 	bytes: Uint8Array
 ): Promise<void> {
+	const autoApprove = autoApproveAssets(uploader.permissionLevel)
 	const version = crypto.randomUUID()
 	let old: Versions | undefined
 	try {
 		if ((await Bun.write(path(version), bytes)) !== bytes.length)
 			throw new Error("Incomplete banner")
-		old = await dbQueryOne<Versions>(
-			"UPDATE $user SET profileLayout = $layout, pendingBanner = $version, bannerSubmitted = time::now() RETURN BEFORE",
-			{ layout, user: Record("user", id), version }
-		)
+		old = await dbQueryOne<Versions>(submitQuery, {
+			autoApprove,
+			layout,
+			user: Record("user", uploader.id),
+			version,
+		})
 		if (!old) throw new Error("Missing banner owner")
 	} catch (err) {
 		await discard(version)
 		throw err
 	}
 	await discard(old.pendingBanner)
+	if (autoApprove) await discard(old.profileBanner)
 }
 
 export async function selectBanner(
