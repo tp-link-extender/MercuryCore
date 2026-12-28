@@ -152,9 +152,6 @@
 		border-radius: 12px;
 		background: var(--background);
 		color: var(--light-text);
-		font-size: 17px;
-		font-weight: 450;
-		line-height: 1.45;
 	}
 	output { position: absolute; right: 12px; bottom: 8px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 	p { font-size: 19px; overflow-wrap: anywhere; white-space: pre-wrap; line-height: 1.45; }
