@@ -124,6 +124,7 @@
 		stop()
 		mode = "read"
 		dialog?.showModal()
+		if (song && dialog?.open) toggle(song)
 	}
 
 	async function edit(): Promise<void> {
