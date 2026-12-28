@@ -7,6 +7,7 @@ import {
 import assetsQuery from "./search/assets.surql"
 import groupsQuery from "./search/groups.surql"
 import placesQuery from "./search/places.surql"
+import usernamesQuery from "./search/usernames.surql"
 import usersQuery from "./search/users.surql"
 
 export interface SearchAsset {
@@ -29,6 +30,11 @@ export interface SearchPlace {
 	likeCount: number
 	name: string
 	playerCount: number
+}
+
+export async function searchUsernames(term: string): Promise<string[]> {
+	const [names] = await dbQuery<string[][]>(usernamesQuery, { term })
+	return names
 }
 
 export async function searchUsers(

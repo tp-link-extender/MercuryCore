@@ -17,7 +17,7 @@
 	import Editor from "./Editor.svelte"
 	import Side from "./Side.svelte"
 	import { tradeAction } from "./trade.remote"
-	import UsernamePicker from "./UsernamePicker.svelte"
+	import UsernamePicker from "#components/UsernamePicker.svelte"
 
 	const { data }: { data: PageData } = $props()
 	let tabData = $derived(linkedTabData(data.url, tradeTabs, data.tab))
@@ -100,7 +100,7 @@
 		<h1>{m.trade_title()}</h1>
 		<form action="/trades" class="flex w-full items-center gap-2 sm:w-auto">
 			{#key data.username}
-				<UsernamePicker username={data.username} friends={data.friends} />
+				<UsernamePicker name="with" label={m.trade_user()} help={m.trade_choose()} username={data.username} options={data.friends} compact />
 			{/key}
 			<button type="submit" class="btn btn-primary">{m.trade_start()}</button>
 		</form>

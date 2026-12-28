@@ -17,6 +17,7 @@ import {
 	createStaffAsset,
 } from "#lib/server/db/catalog.ts"
 import { renderTypeOf } from "#lib/server/db/renders.ts"
+import { searchUsernames } from "#lib/server/db/search.ts"
 import { userRecordOf } from "#lib/server/db/social.ts"
 import filter from "#lib/server/filter.ts"
 import { formFile } from "#lib/server/formFile.ts"
@@ -39,7 +40,20 @@ import {
 import { isXML } from "#lib/server/xml.ts"
 import { encode } from "#lib/urlName.ts"
 import type { ClientForm } from "#lib/validate.ts"
-import { form, getRequestEvent, type RemoteFormInvalidField } from "$app/server"
+import {
+	form,
+	getRequestEvent,
+	query,
+	type RemoteFormInvalidField,
+} from "$app/server"
+
+export const searchUploaders = query(
+	type("string <= 64"),
+	async (term): Promise<string[]> => {
+		await authorise(getRequestEvent().locals, 3)
+		return searchUsernames(term.trim().toLowerCase())
+	}
+)
 
 const packageChildSchema = type({
 	"asset?": formFile,

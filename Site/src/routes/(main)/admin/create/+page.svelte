@@ -9,6 +9,7 @@
 	import SidebarShell from "#components/SidebarShell.svelte"
 	import Tab from "#components/Tab.svelte"
 	import TabData from "#components/TabData.ts"
+	import UsernamePicker from "#components/UsernamePicker.svelte"
 	import { maxAssetPrice } from "#lib/assetPrice.ts"
 	import types, { typeToNumber } from "#lib/assetTypes.ts"
 	import { assetUploadOptions } from "#lib/assetUpload.ts"
@@ -18,7 +19,7 @@
 	import { m } from "#lib/paraglide/messages.js"
 	import { canManageLimiteds } from "#lib/permissionLevels.ts"
 	import { plainIssues } from "#lib/validate.ts"
-	import { formData } from "./create.remote.js"
+	import { formData, searchUploaders } from "./create.remote.js"
 
 	const { data } = $props()
 
@@ -90,13 +91,18 @@
 			<Input {formData} name="offsale" type="checkbox" label={m.catalog_offsale()} />
 			<Input {formData} name="uploadAs" type="checkbox" label={m.admin_upload_as()} />
 			{#if formData.fields.uploadAs.value()}
-				<Input
-					{formData}
-					name="uploader"
+				<FormField
+					forId="uploader"
 					label={m.admin_uploader_username()}
 					help={m.admin_uploader_help()}
-					autocomplete="off"
-					required />
+					issues={plainIssues(formData.fields.uploader.issues(), m.admin_uploader_username())}>
+					<UsernamePicker
+						name="uploader"
+						label={m.admin_uploader_username()}
+						help={m.admin_uploader_help()}
+						username={formData.fields.uploader.value()}
+						search={searchUploaders} />
+				</FormField>
 			{/if}
 
 			{#if canManageLimiteds(data.user.permissionLevel) && supportsLimited(typeToNumber[formData.fields.type.value() ?? ""])}
