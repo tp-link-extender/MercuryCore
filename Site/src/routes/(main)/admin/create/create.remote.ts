@@ -17,8 +17,10 @@ import {
 	createStaffAsset,
 } from "#lib/server/db/catalog.ts"
 import { renderTypeOf } from "#lib/server/db/renders.ts"
+import { userRecordOf } from "#lib/server/db/social.ts"
 import filter from "#lib/server/filter.ts"
 import { formFile } from "#lib/server/formFile.ts"
+import { toRawId } from "#lib/server/recordId.ts"
 import requestRender from "#lib/server/requestRender.ts"
 import {
 	publishNewStagedAssets,
@@ -67,6 +69,8 @@ const schema = type({
 		.configure({
 			problem: "must be a valid asset type",
 		}),
+	"uploadAs?": "boolean",
+	"uploader?": "string",
 })
 
 // an equipped package replaces these slots, so a package can't fight itself (hats are the exception, with 3 slots)
@@ -134,6 +138,8 @@ export const formData: ClientForm<typeof schema.inferIn> = form(
 			copies,
 			deadline,
 			offsale,
+			uploadAs,
+			uploader,
 		},
 		issues
 	) => {
@@ -154,12 +160,21 @@ export const formData: ClientForm<typeof schema.inferIn> = form(
 		)
 			invalid(issues(m.limited_invalid()))
 
+		let ownerId = user.id
+		if (uploadAs) {
+			const username = uploader?.trim()
+			const owner = username && (await userRecordOf(username, false))
+			if (!owner) invalid(issues.uploader(m.admin_user_not_found()))
+			ownerId = toRawId(owner)
+		}
+		const u = new EconUser(ownerId)
+
 		// packages are collections of assets, so they need special handling
 		if (assetType === typeToNumber.Package)
 			return createPackage(
 				children,
 				{ description, forSale, name, price },
-				user,
+				u,
 				f,
 				issues
 			)
@@ -176,7 +191,6 @@ export const formData: ClientForm<typeof schema.inferIn> = form(
 			invalid(issues.asset(m.catalog_upload_failed()))
 		}
 
-		const u = new EconUser(user.id)
 		if (isVersionedUploadType(assetType)) {
 			const prepared = await prepareVersionedUpload(assetType, asset, buf)
 			if (!prepared.ok) invalid(issues.asset(prepared.problem))
@@ -260,7 +274,7 @@ async function createPackage(
 		type: string
 	}[],
 	details: PackageDetails,
-	user: { id: string },
+	u: EconUser,
 	f: typeof globalThis.fetch,
 	issues: RemoteFormInvalidField<typeof schema.inferIn>
 ) {
@@ -336,7 +350,7 @@ async function createPackage(
 					)
 				)
 			}
-		return await publishPackage(validChildren, details, user, f, fail)
+		return await publishPackage(validChildren, details, u, f, fail)
 	} finally {
 		for (const child of validChildren) await child.staged?.dispose()
 	}
@@ -345,14 +359,13 @@ async function createPackage(
 async function publishPackage(
 	validChildren: PackageChild[],
 	{ description, forSale, name, price }: PackageDetails,
-	user: { id: string },
+	u: EconUser,
 	f: typeof globalThis.fetch,
 	fail: (message: string) => never
 ): Promise<never> {
 	const filteredName = filter(name)
 	// Asset ids come from the Economy service, so a package's contents are owned there and can only ever be sold as part of the bundle. Every child needs its own unlimited source, and the package needs a package source holding all of them.
 	// The route is staff-only, so creation is free; the Economy has no permission model of its own. A failure after this point leaves the sources owned by the user, with no way to refund them yet: a refund route in the Economy is the proper fix.
-	const u = new EconUser(user.id)
 	const comps: UnlimitedSource[] = []
 	for (const [num, child] of validChildren.entries()) {
 		const created = await createUnlimitedSourceFree(f, u)

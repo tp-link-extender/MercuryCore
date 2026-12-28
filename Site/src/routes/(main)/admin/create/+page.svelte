@@ -88,6 +88,16 @@
 				label={m.develop_asset_price()}
 				type="number" />
 			<Input {formData} name="offsale" type="checkbox" label={m.catalog_offsale()} />
+			<Input {formData} name="uploadAs" type="checkbox" label={m.admin_upload_as()} />
+			{#if formData.fields.uploadAs.value()}
+				<Input
+					{formData}
+					name="uploader"
+					label={m.admin_uploader_username()}
+					help={m.admin_uploader_help()}
+					autocomplete="off"
+					required />
+			{/if}
 
 			{#if canManageLimiteds(data.user.permissionLevel) && supportsLimited(typeToNumber[formData.fields.type.value() ?? ""])}
 				<Input {formData} name="limited" type="checkbox" label={m.catalog_limited()} />
