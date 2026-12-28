@@ -257,7 +257,7 @@
 						<MusicCredit />
 					</div>
 				{/if}
-				{#if note.text}<p class:text-center={!!song}><q>{note.text}</q></p>{/if}
+				{#if note.text}<p class="text-center"><q>{note.text}</q></p>{/if}
 				{#if owner}
 					<button type="button" class="btn btn-primary justify-self-end" onclick={edit}>{m.profile_note_edit()}</button>
 				{/if}
