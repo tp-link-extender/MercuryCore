@@ -6,13 +6,18 @@ import {
 } from "#lib/server/db/places.ts"
 import { assetOwner, type OwnedUser } from "#lib/server/economy.ts"
 import pageQuery from "#lib/server/pageQuery.ts"
+import {
+	type PendingBanner,
+	pendingBanners,
+} from "#lib/server/profileBanner.ts"
 import type { PageServerLoadEvent } from "./$types"
 
-// Keep both kinds of submission in reach even when one queue has a backlog.
+// Keep all kinds of submission in reach even when one queue has a backlog.
 const perQueue = 24
 
 interface ApprovalPage {
 	assets: (PendingAsset & { owner: OwnedUser | null })[]
+	banners: PendingBanner[]
 	pages: number
 	thumbnails: PendingThumbnail[]
 }
@@ -24,11 +29,14 @@ export async function load({
 }: PageServerLoadEvent): Promise<ApprovalPage> {
 	await authorise(locals, 3)
 	const { page, checkPages } = pageQuery(url)
-	const [catalog, places] = await Promise.all([
+	const [catalog, places, profiles] = await Promise.all([
 		pendingAssets(page, perQueue),
 		pendingThumbnails(page, perQueue),
+		pendingBanners(page, perQueue),
 	])
-	const pages = Math.ceil(Math.max(catalog.total, places.total) / perQueue)
+	const pages = Math.ceil(
+		Math.max(catalog.total, places.total, profiles.total) / perQueue
+	)
 	checkPages(pages)
 
 	const assets = await Promise.all(
@@ -49,5 +57,10 @@ export async function load({
 		})
 	)
 
-	return { assets, pages, thumbnails: places.thumbnails }
+	return {
+		assets,
+		banners: profiles.banners,
+		pages,
+		thumbnails: places.thumbnails,
+	}
 }

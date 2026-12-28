@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Carousel from "#components/Carousel.svelte"
+	import Friend from "#components/Friend.svelte"
 	import Head from "#components/Head.svelte"
 	import Time from "#components/Time.svelte"
 	import User from "#components/User.svelte"
@@ -7,7 +9,6 @@
 	import { encode } from "#lib/urlName.ts"
 	import type { PageProps } from "./$types"
 	import Activity from "./Activity.svelte"
-	import Carousel from "./Carousel.svelte"
 	import Play from "./Play.svelte"
 
 	const { data }: PageProps = $props()
@@ -73,10 +74,7 @@
 	<section class="friends">
 		<Carousel title={m.nav_friends()} count={formatNumber(data.friendCount)} href="/friends" action={m.account_see_all()}>
 			{#each data.friends as friend (friend.username)}
-				<a class="friend" href="/user/{friend.username}" title={friend.username}>
-					<User user={friend} image size="var(--headshot)" bg="accent" />
-					<span class={{ "line-through": friend.moderated }}>{friend.username}</span>
-				</a>
+				<Friend {friend} />
 			{:else}
 				<p class="empty">{m.account_no_friends()}</p>
 			{/each}
@@ -196,9 +194,6 @@
 	.empty a:hover { text-decoration: underline; }
 	.empty fa { font-size: 10px; }
 	.friends { grid-area: friends; --track-gap: 0px; --fade: 0px; }
-	.friend { width: calc(100% / 6); display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 2px; color: var(--light-text); font-size: 14px; }
-	.home .friend:hover { color: var(--link); }
-	.friend span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 100%; }
 	.home :global(.pfp img) { clip-path: circle(50%); }
 	aside { grid-area: forum; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
 	.topic { display: grid; gap: 7px; padding: 16px; color: var(--light-text); }
@@ -252,7 +247,6 @@
 		.game small, .latest span { font-size: 12px; }
 		.latest { width: 79%; padding: 15px; }
 		.latest strong { font-size: 23px; }
-		.friend { width: 20%; gap: 8px; font-size: 12px; }
 		aside { gap: 10px; }
 		.topic, .topic + .topic {
 			width: 79%;

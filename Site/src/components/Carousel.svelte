@@ -3,18 +3,21 @@
 	import { m } from "#lib/paraglide/messages.js"
 
 	const {
-		title, count, href, action, children, forum = false
+		title, count, href, action, children, controls, expandable = false, forum = false
 	}: {
 		title: string
 		count?: string
 		href?: string
 		action?: string
 		children: Snippet
+		controls?: Snippet
+		expandable?: boolean
 		forum?: boolean
 	} = $props()
 
 	const id = $props.id()
 	let track: HTMLDivElement
+	let expanded = $state(false)
 	let atStart = $state(true)
 	let atEnd = $state(true)
 
@@ -84,12 +87,19 @@
 
 <div class={["carousel", { forum }]}>
 	<header class="flex items-center justify-between gap-2">
-		<h2>{title}{#if count}<span>{count}</span>{/if}</h2>
+		<div class="flex items-center gap-2">
+			{#if controls}{@render controls()}{:else}<h2>{title}{#if count}<span>{count}</span>{/if}</h2>{/if}
+		</div>
 		<div class="actions flex items-center">
 			{#if href}
 				<a {href}>{action} <fa class="fa-chevron-right" aria-hidden="true"></fa></a>
+			{:else if expandable}
+				<button class="expand" aria-controls={id} aria-expanded={expanded} onclick={() => expanded = !expanded}>
+					{expanded ? m.profile_show_less() : m.account_see_all()}
+					<fa class={expanded ? "fa-chevron-up" : "fa-chevron-right"} aria-hidden="true"></fa>
+				</button>
 			{/if}
-			{#if !(atStart && atEnd)}
+			{#if !expanded && !(atStart && atEnd)}
 				<div class="flex gap-1">
 					<button disabled={atStart} aria-controls={id} aria-label={m.home_previous({ section: title })} onclick={() => move(-1)}>
 						<fa class="fa-chevron-left" aria-hidden="true"></fa>
@@ -101,7 +111,7 @@
 			{/if}
 		</div>
 	</header>
-	<div {id} class={["track", { fade: !atEnd }]} bind:this={track} onscroll={measure} {@attach observe} {@attach drag}>
+	<div {id} class={["track", { expanded, fade: !expanded && !atEnd }]} bind:this={track} onscroll={measure} {@attach observe} {@attach drag}>
 		{@render children()}
 	</div>
 </div>
@@ -115,10 +125,11 @@
 	header { min-height: 32px; }
 	h2 span { color: var(--muted); padding-left: 8px; font-size: .78em; font-weight: 450; }
 	.actions { gap: 14px; }
-	a { color: var(--link); font-size: 14px; text-decoration: none; }
-	a:hover { text-decoration: underline; }
-	a fa { font-size: 10px; padding-left: 4px; }
-	button {
+	.expand { background: none; border: 0; cursor: pointer; padding: 0; }
+	a, .expand { color: var(--link); font-size: 14px; text-decoration: none; }
+	a:hover, .expand:hover { text-decoration: underline; }
+	a fa, .expand fa { font-size: 10px; padding-left: 4px; }
+	button:not(.expand) {
 		background: var(--accent1);
 		border: 1px solid var(--accent2);
 		color: var(--light-text);
@@ -129,7 +140,7 @@
 		font-size: 12px;
 	}
 	button:disabled { opacity: .4; cursor: default; }
-	button:enabled:hover { background: var(--accent2); }
+	button:not(.expand):enabled:hover { background: var(--accent2); }
 	.track {
 		position: relative;
 		display: flex;
@@ -140,6 +151,7 @@
 		scrollbar-width: none;
 	}
 	.track > :global(*) { scroll-snap-align: start; flex-shrink: 0; }
+	.track.expanded { flex-wrap: wrap; scroll-snap-type: none; }
 	.track.fade { mask-image: linear-gradient(to right, black calc(100% - var(--fade, 28px)), transparent); }
 	.track :global(:focus-visible) { outline-offset: -3px; }
 	.track:global(.dragging) { scroll-snap-type: none; user-select: none; cursor: grabbing; }
@@ -149,15 +161,15 @@
 	@media (max-width: 1023px) {
 		.carousel { gap: 10px; }
 		.actions { gap: 9px; }
-		a { font-size: 12px; }
-		button { width: 30px; height: 30px; }
+		a, .expand { font-size: 12px; }
+		button:not(.expand) { width: 30px; height: 30px; }
 	}
 	@media (max-width: 360px) {
 		header { flex-wrap: wrap; }
 		header h2 { font-size: 16px; }
 		.actions { gap: 5px; }
-		a { font-size: 11px; }
-		button { width: 27px; height: 27px; }
-		a fa { display: none; }
+		a, .expand { font-size: 11px; }
+		button:not(.expand) { width: 27px; height: 27px; }
+		a fa, .expand fa { display: none; }
 	}
 </style>

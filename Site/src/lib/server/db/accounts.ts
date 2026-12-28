@@ -195,7 +195,7 @@ export async function changePassword(
 
 export async function updateProfile(
 	id: string,
-	profile: { description?: string; theme: number }
+	profile: { description?: string; theme?: number }
 ): Promise<void> {
 	await dbQuery(updateProfileQuery, {
 		description: profile.description,

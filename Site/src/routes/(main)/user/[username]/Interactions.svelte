@@ -29,7 +29,7 @@
 	)
 </script>
 
-<div class="flex flex-wrap justify-end gap-2">
+<div class="interactions flex flex-wrap justify-end gap-2">
 	<form
 		{...friendForm}
 		in:fade
@@ -39,7 +39,7 @@
 				"btn",
 				data.friends || (data.outgoingRequest && !data.incomingRequest)
 					? "btn-red-tertiary"
-					: "btn-secondary"
+					: "btn-primary"
 			]}>
 			{#if data.friends}
 				{m.account_unfriend()}
@@ -48,7 +48,7 @@
 			{:else if data.outgoingRequest}
 				{m.account_cancel_request()}
 			{:else}
-				{m.account_send_friend_request()}
+				<fa fa-user-plus class="pr-2"></fa>{m.account_send_friend_request()}
 			{/if}
 		</button>
 	</form>
@@ -59,9 +59,7 @@
 	{/if}
 	<form {...followFormFor} in:fade class="flex gap-2">
 		<button
-			class="btn h-full {data.following
-				? 'btn-red-tertiary'
-				: 'btn-tertiary'}">
+			class={["btn h-full", data.following ? "btn-red-tertiary" : "btn-secondary"]}>
 			{#if data.following}
 				{m.account_unfollow()}
 			{:else}
@@ -72,3 +70,12 @@
 	<FormIssues formData={friendForm} class="w-full text-end" />
 	<FormIssues formData={followFormFor} class="w-full text-end" />
 </div>
+
+<style>
+	.interactions { flex: 1; }
+	form { flex-grow: 1; }
+	button { width: 100%; }
+	@media (max-width: 640px) {
+		button { padding-inline: 8px; font-size: 13px; }
+	}
+</style>

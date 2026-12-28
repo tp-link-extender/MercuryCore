@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from "#lib/ui/tooltip.ts"
 	import Asset from "#components/Asset.svelte"
 	import Head from "#components/Head.svelte"
 	import Pagination from "#components/Pagination.svelte"
@@ -49,7 +50,7 @@
 		<div class="controls">
 			<div>
 				<details>
-					<summary title={m.toolbox_category()}>{categories[filters.category]}</summary>
+					<summary {@attach tooltip} data-tooltip={m.toolbox_category()}>{categories[filters.category]}</summary>
 					<div class="options">
 						{#each libraryTabs as category}
 							<a href={toolboxLink({ ...filters, category, page: 1 })}
@@ -81,7 +82,7 @@
 						preview={asset.preview}
 						priceLabel={asset.owned ? m.toolbox_owned() : free ? m.toolbox_free() : undefined}>
 						{#if !asset.owned && asset.forSale}
-							<button type="button" class="acquire" title="" data-toolbox-id={asset.id} data-price={asset.price}
+							<button type="button" class="acquire" data-toolbox-id={asset.id} data-price={asset.price}
 								data-confirm={free ? m.toolbox_confirm_get({ name: asset.name })
 									: m.toolbox_confirm_purchase({ name: asset.name, price: currency + asset.price })}>
 								{free ? m.toolbox_get() : m.toolbox_purchase()}

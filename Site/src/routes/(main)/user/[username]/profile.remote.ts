@@ -1,0 +1,87 @@
+import { invalid } from "@sveltejs/kit"
+import { type } from "arktype"
+import { ownsOne } from "economy/api"
+import { Place, User } from "economy/types"
+import { m } from "#lib/paraglide/messages.js"
+import { assetRegex } from "#lib/paramTests.ts"
+import { authorise } from "#lib/server/auth.ts"
+import { prepareBanner } from "#lib/server/bannerImage.ts"
+import { updateProfile } from "#lib/server/db/accounts.ts"
+import { dbQuery } from "#lib/server/db/query.ts"
+import { economyConnFailedMessage } from "#lib/server/economy.ts"
+import filter from "#lib/server/filter.ts"
+import { formFile } from "#lib/server/formFile.ts"
+import { selectBanner, submitBanner } from "#lib/server/profileBanner.ts"
+import { ratelimitRemoteKey } from "#lib/server/ratelimit.ts"
+import { Record } from "#lib/server/surreal.ts"
+import type { ClientForm } from "#lib/validate.ts"
+import { form, getRequestEvent } from "$app/server"
+import { parseLayout } from "./profileLayout.ts"
+
+export const saveLayout = form(
+	type({
+		"banner?": formFile,
+		layout: "string <= 512",
+		"place?": "string <= 32",
+	}),
+	async ({ layout, banner, place }, issues) => {
+		const { fetch: f, locals } = getRequestEvent()
+		const { user } = await authorise(locals)
+		const parsed = parseLayout(layout)
+		if (!parsed) invalid(issues(m.profile_invalid()))
+		const limit = ratelimitRemoteKey(
+			issues,
+			"profileLayout",
+			user.id,
+			600,
+			60
+		)
+		if (limit) invalid(limit)
+		const saved = JSON.stringify(parsed)
+		if (banner) {
+			if (place !== undefined) invalid(issues(m.profile_invalid()))
+			const uploadLimit = ratelimitRemoteKey(
+				issues,
+				"profileBanner",
+				user.id,
+				600,
+				10
+			)
+			if (uploadLimit) invalid(uploadLimit)
+			const image = await prepareBanner(banner).catch(() =>
+				invalid(issues.banner(m.profile_banner_invalid()))
+			)
+			await submitBanner(user.id, saved, image)
+		} else if (place !== undefined) {
+			const id = place === "default" ? undefined : Number(place)
+			if (id !== undefined) {
+				if (!assetRegex.test(place) || !id)
+					invalid(issues.place(m.profile_place_invalid()))
+				const owned = await ownsOne(f, new User(user.id), new Place(id))
+				if (!owned.ok) invalid(issues(economyConnFailedMessage()))
+				if (!owned.value)
+					invalid(issues.place(m.profile_place_invalid()))
+			}
+			if (!(await selectBanner(user.id, saved, id)))
+				invalid(issues.place(m.profile_place_invalid()))
+		} else
+			await dbQuery("UPDATE $user SET profileLayout = $layout", {
+				layout: saved,
+				user: Record("user", user.id),
+			})
+		return { success: m.account_profile_updated() }
+	}
+)
+
+export const saveAbout: ClientForm<{ description?: string }> = form(
+	type({ "description?": "string <= 1000" }),
+	async ({ description }, issues) => {
+		const { user } = await authorise(getRequestEvent().locals)
+		const limit = ratelimitRemoteKey(issues, "profile", user.id, 600, 30)
+		if (limit) invalid(limit)
+		await updateProfile(user.id, {
+			description: description && filter(description),
+		})
+		return { success: m.account_profile_updated() }
+	}
+)

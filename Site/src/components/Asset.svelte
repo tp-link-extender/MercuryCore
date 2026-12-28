@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from "#lib/ui/tooltip.ts"
 	// A catalog item component, used in the catalog and inventory pages.
 
 	import type { Snippet } from "svelte"
@@ -49,7 +50,7 @@
 	this={preview ? "article" : "a"}
 	in:fade|global={{ num, total }}
 	href={preview ? undefined : assetUrl}
-	title={preview ? asset.name : undefined}
+	{@attach tooltip} data-tooltip={preview ? asset.name : undefined}
 	class={["card bg-a h-full no-underline", catalog ? "px-4 pt-4 pb-3" : "p-4"]}>
 	<div class="text-center pb-4">
 		<div class="relative inline-block w-85% align-top">

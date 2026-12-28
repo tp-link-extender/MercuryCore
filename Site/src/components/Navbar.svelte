@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from "#lib/ui/tooltip.ts"
 	import { slide } from "svelte/transition"
 	import Dropdown from "#components/Dropdown.svelte"
 	import LocaleSwitcher from "#components/LocaleSwitcher.svelte"
@@ -79,9 +80,9 @@
 					href="/notifications"
 					aria-label={notificationsLabel}
 					data-sveltekit-preload-data="false"
-					class="tooltip <lg:hidden font-bold light-text">
+					{@attach tooltip} class="tooltip <lg:hidden font-bold light-text">
 					{@render notificationBell()}
-					<span class="tooltip-content" aria-hidden="true">
+					<span popover="manual" class="tooltip-content" aria-hidden="true">
 						<NotificationBadge count={unreadNotificationCount} />
 						{m.nav_notifications()}
 					</span>

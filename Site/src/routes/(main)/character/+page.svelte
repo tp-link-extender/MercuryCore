@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from "#lib/ui/tooltip.ts"
 	import { untrack } from "svelte"
 	import Head from "#components/Head.svelte"
 	import TabData from "#components/TabData.ts"
@@ -203,7 +204,7 @@
 					<button
 						class="btn colour size-10"
 						style="background-color: #{brickToHex[colour]}"
-						title={brickNames[colour]}
+						{@attach tooltip}
 						aria-label={brickNames[colour]}>
 					</button>
 				</form>

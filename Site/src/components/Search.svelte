@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from "#lib/ui/tooltip.ts"
 	import SearchInput from "#components/SearchInput.svelte"
 	import { m } from "#lib/paraglide/messages.js"
 	import { browser } from "$app/env"
@@ -100,7 +101,7 @@
 						"btn light-text block w-full py-2 text-start",
 						{ pseudofocus: num === searchFocus }
 					]}
-					title={m.search_category_title({ name })}>
+					{@attach tooltip} data-tooltip={m.search_category_title({ name })}>
 					{m.search_label()} <b class="break-all">{search}</b>
 					{m.search_in({ name })}
 				</button>

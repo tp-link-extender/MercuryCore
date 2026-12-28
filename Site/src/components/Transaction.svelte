@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from "#lib/ui/tooltip.ts"
 	
 	import type { TransferWithID } from "economy/economy"
 	import type { Items } from "economy/items"
@@ -38,7 +39,7 @@ import Time from "#components/Time.svelte"
 		{#if u}
 			<User user={u} full thin size="2.5rem" bg="accent" />
 		{:else}
-			<i title={o.ID}>{m.transaction_unknown_user()}</i>
+			<i {@attach tooltip} data-tooltip={o.ID}>{m.transaction_unknown_user()}</i>
 		{/if}
 	{:else}
 		<span>{nameOf(o, ownerData)}</span>

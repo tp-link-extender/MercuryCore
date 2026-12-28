@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from "#lib/ui/tooltip.ts"
 	import Time from "#components/Time.svelte"
 	
 	import User from "#components/User.svelte"
@@ -46,7 +47,7 @@
 					{#if safeUrl}
 						<a href={safeUrl}>{report.url}</a>
 					{:else}
-						<span title={m.admin_unsafe_url()}>
+						<span {@attach tooltip} data-tooltip={m.admin_unsafe_url()}>
 							{report.url}
 						</span>
 					{/if}

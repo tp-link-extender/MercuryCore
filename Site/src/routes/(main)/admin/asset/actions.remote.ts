@@ -23,6 +23,7 @@ import { reviewThumbnail } from "#lib/server/db/places.ts"
 import { assetThumbnailPath, placeThumbnailPath } from "#lib/server/images.ts"
 import { readModelFile } from "#lib/server/modelDelivery.ts"
 import { validateThumbnail } from "#lib/server/placeThumbnail.ts"
+import { reviewBanner } from "#lib/server/profileBanner.ts"
 import { ratelimitRemote } from "#lib/server/ratelimit.ts"
 import requestRender, { queueMeshThumbnail } from "#lib/server/requestRender.ts"
 import { isPublishingAsset } from "#lib/server/stagedAssetFile.ts"
@@ -281,4 +282,17 @@ export const approveThumbnail = form(thumbnailSchema, (data, issues) =>
 )
 export const denyThumbnail = form(thumbnailSchema, (data, issues) =>
 	decideThumbnail(data, issues, false)
+)
+
+export const reviewProfileBanner = form(
+	type({
+		decision: "'approve' | 'deny'",
+		id: "string.uuid",
+		owner: "1 <= string <= 128",
+	}),
+	async ({ id, owner, decision }, issues) => {
+		const { user } = await authorise(getRequestEvent().locals, 3)
+		if (!(await reviewBanner(owner, id, decision === "approve", user.id)))
+			invalid(issues(m.profile_banner_stale()))
+	}
 )

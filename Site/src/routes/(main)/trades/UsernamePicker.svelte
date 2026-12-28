@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from "#lib/ui/tooltip.ts"
 	import { tick, untrack } from "svelte"
 	import { m } from "#lib/paraglide/messages.js"
 
@@ -47,7 +48,7 @@
 
 <div class="relative min-w-0 flex-1 sm:w-60 sm:flex-none">
 	<input type="text" name="with" bind:value role="combobox"
-		aria-label={m.trade_user()} placeholder={m.trade_user()} title={m.trade_choose()}
+		aria-label={m.trade_user()} placeholder={m.trade_user()} {@attach tooltip} data-tooltip={m.trade_choose()}
 		aria-autocomplete="list" aria-expanded={expanded} aria-controls={id}
 		aria-activedescendant={expanded && active >= 0 ? `${id}-${active}` : undefined}
 		required maxlength="64" autocomplete="off" spellcheck={false}

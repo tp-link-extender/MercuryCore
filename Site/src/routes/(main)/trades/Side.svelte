@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from "#lib/ui/tooltip.ts"
 	import type { TradeSide, TradeStock } from "economy/api"
 	import CurrencyAmount from "#components/CurrencyAmount.svelte"
 	import LimitedBadge from "#components/LimitedBadge.svelte"
@@ -61,7 +62,7 @@
 	{/if}
 	<div class="flex-1"></div>
 	<div class="flex justify-between gap-2">
-		<span title={m.rtv_name()}>{m.rtv()}</span>
+		<span {@attach tooltip} data-tooltip={m.rtv_name()}>{m.rtv()}</span>
 		<span class="tabular-nums">{value == null ? "—" : money(value)}</span>
 	</div>
 	{#if stock}

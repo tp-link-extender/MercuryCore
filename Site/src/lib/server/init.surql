@@ -362,6 +362,11 @@ DEFINE TABLE OVERWRITE user SCHEMAFULL TYPE NORMAL;
 	DEFINE FIELD OVERWRITE lastOnline ON user TYPE datetime DEFAULT ALWAYS time::now();
 	DEFINE FIELD OVERWRITE locale ON user TYPE option<string>;
 	DEFINE FIELD OVERWRITE permissionLevel ON user TYPE int;
+	DEFINE FIELD OVERWRITE bannerPlace ON user TYPE option<record<place>>;
+	DEFINE FIELD OVERWRITE profileBanner ON user TYPE option<string>;
+	DEFINE FIELD OVERWRITE pendingBanner ON user TYPE option<string>;
+	DEFINE FIELD OVERWRITE bannerSubmitted ON user TYPE option<datetime>;
+	DEFINE FIELD OVERWRITE profileLayout ON user TYPE option<string>;
 	DEFINE FIELD OVERWRITE status ON user TYPE string COMPUTED
 		IF ->playing[WHERE active] {
 			"Playing"

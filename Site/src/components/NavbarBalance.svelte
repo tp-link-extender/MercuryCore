@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from "#lib/ui/tooltip.ts"
 	import { onMount } from "svelte"
 	import CurrencyAmount from "#components/CurrencyAmount.svelte"
 	import {
@@ -62,10 +63,10 @@
 	href="/economy"
 	aria-label={label}
 	aria-describedby="next-stipend-countdown"
-	class="tooltip light-text no-underline whitespace-nowrap">
+	{@attach tooltip} class="tooltip light-text no-underline whitespace-nowrap">
 	<CurrencyAmount {symbol} {amount} compact />
 	<span
-		class="tooltip-content stipend-tooltip"
+		popover="manual" class="tooltip-content stipend-tooltip"
 		id="next-stipend-countdown"
 		role="tooltip"
 		aria-label={parts ? m.nav_stipend_duration(parts) : undefined}>
@@ -87,14 +88,5 @@
 
 	.stipend-tooltip > span {
 		color: inherit;
-	}
-
-	/* On phones the balance sits by the screen edge, and a centred tooltip would widen the page even while hidden */
-	@media (max-width: 767px) {
-		.tooltip > .stipend-tooltip {
-			left: auto;
-			right: 0;
-			transform: none;
-		}
 	}
 </style>

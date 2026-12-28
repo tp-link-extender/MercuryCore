@@ -3,6 +3,7 @@ import { inventory } from "economy/api"
 import { Group as EconGroup, User as EconUser, Place } from "economy/types"
 import { m } from "#lib/paraglide/messages.js"
 import { authorise } from "#lib/server/auth.ts"
+import config from "#lib/server/config.ts"
 import { ownedGroupsOf } from "#lib/server/db/groups.ts"
 import { ownedPlacesOf } from "#lib/server/db/places.ts"
 import { userPageOf } from "#lib/server/db/social.ts"
@@ -10,6 +11,8 @@ import { economyConnFailedMessage } from "#lib/server/economy.ts"
 import { inventoryRTV } from "#lib/server/rtv.ts"
 import { Record } from "#lib/server/surreal.ts"
 import type { PageServerLoadEvent } from "./$types"
+
+import { defaults, parseLayout } from "./profileLayout.ts"
 
 export async function load({ fetch: f, locals, params }: PageServerLoadEvent) {
 	const { user } = await authorise(locals)
@@ -33,5 +36,26 @@ export async function load({ fetch: f, locals, params }: PageServerLoadEvent) {
 		inventoryRTV(f, inv.value),
 	])
 
-	return { ...userExists, groupsOwned, places, rtv }
+	const { profileLayout, groups, bannerPlace, ...profile } = userExists
+	const thumbnailCount = config.Images.DefaultPlaceThumbnails.length
+	const uniqueGroups = new Map(
+		[...groupsOwned, ...groups].map(group => [group.id, group])
+	)
+	return {
+		...profile,
+		bannerPlace:
+			bannerPlace && placeIds.includes(bannerPlace.id)
+				? {
+						...bannerPlace,
+						thumbnail: bannerPlace.id % thumbnailCount,
+					}
+				: undefined,
+		groups: [...uniqueGroups.values()],
+		layout: parseLayout(profileLayout) ?? defaults(),
+		places: places.map(place => ({
+			...place,
+			thumbnail: place.id % thumbnailCount,
+		})),
+		rtv,
+	}
 }

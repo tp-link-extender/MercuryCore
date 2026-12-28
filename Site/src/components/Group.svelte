@@ -1,7 +1,7 @@
 <script lang="ts">
-	// Component for a group, used on the groups and search pages.
-
 	import fade from "#lib/fade.ts"
+	import { formatNumber } from "#lib/i18n.ts"
+	import { tooltip } from "#lib/ui/tooltip.ts"
 
 	const {
 		group,
@@ -20,30 +20,25 @@
 
 <a
 	in:fade={{ num, total }}
+	{@attach tooltip} data-tooltip={group.name}
 	class="card text-center light-text bg-darker no-underline rounded-4"
 	href="/groups/{group.id}">
-	<div class="p-4 flex flex-col h-full">
-		{group.name}
-		<div class="mt-auto mb-1 float-end">
-			<span class="float-end">
-				<fa fa-user class="opacity-75"></fa>
-				{group.memberCount}
-			</span>
-		</div>
-	</div>
+	<span class="line-clamp-4 break-words">{group.name}</span>
+	<span class="self-end">
+		<fa fa-user class="opacity-75"></fa>
+		{formatNumber(group.memberCount)}
+	</span>
 </a>
 
 <style>
 	.card {
-		width: 11rem;
-		height: 11rem;
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
+		padding: var(--group-padding, 1rem);
+		width: var(--group-size, 11rem);
+		aspect-ratio: 1;
 		border: none;
-	}
-
-	a {
 		transition: all 0.2s;
-		&:hover {
-			transition: all 0.2s;
-		}
 	}
 </style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from "#lib/ui/tooltip.ts"
 	import Form from "#components/forms/Form.svelte"
 	import Input from "#components/forms/Input.svelte"
 	import Textarea from "#components/forms/Textarea.svelte"
@@ -59,7 +60,7 @@
 			]}
 			disabled={pending}
 			aria-busy={pending}
-			title={pending ? m.common_working() : failure ?? success ?? m.place_thumbnail_render()}>
+			{@attach tooltip} data-tooltip={pending ? m.common_working() : failure ?? success ?? m.place_thumbnail_render()}>
 			<fa fa-rotate></fa>
 			{m.place_thumbnail_rerender_button()}
 		</button>

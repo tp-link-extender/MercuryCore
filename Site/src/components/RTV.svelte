@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from "#lib/ui/tooltip.ts"
 	import CurrencyAmount from "#components/CurrencyAmount.svelte"
 	import { m } from "#lib/paraglide/messages.js"
 
@@ -9,7 +10,7 @@
 	} = $props()
 </script>
 
-<div class="tooltip light-text cursor-help hover:z-10" role="group" aria-label={m.rtv_name()}>
+<div {@attach tooltip} class="tooltip light-text cursor-help hover:z-10" role="group" aria-label={m.rtv_name()}>
 	{#if profile}
 		{m.rtv()}
 		<h2><CurrencyAmount {symbol} {amount} compact /></h2>
@@ -17,5 +18,5 @@
 		<strong>{m.rtv()}</strong>
 		<CurrencyAmount {symbol} {amount} compact />
 	{/if}
-	<span class="tooltip-content" aria-hidden="true">{m.rtv_name()}</span>
+	<span popover="manual" class="tooltip-content" aria-hidden="true">{m.rtv_name()}</span>
 </div>

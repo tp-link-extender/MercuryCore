@@ -1,321 +1,257 @@
 <script lang="ts">
-	import Accordion from "#components/Accordion.svelte"
-	import AccordionItem from "#components/AccordionItem.svelte"
+	import Carousel from "#components/Carousel.svelte"
 	import EllipsisMenu from "#components/EllipsisMenu.svelte"
+	import Friend from "#components/Friend.svelte"
 	import FormIssues from "#components/forms/FormIssues.svelte"
+	import Group from "#components/Group.svelte"
 	import Head from "#components/Head.svelte"
+	import Place from "#components/Place.svelte"
 	import ReportButton from "#components/ReportButton.svelte"
 	import RTV from "#components/RTV.svelte"
-	import Time from "#components/Time.svelte"
 	import User from "#components/User.svelte"
-	import fade from "#lib/fade.ts"
+	import { formatNumber } from "#lib/i18n.ts"
 	import { rerenderForm } from "#lib/interactions.remote.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import permissionLevels from "#lib/permissionLevels.ts"
+	import { encode } from "#lib/urlName.ts"
+	import { tooltip } from "#lib/ui/tooltip.ts"
 	import Inventory from "../../inventory/Inventory.svelte"
+	import type { PageProps } from "./$types"
+	import About from "./About.svelte"
+	import BannerForm from "./BannerForm.svelte"
 	import Interactions from "./Interactions.svelte"
-	import ProfilePlace from "./ProfilePlace.svelte"
+	import Moderation from "./Moderation.svelte"
+	import ProfileLayout from "./ProfileLayout.svelte"
 
-	const { data } = $props()
-
-	let { user } = $derived(data)
-
-	let perms = $derived(permissionLevels(data.permissionLevel))
-	const strikeThrough = $derived(user.permissionLevel >= 3 && data.moderated)
-	const moderation = $derived(data.moderation)
-	const moderationAlert = $derived.by(() => {
-		if (!moderation) return []
-
-		// Keep the translated markup separate from moderator-supplied text so Svelte can render all values safely.
-		const placeholders = { moderator: "{moderator}" }
-		const banMessage =
-			new Date(moderation.timeEnds).getTime() > Date.now()
-				? m.profile_moderation_ban
-				: m.profile_moderation_ban_ended
-		const message =
-			moderation.type === "Ban"
-				? banMessage({ ...placeholders, date: "{date}" })
-				: moderation.type === "Termination"
-					? m.profile_moderation_termination(placeholders)
-					: m.profile_moderation_warning(placeholders)
-		const values: { [_: string]: string } = {
-			"{moderator}": moderation.moderator
-		}
-		return message.split(/<\/?strong>/).map((part, index) => ({
-			bold: index % 2 === 1,
-			endDate: part === "{date}" && moderation.type === "Ban" ? moderation.timeEnds : undefined,
-			moderator: part === "{moderator}",
-			text: Object.hasOwn(values, part) ? values[part] : part
-		}))
+	const { data }: PageProps = $props()
+	const owner = $derived(data.id === data.user.id)
+	let aboutOwner = $state<string>()
+	const editingAbout = $derived(owner && aboutOwner === data.id)
+	const previewImage = (file: File) => (image: HTMLImageElement): (() => void) => {
+		const url = URL.createObjectURL(file)
+		image.src = url
+		return () => URL.revokeObjectURL(url)
+	}
+	const perms = $derived(permissionLevels(data.permissionLevel))
+	const rerender = $derived(rerenderForm.for(data.username))
+	const stats = $derived([
+		{ label: m.nav_friends(), count: data.friendCount, href: owner ? "/friends" : `/user/${data.username}/friends` },
+		{ label: m.account_followers(), count: data.followerCount, href: owner ? "/friends?tab=followers" : `/user/${data.username}/followers` },
+		{ label: m.account_following(), count: data.followingCount, href: owner ? "/friends?tab=following" : `/user/${data.username}/following` },
+	])
+	const titles = $derived({
+		creations: m.account_creations(),
+		friends: m.nav_friends(),
+		avatar: m.account_avatar(),
+		about: m.profile_about(),
+		badges: m.profile_badges(),
+		groups: m.nav_groups(),
+		inventory: m.nav_inventory(),
 	})
-
-	// The link's text is marked inside the message, so the sentence can be translated as a whole
-	const addDescription = $derived(m.account_add_description().split(/<\/?link>/))
-
-	const rerenderFormFor = $derived(rerenderForm.for(data.username))
-	const rerenderState = $derived({
-		avatar: rerenderFormFor.result?.avatar,
-		pending: rerenderFormFor.pending > 0,
-	})
-
-	// toSorted leaves the props array unmutated during render
-	const latestComments = $derived(
-		data.comments.toSorted(
-			(a, b) => b.created.getTime() - a.created.getTime()
-		)
-	)
 </script>
-
-{#snippet groupList(title: string, groups: typeof data.groups)}
-	<div class="pt-6">
-		<h2>{title}</h2>
-		{#each groups as group, num}
-			<div class="py-2">
-				<a
-					in:fade={{ num, total: groups.length }}
-					class="card bg-darker no-underline"
-					href="/groups/{group.id}">
-					<div class="p-2">
-						<span class="float-start">
-							{group.name}
-						</span>
-						<span class="float-end">
-							<fa fa-user class="opacity-75"></fa>
-							{group.memberCount}
-						</span>
-					</div>
-				</a>
-			</div>
-		{/each}
-	</div>
-{/snippet}
 
 <Head name={data.siteName} title={data.username} />
 
-<div class="ctnr">
-	{#if moderation}
-		<div class="pb-4">
-			<div class="alert alert-red break-words text-white" role="alert">
-				{#each moderationAlert as part}
-					{#if part.bold}
-						<strong class="underline decoration-dotted decoration-gray-400 decoration-1 underline-offset-3">{#if part.moderator}<a href="/user/{encodeURIComponent(part.text)}" class="text-white no-underline">{part.text}</a>{:else if part.endDate}<Time date={part.endDate} />{:else}{part.text}{/if}</strong>
-					{:else}{part.text}{/if}
-				{/each}
-				{" "}<button
-					type="button"
-					class="text-white no-underline cursor-pointer bg-transparent border-0 p-0"
-					style="font: inherit; font-weight: bold"
-					popovertarget="moderation-reason">
-					{m.profile_moderation_see_reason()}
-				</button>
-			</div>
-		</div>
-		{#key data.username}
-			<div
-				id="moderation-reason"
-				class="light-text p-4 max-w-120"
-				popover="auto"
-				role="dialog"
-				aria-labelledby="moderation-reason-title">
-				<h2 id="moderation-reason-title" class="text-xl font-bold pb-4">
-					{m.profile_moderation_reason_title({ username: data.username })}
-				</h2>
-				<p class="whitespace-pre-wrap break-words mb-0">{moderation.note}</p>
-			</div>
-		{/key}
-	{/if}
-	<div class="card bg-darker p-4 lg:p-6">
-		<div class="grid grid-cols-[auto_1fr] items-start gap-x-4 gap-y-2 lg:grid-cols-[auto_1fr_auto] lg:gap-x-6">
-			<div class="row-span-2">
-				<div class="hidden lg:block">
-					<User
-						user={data}
-						size="7rem"
-						bg="accent"
-						image
-						rerender={rerenderState} />
-				</div>
-				<div class="lg:hidden">
-					<User
-						user={data}
-						size="6rem"
-						bg="accent"
-						image
-						rerender={rerenderState} />
-				</div>
-			</div>
-			<div class="flex min-w-0 justify-between gap-2 lg:col-span-2">
-				<div class="flex min-w-0 flex-wrap items-center gap-2">
-					<h1 class={["min-w-0 break-words mb-0", { "line-through": strikeThrough }]}>
-						{data.username}
-					</h1>
-					{#if data.follower}
-						<span class="grey-text bg-a px-2 rounded">
-							{m.account_follows_you()}
-						</span>
-					{/if}
-				</div>
-				<b class="self-start" style="color: {perms[0]}">
-					<fa class="{perms[1]} pr-1"></fa>
-					{perms[2]}
-				</b>
-			</div>
-			<div id="interactions" class="flex flex-wrap gap-x-6 gap-y-2">
-				<a
-					href="/user/{data.username}/friends"
-					class="light-text text-center no-underline">
-					{m.nav_friends()}
-					<h2>
-						{data.friendCount}
-					</h2>
-				</a>
-				<a
-					href="/user/{data.username}/followers"
-					class="light-text text-center no-underline">
-					{m.account_followers()}
-					<h2>
-						{data.followerCount}
-					</h2>
-				</a>
-				<a
-					href="/user/{data.username}/following"
-					class="light-text text-center no-underline">
-					{m.account_following()}
-					<h2>
-						{data.followingCount}
-					</h2>
-				</a>
-				<RTV amount={data.rtv} symbol={data.currencySymbol} profile />
-			</div>
-			{#if data.username !== user.username}
-				<div class="col-span-2 flex flex-wrap items-center justify-between gap-2 lg:col-span-1 lg:justify-end">
-					<Interactions {data} />
-					{#if !data.moderated}
-						<a href="/trades?with={encodeURIComponent(data.username)}" class="btn btn-secondary">
-							<fa fa-right-left class="pr-2"></fa>{m.trade_profile()}
+{#key data.id}
+	<div class="ctnr profile">
+		<Moderation {data} />
+		<ProfileLayout saved={data.layout} {titles} counts={{ creations: data.places.length, friends: data.friendCount, groups: data.groups.length }}>
+			{#snippet banner(edit, editActions, change, setChange)}
+				{const place = $derived(change?.kind === "place" ? data.places.find(item => item.id === change.id) : change ? undefined : data.bannerPlace)}
+				<div class="cover">
+					{#if change?.kind === "upload"}
+						<img {@attach previewImage(change.files[0])} alt="" />
+					{:else if place}
+						{const href = $derived(`/place/${place.id}/${encode(place.name)}`)}
+						<img src="{href}/thumbnail/{place.thumbnail}" alt="" />
+						<a class="place-link" {href} aria-label={m.profile_place_link({ name: place.name })} {@attach tooltip}>
+							<fa fa-link></fa><span class="truncate">{place.name}</span>
 						</a>
+					{:else if !change && data.profileBanner}
+						<img src="/assets/profile-cover?user={encodeURIComponent(data.id)}&version={data.profileBanner}" alt="" />
 					{/if}
-					<EllipsisMenu>
-						<ul class="p-2 rounded-3">
-							<ReportButton
-								user={data.username}
-								url="/user/{data.username}" />
-						</ul>
-					</EllipsisMenu>
+					{#if owner && editActions}<BannerForm {data} {change} onpick={setChange} />{/if}
 				</div>
-			{/if}
-		</div>
-	</div>
-	<div class="sm:grid grid-cols-2 gap-4">
-		<div>
-			{#if data.description}
-				<div class="pt-6">
-					<div class="flex justify-between">
-						<h2>{m.studio_description()}</h2>
-						{#if data.username === user.username}
-							<a
-								href="/settings"
-								class="btn light-text text-lg p-0 px-2"
-								aria-label={m.account_edit_description()}>
-								<fa fa-pencil></fa>
-							</a>
+				<header class="identity">
+					<div class="portrait">
+						<User user={data} image size="var(--size)" bg="accent"
+							rerender={{ avatar: rerender.result?.avatar, pending: !!rerender.pending }} />
+					</div>
+					<div class="name">
+						<h1 class={{ "line-through": data.moderated }}>{data.username}</h1>
+						<div class="flex flex-wrap gap-2 items-center">
+							<b style:color={perms[0]}><fa class={perms[1]}></fa> {perms[2]}</b>
+							{#if data.follower}<span class="grey-text">{m.account_follows_you()}</span>{/if}
+						</div>
+					</div>
+					<div class="stats">
+						{#each stats as stat}
+							<a href={stat.href}>{stat.label}<strong>{formatNumber(stat.count)}</strong></a>
+						{/each}
+						<RTV amount={data.rtv} symbol={data.currencySymbol} profile />
+					</div>
+					<div class="actions">
+						{#if owner && editActions}
+							{@render editActions()}
+						{:else if owner}
+							<button class="btn btn-primary" disabled={editingAbout} onclick={edit}>
+								<fa fa-pencil class="pr-2"></fa>{m.profile_edit()}
+							</button>
+							<a class="btn btn-secondary" href="/character"><fa fa-user class="pr-2"></fa>{m.profile_edit_avatar()}</a>
+						{:else}
+							<Interactions {data} />
+							<EllipsisMenu pad={false} iconClass="text-xl p-2">
+								<ul class="p-2 rounded-3">
+									<ReportButton user={data.username} url="/user/{data.username}" />
+									{#if !data.moderated}
+										<li><a href="/trades?with={encodeURIComponent(data.username)}" class="btn light-text pr-0">
+											<fa fa-right-left class="pr-2"></fa>{m.profile_trade()}
+										</a></li>
+									{/if}
+								</ul>
+							</EllipsisMenu>
 						{/if}
 					</div>
-					<p class="pl-2 pt-4 whitespace-pre-line">
-						{data.description}
-					</p>
-				</div>
-			{:else if data.username === user.username}
-				<p class="pt-6 text-center">
-					{addDescription[0]}<a href="/settings">{addDescription[1]}</a>{addDescription[2]}
-				</p>
-			{/if}
-			<div class="pt-6">
-				<h2>{m.account_avatar()}</h2>
-				<div class="card bg-darker p-4">
-					<img
-						class={[
-							"transition-opacity duration-300",
-							{ "opacity-50": rerenderFormFor.pending > 0 }
-						]}
-						src={rerenderFormFor.result?.avatarBody ||
-							`/api/avatar/${data.username}-body`}
-						alt={data.username} />
-					{#if user?.permissionLevel >= 5}
-						<form
-							{...rerenderFormFor}
-							in:fade
-							class="absolute text-right end-0 pr-4">
-							<button class="btn btn-sm btn-tertiary">
-								<fa fa-arrows-rotate></fa>
-								{m.place_thumbnail_rerender_button()}
-							</button>
-							<FormIssues formData={rerenderFormFor} class="pt-2" />
-						</form>
-					{/if}
-				</div>
-			</div>
-		</div>
-		<div>
-			<div class="pt-6">
-				<h2>{m.account_creations()}</h2>
-				{#if data.places.length > 0}
-					<Accordion id="creations" class="flex flex-col gap-2">
-						{#each data.places as place, id}
-							<AccordionItem id={String(id)} title={place.name}>
-								<ProfilePlace {place} />
-							</AccordionItem>
+				</header>
+			{/snippet}
+
+			{#snippet children(key, controls, editingLayout)}
+				{#if key === "creations"}
+					<Carousel title={titles.creations} {controls} expandable={data.places.length > 0}>
+						{#each data.places as place, num (place.id)}
+							<Place {place} {num} total={data.places.length} />
+						{:else}
+							<p class="empty">{m.account_no_creations()}</p>
 						{/each}
-					</Accordion>
+					</Carousel>
+				{:else if key === "friends"}
+					<div class="friends">
+						<Carousel title={titles.friends} {controls} href={stats[0].href} action={m.account_see_all()}>
+							{#each data.friendPreview as friend (friend.username)}
+								<Friend {friend} profile />
+							{:else}
+								<p class="empty">{m.profile_empty_friends()}</p>
+							{/each}
+						</Carousel>
+					</div>
+				{:else if key === "groups"}
+					<div class="groups">
+						<Carousel title={titles.groups} {controls} expandable={data.groups.length > 0}>
+							{#each data.groups as group, num (group.id)}
+								<Group {group} {num} total={data.groups.length} />
+							{:else}
+								<p class="empty">{m.profile_empty_groups()}</p>
+							{/each}
+						</Carousel>
+					</div>
 				{:else}
-					<h3 class="text-center pt-6">{m.account_no_creations()}</h3>
-				{/if}
-			</div>
-		</div>
-		{#if data.groupsOwned.length > 0}
-			{@render groupList(m.account_groups_owned(), data.groupsOwned)}
-		{/if}
-		{#if data.groups.length > 0}
-			{@render groupList(m.account_groups_in(), data.groups)}
-		{/if}
-		<div class="col-span-2">
-			{#if latestComments.length > 0}
-				<h2 class="pt-6">{m.account_latest_comments()}</h2>
-				<div class="grid md:grid-cols-2 gap-4">
-					{#each latestComments as comment, num}
-						<div
-							in:fade={{
-								num,
-								total: latestComments.length,
-								max: 9
-							}}
-							class="card bg-darker p-3 h-full">
-							<div class="flex pb-2 justify-between">
-								<User
-									user={data}
-									size="2rem"
-									full
-									image
-									{strikeThrough}
-									bg="accent" />
-								<span class="italic">
-									<Time date={comment.created} />
-								</span>
-							</div>
-							<p class="text-start mb-0">
-								{comment.content}
-							</p>
+					{@render controls()}
+					{#if key === "avatar"}
+						<div class="avatar">
+							<img draggable="false" class={{ "opacity-50": rerender.pending > 0 }} src={rerender.result?.avatarBody || `/api/avatar/${data.username}-body`} alt={data.username} />
+							{#if data.user.permissionLevel >= 5}
+								<form {...rerender} class="absolute end-3 top-3">
+									<button class="btn btn-sm btn-tertiary" aria-label={m.place_thumbnail_rerender_button()} {@attach tooltip} disabled={!!rerender.pending}>
+										<fa fa-arrows-rotate></fa>
+									</button>
+									<FormIssues formData={rerender} />
+								</form>
+							{/if}
 						</div>
-					{/each}
-				</div>
-			{/if}
-		</div>
+					{:else if key === "about"}
+						<About owner={owner && !editingLayout} description={data.description} created={data.created}
+							bind:editing={() => editingAbout, value => aboutOwner = value ? data.id : undefined} />
+					{:else if key === "badges"}
+						<p class="empty badges">{m.profile_empty_badges()}</p>
+					{:else if key === "inventory"}
+						<div class="pt-4">
+							<Inventory url={data.url} symbol={data.currencySymbol} username={owner ? undefined : data.username} />
+						</div>
+					{/if}
+				{/if}
+			{/snippet}
+		</ProfileLayout>
 	</div>
-	<section class="pt-6">
-		<h2 class="pb-4">{m.profile_inventory_heading({ username: data.username })}</h2>
-		<Inventory
-			url={data.url}
-			symbol={data.currencySymbol}
-			username={data.username === user.username ? undefined : data.username} />
-	</section>
-</div>
+{/key}
+
+<style>
+	:global(main:has(> .profile)) { padding-top: 24px; }
+	.profile {
+		--muted: #b6b3c1;
+		--link: #c1acf9;
+		max-width: 70rem;
+		font-size: 16px;
+		color: var(--light-text);
+	}
+	.profile :global(:focus-visible) { outline: 2px solid var(--link); outline-offset: 2px; }
+	.cover { position: relative; background: var(--accent) url("/profile-cover.png") center / cover; aspect-ratio: 6; min-height: 142px; border-radius: 14px; }
+	.place-link {
+		position: absolute;
+		right: 14px;
+		bottom: 14px;
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		max-width: 55%;
+		padding: 9px 13px;
+		border-radius: 8px;
+		color: white;
+		font-size: 14px;
+		font-weight: 550;
+		background: #100f16e6;
+		text-decoration: none;
+	}
+	.place-link:hover { background: #352459; }
+
+	.cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+	.identity {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto auto;
+		align-items: center;
+		gap: 18px;
+		padding: 10px 14px 0;
+	}
+	.portrait {
+		position: relative;
+		--size: 140px;
+		margin-top: -64px;
+		border-radius: 50%;
+		border: 5px solid var(--background);
+		background: var(--background);
+	}
+	.name { display: grid; gap: 4px; font-size: 14px; overflow-wrap: anywhere; }
+	h1 { font-size: 30px; font-weight: 650; letter-spacing: -.8px; }
+	.stats, .actions { display: flex; align-items: center; }
+	.stats { gap: 22px; font-size: 13px; text-align: center; }
+	.stats a, .stats :global(.tooltip) { color: var(--muted); text-decoration: none; }
+	.stats strong, .stats :global(h2) { display: block; padding-top: 3px; color: var(--light-text); font-size: 21px; line-height: 1.2; font-weight: 650; }
+	.stats a:hover strong { color: var(--link); }
+	.actions { gap: 9px; }
+	.actions > .btn { text-align: center; white-space: nowrap; }
+	.friends { container-type: inline-size; --track-gap: 0px; --fade: 0px; }
+	.groups { --track-gap: 20px; }
+	.avatar { position: relative; display: grid; place-items: center; height: 396px; background: var(--accent); border-radius: 12px; margin-top: 14px; }
+	.avatar img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+	.empty { display: grid; place-items: center; width: 100%; text-align: center; min-height: 86px; padding: 0; }
+	.badges { min-height: 170px; }
+	@media (max-width: 1023px) {
+		.identity { grid-template-columns: auto minmax(0, 1fr); gap: 16px 12px; padding: 8px 0 0; }
+		.portrait { --size: 96px; margin-top: -46px; border-width: 4px; }
+		.stats, .actions { grid-column: 1 / -1; }
+		.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+		.actions > .btn { flex: 1; }
+		.name { font-size: 13px; }
+		h1 { font-size: 25px; }
+	}
+	@media (max-width: 767px) {
+		:global(main:has(> .profile)) { padding-top: 0; }
+		.cover { aspect-ratio: auto; border-radius: 0; margin-inline: -1rem; }
+		.profile { font-size: 15px; }
+		.stats { font-size: 12px; }
+		.stats strong, .stats :global(h2) { font-size: 19px; }
+		.actions > .btn { padding-inline: 6px; }
+		.groups { --group-size: 158px; --group-padding: 14px; --track-gap: 12px; }
+		.avatar { height: 332px; }
+		.badges { min-height: 110px; }
+	}
+</style>

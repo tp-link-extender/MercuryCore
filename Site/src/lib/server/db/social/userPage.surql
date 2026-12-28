@@ -1,5 +1,3 @@
-# You could start with five or six queries, or ~just one~
-
 # Only the fields the profile page shows, which its template reads
 SELECT
 	record::id(id) AS id,
@@ -20,12 +18,15 @@ SELECT
 		LIMIT 1)[0]
 	} AS moderation,
 	fn::currentContent($this.description) AS description,
-	(SELECT
-		created,
-		fn::currentContent($this.content) AS content
-	FROM $parent->createdComment->comment
-	ORDER BY created DESC, id DESC
-	LIMIT 40) AS comments,
+	created,
+	profileLayout,
+	profileBanner,
+	IF bannerPlace IS NOT NONE AND bannerPlace.deleted = false AND bannerPlace.privateServer = false {
+		{ id: record::id(bannerPlace), name: bannerPlace.name }
+	} AS bannerPlace,
+	id = $user AND pendingBanner IS NOT NONE AS bannerPending,
+	(SELECT username, status, !!(<-moderation[WHERE active = true]) AS moderated FROM array::distinct(array::concat($parent->friends->user, $parent<-friends<-user))
+		WHERE fn::userVisible(id, $includeModerated) ORDER BY username LIMIT 10) AS friendPreview,
 
 	count(SELECT VALUE id FROM array::distinct(array::concat($parent->friends->user, $parent<-friends<-user))
 		WHERE fn::userVisible(id, $includeModerated)) AS friendCount,

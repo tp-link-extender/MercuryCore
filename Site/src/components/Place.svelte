@@ -1,8 +1,8 @@
 <script lang="ts">
-	// Link to a place used on Home, Search and in Studio.
-
 	import fade from "#lib/fade.ts"
+	import { formatNumber } from "#lib/i18n.ts"
 	import { likePercentage } from "#lib/like2.ts"
+	import { tooltip } from "#lib/ui/tooltip.ts"
 	import { encode } from "#lib/urlName.ts"
 
 	const {
@@ -11,14 +11,13 @@
 		num,
 		total
 	}: {
-		place: { id: number; name: string; thumbnail: string } | {
+		place: { id: number; name: string; thumbnail: string } | ({
 			id: number
 			name: string
 			likeCount: number
 			dislikeCount: number
 			playerCount: number
-			iconVersion: string
-		}
+		} & ({ iconVersion: string } | { thumbnail: number }))
 		href?: string
 		num: number
 		total: number
@@ -30,36 +29,38 @@
 			? Math.floor(likePercentage(place.likeCount, place.dislikeCount))
 			: Number.NaN
 	)
-	const image = $derived(
-		"thumbnail" in place
-			? place.thumbnail
-			: `/place/${place.id}/${slug}/icon?v=${place.iconVersion}`
-	)
+	const url = $derived(`/place/${place.id}/${slug}`)
+	const wide = $derived("thumbnail" in place && typeof place.thumbnail === "number")
+	const image = $derived.by(() => {
+		if ("iconVersion" in place) return `${url}/icon?v=${place.iconVersion}`
+		if (typeof place.thumbnail === "string") return place.thumbnail
+		return `${url}/thumbnail/${place.thumbnail}`
+	})
 </script>
 
 <a
-	in:fade|global={{ num, total }}
-	class="rounded-3 text-center light-text no-underline"
-	title={"thumbnail" in place ? place.name : undefined}
-	href={href ?? `/place/${place.id}/${slug}`}>
+	in:fade|global={wide ? { duration: 0 } : { num, total }}
+	class={["rounded-3 light-text no-underline", wide ? "wide" : "text-center"]}
+	{@attach tooltip} data-tooltip={"thumbnail" in place ? place.name : undefined}
+	href={href ?? url}>
 	<div class="place-preview rounded-1 mb-2 overflow-hidden bg-black">
 		<img
 			src={image}
 			loading="lazy"
-			alt={place.name}
+			alt={wide ? "" : place.name}
 			class="w-full h-full" />
 	</div>
-	<p class="mb-0 pb-1">
+	<p class={["mb-0 pb-1", { "truncate font-semibold": wide }]}>
 		{place.name}
 	</p>
 	{#if "playerCount" in place}
-		<span class="float-start pl-1 pt-1">
+		<span class={wide ? "pr-4" : "float-start pl-1 pt-1"}>
 			<fa fa-thumbs-up class="opacity-75"></fa>
-			{Number.isNaN(ratio) ? "--" : ratio}%
+			{Number.isNaN(ratio) ? "--" : formatNumber(ratio)}%
 		</span>
-		<span class="float-end pr-1 pt-1">
+		<span class={wide ? "" : "float-end pr-1 pt-1"}>
 			<fa fa-user class="opacity-75"></fa>
-			{place.playerCount}
+			{formatNumber(place.playerCount)}
 		</span>
 	{/if}
 </a>
@@ -89,4 +90,9 @@
 			height: 100%;
 		}
 	}
+	.wide { width: max(154px, calc((100% - 36px) / 3.55)); min-width: 0; }
+	.wide .place-preview { aspect-ratio: 16 / 9; border-radius: 11px; }
+	.wide img { object-fit: cover; }
+	.wide:hover p { color: var(--link); }
+	.wide span { color: var(--muted); font-size: 13px; }
 </style>

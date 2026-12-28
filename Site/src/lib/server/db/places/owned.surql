@@ -1,6 +1,6 @@
 SELECT
 	record::id(id) AS id,
-	iconVersion,
+	privateServer,
 	name,
 	count(
 		SELECT 1 FROM $parent<-playing WHERE active

@@ -33,13 +33,16 @@ export interface Notice {
 export type Relation = "followers" | "following" | "friends"
 
 export interface UserPage extends UserWithModeration {
-	comments: { content: string; created: Date }[]
+	bannerPending: boolean
+	bannerPlace?: { id: number; name: string }
+	created: Date
 	description: string | null
 	follower: boolean
 	followerCount: number
 	following: boolean
 	followingCount: number
 	friendCount: number
+	friendPreview: UserWithModeration[]
 	friends: boolean
 	groups: { id: string; memberCount: number; name: string }[]
 	id: string
@@ -52,6 +55,8 @@ export interface UserPage extends UserWithModeration {
 	} | null
 	outgoingRequest: boolean
 	permissionLevel: number
+	profileBanner?: string
+	profileLayout?: string
 }
 
 const relationQueries = Object.freeze({

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tooltip } from "#lib/ui/tooltip.ts"
 	import Head from "#components/Head.svelte"
 	import NavbarShell from "#components/NavbarShell.svelte"
 	import Place from "#components/Place.svelte"
@@ -85,7 +86,7 @@
 				<a class={["new", !canCreate && "disabled"]}
 					href={canCreate ? createUrl : undefined}
 					aria-disabled={!canCreate || undefined}
-					title={creationIssue}
+					{@attach tooltip} data-tooltip={creationIssue}
 					role={canCreate ? undefined : "link"}>
 					<div class="place-preview"></div>
 					<span class="plus" aria-hidden="true"></span>

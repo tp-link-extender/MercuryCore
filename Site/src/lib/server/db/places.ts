@@ -48,11 +48,11 @@ export async function studioPlacesOf(ids: number[]): Promise<StudioPlace[]> {
 
 export interface OwnedPlace {
 	dislikeCount: number
-	iconVersion: string
 	id: number
 	likeCount: number
 	name: string
 	playerCount: number
+	privateServer: boolean
 }
 
 /** A place as its page shows it, to the user who's looking at it. */
@@ -313,11 +313,11 @@ export async function ownedPlacesOf(
 	ids: number[],
 	isOwnProfile: boolean
 ): Promise<OwnedPlace[]> {
-	const [rows] = await dbQuery<PlaceIconRow<OwnedPlace>[][]>(
-		ownedPlacesQuery,
-		{ ids: ids.map(id => Record("place", id)), isOwnProfile }
-	)
-	return withPlaceIconVersions(rows)
+	const [rows] = await dbQuery<OwnedPlace[][]>(ownedPlacesQuery, {
+		ids: ids.map(id => Record("place", id)),
+		isOwnProfile,
+	})
+	return rows
 }
 
 export interface PendingThumbnail {
