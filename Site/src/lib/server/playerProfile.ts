@@ -1,5 +1,6 @@
 import { SaxesParser } from "saxes"
 import { InvalidStoreRequestError } from "./dataStore.ts"
+import { escapeXml } from "./xmlTemplate.ts"
 
 // Native LoadData also signals DataReady on transport failure. Only a successful
 // response contains this reserved key. Keep it so clearing the last key still
@@ -12,8 +13,14 @@ function check(ok: unknown): asserts ok {
 	if (!ok) throw new InvalidStoreRequestError()
 }
 
-// Validate the engine's web table without rebuilding the instance serialisation.
-function validate(xml: string, saving = false): string {
+// XML readers normalize literal carriage returns to line feeds. Preserve a
+// numeric character reference across repeated save and load cycles.
+const text = (value: string): string =>
+	escapeXml(value).replaceAll("\r", "&#13;")
+
+// Rebuild the table on both paths. Even profiles saved by an older host must
+// never send instance XML to the engine's object deserializer.
+function scalarTable(xml: string, saving = false): string {
 	check(
 		Buffer.byteLength(xml) <= 262144 &&
 			!xml.includes("<!") &&
@@ -22,11 +29,11 @@ function validate(xml: string, saving = false): string {
 	const parser = new SaxesParser()
 	const stack: string[] = []
 	const keys = new Set<string>()
+	const entries: string[] = []
 	let key = ""
 	let kind = ""
 	let value = ""
-	let instance = false
-	let items = 0
+	let hasKey = false
 	let ready = false
 	let nodes = 0
 	parser.on("opentag", tag => {
@@ -44,11 +51,12 @@ function validate(xml: string, saving = false): string {
 			key = ""
 			kind = ""
 			value = ""
-			instance = false
-			items = 0
+			hasKey = false
 		} else if (depth === 2) {
-			if (name === "Key") check(!key && !kind)
-			else {
+			if (name === "Key") {
+				check(!hasKey && !kind)
+				hasKey = true
+			} else {
 				check(name === "Value" && key && !kind && !keys.has(key))
 				keys.add(key)
 				kind = tag.attributes.Type
@@ -56,33 +64,14 @@ function validate(xml: string, saving = false): string {
 					["boolean", "string", "number", "instance"].includes(kind)
 				)
 			}
-		} else {
-			check(kind === "instance" && stack[2] === "Value")
-			if (depth === 3) {
-				check(
-					!instance &&
-						name === "roblox" &&
-						tag.attributes.version === "4"
-				)
-				instance = true
-			}
-			if (depth === 4) check(name === "External" || name === "Item")
-			if (name === "Item") {
-				check(stack[depth - 1] === "Item" || depth === 4)
-				if (depth === 4) check(++items === 1)
-				check(
-					/^[A-Za-z][A-Za-z0-9]*$/.test(tag.attributes.class ?? "") &&
-						!/script/i.test(tag.attributes.class)
-				)
-			}
-			check(name !== "ProtectedString")
-		}
+		} else check(kind === "instance" && stack[2] === "Value")
 		stack.push(name)
 	})
 	parser.on("text", text => {
 		if (stack.length === 3 && stack[2] === "Key") key += text
-		else if (stack.length === 3 && stack[2] === "Value") value += text
-		else if (stack.length < 4) check(!text.trim())
+		else if (stack.length === 3 && stack[2] === "Value") {
+			if (kind !== "instance") value += text
+		} else if (stack.length < 4) check(!text.trim())
 	})
 	parser.on("closetag", () => {
 		if (stack.length === 2) {
@@ -90,9 +79,11 @@ function validate(xml: string, saving = false): string {
 			if (kind === "boolean") check(value === "true" || value === "false")
 			if (kind === "number")
 				check(value.trim() !== "" && Number.isFinite(Number(value)))
-			if (kind === "instance")
-				check(instance && items === 1 && !value.trim())
 			if (key === marker) ready = kind === "boolean" && value === "true"
+			if (kind !== "instance")
+				entries.push(
+					`<Entry><Key>${text(key)}</Key><Value Type="${kind}">${text(value)}</Value></Entry>`
+				)
 		}
 		stack.pop()
 	})
@@ -102,12 +93,15 @@ function validate(xml: string, saving = false): string {
 		throw new InvalidStoreRequestError()
 	}
 	check(ready)
-	return saving && keys.size === 1 ? "<Table></Table>" : xml
+	if (saving && entries.length === 1) return "<Table></Table>"
+	const table = `<Table>${entries.join("")}</Table>`
+	check(Buffer.byteLength(table) <= 262144)
+	return table
 }
 
 export function profileXML(bytes: Uint8Array): string {
 	try {
-		return validate(
+		return scalarTable(
 			new TextDecoder("utf-8", { fatal: true }).decode(bytes),
 			true
 		)
@@ -117,4 +111,4 @@ export function profileXML(bytes: Uint8Array): string {
 }
 
 export const withLoadMarker = (xml: string): string =>
-	validate(xml === "<Table></Table>" ? initial : xml)
+	scalarTable(xml === "<Table></Table>" ? initial : xml)
