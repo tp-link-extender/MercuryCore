@@ -41,7 +41,7 @@
 	"DFFlagBrickColorParseNonDeprecatedMatchEnabled": "True",
 	"DFFlagBroadcastServerOnAllInterfaces": "True",
 	"DFFlagBulletFixCacheReuse": "True",
-	"DFFlagCachedPoseInitialized": "True",
+	"DFFlagCachedPoseInitialized": "False",
 	"DFFlagCatchThrottledVelocityComponents": "True",
 	"DFFlagCFrameRightAndUpVectors": "True",
 	"DFFlagCharacterAppearanceLoadedEnabled": "True",
