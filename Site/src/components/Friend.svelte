@@ -1,6 +1,5 @@
 <script lang="ts">
 	import User from "#components/User.svelte"
-	import { tooltip } from "#lib/ui/tooltip.ts"
 
 	const { friend, profile = false }: {
 		friend: UserWithModeration
@@ -8,7 +7,7 @@
 	} = $props()
 </script>
 
-<a class:profile href="/user/{friend.username}" aria-label={friend.username} {@attach tooltip}>
+<a class:profile href="/user/{friend.username}" aria-label={friend.username}>
 	<User user={friend} image size="var(--headshot)" bg="accent" />
 	<span class={["truncate max-w-full", { "line-through": friend.moderated }]}>{friend.username}</span>
 </a>
