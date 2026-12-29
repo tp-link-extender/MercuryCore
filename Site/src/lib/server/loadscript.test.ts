@@ -260,6 +260,7 @@ describe("buildLoadscript", () => {
 		const script = buildLoadscript(hostTemplate ?? "", {
 			BASE_URL: "www.example.com",
 			MAP_LOCATION: "rbxasset://maps/CoolMap.rbxl",
+			PERSISTENCE_URL: "http://127.0.0.1:64990/studio/test/",
 			PLACE_ID: luaId(123),
 			SERVER_PORT: 53640,
 			SERVER_PRESENCE_URL: "https://www.example.com/game/serverpresence",
@@ -267,6 +268,13 @@ describe("buildLoadscript", () => {
 		})
 
 		expect(script).not.toContain("_MAP_LOCATION")
+		expect(script).toContain("http://127.0.0.1:64990/studio/test/")
+		expect(script.indexOf("GetGlobalDataStore")).toBeGreaterThan(
+			script.indexOf("game:Load")
+		)
+		expect(script.indexOf("GetGlobalDataStore")).toBeLessThan(
+			script.indexOf("ScriptsDisabled=false")
+		)
 		expect(script).not.toContain("_SERVER_TICKET")
 		expect(script).toContain('"rbxasset://maps/CoolMap.rbxl"')
 		expect(script).toContain('"test-ticket"')

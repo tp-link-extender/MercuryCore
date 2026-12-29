@@ -25,5 +25,9 @@ export function buildStudioHost(
 	const values = studioHostValues(domain)
 	return template === "host2016"
 		? buildNamedLoadscript("host2016", values)
-		: buildNamedLoadscript("host", { ...values, SERVER_PRESENCE_URL: "" })
+		: buildNamedLoadscript("host", {
+				...values,
+				PERSISTENCE_URL: "",
+				SERVER_PRESENCE_URL: "",
+			})
 }

@@ -76,3 +76,9 @@ export const removeFlag = async (name: string): Promise<boolean> => {
 	const [removed] = await dbQuery<FlagRow[][]>(removeQuery, { name })
 	return removed.length > 0
 }
+
+// Legacy hosts log credentials and save contents at verbose levels, including on older databases.
+export const clientFlags = async (): Promise<Flags> => ({
+	...(await loadFlags()),
+	FLogDataStore: "0",
+})

@@ -248,8 +248,14 @@ export async function regeneratePrivateTicket(id: number): Promise<void> {
 }
 
 /** Only the Orbiter can request a new launch. Previous credentials stop working immediately. */
-export const issueRuntimeTicket = (id: number): Promise<string | undefined> =>
-	dbQueryOne<string>(serverTicketQuery, { place: Record("place", id) })
+export const issueRuntimeTicket = (
+	id: number,
+	launch: string | null
+): Promise<string | undefined> =>
+	dbQueryOne<string>(serverTicketQuery, {
+		launch,
+		place: Record("place", id),
+	})
 
 /**
  * Finds the games on a page of the game list, most players first.

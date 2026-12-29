@@ -5,6 +5,7 @@ import type { LoadscriptValue } from "./loadscript.ts"
 export type HostValues = {
 	BASE_URL: LoadscriptValue
 	MAP_LOCATION: LoadscriptValue
+	PERSISTENCE_URL: LoadscriptValue
 	PLACE_ID: LoadscriptValue
 	SERVER_PORT: LoadscriptValue
 	SERVER_PRESENCE_URL: LoadscriptValue
