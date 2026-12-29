@@ -365,7 +365,7 @@
 	.compact .bubble { padding: 8px 10px; font-size: 14px; border-radius: 16px; }
 	.compact .caption { line-clamp: 2; -webkit-line-clamp: 2; }
 	.compact .bubble::before { left: calc(50% - 23px); }
-	.compact .bubble::after { left: calc(50% - 29px); }
+	.compact .bubble::after { left: calc(50% - 10px); }
 	dialog {
 		width: min(416px, 100% - 32px);
 		max-height: 90dvh;
