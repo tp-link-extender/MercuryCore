@@ -5,7 +5,10 @@ import { Place, User } from "economy/types"
 import { m } from "#lib/paraglide/messages.js"
 import { createGame, InvalidPlaceUploadError } from "#lib/server/createGame.ts"
 import { publicationOf } from "#lib/server/db/places.ts"
-import { PlaceLimitReachedError } from "#lib/server/placeFile.ts"
+import {
+	InsufficientPlaceFundsError,
+	PlaceLimitReachedError,
+} from "#lib/server/placeFile.ts"
 import { placeAvailability } from "#lib/server/placeLimit.ts"
 import { maxPlayersTest } from "#lib/typeTests.ts"
 import { gallery } from "../places/gallery.ts"
@@ -103,6 +106,8 @@ export async function POST(event: RequestEvent): Promise<Response> {
 		)
 		return published(game)
 	} catch (err) {
+		if (err instanceof InsufficientPlaceFundsError)
+			error(402, m.place_insufficient_funds())
 		if (err instanceof PlaceLimitReachedError && limit !== undefined)
 			error(409, m.place_creation_limit({ limit }))
 		if (err instanceof InvalidPlaceUploadError)

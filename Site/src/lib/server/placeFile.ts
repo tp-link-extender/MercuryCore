@@ -90,7 +90,7 @@ export async function provisionBaseplate(
 	createRecord: (id: number) => Promise<void>,
 	purchase: (
 		id: number
-	) => Promise<"created" | "rejected" | "unknown" | "limit">,
+	) => Promise<"created" | "rejected" | "unknown" | "limit" | "funds">,
 	discardRecord: (id: number) => Promise<void>,
 	root = "../data"
 ): Promise<number> {
@@ -131,6 +131,7 @@ export async function provisionBaseplate(
 		await discardRecord(id)
 		await rm(path, { force: true })
 		if (result === "limit") throw new PlaceLimitReachedError()
+		if (result === "funds") throw new InsufficientPlaceFundsError()
 		throw new Error("Economy rejected place creation")
 	}
 	throw new Error("Could not reserve an unused place ID")
@@ -138,4 +139,8 @@ export async function provisionBaseplate(
 
 export class PlaceLimitReachedError extends Error {
 	override name = "PlaceLimitReachedError"
+}
+
+export class InsufficientPlaceFundsError extends Error {
+	override name = "InsufficientPlaceFundsError"
 }

@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import {
+	InsufficientPlaceFundsError,
 	isPlaceFileHeader,
 	provisionBaseplate,
 	savePlaceUpload,
@@ -208,7 +209,7 @@ describe("provisionBaseplate", () => {
 		expect(await readdir(`${root}/places`)).toEqual([])
 	})
 
-	for (const outcome of ["rejected", "unknown", "limit"] as const)
+	for (const outcome of ["rejected", "unknown", "limit", "funds"] as const)
 		test(`only a definitive refusal discards the place (outcome: ${outcome})`, async () => {
 			await Bun.write(
 				`${root}/server/templates/2013/baseplate.rbxl`,
@@ -223,7 +224,9 @@ describe("provisionBaseplate", () => {
 				discard,
 				root
 			)
-			expect(await result.catch(failure)).toBeInstanceOf(Error)
+			expect(await result.catch(failure)).toBeInstanceOf(
+				outcome === "funds" ? InsufficientPlaceFundsError : Error
+			)
 			const [[id]] = create.mock.calls
 			if (outcome !== "unknown") expect(discard).toHaveBeenCalledWith(id)
 			else expect(discard).not.toHaveBeenCalled()

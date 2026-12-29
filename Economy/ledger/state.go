@@ -6,6 +6,8 @@ import (
 	"maps"
 )
 
+var ErrInsufficientQuantity = errors.New("insufficient quantity")
+
 type State struct {
 	pending map[string]Trade
 	ownerItems map[Owner]*Items
@@ -351,7 +353,7 @@ func (s State) CanApply(t Transfer) error {
 				}
 			}
 			if send.Owner != nil && s.manyOf(send.Owner, com) < qty {
-				errs = append(errs, fmt.Errorf("insufficient quantity of item %v for user %s", com, send.Owner))
+				errs = append(errs, fmt.Errorf("%w of item %v for user %s", ErrInsufficientQuantity, com, send.Owner))
 			}
 		}
 

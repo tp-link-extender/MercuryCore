@@ -156,6 +156,8 @@ describe("createPlaceAt", () => {
 	})
 
 	test("only a definite rejection permits cleanup", async () => {
+		const insufficient = stub(() => new Response(null, { status: 402 }))
+		expect(await createPlaceAt(insufficient.fetchFn, user, place)).toBe("funds")
 		const refusal = stub(() => new Response(null, { status: 400 }))
 		expect(await createPlaceAt(refusal.fetchFn, user, place)).toBe("rejected")
 		expect(refusal.calls).toHaveLength(1)

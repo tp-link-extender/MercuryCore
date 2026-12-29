@@ -411,7 +411,7 @@ export async function createPlaceAt(
 	u: User,
 	p: Place,
 	unlimited = false
-): Promise<"created" | "rejected" | "unknown" | "limit"> {
+): Promise<"created" | "rejected" | "unknown" | "limit" | "funds"> {
 	const { outcome, status } = await createAt(
 		f,
 		unlimited ? "createPlaceAtUnlimited" : "createPlaceAt",
@@ -419,6 +419,7 @@ export async function createPlaceAt(
 		p
 	)
 	if (outcome === "done") return "created"
+	if (status === 402) return "funds"
 	return status === 409 ? "limit" : outcome
 }
 

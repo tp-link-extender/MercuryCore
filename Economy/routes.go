@@ -201,6 +201,11 @@ func (e *EconomyServer) acknowledgeCreated(w http.ResponseWriter, u User, item C
 		err = nil
 	}
 
+	if _, place := item.(Place); place && (errors.Is(err, ErrInsufficientQuantity) || errors.Is(err, ErrTradeFunds)) {
+		fail(w, http.StatusPaymentRequired, "insufficient available currency")
+		return
+	}
+
 	acknowledge(w, "create "+item.String(), err)
 }
 

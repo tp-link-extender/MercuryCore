@@ -16,10 +16,16 @@
 
 <h1 class="ctnr">{m.place_create_title()}</h1>
 
-{#if data.creationIssue}
-	<p role="alert" class="ctnr pt-12 text-red-500">{data.creationIssue}</p>
+{#if data.creationIssue || data.price === undefined}
+	<p role="alert" class="ctnr pt-12 text-red-500">{data.creationIssue ?? m.studio_price_unavailable()}</p>
 {:else}
-	<Form {formData} class="ctnr pt-12 light-text" submit="<fa fa-plus></fa> {m.place_create_submit()}">
+	<Form
+		{formData}
+		class="ctnr pt-12 light-text"
+		submit="<fa fa-plus></fa> {m.place_create_submit({
+			price: `${data.currencySymbol}${formatNumber(data.price)}`,
+		})}">
+		<input {...formData.fields.price.as("hidden", data.price.toString())} />
 		<Input
 			{formData}
 			name="name"

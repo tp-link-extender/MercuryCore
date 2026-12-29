@@ -731,6 +731,42 @@ func TestCreatePackageSourceRejectsLimitedOverHTTP(t *testing.T) {
 	}
 }
 
+func TestPlaceCreationFunds(t *testing.T) {
+	for _, route := range []string{"createPlaceAt", "createPlaceAtUnlimited"} {
+		t.Run(route, func(t *testing.T) {
+			srv, e := testServer(t)
+			defer srv.Close()
+
+			user := User{Id: "creator"}
+			place := NewPlace(123456789)
+			check := func(want int) {
+				t.Helper()
+				body := &bytes.Buffer{}
+				SerialiseItem(user, body)
+				SerialiseItem(place, body)
+				res := post(t, srv, route, body)
+				res.Body.Close()
+				if res.StatusCode != want {
+					t.Fatalf("got status %d, want %d", res.StatusCode, want)
+				}
+			}
+
+			check(http.StatusPaymentRequired)
+			if e.OwnsOne(user, place) {
+				t.Fatal("a refused purchase granted ownership")
+			}
+			if _, err := e.MintCurrency(user, e.PlacePrice); err != nil {
+				t.Fatal(err)
+			}
+			check(http.StatusNoContent)
+			check(http.StatusNoContent)
+			if !e.OwnsOne(user, place) || e.Balance(user) != 0 {
+				t.Fatal("expected exactly 1 charge, including the retry at zero balance")
+			}
+		})
+	}
+}
+
 func TestCreatePlaceAt(t *testing.T) {
 	srv, e := testServer(t)
 
