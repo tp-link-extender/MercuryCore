@@ -44,7 +44,14 @@ export async function GET({ request, url }: RequestEvent) {
 	)
 		return no(403)
 
-	if (!(await consumeJoinSession(ticket))) return no(409)
+	if (
+		!(await consumeJoinSession(
+			ticket,
+			url.searchParams.get("serverTicket"),
+			request.headers.get("X-Mercury-Store-Launch")
+		))
+	)
+		return no(409)
 
 	return new Response("OK", {
 		headers: { "Cache-Control": "no-store" },

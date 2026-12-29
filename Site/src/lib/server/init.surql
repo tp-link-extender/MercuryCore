@@ -30,6 +30,23 @@ DEFINE TABLE OVERWRITE auditLog SCHEMAFULL TYPE NORMAL;
 	DEFINE FIELD OVERWRITE note ON auditLog TYPE string;
 	DEFINE FIELD OVERWRITE user ON auditLog TYPE record<user>;
 
+DEFINE TABLE OVERWRITE playerProfile SCHEMAFULL TYPE NORMAL;
+	# The key is [place ID, Mercury account ID]. Session is a digest, never a ticket.
+	DEFINE FIELD OVERWRITE id ON playerProfile TYPE array;
+	DEFINE FIELD OVERWRITE xml ON playerProfile TYPE string;
+	DEFINE FIELD OVERWRITE session ON playerProfile TYPE string;
+	DEFINE FIELD OVERWRITE joined ON playerProfile TYPE datetime;
+	DEFINE FIELD OVERWRITE player ON playerProfile TYPE int;
+	DEFINE FIELD OVERWRITE sequence ON playerProfile TYPE int;
+
+# Temporary ownership and ordering survive clears without consuming profile quota.
+DEFINE TABLE OVERWRITE profileLease SCHEMAFULL TYPE NORMAL;
+	DEFINE FIELD OVERWRITE id ON profileLease TYPE array;
+	DEFINE FIELD OVERWRITE session ON profileLease TYPE string;
+	DEFINE FIELD OVERWRITE joined ON profileLease TYPE datetime;
+	DEFINE FIELD OVERWRITE player ON profileLease TYPE int;
+	DEFINE FIELD OVERWRITE sequence ON profileLease TYPE int;
+
 DEFINE TABLE OVERWRITE dataStoreEntry SCHEMAFULL TYPE NORMAL;
 	# The record ID is [place ID, kind, scope, store name, entry key].
 	DEFINE FIELD OVERWRITE id ON dataStoreEntry TYPE array;
@@ -205,6 +222,8 @@ DEFINE TABLE OVERWRITE place SCHEMAFULL TYPE NORMAL;
 	DEFINE FIELD OVERWRITE storeKeys ON place TYPE option<int>;
 	DEFINE FIELD OVERWRITE storeBytes ON place TYPE option<int>;
 	DEFINE FIELD OVERWRITE storeRevision ON place TYPE option<int>;
+	DEFINE FIELD OVERWRITE profileCount ON place TYPE option<int>;
+	DEFINE FIELD OVERWRITE profileBytes ON place TYPE option<int>;
 	DEFINE FIELD OVERWRITE customThumbnail ON place TYPE bool DEFAULT false
 		MIGRATE EXISTING ROWS AS placeCustomThumbnail USING $value ?? false FALLBACK false;
 	DEFINE FIELD OVERWRITE thumbnailTask ON place TYPE option<record<render>>;
@@ -233,6 +252,13 @@ DEFINE TABLE OVERWRITE place SCHEMAFULL TYPE NORMAL;
 COMMIT TRANSACTION;
 DEFINE INDEX IF NOT EXISTS placePublicationI ON place FIELDS publicationKey UNIQUE;
 
+DEFINE EVENT OVERWRITE retireProfiles ON TABLE place
+	WHEN $before.storeLaunch != NONE AND ($before.storeLaunch != $after.storeLaunch OR $after.deleted)
+	THEN {
+		LET $placeId = record::id($before.id);
+		DELETE profileLease:[$placeId]..[$placeId + 1] RETURN NONE;
+	};
+
 DEFINE TABLE OVERWRITE playing SCHEMAFULL TYPE RELATION FROM user TO place ENFORCED;
 	DEFINE FIELD OVERWRITE id ON playing TYPE string;
 	# A play ticket can only be used shortly after it's created. Tickets from before this field existed get the epoch, so they are never accepted.
@@ -244,6 +270,7 @@ DEFINE TABLE OVERWRITE playing SCHEMAFULL TYPE RELATION FROM user TO place ENFOR
 	DEFINE FIELD OVERWRITE claimed ON playing TYPE option<datetime>;
 	# Set when a gameserver accepts the ticket during join, so a join ticket works only once
 	DEFINE FIELD OVERWRITE joined ON playing TYPE option<datetime>;
+	DEFINE FIELD OVERWRITE profileLaunch ON playing TYPE option<string>;
 	# Whether the session counts as playing: it has been claimed, isn't past its maximum lifetime and hasn't missed its pings
 	DEFINE FIELD OVERWRITE active ON playing TYPE bool COMPUTED
 		claimed IS NOT NONE AND created > time::now() - 1d AND ping > time::now() - 35s;

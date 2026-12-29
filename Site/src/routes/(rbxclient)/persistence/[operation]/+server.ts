@@ -5,6 +5,7 @@ import {
 	storeFields,
 } from "#lib/server/dataStore.ts"
 import { closeStore, executeStore } from "#lib/server/db/dataStores.ts"
+import { playerProfile } from "#lib/server/db/playerProfile.ts"
 import { ratelimitKey } from "#lib/server/ratelimit.ts"
 import { readLimited, TooLargeError } from "#lib/server/readLimited.ts"
 import { ORBITER_KEY } from "$app/env/private"
@@ -39,8 +40,27 @@ export async function POST({
 			await closeStore(Number(place), launch)
 			return reply({})
 		}
-		if (ratelimitKey("dataStore", place, 60, 3000))
+		const profile =
+			params.operation === "profileLoad" ||
+			params.operation === "profileSave"
+		if (
+			ratelimitKey(
+				profile ? "playerProfile" : "dataStore",
+				place,
+				60,
+				3000
+			)
+		)
 			return reply({ error: "Request limit exceeded" }, 429)
+		if (profile)
+			return await playerProfile(
+				Number(place),
+				launch,
+				request.headers.get("X-Mercury-Player-Ticket"),
+				query,
+				await readLimited(request, 262144),
+				params.operation === "profileLoad"
+			)
 		const bytes = await readLimited(request, 1600000)
 		const operation = parseStoreRequest(
 			params.operation,

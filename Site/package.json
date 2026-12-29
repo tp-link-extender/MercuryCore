@@ -40,6 +40,7 @@
 		"economy": "file:../Economy/client",
 		"nodemailer": "^10.6.11",
 		"nprogress": "^0.2.0",
+		"saxes": "6.0.0",
 		"sharp": "^0.35.6",
 		"surrealdb": "^2.2.2",
 		"svelte": "^5.63.0",

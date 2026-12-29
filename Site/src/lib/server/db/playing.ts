@@ -77,10 +77,16 @@ export function joinSessionOf(
 }
 
 /** Marks a join ticket as used by a gameserver. Returns whether this call consumed it, which it doesn't if the server is full. */
-export async function consumeJoinSession(ticket: string): Promise<boolean> {
+export async function consumeJoinSession(
+	ticket: string,
+	serverTicket: string | null,
+	rccLaunch: string | null
+): Promise<boolean> {
 	const results = await inTurn(() =>
 		dbQuery<unknown[][]>(joinConsumeQuery, {
 			playing: Record("playing", ticket),
+			rccLaunch,
+			serverTicket,
 		})
 	)
 	return (txValue(results)?.length ?? 0) > 0

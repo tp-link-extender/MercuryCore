@@ -59,6 +59,20 @@ The Orbiter allows 8 concurrent requests and 134,217,728 bytes of traffic per mi
 - For 2016, the Orbiter calls `DataStoreService:SetPersistenceToken` in the trusted RCC launch script. The engine sends `POST /persistence/{operation}` to loopback. The first form field is `job`, containing the persistence token. Host callbacks use a separate token. The Orbiter removes that field before forwarding.
 - The Orbiter checks the token against the requested place and forwards the operation to the Site with its bearer key. The route is `POST /persistence/{operation}` with the query parameters and the form bytes as `application/octet-stream`. The operations are `get`, `getV2`, `set`, `increment`, and `getSortedValues`. The Site returns JSON with caching disabled. A conditional write conflict returns HTTP 200 with `error` and `currentValue`, allowing the engine to rerun the transform.
 
+### Player persistence for 2013 and 2016
+
+Deploy the Site schema and routes, the Orbiter, then the compiled **2013/out/server/loadscripts/host.lua** in **MercuryCore/data/server/loadscripts/host.lua**. The template is outside the Site build. The 2016 host script is embedded in the Orbiter. Start fresh Studio and RCC jobs after updating all 3 components.
+
+After join validation, both hosts call `Player:LoadData()`. Server scripts can wait for `Player:WaitForDataReady()` and use the number, boolean, string and instance methods. Profiles are independent of DataStores. Both versions share the profile for the same place and Mercury account. Different accounts remain separate even when numeric game IDs collide. Use instance types and properties supported by both engines when moving between versions.
+
+The Orbiter handles native GET and gzipped POST requests on engine-specific loopback profile routes. RCC profile URLs use a separate credential derived from the job token. It sends the join ticket in **X-Mercury-Player-Ticket** to **POST /persistence/profileLoad** or **POST /persistence/profileSave**, with the launch ID and bearer key. Join validation checks the Studio server ticket or the RCC launch ID and records the launch digest in the same transaction. The Orbiter adds the RCC launch ID only after authenticating the host callback. Opening requires a live admission for that launch. Saves are accepted for up to 90 seconds from the last ping, including after archival, until a newer session opens the profile or the launch ends.
+
+Opening creates a temporary **profileLease** for the account and place. Retirement, rotation and place deletion clear these leases. The 1st meaningful save consumes profile quota, and clearing the last key releases it. The Orbiter compares snapshots with the last confirmed value and skips unchanged uploads. Profile uploads have separate concurrency, traffic and request limits from DataStores.
+
+During a planned shutdown, the Orbiter refuses new profile loads and signals the host through the authenticated loopback status route. The host disconnects players to run leave handlers. The Orbiter allows up to 6 seconds for final snapshots before retiring the launch. Transient save failures get up to 3 attempts. A repeat of the last committed sequence must contain the same data. Rejections and shutdown timeouts are logged without tickets or profile contents. An abrupt process failure or extended outage can still lose unsaved changes.
+
+Each host queues a snapshot every 60 seconds and when the player leaves. The engine does not acknowledge completion to Lua. A failed load can signal `DataReady`, so the host requires the reserved boolean `__MercuryProfileReady` before enabling saves. Leave that key untouched. Each profile is limited to 262,144 bytes of XML, 8,192 elements and 32 levels. Executable scripts, protected source, invalid XML or excessive input cause rejection of the whole snapshot. Previous data is retained. The separate profile quota per place is 100,000 accounts and 268,435,456 bytes.
+
 ## Orbiter calls the Site
 
 - `GET {SITE_URL}/game/{placeId}/serve`: fetches the serve loadscript for a gameserver. Sends the bearer key. Responds `200` with the script as text.
