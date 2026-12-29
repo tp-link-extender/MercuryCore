@@ -31,6 +31,8 @@ export class PlaceLauncher {
 
 	#eventSource: EventSource | undefined
 	#launchTimer: ReturnType<typeof setTimeout> | undefined
+	#cancelProtocol: (() => void) | undefined
+	#destroyed = false
 	readonly #deps: LauncherDeps
 
 	constructor(deps: LauncherDeps) {
@@ -38,7 +40,7 @@ export class PlaceLauncher {
 	}
 
 	readonly #launch = (joinscripturl: string) => {
-		customProtocol(
+		this.#cancelProtocol = customProtocol(
 			joinscripturl,
 			() => {
 				// this isn't a guarantee that the game has succeeded in launching, but it's a decent guess I guess??
@@ -55,18 +57,21 @@ export class PlaceLauncher {
 		)
 	}
 
-	readonly #begin = async (joinUri: string): Promise<void> => {
-		const place = this.#deps.place()
+	readonly #begin = async (
+		place: LauncherPlace,
+		joinUri: string
+	): Promise<void> => {
 		try {
 			await start({
 				id: place.id,
 				privateTicket: place.privateTicket,
 			})
 		} catch {
-			this.current = "fail"
+			if (!this.#destroyed) this.current = "fail"
 			return
 		}
 
+		if (this.#destroyed) return
 		this.#eventSource?.close()
 		const es = new EventSource(`${this.#deps.orbiterURL()}/${place.id}`)
 		this.#eventSource = es
@@ -75,6 +80,7 @@ export class PlaceLauncher {
 			if (this.#eventSource === es) this.#eventSource = undefined
 		}
 		es.addEventListener("message", (e: MessageEvent<string>) => {
+			if (this.#eventSource !== es) return
 			const status = e.data
 			if (status === "1") this.current = "starting"
 			else if (status === "2") {
@@ -87,6 +93,7 @@ export class PlaceLauncher {
 			}
 		})
 		es.addEventListener("error", () => {
+			if (this.#eventSource !== es) return
 			this.current = "fail"
 			done()
 		})
@@ -97,7 +104,9 @@ export class PlaceLauncher {
 
 	/** The main Play button: fetch a join ticket, then start joining. */
 	joinPlace = async () => {
-		if (this.#busy()) return
+		if (this.#destroyed || this.#busy()) return
+		clearTimeout(this.#launchTimer)
+		this.#cancelProtocol?.()
 		this.current = "waiting"
 
 		const place = this.#deps.place()
@@ -107,6 +116,7 @@ export class PlaceLauncher {
 				id: place.id,
 				privateTicket: place.privateTicket,
 			})
+			if (this.#destroyed) return
 			if (full) {
 				this.current = "full"
 				return
@@ -117,18 +127,21 @@ export class PlaceLauncher {
 			}
 			ticket = joinTicket
 		} catch {
-			this.current = "fail"
+			if (!this.#destroyed) this.current = "fail"
 			return
 		}
 
 		// JoinScript is my favourite programming language (-i mean scripting language)
 		const joinUri =
 			this.#deps.scheme() + this.#deps.clientVersion() + ticket
-		await this.#begin(joinUri)
+		await this.#begin(place, joinUri)
 	}
 
 	destroy = () => {
+		this.#destroyed = true
 		this.#eventSource?.close()
+		this.#eventSource = undefined
+		this.#cancelProtocol?.()
 		clearTimeout(this.#launchTimer)
 	}
 }

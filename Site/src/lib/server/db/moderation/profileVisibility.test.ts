@@ -150,6 +150,7 @@ for (const permissionLevel of [2, 3, 5]) {
 	const setup = `
 		${userVisibility}
 		${currentContent}
+		DEFINE TABLE profileNote;
 		CREATE user:viewer SET username="Viewer", usernameLower="viewer", permissionLevel=${permissionLevel}, description=[];
 		CREATE user:a SET username="Alice";
 		CREATE user:b SET username="Bob";
@@ -187,7 +188,6 @@ for (const permissionLevel of [2, 3, 5]) {
 				};
 				LET $search = "";
 				LET $username = "viewer";
-				DEFINE TABLE profileNote;
 				LET $pageSize = 1;
 				LET $offset = 0;
 				${lists}

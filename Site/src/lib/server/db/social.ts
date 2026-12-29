@@ -33,7 +33,11 @@ export interface Notice {
 
 export type Relation = "followers" | "following" | "friends"
 
-export interface UserPage extends UserWithModeration {
+export interface UserWithNote extends UserWithModeration {
+	note?: { text: string; expires: Date; song?: NoteSong | null } | null
+}
+
+export interface UserPage extends UserWithNote {
 	bannerPending: boolean
 	bannerPlace?: { id: number; name: string }
 	created: Date
@@ -54,7 +58,6 @@ export interface UserPage extends UserWithModeration {
 		timeEnds: Date
 		type: string
 	} | null
-	note?: { text: string; expires: Date; song?: NoteSong | null } | null
 	outgoingRequest: boolean
 	permissionLevel: number
 	profileBanner?: string

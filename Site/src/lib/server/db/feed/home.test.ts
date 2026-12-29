@@ -238,6 +238,84 @@ test.skipIf(!surreal)(
 )
 
 test.skipIf(!surreal)(
+	"Home prioritises active friend Notes before limiting the row, keeping each group alphabetical",
+	() => {
+		const extra = Array.from(
+			{ length: 10 },
+			(_, i) => `
+			CREATE user:p${i} SET username = "Person${i}";
+			RELATE user:me->friends->user:p${i};
+		`
+		).join("")
+		const results = runQueries(`
+			${schema}
+			${extra}
+			CREATE profileNote:p9 SET text = "", expires = time::now() + 23h,
+				song = { id: 42, title: "Song", artist: "Artist", url: "https://music.apple.com/example",
+					preview: "https://audio-ssl.itunes.apple.com/example" };
+			CREATE profileNote:other SET text = "Hello", expires = time::now() + 1h;
+			CREATE profileNote:p1 SET text = "Expired", expires = time::now() - 1s;
+			CREATE profileNote:following SET text = "Outside row", expires = time::now() + 1h;
+			CREATE profileNote:p0 SET text = "Hidden", expires = time::now() + 1h;
+			RELATE user:me->moderation->user:p0 SET active = true, type = "Ban";
+			LET $includeModerated = true;
+			LET $forum = false;
+			${sql("home")}
+		`)
+		expect(results.at(-2)).toMatchObject({
+			friendCount: 11,
+			friends: [
+				{ note: { text: "Hello" }, username: "Other" },
+				{
+					note: { song: { artist: "Artist", id: 42 }, text: "" },
+					username: "Person9",
+				},
+				{ note: null, username: "Friend" },
+				...Array.from({ length: 7 }, (_, i) => ({
+					note: null,
+					username: `Person${i + 1}`,
+				})),
+			],
+		})
+	}
+)
+
+test.skipIf(!surreal)(
+	"Home only returns Notes from current friends and drops expired songs",
+	() => {
+		const results = runQueries(`
+			${schema}
+			LET $forum = false;
+			CREATE profileNote:other SET text = "Friends only", expires = time::now() + 1h,
+				song = { id: 42, title: "Song", artist: "Artist", url: "https://music.apple.com/example",
+					preview: "https://audio-ssl.itunes.apple.com/example" };
+			${sql("home")}
+			UPDATE profileNote:other SET expires = time::now() - 1s;
+			${sql("home")}
+			UPDATE profileNote:other SET expires = time::now() + 1h;
+			DELETE friends WHERE in = user:other;
+			${sql("home")}
+		`)
+		expect(results.at(-11)).toMatchObject({
+			friends: [
+				{ note: { song: { id: 42 } }, username: "Other" },
+				{ note: null, username: "Friend" },
+			],
+		})
+		expect(results.at(-7)).toMatchObject({
+			friends: [
+				{ note: null, username: "Friend" },
+				{ note: null, username: "Other" },
+			],
+		})
+		expect(results.at(-2)).toMatchObject({
+			friendCount: 1,
+			friends: [{ note: null, username: "Friend" }],
+		})
+	}
+)
+
+test.skipIf(!surreal)(
 	"Home caps each row at 10 while retaining the total number of friends",
 	() => {
 		const rows = Array.from(
@@ -259,9 +337,7 @@ test.skipIf(!surreal)(
 		expect(results.at(-3)).toMatchObject(
 			Array.from({ length: 10 }, (_, i) => ({ id: i + 1 }))
 		)
-		expect(results.at(-2)).toEqual({
-			friendCount: 14,
-			friends: Array.from({ length: 10 }, () => expect.any(Object)),
-		})
+		expect(results.at(-2)).toMatchObject({ friendCount: 14 })
+		expect(results.at(-2)).toHaveProperty("friends.length", 10)
 	}
 )

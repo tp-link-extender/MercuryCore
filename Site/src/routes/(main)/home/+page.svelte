@@ -8,12 +8,25 @@
 	import { formatNumber } from "#lib/i18n.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { encode } from "#lib/urlName.ts"
+	import ProfileNote from "../user/[username]/ProfileNote.svelte"
 	import type { PageProps } from "./$types"
 	import Activity from "./Activity.svelte"
 
 	const { data }: PageProps = $props()
 	const user = $derived(data.user)
 	const forum = $derived(data.pages.includes("Forum"))
+	let friends = $derived(data.friends)
+
+	function expireNotes(): void {
+		const now = Date.now()
+		const updated = []
+		for (const friend of friends)
+			updated.push(friend.note && friend.note.expires.getTime() <= now ? { ...friend, note: null } : friend)
+		friends = updated.toSorted((a, b) =>
+			Number(Boolean(b.note)) - Number(Boolean(a.note)) || a.username.localeCompare(b.username)
+		)
+	}
+
 	const shortcuts = $derived([
 		[m.common_home(), "/home", "fa-house"],
 		[m.nav_friends(), "/friends", "fa-user-group"],
@@ -60,7 +73,7 @@
 						<strong>{place.name}</strong>
 						{#if index}<small><Time date={place.lastPlayed} /></small>{/if}
 					</a>
-					{#if !index}<Play {data} {place} />{/if}
+					{#if !index}<Play {data} {place} owner={data.latestOwner} />{/if}
 				</div>
 			{:else}
 				<div class="empty">
@@ -73,8 +86,15 @@
 
 	<section class="friends">
 		<Carousel title={m.nav_friends()} count={formatNumber(data.friendCount)} href="/friends" action={m.account_see_all()}>
-			{#each data.friends as friend (friend.username)}
-				<Friend {friend} />
+			{#each friends as friend (friend.username)}
+				<div class="friend">
+					{#if friend.note}
+						{#key friend.note.expires.getTime()}
+							<ProfileNote data={friend} owner={false} compact onexpire={expireNotes} />
+						{/key}
+					{/if}
+					<Friend {friend} />
+				</div>
 			{:else}
 				<p class="empty">{m.account_no_friends()}</p>
 			{/each}
@@ -194,6 +214,14 @@
 	.empty a:hover { text-decoration: underline; }
 	.empty fa { font-size: 10px; }
 	.friends { grid-area: friends; --track-gap: 0px; --fade: 0px; }
+	.friend {
+		display: flex;
+		flex-direction: column;
+		justify-content: end;
+		align-items: center;
+		width: calc(100% / 6);
+	}
+	.friend:has(> :global([data-profile-note])) { min-width: 132px; }
 	.home :global(.pfp img) { clip-path: circle(50%); }
 	aside { grid-area: forum; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
 	.topic { display: grid; gap: 7px; padding: 16px; color: var(--light-text); }
@@ -236,6 +264,8 @@
 		}
 		.home > :global(*) { width: 100%; }
 		.home :global(h2) { font-size: 18px; }
+		.friend { width: 20%; }
+		.friend:has(> :global([data-profile-note])) { min-width: 118px; }
 		.banner { padding-block: 6px; gap: 10px; }
 		.identity { gap: 10px; }
 		h1 { font-size: 21px; }

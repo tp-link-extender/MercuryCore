@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { onDestroy, tick } from "svelte"
+	import { onDestroy, tick, untrack } from "svelte"
 	import FormIssues from "#components/forms/FormIssues.svelte"
 	import User from "#components/User.svelte"
 	import { formatNumber } from "#lib/i18n.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import type { NoteSong } from "#lib/server/appleMusic.ts"
+	import type { UserWithNote } from "#lib/server/db/social.ts"
 	import { tooltip } from "#lib/ui/tooltip.ts"
-	import type { PageData } from "./$types"
 	import ExplicitBadge, { songLabel } from "./ExplicitBadge.svelte"
 	import MusicCredit from "./MusicCredit.svelte"
 	import NoteMusic from "./NoteMusic.svelte"
@@ -15,14 +15,20 @@
 	import SongCover from "./SongCover.svelte"
 	import SongTitle from "./SongTitle.svelte"
 
-	const { data, owner }: { data: PageData; owner: boolean } = $props()
+	const { data, owner, compact = false, onexpire }: {
+		data: UserWithNote
+		owner: boolean
+		compact?: boolean
+		onexpire?(): void
+	} = $props()
+	const titleId = $props.id()
 	let anchor: HTMLDivElement | undefined = $state()
 	let dialog: HTMLDialogElement | undefined = $state()
 	let input: HTMLTextAreaElement | undefined = $state()
 	let now = $state(Date.now())
 	const remaining = $derived((data.note?.expires.getTime() ?? 0) - now)
 	const note = $derived(remaining > 0 ? data.note : null)
-	const minutes = $derived(Math.ceil(remaining / 60_000))
+	const minutes = $derived(Math.min(24 * 60, Math.ceil(remaining / 60_000)))
 	const editTitle = $derived(note ? m.profile_note_edit() : m.profile_note_add())
 	const draft = $derived(saveNote.fields.text.value() ?? "")
 	const song = $derived(note?.song)
@@ -38,7 +44,7 @@
 	let elapsed = $state(0)
 	const progress = $derived(elapsed / duration)
 	const unchanged = $derived(draft.trim() === note?.text && selected?.id === song?.id)
-	const active = $derived(!!song && playing === song.id && mode === "read" && !paused)
+	const active = $derived(song != null && playing === song.id && mode === "read" && !paused)
 
 	function stop(): void {
 		const audio = player
@@ -85,22 +91,22 @@
 		player = audio
 		playing = item.id
 		function syncPaused(): void {
-			if (player === audio) paused = audio.paused
+			if (player === audio) ({ paused } = audio)
 		}
-		audio.onplay = syncPaused
-		audio.onpause = syncPaused
-		audio.ondurationchange = () => {
+		audio.addEventListener("play", syncPaused)
+		audio.addEventListener("pause", syncPaused)
+		audio.addEventListener("durationchange", () => {
 			if (player === audio && audio.duration > 0) duration = Math.min(audio.duration, previewSeconds)
-		}
-		audio.ontimeupdate = () => {
+		})
+		audio.addEventListener("timeupdate", () => {
 			if (player !== audio) return
 			if (audio.currentTime >= duration) stop()
 			else elapsed = audio.currentTime
-		}
-		audio.onended = () => {
+		})
+		audio.addEventListener("ended", () => {
 			if (player === audio) stop()
-		}
-		audio.onerror = () => unavailable(audio)
+		})
+		audio.addEventListener("error", () => unavailable(audio))
 		play(audio)
 	}
 
@@ -110,6 +116,7 @@
 		if (!note) {
 			if (mode === "read") dialog?.close()
 			if (mode !== "edit" || !owner) stop()
+			if (data.note && onexpire) untrack(onexpire)
 			return
 		}
 		const timer = setTimeout(() => {
@@ -169,8 +176,8 @@
 {/snippet}
 
 {#if owner || note}
-	<div class="anchor" data-profile-note bind:this={anchor}>
-		{const label = $derived([m.profile_note_read(), song && songLabel(song), song?.artist, note?.text].filter(Boolean).join(" · "))}
+	<div class="anchor" class:compact data-profile-note bind:this={anchor}>
+		{const label = $derived([m.profile_note_read(), compact && data.username, song && songLabel(song), song?.artist, note?.text].filter(Boolean).join(" · "))}
 		<button type="button" class="bubble" class:music={!!song} aria-haspopup="dialog"
 			aria-label={note ? label : editTitle} onclick={note ? read : edit}>
 			{#if song}
@@ -185,14 +192,14 @@
 		{/if}
 	</div>
 
-	<dialog bind:this={dialog} closedby="any" aria-labelledby="note-title" class="light-text" onclose={() => {
+	<dialog bind:this={dialog} closedby="any" aria-labelledby={titleId} class="light-text" onclose={() => {
 		stop()
 		searching = false
 		mode = undefined
 	}}>
 		<div class="grid grid-cols-1 gap-4">
 			<header class="flex items-center justify-between">
-				<h2 id="note-title">{mode === "edit" ? editTitle : m.profile_note()}</h2>
+				<h2 id={titleId}>{mode === "edit" ? editTitle : m.profile_note()}</h2>
 				<button type="button" class="close" aria-label={m.common_close()} onclick={() => dialog?.close()}>
 					<fa fa-xmark aria-hidden="true"></fa>
 				</button>
@@ -347,6 +354,18 @@
 	}
 	.bubble::before { width: 14px; height: 14px; bottom: -7px; left: 17px; }
 	.bubble::after { width: 7px; height: 7px; bottom: -16px; left: 10px; }
+	.anchor.compact {
+		position: relative;
+		inset: auto;
+		min-width: 64px;
+		max-width: calc(100% - 8px);
+		padding-top: 3px;
+		margin-bottom: -5px;
+	}
+	.compact .bubble { padding: 8px 10px; font-size: 14px; border-radius: 16px; }
+	.compact .caption { line-clamp: 2; -webkit-line-clamp: 2; }
+	.compact .bubble::before { left: calc(50% - 23px); }
+	.compact .bubble::after { left: calc(50% - 29px); }
 	dialog {
 		width: min(416px, 100% - 32px);
 		max-height: 90dvh;

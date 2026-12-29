@@ -4,6 +4,7 @@ import type { RecordId } from "#lib/server/surreal.ts"
 import activityQuery from "./feed/activity.surql"
 import homeQuery from "./feed/home.surql"
 import type { PreviewPost } from "./forums.ts"
+import type { UserWithNote } from "./social.ts"
 
 interface HomePlace {
 	clientVersion: number
@@ -30,7 +31,7 @@ interface Activity {
 
 interface Friends {
 	friendCount: number
-	friends: UserWithModeration[]
+	friends: UserWithNote[]
 }
 
 const pageSize = 10

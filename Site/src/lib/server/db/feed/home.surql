@@ -20,10 +20,16 @@
 	LET $friends = array::distinct(array::concat($user->friends->user, $user<-friends<-user));
 	LET $visible = SELECT VALUE id FROM $friends
 		WHERE fn::userVisible(id, $includeModerated);
+	LET $now = time::now();
+	LET $preview = SELECT id, username,
+		type::record("profileNote", record::id(id)).expires > $now AS hasNote
+		FROM $visible ORDER BY hasNote DESC, username LIMIT 10;
 	RETURN {
 		friendCount: count($visible),
-		friends: (SELECT status, username, !!(<-moderation[WHERE active = true]) AS moderated
-			FROM $visible ORDER BY username LIMIT 10)
+		friends: (SELECT status, username, !!(<-moderation[WHERE active = true]) AS moderated,
+			(SELECT text, song, expires FROM type::record("profileNote", record::id($parent.id))
+				WHERE expires > $now)[0] AS note
+			FROM $preview.id)
 	};
 };
 

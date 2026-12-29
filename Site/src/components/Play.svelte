@@ -1,25 +1,33 @@
 <script lang="ts">
 	import { onDestroy } from "svelte"
+	import fade from "#lib/fade.ts"
 	import { type LauncherPlatform, launcherFiles } from "#lib/launcher.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { PlaceLauncher } from "../routes/(main)/place/[id]/[name]/launcher.svelte"
 
-	const { data, place }: {
+	const { data, place, owner, gamePage = false }: {
 		data: { launcher: LauncherPlatform; orbiterURL: string; scheme: string; siteName: string; domain: string }
-		place: { id: number; name: string; clientVersion: number | string }
+		place: { id: number | string; name: string; clientVersion: number | string; privateTicket?: string }
+		owner?: string | Promise<string | undefined>
+		gamePage?: boolean
 	} = $props()
 	const id = $props.id()
 	const launcher = new PlaceLauncher({
 		clientVersion: () => place.clientVersion,
 		orbiterURL: () => data.orbiterURL,
-		place: () => ({ id: String(place.id), privateTicket: "" }),
+		place: () => ({ id: String(place.id), privateTicket: place.privateTicket ?? "" }),
 		scheme: () => data.scheme,
 	})
 	onDestroy(() => launcher.destroy())
 
+	export function joinPlace(): void {
+		launcher.popover?.showPopover()
+		launcher.joinPlace()
+	}
+
 	const download = $derived(launcherFiles[data.launcher === "other" ? "windows" : data.launcher])
 	const message = $derived.by((): string => {
-		const name = place.name
+		const { name } = place
 		switch (launcher.current) {
 			case "fail": return m.place_launch_failed({ name })
 			case "full": return m.place_full({ name })
@@ -32,17 +40,38 @@
 	})
 </script>
 
-<button onclick={launcher.joinPlace} class="btn btn-primary" popovertarget={id}>
-	<fa class="fa-play" aria-hidden="true"></fa>
-	{m.home_play()}
+<button type="button" onclick={launcher.joinPlace} class="btn btn-primary" class:quick={!gamePage} popovertarget={id} popovertargetaction="show">
+	{#if gamePage}
+		<img src="/place/join.svg" alt={m.place_play_button_alt()} class="h-8" />
+	{:else}
+		<fa class="fa-play" aria-hidden="true"></fa>
+		{m.home_play()}
+	{/if}
 </button>
 
 <div {id} bind:this={launcher.popover} popover="auto">
-	<div class="flex flex-col items-center text-center gap-4 p-6">
-		<img src="/assets/icon" width="96" height="96" alt={m.nav_logo_alt({ siteName: data.siteName })} />
-		<span role="status">{message}</span>
+	<div class="flex flex-col px-6 pt-6 text-center">
+		<img
+			in:fade={{ duration: 500 }}
+			src="/assets/icon"
+			alt={m.nav_logo_alt({ siteName: data.siteName })}
+			class="self-center size-32"
+			width="128"
+			height="128" />
+		<span class="text-xl pt-6" role="status">
+			{#if launcher.current === "waiting"}
+				{#await owner}
+					{message}
+				{:then username}
+					{username ? m.place_launch_waiting({ name: place.name, owner: username }) : message}
+				{/await}
+			{:else}
+				{message}
+			{/if}
+		</span>
 		{#if launcher.current === "not installed"}
 			<a class="btn btn-primary" href="https://setup.{data.domain}/{download}">
+				<fa fa-download class="pr-2"></fa>
 				{m.place_download_launcher()}
 			</a>
 		{/if}
@@ -50,7 +79,7 @@
 </div>
 
 <style>
-	button.btn {
+	button.quick {
 		position: relative;
 		display: inline-flex;
 		gap: 8px;
@@ -63,8 +92,8 @@
 		background: #702be1;
 		border-radius: 7px;
 	}
-	button.btn:hover { background: #803def; }
+	button.quick:hover { background: #803def; }
 	@media (max-width: 1023px) {
-		button.btn { height: var(--play-height, 40px); font-size: var(--play-size, 14px); padding-inline: 15px; }
+		button.quick { height: var(--play-height, 40px); font-size: var(--play-size, 14px); padding-inline: 15px; }
 	}
 </style>

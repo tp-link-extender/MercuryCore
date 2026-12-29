@@ -37,7 +37,7 @@
 		const offsets = Array.from(track.children, item => (item as HTMLElement).offsetLeft)
 		const left = direction === 1
 			? offsets.find(x => x > track.scrollLeft + 2) ?? track.scrollWidth
-			: offsets.reverse().find(x => x < track.scrollLeft - 2) ?? 0
+			: offsets.findLast(x => x < track.scrollLeft - 2) ?? 0
 		track.scrollTo({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", left })
 		measure()
 	}
@@ -53,6 +53,7 @@
 
 		node.addEventListener("pointerdown", event => {
 			dragging = false
+			if (event.target instanceof Element && event.target.closest("dialog, [popover]")) return
 			if (event.pointerType !== "mouse" || event.button !== 0 || node.scrollWidth <= node.clientWidth) return
 			pointer = event.pointerId
 			origin = event.clientX

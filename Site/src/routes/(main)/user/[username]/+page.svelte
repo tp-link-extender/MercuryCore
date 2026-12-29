@@ -101,7 +101,7 @@
 						{/each}
 						<RTV amount={data.rtv} symbol={data.currencySymbol} profile />
 					</div>
-					<div class="actions">
+					<div class="actions" class:owner-actions={owner && !editActions}>
 						{#if owner && editActions}
 							{@render editActions()}
 						{:else if owner}
@@ -162,7 +162,7 @@
 						{#if game}
 							<div class="featured">
 								<Place place={game} num={0} total={1} featured />
-								{#key game.id}<Play {data} place={game} />{/key}
+								{#key game.id}<Play {data} place={game} owner={data.username} />{/key}
 							</div>
 						{:else}
 							<p class="empty no-game">{m.account_no_creations()}</p>
@@ -240,6 +240,7 @@
 		border: 5px solid var(--background);
 		background: var(--background);
 	}
+	.portrait :global(.pfp img) { clip-path: circle(50%); }
 	.name { display: grid; gap: 4px; font-size: 14px; overflow-wrap: anywhere; }
 	h1 { font-size: 30px; font-weight: 650; letter-spacing: -.8px; }
 	.stats, .actions { display: flex; align-items: center; }
@@ -249,6 +250,8 @@
 	.stats a:hover strong { color: var(--link); }
 	.actions { gap: 9px; }
 	.actions > .btn { text-align: center; white-space: nowrap; }
+	.owner-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+	.owner-actions > .btn { display: flex; align-items: center; justify-content: center; }
 	.friends { container-type: inline-size; --track-gap: 0px; --fade: 0px; }
 	.groups { --track-gap: 20px; }
 	.featured { display: grid; grid-template-columns: minmax(0, 1fr); padding-top: 12px; gap: 13px; --play-height: 45px; --play-size: 16px; }
@@ -265,7 +268,6 @@
 		.portrait { --size: 96px; margin-top: -46px; border-width: 4px; }
 		.stats, .actions { grid-column: 1 / -1; }
 		.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-		.actions > .btn { flex: 1; }
 		.name { font-size: 13px; }
 		h1 { font-size: 25px; }
 	}

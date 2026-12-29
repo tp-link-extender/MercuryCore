@@ -15,7 +15,7 @@
 
 <style>
 	a {
-		width: calc(100% / 6);
+		width: 100%;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
@@ -35,6 +35,6 @@
 		.profile { --headshot: 20cqi; width: 25%; font-size: 12px; }
 	}
 	@media (max-width: 1023px) {
-		a:not(.profile) { width: 20%; gap: 8px; font-size: 12px; }
+		a:not(.profile) { gap: 8px; font-size: 12px; }
 	}
 </style>
