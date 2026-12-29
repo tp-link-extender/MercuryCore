@@ -28,7 +28,6 @@
 	}
 
 	const shortcuts = $derived([
-		[m.common_home(), "/home", "fa-house"],
 		[m.nav_friends(), "/friends", "fa-user-group"],
 		[m.trade_title(), "/trades", "fa-right-left"],
 		[m.nav_inventory(), "/inventory", "fa-box-open-full"],
@@ -53,7 +52,7 @@
 
 	<nav class="shortcuts" aria-label={m.common_home()}>
 		{#each shortcuts as [title, href, icon]}
-			<a {href} aria-current={href === "/home" ? "page" : undefined}>
+			<a {href}>
 				<fa class={icon} aria-hidden="true"></fa>{title}
 			</a>
 		{/each}
@@ -179,7 +178,6 @@
 	.shortcuts { grid-area: nav; display: grid; gap: 4px; }
 	.shortcuts a { gap: 14px; padding: 13px 16px; color: #d1d0da; border-radius: 8px; font-weight: 450; }
 	.shortcuts fa { width: 20px; text-align: center; font-size: 17px; }
-	.shortcuts [aria-current] { background: #2b1e45; color: #d4beff; font-weight: 600; }
 	.home .shortcuts a:hover { background: #392c51; color: white; }
 	.home .identity:hover { color: #dfceff; }
 	.games { grid-area: games; container-type: inline-size; }
