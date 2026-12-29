@@ -1,5 +1,6 @@
 import { error } from "@sveltejs/kit"
 import { Place } from "economy/types"
+import { androidJoinStatus } from "#lib/server/androidJoin.ts"
 import config from "#lib/server/config.ts"
 import { itemOwner } from "#lib/server/economy.ts"
 import { friendProof } from "#lib/server/gameFriends.ts"
@@ -58,7 +59,15 @@ const makeConfig = (c: Config) => ({
 	WaitingForCharacterGuid: "16be1dd8-5462-4ca5-a997-0725d997708b",
 })
 
-export async function GET({ url, fetch: f }: RequestEvent) {
+export async function GET({ url, request, fetch: f }: RequestEvent) {
+	const status = await androidJoinStatus(
+		request.headers.get("user-agent"),
+		config.Domain
+	)
+	if (status === "outdated") error(426, "Update Mercury for Android to play")
+	if (status === "unavailable")
+		error(503, "Android version check unavailable")
+
 	const clientTicket = url.searchParams.get("ticket")
 
 	if (!clientTicket) {
