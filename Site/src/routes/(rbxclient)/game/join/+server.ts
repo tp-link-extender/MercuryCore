@@ -1,11 +1,13 @@
 import { error } from "@sveltejs/kit"
 import { membershipType } from "#lib/permissionLevels.ts"
 import config from "#lib/server/config.ts"
+import { friendProof } from "#lib/server/gameFriends.ts"
 import { luaId, luaName } from "#lib/server/loadscript.ts"
 import { buildNamedLoadscript } from "#lib/server/loadscriptFile.ts"
 import { numericUserId } from "#lib/server/numericUserId.ts"
 import { signedScriptResponse } from "#lib/server/sign.ts"
 import { studioTest } from "#lib/server/studioTest.ts"
+import { ORBITER_KEY } from "$app/env/private"
 import type { RequestEvent } from "./$types"
 import { claimSession } from "./session.ts"
 
@@ -16,6 +18,7 @@ export async function GET({ url }: RequestEvent) {
 		const script = await buildNamedLoadscript("join", {
 			CHAR_APPEARANCE: "",
 			CREATOR_ID: 0,
+			FRIEND_PROOF: "",
 			MEMBERSHIP_TYPE: luaName("Enum.MembershipType.None"),
 			PERMISSION_LEVEL: 0,
 			PING_URL: "",
@@ -40,6 +43,7 @@ export async function GET({ url }: RequestEvent) {
 	const script = await buildNamedLoadscript("join", {
 		CHAR_APPEARANCE: appearanceUrl,
 		CREATOR_ID: 0, // todo: the place's creator
+		FRIEND_PROOF: friendProof(clientTicket, ORBITER_KEY),
 		MEMBERSHIP_TYPE: luaName(membershipType(user.permissionLevel)),
 		PERMISSION_LEVEL: user.permissionLevel,
 		PING_URL: pingUrl,

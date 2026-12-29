@@ -2,15 +2,18 @@ import { error } from "@sveltejs/kit"
 import { Place } from "economy/types"
 import config from "#lib/server/config.ts"
 import { itemOwner } from "#lib/server/economy.ts"
+import { friendProof } from "#lib/server/gameFriends.ts"
 import { numericUserId } from "#lib/server/numericUserId.ts"
 import { SignData } from "#lib/server/sign.ts"
 import { studioTest } from "#lib/server/studioTest.ts"
+import { ORBITER_KEY } from "$app/env/private"
 import { claimSession } from "../session.ts"
 import type { RequestEvent } from "./$types"
 
 interface Config {
 	CharacterAppearance: string
 	CreatorId: number
+	FriendProof?: string
 	MachineAddress: string
 	MembershipType: string
 	PingUrl: string
@@ -84,6 +87,7 @@ export async function GET({ url, fetch: f }: RequestEvent) {
 	const joinconfig = makeConfig({
 		CharacterAppearance: appearanceUrl,
 		CreatorId: owner.ok && owner.value ? numericUserId(owner.value.id) : 0,
+		FriendProof: friendProof(clientTicket, ORBITER_KEY),
 		MachineAddress: serverAddress,
 		MembershipType: "None",
 		PingUrl: pingUrl,
@@ -94,5 +98,7 @@ export async function GET({ url, fetch: f }: RequestEvent) {
 		UserName: user.username,
 	})
 
-	return new Response(await SignData(JSON.stringify(joinconfig)))
+	return new Response(await SignData(JSON.stringify(joinconfig)), {
+		headers: { "Cache-Control": "no-store" },
+	})
 }

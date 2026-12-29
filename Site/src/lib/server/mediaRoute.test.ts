@@ -4,6 +4,8 @@ import { isMediaRoute } from "./mediaRoute"
 describe("isMediaRoute", () => {
 	test("accepts media routes", () => {
 		expect(isMediaRoute("/admin/asset/thumbnail")).toBe(true)
+		expect(isMediaRoute("/asset/avatar")).toBe(true)
+		expect(isMediaRoute("/thumbs/avatar.ashx")).toBe(true)
 		expect(isMediaRoute("/api/avatar/someone")).toBe(true)
 		expect(isMediaRoute("/api/avatar/someone-body")).toBe(true)
 		expect(isMediaRoute("/place/12/some-place/icon")).toBe(true)
@@ -36,6 +38,7 @@ describe("isMediaRoute", () => {
 		expect(isMediaRoute("/place/12/some-place")).toBe(false)
 		expect(isMediaRoute("/place/12/some-place/settings")).toBe(false)
 		expect(isMediaRoute("/studio/places")).toBe(false)
+		expect(isMediaRoute("/asset/avatar/extra")).toBe(false)
 		expect(isMediaRoute("/api/avatar")).toBe(false)
 		expect(isMediaRoute("/api/avatar/someone/extra")).toBe(false)
 		expect(isMediaRoute("/assets/icon/extra")).toBe(false)

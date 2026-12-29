@@ -2,6 +2,8 @@
 const mediaPaths: readonly RegExp[] = Object.freeze([
 	/^\/admin\/asset\/thumbnail$/,
 	/^\/studio\/places\/\d+\/thumbnail$/,
+	/^\/asset\/avatar$/,
+	/^\/thumbs\/avatar\.ashx$/,
 	/^\/api\/avatar\/[^/]+$/,
 	/^\/api\/audio\/\d{9}$/,
 	/^\/place\/[^/]+\/[^/]+\/(icon|thumbnail\/[^/]+)$/,
