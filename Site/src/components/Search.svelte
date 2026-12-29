@@ -201,7 +201,7 @@
 </form>
 
 <style>
-	.field, .suggestions { color: #b7b4c3; }
+	.field, .suggestions fa { color: #b6b3c1; }
 	.field button {
 		background: transparent;
 		border: 0;
@@ -254,7 +254,7 @@
 	.suggestions button[aria-selected="true"] { background: #282331; color: #e5daf9; }
 	.suggestions strong { font-weight: 630; color: var(--light-text); }
 	.suggestions small { font-size: 0.75rem; }
-	.suggestions fa { color: #c6b3ed; width: 1.125rem; text-align: center; }
+	.suggestions fa { width: 1.125rem; text-align: center; }
 	.suggestions kbd { background: hsl(var(--hue) 85 55); color: white; border-color: transparent; }
 	.suggestions .person { min-height: 58px; }
 	.person :global(.pfp img) { clip-path: circle(50%); }
