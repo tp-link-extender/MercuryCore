@@ -5,6 +5,7 @@ import { issueRuntimeTicket } from "#lib/server/db/places.ts"
 import idToPort from "#lib/server/idToPort.ts"
 import { luaId } from "#lib/server/loadscript.ts"
 import { buildNamedLoadscript } from "#lib/server/loadscriptFile.ts"
+import { r15TestUsername } from "#lib/server/rig.ts"
 import { SignScript } from "#lib/server/sign.ts"
 import { ORBITER_KEY } from "$app/env/private"
 import type { RequestEvent } from "./$types"
@@ -38,6 +39,9 @@ export async function GET({ params, request }: RequestEvent) {
 	})
 
 	return new Response(await SignScript(script), {
-		headers: { "Cache-Control": "no-store" },
+		headers: {
+			"Cache-Control": "no-store",
+			"X-Mercury-R15-Username": r15TestUsername(id),
+		},
 	})
 }
