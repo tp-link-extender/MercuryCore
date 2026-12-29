@@ -118,7 +118,7 @@ test.skipIf(!surreal)(
 		const results = runQueries(`
 		DEFINE FUNCTION fn::currentContent($items: array) { RETURN "test"; };
 		CREATE place:1 SET description = [], name = "Test", privateTicket = "invite",
-			serverTicket = "legacy", runtimeTicket = "secret", serverAddress = "old", serverPort = 1234;
+			serverTicket = "legacy", runtimeTicket = "secret", storeLaunch = "launch", serverAddress = "old", serverPort = 1234;
 		LET $place = place:1;
 		LET $user = user:me;
 		${sql("page")}
@@ -129,7 +129,7 @@ test.skipIf(!surreal)(
 				{ name: "Test", privateTicket: "invite" },
 			])
 			expect(JSON.stringify(rows)).not.toMatch(
-				/serverTicket|runtimeTicket|serverAddress|serverPort/
+				/serverTicket|runtimeTicket|storeLaunch|serverAddress|serverPort/
 			)
 		}
 	}

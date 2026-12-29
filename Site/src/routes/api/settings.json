@@ -166,7 +166,7 @@
 	"FLogAdornableLifetime": "4",
 	"FLogAsserts": "0",
 	"FLogContentPoviderRequests": "8",
-	"FLogDataStore": "8",
+	"FLogDataStore": "0",
 	"FLogGoldenHashes": "7",
 	"FLogJoinSendExtraItemCount": "3",
 	"FLogRCCDataModelInit": "7",

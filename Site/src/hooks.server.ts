@@ -83,7 +83,12 @@ function logRequest(event: RequestEvent) {
 		userLog(event.locals.user),
 		methodColours[method] || method,
 		" ".repeat(Math.max(0, 7 - method.length)),
-		pathnameColour(redact(readablePath(pathname)) + redactSearch(search))
+		pathnameColour(
+			redact(readablePath(pathname)) +
+				(pathname.startsWith("/persistence/")
+					? ""
+					: redactSearch(search))
+		)
 	)
 }
 

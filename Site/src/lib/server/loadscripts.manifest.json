@@ -2,6 +2,7 @@
 	"host": [
 		"BASE_URL",
 		"MAP_LOCATION",
+		"PERSISTENCE_URL",
 		"PLACE_ID",
 		"SERVER_PORT",
 		"SERVER_PRESENCE_URL",

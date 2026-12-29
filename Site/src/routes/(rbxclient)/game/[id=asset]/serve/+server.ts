@@ -16,11 +16,17 @@ export async function GET({ params, request }: RequestEvent) {
 	const id = Number(params.id)
 	// Only the Orbiter's temporary Studio map name is accepted as a local asset.
 	const studioMap = request.headers.get("X-Mercury-Studio-Map")
+	const studioJob = request.headers.get("X-Mercury-Studio-Job")
+	if (studioJob !== null && !/^[a-f0-9]{32}$/.test(studioJob))
+		error(400, "Invalid Studio job")
 	if (studioMap !== null && !/^studio-map-[0-9]{1,20}\.rbxl$/.test(studioMap))
 		error(400, "Invalid Studio map name")
 
 	// each server start gets a fresh ticket, so a captured one stops working once the server restarts
-	const serverTicket = await issueRuntimeTicket(id)
+	const launch = request.headers.get("X-Mercury-Store-Launch")
+	if (launch !== null && !/^[a-f0-9]{32}$/.test(launch))
+		error(400, "Invalid launch")
+	const serverTicket = await issueRuntimeTicket(id, launch)
 	if (serverTicket === undefined) error(404, "Place not found")
 
 	// TODO: move to url without param
@@ -31,6 +37,9 @@ export async function GET({ params, request }: RequestEvent) {
 		MAP_LOCATION: studioMap
 			? `rbxasset://${studioMap}`
 			: `https://${config.Domain}/game/${id}?serverTicket=${encodeURIComponent(serverTicket)}`,
+		PERSISTENCE_URL: studioJob
+			? `http://127.0.0.1:64990/studio/${studioJob}/`
+			: "",
 		PLACE_ID: luaId(id),
 		SERVER_PORT: idToPort(id),
 		SERVER_PRESENCE_URL: serverPresenceUrl,

@@ -10,7 +10,7 @@ The Orbiter is the single service on the RCC machine that manages gameservers an
 | Listener | Address | Caller | Auth |
 | --- | --- | --- | --- |
 | Private | `127.0.0.1:64991` (configurable with `PRIVATE_ADDR`) | Site | Bearer `ORBITER_KEY` |
-| Loopback | `127.0.0.1:64990` | RCC scripts on the same machine | None (loopback only); callback pings carry a per-job token |
+| Loopback | `127.0.0.1:64990` | RCC and hosted Studio on the same machine | Per-job token for callbacks and DataStores |
 | Public | `:64992` in dev, `gs.{DOMAIN}` on 443 in production | Browsers | None (read-only) |
 
 The public listener serves only `GET /{id}`, on its own mux. It must never expose the private or loopback routes.
@@ -42,6 +42,22 @@ Gameserver ids are decimal integers. Render ids are SurrealDB record ids, valida
 The Orbiter generates a token for each job, and a callback with a missing or outdated token receives `404`. For a render, the token is added to the `PING_URL` which the Site filled in. The Orbiter writes its own loopback URLs into the scripts it sends to RCC.
 
 For 2013 Studio, the Orbiter saves the signed script from the Site in a temporary file under Studio's **content** directory, and Studio loads it through `rbxasset://`. The file is removed when the server starts listening or stops.
+
+## DataStores
+
+Drain existing jobs before updating the Site, the compiled 2013 **host.lua**, the 2013 Studio settings and Mariner, the 2016 **RCCService.exe**, and the Orbiter together. Restart hosted places so that each gets a fresh launch. Old Orbiters cannot authenticate saves against the updated Site. No Player update is needed.
+
+The Site creates **dataStoreEntry** during database initialisation. Records are keyed by place ID, store type, scope, name, and entry key. The 2013 global scope `universe` and 2016 global scope `u` share a record only when the target is empty. Named and ordered stores remain separate. Updates compare the original serialised JSON in the same transaction as the write. Each place has a quota of 100,000 keys and 268,435,456 bytes of serialised JSON across all stores. Existing entries are counted on the 1st write. Overwrites are charged by the change in size. Values are limited to 262,144 bytes and 32 levels of nesting. Invalid UTF-8, embedded null characters, unpaired surrogates, and non-finite numbers are rejected.
+
+Each launch has a separate persistence credential and a generation ID. Only the Orbiter and the Site need the generation ID. The Orbiter sends it in **X-Mercury-Store-Launch** when requesting the serve script and on each authenticated persistence request. The Site replaces the generation when issuing a runtime ticket. Every write updates the place's revision and quota counters in the same transaction as the entry, so a concurrent launch change or deletion conflicts. Shutdown cancels pending requests and retires the matching generation with **POST /persistence/close?placeId=…**. This endpoint is only for the Orbiter.
+
+The Orbiter allows 8 concurrent requests and 134,217,728 bytes of traffic per minute per launch, with up to 64 concurrent requests per Orbiter. Body reads have a 10-second deadline. RCC refreshes up to 8 keys at a time. Larger legacy batches have a 2,097,152-byte limit on the total stored values before JSON escaping. The Site returns HTTP 429 when a storage or read budget is exceeded.
+
+**FLogDataStore** must stay at 0. The Site overrides old flag values when serving client settings. The Orbiter also disables verbose DataStore logging in local Studio settings on startup. Keep engine log directories private. Treat old logs as sensitive even after jobs have stopped.
+
+- For 2013, the Orbiter sends a fresh `X-Mercury-Studio-Job` token with the Studio map header. The Site sets `_PERSISTENCE_URL` in the signed host script. After loading the map, the script opens the global store against the loopback URL, then restores the Site URL before enabling game scripts. The engine checks `/game/GetAllowedExperimentalFeatures` when opening the store. The feature response alone grants no data access.
+- For 2016, the Orbiter calls `DataStoreService:SetPersistenceToken` in the trusted RCC launch script. The engine sends `POST /persistence/{operation}` to loopback. The first form field is `job`, containing the persistence token. Host callbacks use a separate token. The Orbiter removes that field before forwarding.
+- The Orbiter checks the token against the requested place and forwards the operation to the Site with its bearer key. The route is `POST /persistence/{operation}` with the query parameters and the form bytes as `application/octet-stream`. The operations are `get`, `getV2`, `set`, `increment`, and `getSortedValues`. The Site returns JSON with caching disabled. A conditional write conflict returns HTTP 200 with `error` and `currentValue`, allowing the engine to rerun the transform.
 
 ## Orbiter calls the Site
 

@@ -30,6 +30,15 @@ DEFINE TABLE OVERWRITE auditLog SCHEMAFULL TYPE NORMAL;
 	DEFINE FIELD OVERWRITE note ON auditLog TYPE string;
 	DEFINE FIELD OVERWRITE user ON auditLog TYPE record<user>;
 
+DEFINE TABLE OVERWRITE dataStoreEntry SCHEMAFULL TYPE NORMAL;
+	# The record ID is [place ID, kind, scope, store name, entry key].
+	DEFINE FIELD OVERWRITE id ON dataStoreEntry TYPE array;
+	DEFINE FIELD OVERWRITE serialised ON dataStoreEntry TYPE string;
+	DEFINE FIELD OVERWRITE score ON dataStoreEntry TYPE option<int>;
+	DEFINE FIELD OVERWRITE board ON dataStoreEntry TYPE option<string>;
+	DEFINE INDEX IF NOT EXISTS orderedScores ON dataStoreEntry FIELDS board, score;
+	DEFINE FIELD OVERWRITE updated ON dataStoreEntry TYPE datetime VALUE time::now();
+
 DEFINE TABLE OVERWRITE banner SCHEMAFULL TYPE NORMAL;
 	DEFINE FIELD OVERWRITE id ON banner TYPE string;
 	DEFINE FIELD OVERWRITE active ON banner TYPE bool DEFAULT ALWAYS true;
@@ -192,6 +201,10 @@ DEFINE TABLE OVERWRITE place SCHEMAFULL TYPE NORMAL;
 	DEFINE FIELD OVERWRITE publicationKey ON place TYPE option<string>;
 	DEFINE FIELD OVERWRITE publicationHash ON place TYPE option<string>;
 	DEFINE FIELD OVERWRITE runtimeTicket ON place TYPE option<string>;
+	DEFINE FIELD OVERWRITE storeLaunch ON place TYPE option<string>;
+	DEFINE FIELD OVERWRITE storeKeys ON place TYPE option<int>;
+	DEFINE FIELD OVERWRITE storeBytes ON place TYPE option<int>;
+	DEFINE FIELD OVERWRITE storeRevision ON place TYPE option<int>;
 	DEFINE FIELD OVERWRITE customThumbnail ON place TYPE bool DEFAULT false
 		MIGRATE EXISTING ROWS AS placeCustomThumbnail USING $value ?? false FALLBACK false;
 	DEFINE FIELD OVERWRITE thumbnailTask ON place TYPE option<record<render>>;
