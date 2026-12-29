@@ -173,7 +173,7 @@
 						onclick={() => choose(option.href)}>
 						{#if "user" in option}
 							{const person = $derived(option.user)}
-							<div class="rounded-full overflow-hidden shrink-0" aria-hidden="true">
+							<div class="shrink-0" aria-hidden="true">
 								<User user={person} image size="2.5rem" bg="accent1" />
 							</div>
 							<span class="flex flex-col min-w-0">
@@ -255,8 +255,9 @@
 	.suggestions strong { font-weight: 630; color: var(--light-text); }
 	.suggestions small { font-size: 0.75rem; }
 	.suggestions fa { color: #c6b3ed; width: 1.125rem; text-align: center; }
-	.suggestions kbd { background: #49376a; color: #f1eaff; border-color: #6c548f; }
+	.suggestions kbd { background: hsl(var(--hue) 85 55); color: white; border-color: transparent; }
 	.suggestions .person { min-height: 58px; }
+	.person :global(.pfp img) { clip-path: circle(50%); }
 	.person + button:not(.person) {
 		position: relative;
 		margin-top: 11px;
