@@ -5,6 +5,7 @@ import { m } from "#lib/paraglide/messages.js"
 export const searchCategoryLabels: { [_: string]: string } = lazyLabels({
 	assets: m.search_cat_assets,
 	groups: m.search_cat_groups,
+	library: m.nav_library,
 	places: m.search_cat_places,
 	users: m.search_cat_users,
 })

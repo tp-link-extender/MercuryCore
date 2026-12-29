@@ -52,7 +52,7 @@
 				</div>
 			{/each}
 		</div>
-	{:else if data.category === "assets" && data.assets}
+	{:else if data.assets}
 		<div class="grid">
 			{#each data.assets as asset, num}
 				<div class="pb-4">

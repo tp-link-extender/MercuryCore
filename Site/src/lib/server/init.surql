@@ -439,6 +439,9 @@ REMOVE INDEX IF EXISTS usernameLowerI ON user;
 	DEFINE FIELD OVERWRITE usernameLower ON user TYPE string VALUE string::lowercase(username)
 		MIGRATE EXISTING ROWS AS userUsernameLower USING $value ?? "" FALLBACK "";
 DEFINE INDEX IF NOT EXISTS usernameI ON user COLUMNS username UNIQUE;
+# Index substrings up to the username limit for live suggestions, including single characters and underscores.
+DEFINE ANALYZER IF NOT EXISTS usernameParts TOKENIZERS blank FILTERS lowercase, ngram(1,21);
+DEFINE INDEX IF NOT EXISTS usernamePartsI ON user FIELDS username FULLTEXT ANALYZER usernameParts BM25;
 # Accounts whose usernames differ only in case must be renamed or removed by hand before the site can start
 LET $usernameCollisions = SELECT string::lowercase(username) AS name, count() AS n FROM user GROUP BY name;
 IF array::len($usernameCollisions.filter(|$c| $c.n > 1)) > 0 {

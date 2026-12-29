@@ -68,7 +68,7 @@
 
 <NavbarShell siteName={data.siteName} hidden={hideNavigation} links={user ? nav1 : undefined}>
 		{#if user}
-			<Search pages={data.pages} />
+			<Search pages={data.pages} username={user.username} />
 			<div class="flex items-center gap-3 sm:gap-6">
 				{#if !hideNavigation}
 					<NavbarBalance

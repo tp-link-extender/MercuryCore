@@ -52,8 +52,13 @@ export async function load({
 			const places = await searchPlaces(query)
 			return { category, places, query }
 		}
-		case "assets": {
-			const assets = await searchAssets(query, await packageItemIds(f))
+		case "assets":
+		case "library": {
+			const assets = await searchAssets(
+				query,
+				await packageItemIds(f),
+				category
+			)
 			return { assets, category, query }
 		}
 		case "groups": {
