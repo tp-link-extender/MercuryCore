@@ -187,7 +187,7 @@
 	.workspace {
 		display: grid;
 		grid-template-columns: minmax(0, 36.87%) minmax(0, 1fr);
-		gap: 28px;
+		gap: 40px;
 		align-items: start;
 	}
 	section {
@@ -300,7 +300,7 @@
 	@media (min-width: 768px) and (max-width: 900px) {
 		.workspace {
 			--tab-gap: 16px;
-			gap: 16px;
+			gap: 24px;
 		}
 		.character :global(h2) {
 			font-size: 18px;
