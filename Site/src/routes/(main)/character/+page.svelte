@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { onMount } from "svelte"
 	import { isHttpError } from "@sveltejs/kit"
 	import { invalidate } from "$app/navigation"
 	import { page } from "$app/state"
@@ -82,10 +81,6 @@
 		const change = asset.wearing ? unequip : equip
 		run(() => change({ id: asset.id.toString() }))
 	}
-
-	onMount(() => {
-		if (!data.avatar.version) run(() => regenerate())
-	})
 </script>
 
 <Head name={data.siteName} title={m.nav_character()} />
