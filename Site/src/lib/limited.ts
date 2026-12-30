@@ -20,13 +20,19 @@ export function ownedSerials(
 	return serials
 }
 
+interface InventoryCard<T> {
+	asset: T
+	quantity?: number
+	serial?: number
+}
+
 export function inventoryCards<
 	T extends { copies?: { First: number; Last: number }[] },
 >(
 	assets: T[],
 	perItem: number
-): { cards: { asset: T; serial?: number }[]; hasMore: boolean } {
-	const cards: { asset: T; serial?: number }[] = []
+): { cards: InventoryCard<T>[]; hasMore: boolean } {
+	const cards: InventoryCard<T>[] = []
 	let hasMore = false
 	for (const asset of assets) {
 		if (!asset.copies) {
@@ -34,9 +40,14 @@ export function inventoryCards<
 			continue
 		}
 		const serials = ownedSerials(asset.copies, perItem + 1)
+		// Count every owned copy, including those outside the displayed batch.
+		const quantity = asset.copies.reduce(
+			(sum, { First, Last }) => sum + (Last - First + 1),
+			0
+		)
 		if (serials.length > perItem) hasMore = true
 		for (const serial of serials.slice(0, perItem))
-			cards.push({ asset, serial })
+			cards.push({ asset, quantity, serial })
 	}
 	return { cards, hasMore }
 }

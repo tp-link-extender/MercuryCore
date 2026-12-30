@@ -10,5 +10,5 @@
 
 <div class="ctnr">
 	<h1 class="pb-8">{m.nav_inventory()}</h1>
-	<Inventory url={data.url} symbol={data.currencySymbol} />
+	<Inventory url={data.url} />
 </div>

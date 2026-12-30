@@ -204,7 +204,7 @@
 						<p class="empty badges">{m.profile_empty_badges()}</p>
 					{:else if key === "inventory"}
 						<div class="pt-4">
-							<Inventory url={data.url} symbol={data.currencySymbol} username={owner ? undefined : data.username} />
+							<Inventory url={data.url} username={owner ? undefined : data.username} />
 						</div>
 					{/if}
 				{/if}

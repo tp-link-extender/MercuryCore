@@ -7,8 +7,11 @@ import { m } from "#lib/paraglide/messages.js"
 import { authorise } from "#lib/server/auth.ts"
 import { inventoryAssetsOf } from "#lib/server/db/inventory.ts"
 import { userRecordOf } from "#lib/server/db/social.ts"
-import { economyConnFailedMessage, ownedAssets } from "#lib/server/economy.ts"
-import { valuedAssets } from "#lib/server/rtv.ts"
+import {
+	assetCreatorNames,
+	economyConnFailedMessage,
+	ownedAssets,
+} from "#lib/server/economy.ts"
 import { Record } from "#lib/server/surreal.ts"
 import { getRequestEvent, query } from "$app/server"
 
@@ -56,16 +59,19 @@ export const getAsset = query(getAssetSchema, async ({ tab, username }) => {
 	const limited = assets
 		.filter(asset => limitedIds.has(asset.id))
 		.map(asset => asset.id)
-	const [values, copies] = await Promise.all([
-		valuedAssets(f, limited),
+	const [creators, copies] = await Promise.all([
+		assetCreatorNames(
+			f,
+			assets.map(asset => asset.id)
+		),
 		copyRanges(f, ownerId, limited),
 	])
 	return assets.map(({ id, name, iconVersion }) => ({
 		copies: limitedIds.has(id) ? (copies.get(id) ?? []) : undefined,
+		creator: creators.get(id),
 		iconVersion,
 		id,
 		limited: limitedIds.has(id),
 		name,
-		rtv: values.get(id)?.value,
 	}))
 })

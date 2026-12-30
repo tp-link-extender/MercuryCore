@@ -296,6 +296,7 @@
 	"limited_reselling": "Reselling",
 	"limited_serial": "Copy #{number}",
 	"limited_more_copies": "Show more copies",
+	"inventory_quantity": "Quantity owned: {number}",
 	"limited_list": "Sell copy",
 	"limited_asking_price": "Asking price",
 	"limited_cancel": "Cancel listing",

@@ -1,4 +1,5 @@
 import {
+	assetCreators,
 	countOwnersOne,
 	inventory,
 	type LimitedListing,
@@ -72,13 +73,24 @@ export async function itemOwner(
 	return resolveOwners(f, [...owners.value.set], new Set())
 }
 
-export async function placeOwnerNames(
+export const assetCreatorNames = (
 	fetch: typeof globalThis.fetch,
 	ids: number[]
+): Promise<Map<number, string>> => ownerNames(fetch, ids, assetCreators)
+
+export const placeOwnerNames = (
+	fetch: typeof globalThis.fetch,
+	ids: number[]
+): Promise<Map<number, string>> => ownerNames(fetch, ids, placeOwners)
+
+async function ownerNames(
+	fetch: typeof globalThis.fetch,
+	ids: number[],
+	lookup: typeof placeOwners
 ): Promise<Map<number, string>> {
 	const names = new Map<number, string>()
 	if (ids.length === 0) return names
-	const owners = await placeOwners(fetch, ids)
+	const owners = await lookup(fetch, ids)
 	if (!owners.ok) return names
 	const accounts = new Set(
 		Object.values(owners.value).filter(id => id != null)

@@ -56,6 +56,10 @@ var (
 			h: (*EconomyServer).placeInventoryRoute,
 		},
 		{
+			path: "assetCreators",
+			h: (*EconomyServer).assetCreatorsRoute,
+		},
+		{
 			path: "placeOwners",
 			h: (*EconomyServer).placeOwnersRoute,
 		},
@@ -322,12 +326,29 @@ func (s *EconomyServer) limitedListingsRoute(w http.ResponseWriter, b *body) {
 	json.NewEncoder(w).Encode(rows)
 }
 
-func (s *EconomyServer) placeOwnersRoute(w http.ResponseWriter, b *body) {
+func readOwnerIDs(w http.ResponseWriter, b *body, kind string) []uint32 {
 	var ids []uint32
-
 	data, err := io.ReadAll(b.r)
 	if err != nil || json.Unmarshal(data, &ids) != nil || ids == nil {
-		fail(w, http.StatusBadRequest, "invalid place IDs")
+		fail(w, http.StatusBadRequest, "invalid %s IDs", kind)
+		return nil
+	}
+	return ids
+}
+
+func (s *EconomyServer) assetCreatorsRoute(w http.ResponseWriter, b *body) {
+	ids := readOwnerIDs(w, b, "asset")
+	if ids == nil {
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(s.AssetCreators(ids))
+}
+
+func (s *EconomyServer) placeOwnersRoute(w http.ResponseWriter, b *body) {
+	ids := readOwnerIDs(w, b, "place")
+	if ids == nil {
 		return
 	}
 

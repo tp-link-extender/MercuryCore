@@ -1,18 +1,20 @@
 <script lang="ts">
 	import { untrack } from "svelte"
-	import Asset from "#components/Asset.svelte"
+	import ItemCard from "#components/ItemCard.svelte"
 	import TabData from "#components/TabData.ts"
 	import TabNav from "#components/TabNav.svelte"
 	import { catalogTabTypes, inventoryTabTypes } from "#lib/assetTypes.ts"
+	import fade from "#lib/fade.ts"
+	import { formatNumber } from "#lib/i18n.ts"
 	import { inventoryCards } from "#lib/limited.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { tabLabel } from "#lib/tabLabel.ts"
+	import { encode } from "#lib/urlName.ts"
 	import { emptyMessage } from "../character/emptyMessage.ts"
 	import { getAsset } from "./inventory.remote"
 
-	const { url, symbol, username }: {
+	const { url, username }: {
 		url: string
-		symbol: string
 		username?: string
 	} = $props()
 
@@ -28,16 +30,25 @@
 	<TabNav bind:tabData labelForTab={tabLabel} ariaLabel={m.nav_inventory()} syncUrl vertical />
 	<div class="w-full min-w-0">
 		{#if cards.length > 0}
-			<div class="grid gap-x-4 gap-y-2.5 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
-				{#each cards as { asset, serial }, num (`${asset.id}:${serial ?? 0}`)}
-					<Asset
-						catalog
-						showPrice={false}
-						{asset}
-						{serial}
-						{num}
-						total={cards.length}
-						{symbol} />
+			<div class="grid gap-x-4 gap-y-5 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
+				{#each cards as { asset, quantity, serial }, num (`${asset.id}:${serial ?? 0}`)}
+					<a
+						class="inventory-item"
+						href="/catalog/{asset.id}/{encode(asset.name)}"
+						in:fade|global={{ num: Math.min(num, 5), total: cards.length }}
+					>
+						<ItemCard {asset} {serial}>
+							{#if quantity != null}
+								<span class="quantity">
+									<span class="sr-only">{m.inventory_quantity({ number: formatNumber(quantity) })}</span>
+									<span aria-hidden="true">×{formatNumber(quantity)}</span>
+								</span>
+							{/if}
+						</ItemCard>
+						<span class="grey-text truncate text-sm">
+							{asset.creator ? m.games_creator({ username: asset.creator }) : m.asset_unknown_owner()}
+						</span>
+					</a>
 				{/each}
 			</div>
 			{#if hasMore}
@@ -63,3 +74,28 @@
 		{/if}
 	</div>
 </div>
+
+<style>
+	.inventory-item {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 3px;
+		min-width: 0;
+		text-decoration: none;
+	}
+	a.inventory-item,
+	a.inventory-item:hover {
+		color: var(--light-text);
+	}
+	.quantity {
+		position: absolute;
+		top: 7px;
+		right: 7px;
+		padding: 2px 6px;
+		border-radius: 5px;
+		background: #152d53;
+		color: #a6caff;
+		font-size: 12px;
+		font-weight: 700;
+	}
+</style>

@@ -193,6 +193,7 @@ func TestAllRoutesRegistered(t *testing.T) {
 		"inventory",
 		"inventoryCopies",
 		"placeInventory",
+		"assetCreators",
 		"placeOwners",
 		"balance",
 		"prices",
@@ -1323,6 +1324,42 @@ func TestPlaceCreationLimit(t *testing.T) {
 	items, err := DeserialiseItems(res.Body)
 	if err != nil || len(items.One) != PlaceLimit+1 || len(items.Many) != 0 {
 		t.Fatalf("unexpected place inventory: %v, %v", items, err)
+	}
+}
+
+func TestAssetCreators(t *testing.T) {
+	srv, e := testServer(t)
+	defer srv.Close()
+
+	creator := User{Id: "creator"}
+	part, _, err := e.CreateUnlimitedSourceFree(creator)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pkg, _, err := e.CreatePackageSourceFree(creator, []PackageComponent{part})
+	if err != nil {
+		t.Fatal(err)
+	}
+	limited, err := e.CreateStaffLimited(User{Id: "artist"}, 3, LimitedSale{Enabled: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := e.BuyLimitedAsset(creator, limited, 0, 1); err != nil {
+		t.Fatal(err)
+	}
+
+	body, err := json.Marshal([]uint32{part.Id, pkg.Id, limited.Id, 0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res := post(t, srv, "assetCreators", bytes.NewBuffer(body))
+	defer res.Body.Close()
+	var creators map[uint32]string
+	if err := json.NewDecoder(res.Body).Decode(&creators); err != nil {
+		t.Fatal(err)
+	}
+	if len(creators) != 3 || creators[part.Id] != creator.Id || creators[pkg.Id] != creator.Id || creators[limited.Id] != "artist" {
+		t.Fatalf("unexpected creators: %v", creators)
 	}
 }
 

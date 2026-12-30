@@ -7,6 +7,47 @@ import (
 	"time"
 )
 
+// A component's source can belong to a package, including a package inside another package.
+func (s *State) assetCreator(id uint32) (User, bool) {
+	for _, source := range [...]CanOwnOne{UnlimitedSource{id}, LimitedSource{id}, PackageSource{id}} {
+		owner, ok := s.sourceOwnerOf(source)
+		if !ok {
+			continue
+		}
+
+		seen := make(map[PackageSource]bool)
+		for {
+			switch current := owner.(type) {
+			case User:
+				return current, true
+			case PackageSource:
+				if seen[current] {
+					return User{}, false
+				}
+				seen[current] = true
+				owner, _ = s.sourceOwnerOf(current)
+			default:
+				return User{}, false
+			}
+		}
+	}
+
+	return User{}, false
+}
+
+// AssetCreators resolves source owners in one snapshot, independent of who owns the copies.
+func (e *Economy) AssetCreators(ids []uint32) map[uint32]string {
+	creators := make(map[uint32]string, len(ids))
+	e.ledger.mu.RLock()
+	defer e.ledger.mu.RUnlock()
+	for _, id := range ids {
+		if user, ok := e.ledger.state.assetCreator(id); ok {
+			creators[id] = user.Id
+		}
+	}
+	return creators
+}
+
 func (e *Economy) MintCurrency(u User, qty Quantity) (tid TransferID, err error) {
 	tf := Transfer{
 		{

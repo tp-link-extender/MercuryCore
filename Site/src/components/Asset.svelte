@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { tooltip } from "#lib/ui/tooltip.ts"
-	// A catalog item component, used in the catalog and inventory pages.
+	// A catalog item component, also used in trades, search and Studio.
 
 	import type { Snippet } from "svelte"
 	import CurrencyAmount from "#components/CurrencyAmount.svelte"
