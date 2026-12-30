@@ -82,6 +82,7 @@
 					<div role="menu" class="manage">
 						<button
 							role="menuitem"
+							class="light-text"
 							disabled={busy}
 							onclick={() => open("rename", look)}
 						>
@@ -89,6 +90,7 @@
 						</button>
 						<button
 							role="menuitem"
+							class="light-text"
 							disabled={busy}
 							onclick={() => open("replace", look)}
 						>
