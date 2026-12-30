@@ -50,15 +50,12 @@
 
 	{#if data.total}
 		<div class="gallery">
-			{#each data.places.slice(0, 4) as place (place.id)}
-				<PlaceCard {place} />
-			{/each}
 			{#if data.featured.length}
 				{#key data.featured}
-					<FeaturedGames games={data.featured} first={!data.places.length} />
+					<FeaturedGames games={data.featured} />
 				{/key}
 			{/if}
-			{#each data.places.slice(4) as place (place.id)}
+			{#each data.places as place (place.id)}
 				<PlaceCard {place} />
 			{/each}
 		</div>
@@ -119,7 +116,6 @@
 	label:has(:focus-visible), select:focus-visible, .fakeselect:focus-visible { outline: 2px solid var(--link); }
 	.gallery {
 		display: grid;
-		reading-flow: grid-rows;
 		grid-template-columns: repeat(4, minmax(0, 1fr));
 		gap: 1.35em 1em;
 	}

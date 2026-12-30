@@ -4,7 +4,7 @@
 	import type { PageData } from "./$types"
 	import PlaceCard from "./PlaceCard.svelte"
 
-	const { games, first }: { games: PageData["featured"]; first: boolean } = $props()
+	const { games }: { games: PageData["featured"] } = $props()
 	const title = $derived(m.games_featured())
 	let selected = $state<number>()
 	const index = $derived(selected ?? games.reduce(
@@ -20,7 +20,7 @@
 	}
 </script>
 
-<section class={{ first }} aria-label={title}>
+<section aria-label={title}>
 	<h2><img src="/assets/icon" alt="" />{title}</h2>
 	{#if games.length > 1}
 		<span class="sr-only" aria-live="polite" aria-atomic="true">
@@ -56,11 +56,9 @@
 <style>
 	section {
 		grid-column: 1 / -1;
-		grid-row: 2;
-		padding-block: .6em;
+		padding-bottom: .6em;
 		container-type: inline-size;
 	}
-	section.first { grid-row: 1; padding-top: 0; }
 	h2 {
 		display: flex;
 		align-items: center;
