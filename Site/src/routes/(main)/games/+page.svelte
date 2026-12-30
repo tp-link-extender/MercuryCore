@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Dropdown from "#components/Dropdown.svelte"
 	import Head from "#components/Head.svelte"
 	import Pagination from "#components/Pagination.svelte"
 	import { formatNumber } from "#lib/i18n.ts"
@@ -8,6 +9,8 @@
 	import PlaceCard from "./PlaceCard.svelte"
 
 	const { data }: PageProps = $props()
+	let desktop = $derived(data.platform !== "mobile")
+	let mobile = $derived(data.platform !== "desktop" && data.version !== "2013")
 </script>
 
 <Head name={data.siteName} title={m.place_discover()} />
@@ -15,17 +18,24 @@
 <div class="ctnr games">
 	<header>
 		<h1>{m.nav_games()} <span>{formatNumber(data.total)}</span></h1>
-		<form method="get" onchange={event => event.currentTarget.requestSubmit()}>
-			<fieldset aria-label={m.games_platforms()} disabled={data.version === "2013"}>
-				<label>
-					<input type="checkbox" name="platform" value="desktop" checked={data.platform !== "mobile"} />
-					{m.games_desktop()}
-				</label>
-				<label>
-					<input type="checkbox" name="platform" value="mobile" checked={data.platform !== "desktop" && data.version !== "2013"} />
-					{m.games_mobile()}
-				</label>
-			</fieldset>
+		<form method="get" data-sveltekit-reset="false" onchange={event => event.currentTarget.requestSubmit()}>
+			<Dropdown align="start" class="platform-filter">
+				{#snippet trigger({ expanded, toggle })}
+					<button type="button" class="fakeselect" aria-expanded={expanded} onclick={toggle}>
+						{desktop === mobile ? m.games_platforms() : desktop ? m.games_desktop() : m.games_mobile()}
+					</button>
+				{/snippet}
+				<fieldset aria-label={m.games_platforms()} disabled={data.version === "2013"}>
+					<label>
+						<input type="checkbox" name="platform" value="desktop" bind:checked={desktop} />
+						{m.games_desktop()}
+					</label>
+					<label>
+						<input type="checkbox" name="platform" value="mobile" bind:checked={mobile} />
+						{m.games_mobile()}
+					</label>
+				</fieldset>
+			</Dropdown>
 			{#if data.version === "2013" && data.platform === "desktop"}
 				<input type="hidden" name="platform" value="desktop" />
 			{/if}
@@ -73,8 +83,10 @@
 	header { justify-content: space-between; flex-wrap: wrap; padding-bottom: 1.25em; }
 	h1 { font-size: clamp(21px, 3.25vw, 32px); font-weight: 680; gap: .4em; align-items: baseline; letter-spacing: -.03em; }
 	h1 span { font-size: .58em; color: var(--muted); font-weight: 480; letter-spacing: normal; }
-	fieldset { display: flex; gap: .4em; }
-	label, select {
+	form :global(.platform-filter) { width: 10em; }
+	form :global([data-dropdown-content]) { width: 100%; }
+	fieldset { padding: .35em; border-radius: .55em; background: var(--darker); }
+	label, select, .fakeselect {
 		font-size: .98em;
 		font-weight: 540;
 		background-color: var(--accent1);
@@ -82,15 +94,15 @@
 		border: 0;
 		border-radius: .55em;
 		min-height: 40px;
-		width: auto;
 	}
-	select { padding: .6em 2.35em .6em .85em; }
+	select { width: auto; }
+	select, .fakeselect { padding: .6em 2.35em .6em .85em; }
 	label {
 		display: flex;
 		align-items: center;
-		justify-content: center;
-		gap: .4em;
-		padding-inline: .8em;
+		background-color: transparent;
+		gap: .6em;
+		padding-inline: .6em;
 		cursor: pointer;
 	}
 	label input {
@@ -103,8 +115,8 @@
 	label:has(:checked) { color: white; }
 	fieldset:disabled label, fieldset:disabled input { cursor: default; }
 	fieldset:disabled label:has(input:not(:checked)) { opacity: .45; }
-	fieldset:enabled label:hover, select:hover { background-color: #282331; color: white; }
-	label:has(:focus-visible), select:focus-visible { outline: 2px solid var(--link); }
+	fieldset:enabled label:hover, select:hover, .fakeselect:hover { background-color: #282331; color: white; }
+	label:has(:focus-visible), select:focus-visible, .fakeselect:focus-visible { outline: 2px solid var(--link); }
 	.gallery {
 		display: grid;
 		reading-flow: grid-rows;
@@ -120,9 +132,8 @@
 		.gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: .8em; }
 		header { gap: 1em; }
 		form { width: 100%; flex-wrap: wrap; }
-		fieldset { flex: 1.5 0 auto; }
-		label, select { min-height: 42px; font-size: 1em; }
-		label { flex: 1; padding-inline: .45em; }
-		select { flex: 1 0 auto; padding-inline: .55em 2.25em; }
+		form :global(.platform-filter), select { flex: 1 1 45%; min-width: 0; }
+		label, select, .fakeselect { min-height: 42px; font-size: 1em; }
+		select, .fakeselect { padding-inline: .75em 2.35em; }
 	}
 </style>
