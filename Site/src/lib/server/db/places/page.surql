@@ -10,6 +10,7 @@ SELECT
 	privateServer,
 	privateTicket,
 	clientVersion,
+	mobileEnabled,
 	created,
 	updated,
 	maxPlayers,

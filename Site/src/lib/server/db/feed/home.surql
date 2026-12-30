@@ -10,6 +10,7 @@
 		place.name AS name,
 		place.iconVersion AS iconVersion,
 		place.clientVersion AS clientVersion,
+		place.mobileEnabled AS mobileEnabled,
 		lastPlayed
 	FROM $recent
 	WHERE place.deleted = false AND place.privateServer = false

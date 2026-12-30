@@ -8,9 +8,11 @@ IF $playing.valid {
 IF $playing.valid AND fn::placeFull($playing.out, $playing.in) {
 	"full"
 } ELSE {
+	# Either the browser or the native Client can identify a mobile session.
+	LET $onMobile = ($mobile ?? false) OR ($playing.mobile ?? false);
 	# Claiming the ticket is a single statement, so it can only be used once, even by concurrent requests. The user may have been moderated since getting it
-	LET $claimed = UPDATE $playing SET valid = false, claimed = time::now(), ping = time::now()
-		WHERE valid AND fn::canJoinPlace(id) AND created > time::now() - 5m AND !(in<-moderation[WHERE active])
+	LET $claimed = UPDATE $playing SET valid = false, claimed = time::now(), ping = time::now(), mobile = $onMobile
+		WHERE valid AND fn::canJoinPlace(id, $onMobile) AND created > time::now() - 5m AND !(in<-moderation[WHERE active])
 		RETURN VALUE id;
 
 	IF array::len($claimed) > 0 {

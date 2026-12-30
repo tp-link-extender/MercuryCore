@@ -32,11 +32,11 @@
 		<Tab bind:tabData keepMounted><ViewForm {data} /></Tab>
 		<Tab bind:tabData keepMounted>
 			<NetworkForm {data} />
+			{#if data.isOwner}
+				<SavedData {data} />
+			{/if}
 			{#if tabData.currentTab === "Servers"}
 				<ServerList place={data} manage />
-				{#if data.isOwner}
-					<SavedData {data} />
-				{/if}
 			{/if}
 		</Tab>
 		<Tab bind:tabData keepMounted><PrivacyForm {data} /></Tab>

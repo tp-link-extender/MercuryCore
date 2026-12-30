@@ -214,6 +214,8 @@ DEFINE TABLE OVERWRITE place SCHEMAFULL TYPE NORMAL;
 	DEFINE FIELD OVERWRITE lastSlotTaken ON place TYPE option<datetime>;
 	DEFINE FIELD OVERWRITE maxPlayers ON place TYPE int DEFAULT 0
 		MIGRATE EXISTING ROWS AS placeMaxPlayers USING $value ?? 0 FALLBACK 0;
+	DEFINE FIELD OVERWRITE mobileEnabled ON place TYPE bool DEFAULT true
+		MIGRATE EXISTING ROWS AS placeMobileEnabled USING $value ?? true FALLBACK true;
 	DEFINE FIELD OVERWRITE name ON place TYPE string DEFAULT ""
 		MIGRATE EXISTING ROWS AS placeName USING $value ?? "" FALLBACK "";
 	DEFINE FIELD OVERWRITE joinsDisabled ON place TYPE option<bool>;
@@ -274,6 +276,7 @@ DEFINE TABLE OVERWRITE playing SCHEMAFULL TYPE RELATION FROM user TO place ENFOR
 		MIGRATE EXISTING ROWS AS playingCreated USING <datetime> $value FALLBACK d'1970-01-01T00:00:00Z';
 	DEFINE FIELD OVERWRITE ping ON playing TYPE datetime DEFAULT ALWAYS time::now();
 	DEFINE FIELD OVERWRITE valid ON playing TYPE bool DEFAULT true;
+	DEFINE FIELD OVERWRITE mobile ON playing TYPE option<bool>;
 	# Set when the join script claims the ticket; only claimed sessions can ping and be counted as playing
 	DEFINE FIELD OVERWRITE claimed ON playing TYPE option<datetime>;
 	# Set when a gameserver accepts the ticket during join, so a join ticket works only once
@@ -285,9 +288,10 @@ DEFINE TABLE OVERWRITE playing SCHEMAFULL TYPE RELATION FROM user TO place ENFOR
 	DEFINE FIELD OVERWRITE active ON playing TYPE bool COMPUTED
 		claimed IS NOT NONE AND created > time::now() - 1d AND ping > time::now() - 35s;
 
-DEFINE FUNCTION OVERWRITE fn::canJoinPlace($playing: record<playing>) {
+DEFINE FUNCTION OVERWRITE fn::canJoinPlace($playing: record<playing>, $mobile: bool) {
 	LET $place = $playing.out;
 	IF $place.deleted { RETURN false };
+	IF $mobile AND ($place.clientVersion != 2016 OR $place.mobileEnabled = false) { RETURN false };
 	IF $playing.in.permissionLevel >= 3 { RETURN true };
 	IF $place.joinsDisabled { RETURN false };
 	IF !$place.privateServer { RETURN true };

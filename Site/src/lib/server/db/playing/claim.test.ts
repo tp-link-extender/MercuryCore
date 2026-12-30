@@ -341,6 +341,42 @@ test.skipIf(!surreal)(
 )
 
 test.skipIf(!surreal)(
+	"mobile restrictions apply at claim and final admission even to staff, without blocking desktop",
+	() => {
+		const rows = runQueries(`
+			${schema}
+			${placeFull}
+			CREATE user:a SET permissionLevel = 3;
+			CREATE place:1 SET clientVersion = 2016, mobileEnabled = false;
+			LET $mobile = false;
+			${start("user:a", "place:1")}
+			LET $mobile = true;
+			${sql("claim")}
+			LET $nativeBlocked = $playing.claimed IS NONE;
+			UPDATE place:1 SET mobileEnabled = true;
+			${sql("claim")}
+			LET $claimed = $playing.claimed IS NOT NONE;
+			UPDATE place:1 SET mobileEnabled = false;
+			${sql("joinConsume")}
+			LET $blocked = $playing.joined IS NONE;
+			${start("user:a", "place:1")}
+			LET $mobile = false;
+			${sql("claim")}
+			LET $browserBlocked = $playing.claimed IS NONE;
+			UPDATE place:1 SET mobileEnabled = true, clientVersion = 2013;
+			${sql("claim")}
+			LET $legacyBlocked = $playing.claimed IS NONE;
+			UPDATE place:1 SET mobileEnabled = false, clientVersion = 2016;
+			${start("user:a", "place:1")}
+			${sql("claim")}
+			${sql("joinConsume")}
+			RETURN [$nativeBlocked, $claimed, $blocked, $browserBlocked, $legacyBlocked, $playing.joined IS NOT NONE];
+		`)
+		expect(rows.at(-1)).toEqual([true, true, true, true, true, true])
+	}
+)
+
+test.skipIf(!surreal)(
 	"closing a place blocks outstanding tickets except for level 3 and above",
 	() => {
 		const rows = runQueries(`

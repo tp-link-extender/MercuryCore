@@ -125,6 +125,48 @@ test.skipIf(!surreal)(
 )
 
 test.skipIf(!surreal)(
+	"mobile play defaults on, preserves opt-outs, and filters both lists before pagination",
+	() => {
+		const field = init.slice(
+			init.indexOf("DEFINE FIELD OVERWRITE mobileEnabled ON place"),
+			init.indexOf("DEFINE FIELD OVERWRITE name ON place")
+		)
+		const rows = runQueries(`
+			${ranking}
+			CREATE place:1 SET clientVersion = 2016;
+			${field}
+			CREATE place:2 SET clientVersion = 2016;
+			CREATE place:3 SET clientVersion = 2013;
+			UPDATE place SET deleted = false, privateServer = false, featured = true;
+			LET $place = place:2;
+			LET $network = { clientVersion: 2016, maxPlayers: 32, mobileEnabled: false };
+			${sql("network")}
+			${field}
+			RETURN [place:1.mobileEnabled, place:2.mobileEnabled, place:3.mobileEnabled];
+			RELATE user:a->playing->place:2 SET active = true;
+			LET $owned = [];
+			LET $version = NULL;
+			LET $limit = 1;
+			LET $offset = 0;
+			LET $mobileOnly = true;
+			${sql("games")}
+			LET $mobileOnly = false;
+			${sql("games")}
+		`)
+		expect(rows).toContainEqual([true, false, true])
+		const listings = rows.filter(
+			row => row && typeof row === "object" && "places" in row
+		)
+		expect(listings[0]).toMatchObject({
+			featured: [{ id: 1 }],
+			places: [{ id: 1 }],
+			total: 1,
+		})
+		expect(listings[1]).toMatchObject({ places: [{ id: 2 }], total: 3 })
+	}
+)
+
+test.skipIf(!surreal)(
 	"a tie across pages keeps the previous order until the score is beaten",
 	() => {
 		const results = runQueries(`

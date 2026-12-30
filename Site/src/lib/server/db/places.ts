@@ -54,6 +54,7 @@ export interface OwnedPlace {
 	dislikeCount: number
 	id: number
 	likeCount: number
+	mobileEnabled: boolean
 	name: string
 	playerCount: number
 	privateServer: boolean
@@ -127,6 +128,7 @@ export interface PlaceFlags extends PlacePreview {
 	clientVersion: number
 	iconVersion?: string
 	joinsDisabled: boolean
+	mobileEnabled: boolean
 	privateServer: boolean
 	privateTicket: string
 }
@@ -235,6 +237,7 @@ export async function updatePlaceNetwork(
 	network: {
 		clientVersion: number
 		maxPlayers: number
+		mobileEnabled?: boolean
 	}
 ): Promise<void> {
 	await dbQuery(networkQuery, { network, place: Record("place", id) })
@@ -285,11 +288,13 @@ interface GameListing {
 export async function gamesPage(
 	page: number,
 	ownedIds: number[],
-	version: number | null
+	version: number | null,
+	mobileOnly: boolean
 ): Promise<GameListing & { pages: number }> {
 	const limit = 16
 	const results = await dbQuery<GameListing[]>(gamesQuery, {
 		limit,
+		mobileOnly,
 		offset: (page - 1) * limit,
 		owned: ownedIds,
 		version,

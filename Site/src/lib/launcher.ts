@@ -1,5 +1,16 @@
 import { encode } from "./urlName.ts"
 
+/** Include the native Client and tablets, even when they omit the Mobile token. */
+export const isMobileRequest = ({ headers }: Request): boolean =>
+	headers.get("sec-ch-ua-mobile") === "?1" ||
+	/android|iphone|ipad|ipod|\bmobile\b/i.test(headers.get("user-agent") ?? "")
+
+export const compatibleDevice = (
+	place: { clientVersion: number | string; mobileEnabled: boolean },
+	mobile: boolean
+): boolean =>
+	!mobile || (Number(place.clientVersion) === 2016 && place.mobileEnabled)
+
 /** The Android Client reads the place ID from the WebView URL when it handles a launch. */
 export const quickPlayPath = (
 	userAgent: string,

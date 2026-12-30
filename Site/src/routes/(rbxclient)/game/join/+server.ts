@@ -11,7 +11,7 @@ import { ORBITER_KEY } from "$app/env/private"
 import type { RequestEvent } from "./$types"
 import { claimSession } from "./session.ts"
 
-export async function GET({ url }: RequestEvent) {
+export async function GET({ url, request }: RequestEvent) {
 	const clientTicket = url.searchParams.get("ticket")
 
 	if (!clientTicket) {
@@ -34,7 +34,8 @@ export async function GET({ url }: RequestEvent) {
 
 	const session = await claimSession(
 		clientTicket,
-		`http://${config.DomainInsecure}`
+		`http://${config.DomainInsecure}`,
+		request
 	)
 	if (!session) error(400, "Invalid Game Session")
 	const { appearanceUrl, pingUrl, place, serverAddress, serverPort, user } =

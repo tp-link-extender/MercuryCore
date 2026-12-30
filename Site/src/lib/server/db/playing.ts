@@ -36,10 +36,11 @@ export interface PlayingSession {
 export async function startPlaying(
 	place: RecordId<"place">,
 	user: RecordId<"user">,
-	privateTicket: string | null
+	privateTicket: string | null,
+	mobile: boolean
 ): Promise<string | undefined> {
 	const results = await inTurn(() =>
-		dbQuery<string[][]>(startQuery, { place, privateTicket, user })
+		dbQuery<string[][]>(startQuery, { mobile, place, privateTicket, user })
 	)
 	return txValue(results)?.at(0)
 }
@@ -49,10 +50,12 @@ export async function startPlaying(
  * @returns The session the ticket was made for, "full" if the server has no slot for the user, or null if it's invalid, used or expired.
  */
 export async function claimPlayingSession(
-	ticket: string
+	ticket: string,
+	mobile: boolean
 ): Promise<PlayingSession | "full" | null> {
 	const results = await inTurn(() =>
 		dbQuery<(PlayingSession | "full" | null)[]>(claimQuery, {
+			mobile,
 			playing: Record("playing", ticket),
 		})
 	)

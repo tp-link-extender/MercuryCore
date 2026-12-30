@@ -1,4 +1,5 @@
 import { error } from "@sveltejs/kit"
+import { isMobileRequest } from "#lib/launcher.ts"
 import config from "#lib/server/config.ts"
 import {
 	claimPlayingSession,
@@ -40,9 +41,13 @@ const clientUrls = (
  */
 export async function claimSession(
 	clientTicket: string,
-	siteUrl: string
+	siteUrl: string,
+	request: Request
 ): Promise<(PlayingSession & ServerAddress & ClientUrls) | null> {
-	const session = await claimPlayingSession(clientTicket)
+	const session = await claimPlayingSession(
+		clientTicket,
+		isMobileRequest(request)
+	)
 	if (!session) return null
 	if (session === "full") error(403, "This server is full")
 

@@ -25,7 +25,8 @@ export const load = (async ({ fetch, url, locals }) => {
 	const { places, featured, total, pages } = await gamesPage(
 		page,
 		owned,
-		platform === "mobile" ? 2016 : Number(version) || null
+		Number(version) || null,
+		platform === "mobile"
 	)
 	checkPages(pages)
 

@@ -2,6 +2,7 @@ SELECT
 	record::id(id) AS id,
 	created,
 	clientVersion,
+	mobileEnabled,
 	privateServer,
 	name,
 	count(

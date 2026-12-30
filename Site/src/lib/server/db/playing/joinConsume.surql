@@ -12,7 +12,7 @@ IF record::exists($playing) {
 	LET $rcc = $rccLaunch != NONE AND $rccLaunch != NULL;
 	UPDATE $playing SET joined = time::now(), ping = time::now(),
 		profileLaunch = IF ($studio OR $rcc) AND $host.storeLaunch != NONE { crypto::sha256($host.storeLaunch) } ELSE { NONE }
-		WHERE fn::canJoinPlace(id) AND !$full AND (!$studio OR $host.runtimeTicket = $serverTicket)
+		WHERE fn::canJoinPlace(id, mobile ?? false) AND !$full AND (!$studio OR $host.runtimeTicket = $serverTicket)
 			AND (!$rcc OR $host.storeLaunch = $rccLaunch)
 			AND claimed IS NOT NONE AND joined IS NONE AND created > time::now() - 1h
 		RETURN VALUE id

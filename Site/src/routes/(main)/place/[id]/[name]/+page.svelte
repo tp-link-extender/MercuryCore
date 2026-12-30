@@ -12,6 +12,7 @@
 	import Time from "#components/Time.svelte"
 	import User from "#components/User.svelte"
 	import { formatDate, formatNumber } from "#lib/i18n.ts"
+	import { compatibleDevice } from "#lib/launcher.ts"
 	import { type Likeable, likePercentage, vote } from "#lib/like2.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { tabLabel } from "#lib/tabLabel.ts"
@@ -173,7 +174,7 @@
 		</Tab>
 		<Tab bind:tabData>
 			<ServerList
-				{place} {canPlay}
+				{place} {canPlay} compatible={compatibleDevice(place, data.mobileDevice)}
 				bypassLimit={user.permissionLevel >= 4 || place.players.some(player => player.username === user.username)}
 				onJoin={() => play?.joinPlace()} />
 		</Tab>

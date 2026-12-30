@@ -56,7 +56,7 @@
 </dialog>
 
 <style>
-	section { display: flex; align-items: center; flex-wrap: wrap; gap: 16px 24px; padding-block: 24px 8px; border-top: 1px solid var(--accent2); }
+	section { display: flex; align-items: center; flex-wrap: wrap; gap: 16px 24px; padding-block: 24px; border-top: 1px solid var(--accent2); }
 	section div { flex: 1 1 355px; display: grid; gap: 7px; }
 	h2 { font-size: 21px; line-height: 1.3; font-weight: 680; letter-spacing: -.025em; }
 	p { color: var(--muted); padding: 0; }

@@ -50,6 +50,7 @@ const networkSchema = type({
 		.configure({ problem: () => m.place_client_version_invalid() }),
 	id: idTest,
 	maxPlayers: maxPlayersTest,
+	"mobileEnabled?": "boolean",
 })
 const ticketSchema = type({
 	id: idTest,
@@ -161,12 +162,16 @@ export const viewForm: ClientForm<typeof viewSchema.inferIn> = form(
 
 export const networkForm: ClientForm<typeof networkSchema.inferIn> = form(
 	networkSchema,
-	async ({ id, clientVersion, maxPlayers }) => {
+	async ({ id, clientVersion, maxPlayers, mobileEnabled }) => {
 		const { placeId } = await editablePlace(id)
 
 		await updatePlaceNetwork(placeId, {
 			clientVersion,
 			maxPlayers,
+			// The 2013 Client cannot use mobile. Keep the preference for a later version switch.
+			...(clientVersion === 2016 && {
+				mobileEnabled: mobileEnabled ?? false,
+			}),
 		})
 
 		// Restart with the updated client version and player limit on the next launch.

@@ -9,6 +9,7 @@
 	const { data }: { data: PageData } = $props()
 	const network = $derived(networkForm.for(data.id))
 	const version = $derived(data.clientVersions.find(year => Number(year) === data.clientVersion))
+	const supportsMobile = $derived((network.fields.clientVersion.value() ?? version) === "2016")
 </script>
 
 <Form class="settings-form" formData={network} cancel={m.profile_cancel()} submit={m.place_save_changes()}>
@@ -19,10 +20,23 @@
 		<Input formData={network} name="maxPlayers" type="number" label={m.place_server_limit()}
 			defaultValue={data.maxPlayers} min="1" max="100" required />
 	</div>
+	<label class="mobile">
+		{#if supportsMobile}
+			<input {...network.fields.mobileEnabled.as("checkbox", data.mobileEnabled)} />
+		{:else}
+			<input type="checkbox" disabled />
+		{/if}
+		{m.place_mobile_enabled()}
+	</label>
+	{#if !supportsMobile}
+		<p class="help">{m.place_mobile_unsupported()}</p>
+	{/if}
 	<p class="help">{m.place_server_warning()}</p>
 </Form>
 
 <style>
 	.network { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+	.mobile { display: flex; width: fit-content; align-items: center; gap: 10px; font-weight: 550; cursor: pointer; }
+	.mobile:has(:disabled), .mobile input:disabled { cursor: not-allowed; color: var(--muted); }
 	@media(max-width:550px) { .network { grid-template-columns: minmax(0,1fr); } }
 </style>

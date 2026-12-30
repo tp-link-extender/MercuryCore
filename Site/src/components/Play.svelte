@@ -1,18 +1,19 @@
 <script lang="ts">
 	import { onDestroy } from "svelte"
 	import fade from "#lib/fade.ts"
-	import { type LauncherPlatform, launcherFiles, quickPlayPath } from "#lib/launcher.ts"
+	import { compatibleDevice, type LauncherPlatform, launcherFiles, quickPlayPath } from "#lib/launcher.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { goto } from "$app/navigation"
 	import { PlaceLauncher } from "../routes/(main)/place/[id]/[name]/launcher.svelte"
 
 	const { data, place, owner, gamePage = false }: {
-		data: { launcher: LauncherPlatform; orbiterURL: string; scheme: string; siteName: string; domain: string }
-		place: { id: number | string; name: string; clientVersion: number | string; privateTicket?: string }
+		data: { launcher: LauncherPlatform; mobileDevice: boolean; orbiterURL: string; scheme: string; siteName: string; domain: string }
+		place: { id: number | string; name: string; clientVersion: number | string; mobileEnabled: boolean; privateTicket?: string }
 		owner?: string | Promise<string | undefined>
 		gamePage?: boolean
 	} = $props()
 	const id = $props.id()
+	const compatible = $derived(compatibleDevice(place, data.mobileDevice))
 	const launcher = new PlaceLauncher({
 		clientVersion: () => place.clientVersion,
 		orbiterURL: () => data.orbiterURL,
@@ -22,6 +23,7 @@
 	onDestroy(() => launcher.destroy())
 
 	export function joinPlace(): void {
+		if (!compatible) return
 		launcher.popover?.showPopover()
 		launcher.joinPlace()
 	}
@@ -51,9 +53,13 @@
 	})
 </script>
 
-<button type="button" onclick={play} class={["btn btn-primary", gamePage ? "launch" : "quick"]} popovertarget={id} popovertargetaction="show">
-	<fa class="fa-play" aria-hidden="true"></fa>
-	{m.home_play()}
+<button type="button" disabled={!compatible} onclick={play} class={["btn btn-primary", gamePage ? "launch" : "quick"]} popovertarget={id} popovertargetaction="show">
+	{#if compatible}
+		<fa class="fa-play" aria-hidden="true"></fa>
+		{m.home_play()}
+	{:else}
+		{m.place_not_compatible()}
+	{/if}
 </button>
 
 <div {id} bind:this={launcher.popover} popover="auto">
@@ -113,7 +119,14 @@
 		background: #702be1;
 		border-radius: 7px;
 	}
-	button.quick:hover { background: #803def; }
+	button.quick:hover:enabled { background: #803def; }
+	button:disabled {
+		background: #39383e;
+		border-color: #39383e;
+		color: #d3d1d9;
+		opacity: 1;
+		cursor: not-allowed;
+	}
 	@media (max-width: 1023px) {
 		button.quick { height: var(--play-height, 40px); font-size: var(--play-size, 14px); padding-inline: 15px; }
 	}

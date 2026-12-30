@@ -80,7 +80,7 @@ main:has(> .game-settings) {
 	}
 	.settings-form
 		:is(
-			input:not([type="file"], [type="hidden"]),
+			input:not([type="file"], [type="hidden"], [type="checkbox"]),
 			textarea,
 			select,
 			.fakeselect
@@ -177,7 +177,7 @@ main:has(> .game-settings) {
 		}
 		.settings-form
 			:is(
-				input:not([type="file"], [type="hidden"]),
+				input:not([type="file"], [type="hidden"], [type="checkbox"]),
 				textarea,
 				select,
 				.fakeselect

@@ -2,6 +2,7 @@ import fs from "node:fs"
 import { error, invalid } from "@sveltejs/kit"
 import { type } from "arktype"
 import { Place as EconPlace } from "economy/types"
+import { compatibleDevice, isMobileRequest } from "#lib/launcher.ts"
 import { m } from "#lib/paraglide/messages.js"
 import { authorise } from "#lib/server/auth.ts"
 import { placeFull } from "#lib/server/db/places.ts"
@@ -38,10 +39,24 @@ const closeSchema = type({
 
 const pendingStarts = new Map<number, Promise<ReturnErr>>()
 
-export const join = command(playSchema, async ({ id, privateTicket }) => {
-	const { placeR, user, place } = await findPlace(id, privateTicket)
+async function playablePlace(
+	id: string,
+	privateTicket: string
+): Promise<Awaited<ReturnType<typeof findPlace>> & { mobile: boolean }> {
+	const access = await findPlace(id, privateTicket)
+	const { place, user } = access
 	if (place.joinsDisabled && user.permissionLevel < 3)
 		error(403, m.place_unavailable())
+	const mobile = isMobileRequest(getRequestEvent().request)
+	if (!compatibleDevice(place, mobile)) error(403, m.place_not_compatible())
+	return { ...access, mobile }
+}
+
+export const join = command(playSchema, async ({ id, privateTicket }) => {
+	const { placeR, user, place, mobile } = await playablePlace(
+		id,
+		privateTicket
+	)
 	const userR = Record("user", user.id)
 
 	// Every claimed ticket is kept forever
@@ -54,7 +69,8 @@ export const join = command(playSchema, async ({ id, privateTicket }) => {
 	const ticket = await startPlaying(
 		placeR,
 		userR,
-		place.privateServer ? place.privateTicket : null
+		place.privateServer ? place.privateTicket : null,
+		mobile
 	)
 
 	return { full: false, ticket }
@@ -62,9 +78,7 @@ export const join = command(playSchema, async ({ id, privateTicket }) => {
 
 export const start = command(playSchema, async ({ id, privateTicket }) => {
 	const { fetch: f, getClientAddress } = getRequestEvent()
-	const { place, placeId, user } = await findPlace(id, privateTicket)
-	if (place.joinsDisabled && user.permissionLevel < 3)
-		error(403, m.place_unavailable())
+	const { place, placeId, user } = await playablePlace(id, privateTicket)
 
 	// check for existence of a place file
 	const placeFile = `../data/places/${placeId}`

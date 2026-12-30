@@ -11,6 +11,7 @@ interface HomePlace {
 	iconVersion: string
 	id: number
 	lastPlayed: Date
+	mobileEnabled: boolean
 	name: string
 }
 

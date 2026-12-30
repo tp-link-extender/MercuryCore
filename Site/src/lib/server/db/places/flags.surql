@@ -4,6 +4,7 @@ SELECT
 	privateServer,
 	privateTicket,
 	clientVersion,
+	mobileEnabled,
 	customThumbnail,
 	thumbnailVisibility,
 	thumbnailVersion

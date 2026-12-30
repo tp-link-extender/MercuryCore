@@ -7,9 +7,10 @@
 	import { successOf } from "#lib/validate.ts"
 	import { closeForm } from "./play.remote"
 
-	const { place, canPlay = true, bypassLimit = false, onJoin, manage = false }: {
+	const { place, canPlay = true, compatible = true, bypassLimit = false, onJoin, manage = false }: {
 		place: { id: string; maxPlayers: number; serverPing: number; players: { username: string }[] }
 		canPlay?: boolean
+		compatible?: boolean
 		bypassLimit?: boolean
 		onJoin?: () => void
 		manage?: boolean
@@ -89,8 +90,14 @@
 				<button class="btn btn-red-secondary" bind:this={closeOne} onclick={() => ask("one")}>{@render power()}{m.place_close_server()}</button>
 			{/if}
 		{:else if canPlay}
-			<button class="btn btn-secondary" disabled={full} onclick={onJoin}>
-				{#if full}{m.place_server_full()}{:else}<fa fa-play aria-hidden="true"></fa>{m.place_join_server()}{/if}
+			<button class="btn btn-secondary" disabled={!compatible || full} onclick={onJoin}>
+				{#if !compatible}
+					{m.place_not_compatible()}
+				{:else if full}
+					{m.place_server_full()}
+				{:else}
+					<fa fa-play aria-hidden="true"></fa>{m.place_join_server()}
+				{/if}
 			</button>
 		{/if}
 		{#if players.length}

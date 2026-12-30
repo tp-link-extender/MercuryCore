@@ -87,7 +87,11 @@ export async function GET({ url, request, fetch: f }: RequestEvent) {
 		return new Response(await SignData(JSON.stringify(joinconfig)))
 	}
 
-	const session = await claimSession(clientTicket, `https://${config.Domain}`)
+	const session = await claimSession(
+		clientTicket,
+		`https://${config.Domain}`,
+		request
+	)
 	if (!session) error(400, "Invalid Game Session")
 	const { appearanceUrl, pingUrl, place, serverAddress, serverPort, user } =
 		session
