@@ -20,7 +20,7 @@ local generator = game:GetService("ThumbnailGenerator")
 local player = game:GetService("Players"):CreateLocalPlayer(0)
 player.CharacterAppearance = "http://" .. _BASE_URL .. "/asset/characterfetch/" .. _ASSET_ID
 player:LoadCharacter(false)
-local character = assert(player.Character)
+local character = assert(player.Character, "Missing character for " .. _RENDER_TYPE .. " render")
 local backpack = player:FindFirstChild("Backpack")
 local gear = backpack and backpack:GetChildren()[1]
 local shoulder = character.Torso:FindFirstChild("Right Shoulder")
@@ -34,6 +34,7 @@ if gear and shoulder then shoulder.CurrentAngle = 0 end
 local target = character.Head.CFrame
 local position = target + CFrame.Angles(math.rad(180), math.pi, 0).lookVector.Unit * 2.75
 local camera = Instance.new("Camera")
+camera.Name = "ThumbnailCamera"
 camera.CameraType = Enum.CameraType.Scriptable
 camera.CoordinateFrame = CFrame.new(position.p, target.p)
 camera.FieldOfView = 52.5

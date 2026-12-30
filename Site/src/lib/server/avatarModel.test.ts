@@ -2,6 +2,22 @@ import { expect, test } from "bun:test"
 import { WebIO } from "@gltf-transform/core"
 import sharp from "sharp"
 import { avatarModel } from "./avatarModel"
+import { buildLoadscript } from "./loadscript"
+
+test("the bundled avatar script accepts the Orbiter render parameters", async () => {
+	const template = await Bun.file(
+		`${import.meta.dir}/renderAvatar.lua`
+	).text()
+	const script = buildLoadscript(template, {
+		ASSET_ID: "tester",
+		BASE_URL: "example.org",
+		PING_URL: "http://127.0.0.1:64990/ping/test",
+		RENDER_TYPE: "Avatar",
+	})
+	expect(script).toContain('Click("obj"')
+	expect(script).toContain('camera.Name = "ThumbnailCamera"')
+	expect(script).toContain('"tester"')
+})
 
 const triangle = `v 0 0 0
 v 1 0 0
