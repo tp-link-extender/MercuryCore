@@ -62,12 +62,12 @@ test.skipIf(!surreal)(
 )
 
 test.skipIf(!surreal)(
-	"games rank by players then approval and only show featured games on the first page",
+	"featured games keep their rank by players and approval in the grid and appear in the first-page carousel",
 	() => {
 		const results = runQueries(`
 			${ranking}
 			FOR $id IN 1..=7 {
-				CREATE type::record("place", $id) SET privateServer = $id = 6, deleted = $id = 7, featured = $id = 5,
+				CREATE type::record("place", $id) SET privateServer = $id = 6, deleted = $id = 7, featured = $id IN [4, 5],
 					clientVersion = IF $id IN [2, 5] { 2013 } ELSE { 2016 };
 			};
 			RELATE user:a->playing->place:4 SET active = true;
@@ -82,38 +82,43 @@ test.skipIf(!surreal)(
 			${sql("games")}
 			LET $offset = 2;
 			${sql("games")}
+			LET $offset = 4;
+			${sql("games")}
+			LET $offset = 2;
 			LET $version = 2016;
 			LET $owned = [6];
 			${sql("games")}
 			LET $offset = 0;
 			${sql("games")}
 		`)
-		const [first, second, filteredSecond, filteredFirst] = results.filter(
-			row => row && typeof row === "object" && "regularCount" in row
-		)
+		const [first, second, third, filteredSecond, filteredFirst] =
+			results.filter(
+				row => row && typeof row === "object" && "places" in row
+			)
 		const game = (id: number): unknown => expect.objectContaining({ id })
 		expect(first).toEqual({
-			featured: [game(5)],
+			featured: [game(4), game(5)],
 			places: [game(4), game(3)],
-			regularCount: 4,
 			total: 5,
 		})
 		expect(second).toEqual({
 			featured: [],
 			places: [expect.objectContaining({ id: 2, rating: 50 }), game(1)],
-			regularCount: 4,
+			total: 5,
+		})
+		expect(third).toEqual({
+			featured: [],
+			places: [game(5)],
 			total: 5,
 		})
 		expect(filteredSecond).toEqual({
 			featured: [],
 			places: [game(1), game(6)],
-			regularCount: 4,
 			total: 4,
 		})
 		expect(filteredFirst).toEqual({
-			featured: [],
+			featured: [game(4)],
 			places: [game(4), game(3)],
-			regularCount: 4,
 			total: 4,
 		})
 	}
@@ -143,17 +148,16 @@ test.skipIf(!surreal)(
 			${sql("games")}
 		`)
 		const listings = results.filter(
-			row => row && typeof row === "object" && "regularCount" in row
+			row => row && typeof row === "object" && "places" in row
 		)
 		const last = (id: number): unknown => ({
 			featured: [],
 			places: [expect.objectContaining({ id })],
-			regularCount: 17,
 			total: 17,
 		})
 		expect(listings).toEqual([
 			last(16),
-			{ featured: [], places: [], regularCount: 0, total: 0 },
+			{ featured: [], places: [], total: 0 },
 			last(16),
 			last(17),
 		])

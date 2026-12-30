@@ -30,10 +30,10 @@ export const load = (async ({ fetch, url, locals }) => {
 	checkPages(pages)
 
 	const mine = new Set(owned)
-	const otherIds = [...places, ...featured]
-		.map(place => place.id)
-		.filter(id => !mine.has(id))
-	const owners = await placeOwnerNames(fetch, otherIds)
+	const otherIds = new Set<number>()
+	for (const place of [...places, ...featured])
+		if (!mine.has(place.id)) otherIds.add(place.id)
+	const owners = await placeOwnerNames(fetch, [...otherIds])
 	const card = (
 		place: GamePlace
 	): GamePlace & { owner?: string; thumbnail: number } => ({

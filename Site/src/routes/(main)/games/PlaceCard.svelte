@@ -43,6 +43,9 @@
 		{/if}
 	</span>
 	<span class="caption">
+		{#if position === "centre"}
+			<img class="icon" src="{href}/icon" alt="" onerror={event => event.currentTarget.setAttribute("hidden", "")} />
+		{/if}
 		<strong>{title}</strong>
 		<span class="creator">{place.owner ? m.games_creator({ username: place.owner }) : m.place_unknown_owner()}</span>
 		<span class="meta">
@@ -73,7 +76,7 @@
 		border-radius: 9px;
 		aspect-ratio: 16 / 9;
 	}
-	img, .art::before, .cover .art::after {
+	.art img, .art::before, .cover .art::after {
 		position: absolute;
 		inset: 0;
 		width: 100%;
@@ -110,6 +113,20 @@
 	.cover .art::after { content: ""; background: linear-gradient(0deg, #08070efc, #08070ec9 24%, transparent 72%); }
 	.cover .year { top: .8em; left: .8em; bottom: auto; }
 	.cover .caption { position: relative; z-index: 2; width: 100%; padding: 1.05em; }
+	.caption:has(.icon:not([hidden])) {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		column-gap: clamp(8px, 1.2cqw, 14px);
+	}
+	.icon {
+		grid-row: 1 / 4;
+		align-self: center;
+		width: clamp(38px, 10cqw, 72px);
+		aspect-ratio: 1;
+		border-radius: 16%;
+		background: var(--accent1);
+		box-shadow: 0 0 0 1px #ffffff26;
+	}
 	.cover strong { font-size: clamp(16px, 2.5cqw, 26px); letter-spacing: -.03em; font-weight: 705; }
 	.cover .creator { color: #e2dfe9; font-size: .96em; }
 	.cover .meta { color: #eceaf1; }

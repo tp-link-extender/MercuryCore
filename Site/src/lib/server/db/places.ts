@@ -279,7 +279,6 @@ export const issueRuntimeTicket = (
 interface GameListing {
 	featured: GamePlace[]
 	places: GamePlace[]
-	regularCount: number
 	total: number
 }
 
@@ -297,7 +296,7 @@ export async function gamesPage(
 	})
 	const listing = txValue(results)
 	if (!listing) throw new Error("Missing games listing")
-	return { ...listing, pages: Math.ceil(listing.regularCount / limit) }
+	return { ...listing, pages: Math.ceil(listing.total / limit) }
 }
 
 export async function setPlaceFeatured(
