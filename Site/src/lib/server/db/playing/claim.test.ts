@@ -339,3 +339,65 @@ test.skipIf(!surreal)(
 		])
 	}
 )
+
+test.skipIf(!surreal)(
+	"closing a place blocks outstanding tickets except for level 3 and above",
+	() => {
+		const rows = runQueries(`
+		${schema}
+		${placeFull}
+		CREATE user:a SET permissionLevel = 2;
+		CREATE user:b SET permissionLevel = 3;
+		CREATE place:1;
+		${start("user:a", "place:1")}
+		${sql("claim")}
+		UPDATE place:1 SET joinsDisabled = true;
+		${sql("joinConsume")}
+		LET $blocked = $playing.joined IS NONE;
+		${start("user:a", "place:1")}
+		${sql("claim")}
+		LET $refused = $playing.claimed IS NONE;
+		${start("user:b", "place:1")}
+		${sql("claim")}
+		${sql("joinConsume")}
+		RETURN [$blocked, $refused, $playing.joined IS NOT NONE];
+	`)
+		expect(rows.at(-1)).toEqual([true, true, true])
+	}
+)
+
+test.skipIf(!surreal)(
+	"link-only access rejects earlier public tickets and rechecks the link at admission",
+	() => {
+		const results = runQueries(`
+			${schema}
+			${placeFull}
+			CREATE user:guest SET permissionLevel=1;
+			CREATE place:1 SET featured=false, privateServer=false;
+			${start("user:guest", "place:1")}
+			LET $privateServer = true;
+			LET $joinsDisabled = false;
+			${sql("../places/privacy")}
+			${sql("claim")}
+			LET $publicBlocked = $playing.claimed IS NONE;
+
+			LET $privateTicket = $place.privateTicket;
+			${start("user:guest", "place:1")}
+			${sql("claim")}
+			LET $claimed = $playing.claimed IS NOT NONE;
+			${sql("../places/privateTicket")}
+			${sql("joinConsume")}
+			LET $oldBlocked = $playing.joined IS NONE;
+
+			${start("user:guest", "place:1")}
+			${sql("claim")}
+			LET $staleBlocked = $playing.claimed IS NONE;
+			LET $privateTicket = $place.privateTicket;
+			${start("user:guest", "place:1")}
+			${sql("claim")}
+			${sql("joinConsume")}
+			RETURN [$publicBlocked, $claimed, $oldBlocked, $staleBlocked, $playing.joined IS NOT NONE];
+		`)
+		expect(results.at(-1)).toEqual([true, true, true, true, true])
+	}
+)

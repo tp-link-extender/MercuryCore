@@ -53,7 +53,7 @@ export async function createGame(
 	queuePlaceThumbnail(f, id)
 	if (!settings.privateServer)
 		try {
-			await setPlacePrivacy(id, false)
+			await setPlacePrivacy(id, "everyone")
 		} catch (err) {
 			console.error(`Place ${id} was created but remains private`, err)
 			return { id, name, privacyFailed: true }

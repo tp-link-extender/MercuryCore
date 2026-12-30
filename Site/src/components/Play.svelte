@@ -40,13 +40,9 @@
 	})
 </script>
 
-<button type="button" onclick={launcher.joinPlace} class="btn btn-primary" class:quick={!gamePage} popovertarget={id} popovertargetaction="show">
-	{#if gamePage}
-		<img src="/place/join.svg" alt={m.place_play_button_alt()} class="h-8" />
-	{:else}
-		<fa class="fa-play" aria-hidden="true"></fa>
-		{m.home_play()}
-	{/if}
+<button type="button" onclick={launcher.joinPlace} class={["btn btn-primary", gamePage ? "launch" : "quick"]} popovertarget={id} popovertargetaction="show">
+	<fa class="fa-play" aria-hidden="true"></fa>
+	{m.home_play()}
 </button>
 
 <div {id} bind:this={launcher.popover} popover="auto">
@@ -79,6 +75,20 @@
 </div>
 
 <style>
+	button.launch {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 9px;
+		min-height: 46px;
+		padding: 0 12px;
+		border-radius: 8px;
+		font-size: 17px;
+		font-weight: 650;
+	}
+	@media (max-width: 630px) {
+		button.launch { flex: 1; font-size: 16px; }
+	}
 	button.quick {
 		position: relative;
 		display: inline-flex;

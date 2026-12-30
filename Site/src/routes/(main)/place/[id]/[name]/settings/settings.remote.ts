@@ -45,8 +45,8 @@ const ticketSchema = type({
 	id: idTest,
 })
 const privacySchema = type({
+	access: type.enumerated("everyone", "link", "closed"),
 	id: idTest,
-	"privateServer?": "boolean",
 })
 const dataSchema = type({
 	file: formFile,
@@ -167,10 +167,10 @@ export const networkForm: ClientForm<typeof networkSchema.inferIn> = form(
 
 export const privacyForm: ClientForm<typeof privacySchema.inferIn> = form(
 	privacySchema,
-	async ({ id, privateServer }) => {
+	async ({ id, access }) => {
 		const { placeId } = await editablePlace(id)
 
-		await setPlacePrivacy(placeId, Boolean(privateServer))
+		await setPlacePrivacy(placeId, access)
 		return { success: m.place_privacy_saved() }
 	}
 )

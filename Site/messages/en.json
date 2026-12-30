@@ -70,6 +70,67 @@
 	"catalog_reupload_approved": "Asset reuploaded and approved successfully!",
 	"catalog_reupload_submitted": "Asset reuploaded and is pending approval!",
 	"asset_review_stale": "This asset is no longer awaiting review in the version shown. Refresh the queue and try again.",
+	"place_details": "Details",
+	"place_passes": "Passes",
+	"place_no_passes": "No Passes available",
+	"place_no_badges": "No badges available",
+	"place_recommended": "Recommended",
+	"place_version": "Version",
+	"place_visits": "Visits",
+	"place_playing": "Playing",
+	"place_server_size": "Server size",
+	"place_week": "{minutes} min played this week",
+	"place_friends_played": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
+			"match": {
+				"countPlural=one": "{count} friend has played",
+				"countPlural=*": "{count} friends have played"
+			}
+		}
+	],
+	"place_unavailable": "This game is closed.",
+	"place_active_servers": "Active servers",
+	"place_server": "Server",
+	"place_server_full": "Server full",
+	"place_close_all": "Close all servers",
+	"place_confirm_close": "Close server #{number}?",
+	"place_confirm_all": "Close all servers?",
+	"place_disconnect": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
+			"match": {
+				"countPlural=one": "This will disconnect {count} player.",
+				"countPlural=*": "This will disconnect {count} players."
+			}
+		}
+	],
+	"place_more_players": "Show {count} more players",
+	"place_settings": "Game settings",
+	"place_thumbnail": "Thumbnail",
+	"place_resolution": "{width} × {height}, up to {size} MB",
+	"place_server_warning": "Saving these settings closes the current server.",
+	"place_access": "Who can play?",
+	"place_access_public": "Everyone",
+	"place_access_link": "Anyone with the private server link",
+	"place_access_closed": "No one",
+	"place_upload": "Upload a place file",
+	"place_formats": ".rbxl or .rbxlx, up to 100 MB",
+	"place_file_help": "Uploading a new file replaces the current version of this game.",
+	"place_replace": "Replace place file",
+	"place_access_first": "Save changes to create a private server link.",
 	"place_full": "\"{name}\" is full. Please try again once someone leaves.",
 	"place_thumbnail_pending": "Settings saved. Your thumbnail is awaiting approval.",
 	"place_thumbnail_review_approve": "Approve",
@@ -978,7 +1039,7 @@
 	"place_server_close_failed": "Failed to close dedicated server",
 	"place_server_closed": "Server closed",
 	"place_server_list": "Server list",
-	"place_currently_playing": "{count}/{max} currently playing",
+	"place_currently_playing": "{count} of {max} players",
 	"place_join_server": "Join server",
 	"place_close_server": "Close server",
 	"place_no_players": "No one is playing right now",
@@ -1015,7 +1076,7 @@
 	],
 	"place_created": "Created",
 	"place_updated": "Updated",
-	"place_server_limit": "Server limit",
+	"place_server_limit": "Players per server",
 	"place_now_playing": "Now playing",
 	"place_launch_failed": "Failed to start the server for \"{name}\". Please try again later.",
 	"place_launch_not_installed": "Install the {siteName} client and start playing now!",
@@ -1048,10 +1109,10 @@
 	"place_client_version": "Client version",
 	"place_private_server": "Private server",
 	"place_name_field": "Name",
-	"place_icon_label": "Place icon",
+	"place_icon_label": "Game icon",
 	"place_settings_title": "{name} Settings",
 	"place_configure": "Configure {name}",
-	"place_back": "Back to place",
+	"place_back": "Back to game",
 	"place_server_view": "Server view",
 	"place_server_view_help": "Change the title and description of your server.",
 	"place_network": "Network",
@@ -1061,18 +1122,18 @@
 	"place_data": "Data",
 	"place_data_help": "Configure place data saved to {siteName}.",
 	"place_private_link": "Private server link",
-	"place_copy_link": "Copy link to clipboard",
+	"place_copy_link": "Copy link",
 	"place_regenerate": "Regenerate",
 	"place_link_copied": "Successfully copied link to clipboard",
 	"place_link_copy_failed": "Could not copy the link. Select it and copy it manually.",
-	"place_private_link_help": "This private server link will allow users to join your server. Your server (if private) cannot be accessed by other players without this link.",
+	"place_private_link_help": "Regenerating the link stops the old one from working.",
 	"place_create_title": "Create a place",
 	"place_create_submit": "Create ({price})",
 	"place_name_label": "Place name",
 	"place_player_limit_placeholder": "1-100 players",
 	"place_discover": "Discover",
 	"games_featured": "Mercury's Very Own",
-	"games_make_featured": "Make Featured",
+	"games_make_featured": "Make featured",
 	"games_remove_featured": "Remove Featured",
 	"games_feature_stale": "This game has changed or is no longer public. Refresh the page to see its current status.",
 	"games_feature_position": "{name}, featured game {position} of {total}",

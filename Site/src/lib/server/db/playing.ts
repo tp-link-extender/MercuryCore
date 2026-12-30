@@ -12,8 +12,9 @@ let lastSlotChange: Promise<unknown> = Promise.resolve()
 
 /** Runs changes to the sessions of a place one at a time, since they conflict and are only retried once. */
 function inTurn<T>(change: () => Promise<T>): Promise<T> {
-	const result = lastSlotChange.then(change, change)
-	lastSlotChange = result
+	const result = lastSlotChange.then(change)
+	// A failed admission must reach its caller without blocking the next queued change.
+	lastSlotChange = result.catch(() => undefined)
 	return result
 }
 
@@ -34,10 +35,11 @@ export interface PlayingSession {
  */
 export async function startPlaying(
 	place: RecordId<"place">,
-	user: RecordId<"user">
+	user: RecordId<"user">,
+	privateTicket: string | null
 ): Promise<string | undefined> {
 	const results = await inTurn(() =>
-		dbQuery<string[][]>(startQuery, { place, user })
+		dbQuery<string[][]>(startQuery, { place, privateTicket, user })
 	)
 	return txValue(results)?.at(0)
 }

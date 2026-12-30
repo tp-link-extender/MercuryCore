@@ -2,8 +2,10 @@ import { m } from "#lib/paraglide/messages.js"
 
 // Display names for tabs and tab groups whose names are identifiers, also used in ?tab= values
 const labels: { [_: string]: () => string } = Object.freeze({
+	About: m.profile_about,
 	Administration: m.admin_category_administration,
 	Audio: m.library_audio,
+	Badges: m.profile_badges,
 	"Banner list": m.admin_tab_banner_list,
 	"Body parts": m.asset_body_parts,
 	Catalog: m.nav_catalog,
@@ -15,6 +17,7 @@ const labels: { [_: string]: () => string } = Object.freeze({
 	Data: m.place_data,
 	Decals: m.library_decals,
 	Description: m.studio_description,
+	Details: m.place_details,
 	Economy: m.nav_economy,
 	Faces: m.catalog_faces,
 	Gear: m.catalog_gear,
@@ -32,6 +35,8 @@ const labels: { [_: string]: () => string } = Object.freeze({
 	"Package contents": m.admin_package_contents,
 	Packages: m.catalog_packages,
 	Pants: m.catalog_pants,
+	Passes: m.place_passes,
+	"Place file": m.place_file_label,
 	Privacy: m.place_privacy,
 	Recent: m.asset_recent,
 	"Render queue": m.admin_render_queue,

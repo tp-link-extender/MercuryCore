@@ -1,78 +1,84 @@
 <script lang="ts">
-	import { tooltip } from "#lib/ui/tooltip.ts"
 	import Form from "#components/forms/Form.svelte"
+	import FormField from "#components/forms/FormField.svelte"
+	import FormIssues from "#components/forms/FormIssues.svelte"
 	import Input from "#components/forms/Input.svelte"
+	import SubInput from "#components/forms/SubInput.svelte"
 	import Textarea from "#components/forms/Textarea.svelte"
 	import { formatNumber } from "#lib/i18n.ts"
 	import { m } from "#lib/paraglide/messages.js"
-	import { failureOf, successOf } from "#lib/validate.ts"
-	import { thumbnailForm, viewForm } from "./settings.remote.js"
+	import { plainIssues, successOf } from "#lib/validate.ts"
+	import type { PageData } from "./$types"
+	import { thumbnailForm, viewForm } from "./settings.remote"
 
-	const { data }: { data: import("./$types").PageData } = $props()
+	const { data }: { data: PageData } = $props()
+	const view = $derived(viewForm.for(data.id))
+	const rerender = $derived(thumbnailForm.for(data.id))
+	const href = $derived(`/place/${data.id}/${data.slug}`)
+	const description = $derived(view.fields.description.value() ?? data.description ?? "")
+	const artwork = $derived([
+		{ key: "thumbnail", label: m.place_thumbnail(), url: `${href}/thumbnail/${data.thumbnail}?v=${data.thumbnailVersion ?? ""}`, width: 1280, height: 720, size: 20 },
+		{ key: "icon", label: m.place_icon_label(), url: `${href}/icon?v=${data.iconVersion ?? ""}`, width: 270, height: 270, size: 1 },
+	] as const)
 
-	const viewFormFor = $derived(viewForm.for(data.id))
-	const thumbnail = $derived(thumbnailForm.for(data.id))
-	const pending = $derived(thumbnail.pending > 0)
-	const failure = $derived(failureOf(thumbnail.result) ?? thumbnail.fields.allIssues()?.[0]?.message)
-	const success = $derived(successOf(thumbnail.result))
+	function preview(image: HTMLImageElement, src: string, file: File | undefined, limit: number): () => void {
+		const url = file?.size && file.size <= limit * 1e6 ? URL.createObjectURL(file) : undefined
+		image.src = url ?? src
+		return () => {
+			if (url) URL.revokeObjectURL(url)
+		}
+	}
 </script>
 
-<form id="place-thumbnail" {...thumbnail}></form>
+<form id="place-thumbnail" {...rerender}>
+	<input {...rerender.fields.id.as("hidden", data.id)} />
+</form>
 
-<Form
-	formData={viewFormFor}
-	enctype="multipart/form-data"
-	submit=" <fa fa-save></fa> {m.place_save_changes()}">
-	<Input
-		formData={viewFormFor}
-		name="name"
-		label={m.place_name_field()}
-		defaultValue={data.name} />
-	<Input
-		formData={viewFormFor}
-		name="icon"
-		label={m.place_icon_label()}
-		type="file"
-		accept="image/*" />
-
-	<Input
-		formData={viewFormFor}
-		name="thumbnail"
-		label={m.place_thumbnail_label()}
-		type="file"
-		accept="image/*" />
-
-	<div class="flex items-center pb-8">
-		<label for="rerender-thumbnail" class="mr-4 md:mr-0 md:w-1/4">
-			{m.place_thumbnail_render()}
-		</label>
-		<button
-			id="rerender-thumbnail"
-			form="place-thumbnail"
-			type="submit"
-			class={[
-				"btn btn-secondary",
-				{
-					"animate-pulse": pending,
-					"text-red-500": !pending && !!failure,
-					"text-emerald-500": !pending && !!success && !failure,
-				},
-			]}
-			disabled={pending}
-			aria-busy={pending}
-			{@attach tooltip} data-tooltip={pending ? m.common_working() : failure ?? success ?? m.place_thumbnail_render()}>
-			<fa fa-rotate></fa>
-			{m.place_thumbnail_rerender_button()}
-		</button>
+<Form class="settings-form" formData={view} enctype="multipart/form-data" cancel={m.profile_cancel()} submit={m.place_save_changes()}>
+	<input {...view.fields.id.as("hidden", data.id)} />
+	<div class="art">
+		{#each artwork as item (item.key)}
+			<div>
+				<div class="line">
+					{item.label}
+					{#if item.key === "thumbnail"}
+						<button class="subaction" form="place-thumbnail" type="submit" disabled={!!rerender.pending}>
+							<fa fa-rotate aria-hidden="true"></fa>
+							{rerender.pending ? m.common_working() : m.place_thumbnail_rerender_button()}
+						</button>
+					{/if}
+				</div>
+				<FormField forId={item.key} issues={plainIssues(view.fields[item.key].issues(), item.label)}>
+					<div class={["upload", { thumbnail: item.key === "thumbnail" }]}>
+						<img src={item.url} alt="" {@attach image => preview(image, item.url, view.fields[item.key].value(), item.size)} />
+						<span class="pen"><fa fa-pen aria-hidden="true"></fa></span>
+						<SubInput disabled={false} formData={view} name={item.key} type="file" aria-label={item.label} accept="image/*" />
+					</div>
+				</FormField>
+				<small>{m.place_resolution({ width: item.width, height: item.height, size: item.size })}</small>
+			</div>
+		{/each}
 	</div>
-
-	<hr class="grey-text pb-6" />
-
-	<Textarea
-		formData={viewFormFor}
-		name="description"
-		label={m.studio_description()}
-		defaultValue={data.description ?? undefined}
-		placeholder={m.develop_asset_description_placeholder({ maxLength: formatNumber(1000) })}
-		rows={3} />
+	<FormIssues formData={rerender} />
+	{#if successOf(rerender.result)}<p role="status" class="help">{successOf(rerender.result)}</p>{/if}
+	<Input formData={view} name="name" label={m.studio_game_name()} defaultValue={data.name} required maxlength={100} />
+	<Textarea formData={view} name="description" label={m.studio_description()} defaultValue={data.description ?? ""} maxlength={1000}>
+		{#snippet labelSuffix()}<small>{formatNumber(description.length)} / 1000</small>{/snippet}
+	</Textarea>
 </Form>
+
+<style>
+	.art { display: grid; grid-template-columns: minmax(0,1.77778fr) minmax(0,1fr); gap: 24px; max-width: 554px; width: 100%; justify-self: center; }
+	.art > div { display: flex; flex-direction: column; gap: 9px; }
+	.art .line { min-height: 23px; font-weight: 590; }
+	.upload { aspect-ratio: 1; background: #19191d; border-radius: 10px; }
+	.thumbnail { aspect-ratio: 16/9; }
+	.upload img { position: absolute; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+	.pen { display: grid; place-items: center; position: absolute; top: 9px; right: 9px; width: 34px; height: 34px; background: #21133d; border: 1px solid #7843db; border-radius: 8px; }
+	.upload:hover .pen { background: #492880; }
+	@media(max-width:550px) {
+		.art { gap: 14px; }
+		.art .line { font-size: 14px; gap: 2px; }
+	}
+	@media(max-width:360px) { .subaction fa { display:none; } }
+</style>

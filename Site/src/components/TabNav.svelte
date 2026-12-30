@@ -1,8 +1,6 @@
 <script lang="ts">
-	import { interpolateLab } from "d3-interpolate"
-	import type { Snippet } from "svelte"
+	import { type Snippet, tick } from "svelte"
 	import type { ClassValue } from "svelte/elements"
-	import { Tween } from "svelte/motion"
 	import { MediaQuery } from "svelte/reactivity"
 	import Dropdown from "#components/Dropdown.svelte"
 	import { activeTab, type TabNavigation, tabNavItems } from "#components/TabData.ts"
@@ -48,9 +46,25 @@
 		if (!hrefForTab) tabData.num = 0
 	})
 
-	let colour = new Tween("white", {
-		duration: 200,
-		interpolate: interpolateLab
+	let list = $state<HTMLUListElement>()
+
+	// Slide the underline only when the tabs are on the same row.
+	$effect.pre(() => {
+		const selected = tabData.currentTab
+		if (vertical || !list || matchMedia("(prefers-reduced-motion: reduce)").matches) return
+		const previous = list.querySelector(".item.active")?.getBoundingClientRect()
+		if (!previous?.width) return
+		tick().then(() => {
+			const next = list?.querySelector(".item.active")
+			if (!next || tabData.currentTab !== selected) return
+			const bounds = next.getBoundingClientRect()
+			if (!bounds.width || Math.abs(bounds.bottom - previous.bottom) > 2) return
+			if (previous.left === bounds.left && previous.width === bounds.width) return
+			next.animate([
+				{ transform: `translateX(${previous.left - bounds.left}px) scaleX(${previous.width / bounds.width})` },
+				{ transform: "none" },
+			], { pseudoElement: "::after", duration: 240, easing: "cubic-bezier(.22,.8,.25,1)" })
+		})
 	})
 
 	// On phones a vertical nav is a single scrolling row, which would clip the group menus, so their tabs are listed directly
@@ -58,8 +72,6 @@
 	const items = $derived(
 		tabNavItems(vertical && narrow.current ? { ...tabData, groups: undefined } : tabData)
 	)
-
-	let list = $state<HTMLUListElement>()
 
 	// keeps the open tab on screen, without scrolling the page as scrollIntoView would
 	$effect(() => {
@@ -97,11 +109,7 @@
 		const modified = e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey
 		if (syncUrl && modified) return
 		e.preventDefault()
-		// get css variable --hue
-		const hue = getComputedStyle(document.body).getPropertyValue("--hue")
-		colour.set(`hsl(${hue}, 100%, 60%)`, { duration: 0 })
 		tabData.currentTab = tab
-		colour.set("white")
 		if (!syncUrl) return
 		// navigates within the page, so the tab is kept in the URL without a full reload, and the scroll position and focus stay put
 		// clicking the open tab again doesn't add a history entry, including the default tab, which has no parameter in the URL
@@ -151,7 +159,7 @@
 	bind:this={list}
 	class={[
 		"flex flex-wrap list-none min-w-28 shrink-0",
-		vertical ? "vertical flex-col gap-2" : ["pl-0", !compact && "pb-6"],
+		vertical ? "vertical flex-col gap-2" : ["horizontal pl-0", !compact && "spaced"],
 		class_,
 		{ justified: justify }
 	]}
@@ -163,8 +171,7 @@
 				item.name === tabData.currentTab ||
 				item.tabs.includes(tabData.currentTab))}
 			<li
-				class={["item", vertical ? "rounded-2" : "p-1", { active: groupActive }]}
-				style="border-bottom-color: {colour.current}"
+				class={["item", vertical && "rounded-2", { active: groupActive }]}
 				data-sveltekit-preload-data="false">
 				{#if vertical || (hrefForTab && !tabData.tabs.includes(item.name))}
 					<Dropdown class="w-full" align="start" pad={false} onOpen={openMenu}>
@@ -209,24 +216,26 @@
 			</li>
 		{:else}
 			<li
+				role={vertical || hrefForTab ? undefined : "presentation"}
 				data-tab={item.tab}
 				class={[
 					"item",
-					vertical ? "rounded-2" : "p-1",
+					vertical && "rounded-2",
 					{
 						activetab: vertical && tabData.currentTab === item.tab,
 						active: !vertical && tabData.currentTab === item.tab
 					}
 				]}
-				style="border-bottom-color: {colour.current}"
 				data-sveltekit-preload-data="false">
 				<a
 					class={[
 						"block tab no-underline rounded-2",
-						vertical ? "pl-4 py-2" : "px-3 py-1",
+						vertical ? "pl-4 py-2" : "horizontal-link",
 						{ active: tabData.currentTab === item.tab }
 					]}
 					href={tabHref(item.tab)}
+					role={hrefForTab ? undefined : "tab"}
+					aria-selected={hrefForTab ? undefined : tabData.currentTab === item.tab}
 					aria-current={ariaCurrent(item.tab)}
 					onclick={e => switchTab(item.tab, e)}>
 					{#if item.icon}
@@ -298,10 +307,42 @@
 		}
 	}
 
-	ul > .active.item {
-		border-bottom-width: 2px;
-		border-bottom-style: solid;
+	.horizontal {
+		column-gap: var(--tab-gap, 1.625rem);
+		row-gap: 0;
+		background: linear-gradient(var(--accent2), var(--accent2)) 0 calc(100% - var(--tab-padding, 0px)) / 100% 1px no-repeat;
 	}
+	.horizontal.spaced { --tab-padding: 1.5rem; padding-bottom: var(--tab-padding); }
+	.horizontal.justified { column-gap: 0; }
+	.horizontal > .item {
+		position: relative;
+		display: flex;
+		align-items: stretch;
+	}
+	.horizontal > .active.item::after {
+		content: "";
+		position: absolute;
+		inset: auto 0 0;
+		pointer-events: none;
+		height: 3px;
+		transform-origin: left;
+		background: var(--tab-active, #c6abff);
+	}
+	.horizontal .item > .horizontal-link, .horizontal .item > .dropdown > .tab, .horizontal .group-trigger {
+		width: 100%;
+		padding: .85rem .2rem;
+		font-weight: 550;
+		color: var(--muted, #b6b3c1);
+		background: transparent;
+	}
+	.horizontal > .active > .horizontal-link, .horizontal > .active > .dropdown > .tab, .horizontal .active .group-trigger {
+		color: var(--tab-active, #c6abff);
+	}
+	.horizontal .item > .horizontal-link:hover, .horizontal .group-trigger:hover {
+		background: transparent;
+		color: var(--light-text);
+	}
+	.horizontal .tab > span { color: inherit; }
 	.activetab.item {
 		background: var(--accent2);
 	}
@@ -319,8 +360,8 @@
 	}
 
 	.tab {
-		color: var(--light-text) !important;
-		border-width: 0px 0px 2px !important;
+		color: var(--light-text);
+		border: 0;
 		--un-ring-color: hsla(var(--hue), 75%, 45%, 0.5);
 	}
 
@@ -332,7 +373,7 @@
 		white-space: normal;
 	}
 
-	:not(.activetab) > .tab,
+	.vertical :not(.activetab) > .tab,
 	:not(.active) > .dropdown .tab {
 		&:hover {
 			background: hsla(var(--hue), 100%, 60%, 0.5);

@@ -1,5 +1,6 @@
 SELECT
 	iconVersion,
+	joinsDisabled ?? false AS joinsDisabled,
 	privateServer,
 	privateTicket,
 	clientVersion,

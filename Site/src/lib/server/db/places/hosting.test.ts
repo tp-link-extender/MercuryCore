@@ -186,3 +186,24 @@ test.skipIf(!surreal)("deleted places have no page or address", () => {
 	expect(results.at(-4)).toMatchObject([{ name: "Kept" }])
 	expect(results.slice(-2)).toEqual([[], []])
 })
+
+test.skipIf(!surreal)(
+	"closing a place invalidates its link, and saving link access twice preserves it",
+	() => {
+		const rows = runQueries(`
+		LET $place = place:1;
+		CREATE place:1 SET privateServer = true, privateTicket = "old", featured = false;
+		LET $privateServer = true;
+		LET $joinsDisabled = true;
+		${sql("privacy")}
+		LET $closed = $place.privateServer AND $place.joinsDisabled AND $place.privateTicket != "old";
+		LET $previous = $place.privateTicket;
+		LET $joinsDisabled = false;
+		${sql("privacy")}
+		LET $link = $place.privateTicket;
+		${sql("privacy")}
+		RETURN [$closed, !$place.joinsDisabled, $previous != $link, $link = $place.privateTicket];
+	`)
+		expect(rows.at(-1)).toEqual([true, true, true, true])
+	}
+)

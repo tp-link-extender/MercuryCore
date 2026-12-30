@@ -2,6 +2,7 @@ import { autoApproveAssets } from "#lib/permissionLevels.ts"
 import { dbQuery, dbQueryOne, txValue } from "#lib/server/db/query.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
 import accessQuery from "./places/access.surql"
+import activityQuery from "./places/activity.surql"
 import createQuery from "./places/create.surql"
 import discardQuery from "./places/discard.surql"
 import featureQuery from "./places/feature.surql"
@@ -18,6 +19,7 @@ import privacyQuery from "./places/privacy.surql"
 import privateTicketQuery from "./places/privateTicket.surql"
 import productInfoQuery from "./places/productInfo.surql"
 import publicationQuery from "./places/publication.surql"
+import recommendedQuery from "./places/recommended.surql"
 import reviewThumbnailQuery from "./places/reviewThumbnail.surql"
 import serverTicketQuery from "./places/serverTicket.surql"
 import settingsQuery from "./places/settings.surql"
@@ -57,37 +59,24 @@ export interface OwnedPlace {
 	privateServer: boolean
 }
 
-/** A place as its page shows it, to the user who's looking at it. */
-export interface PlacePage {
-	clientVersion: number
-	created: string
+/** The editable fields and current server of a place. */
+export interface PlaceSettings extends PlaceFlags {
 	description: string | null
+	id: string
+	maxPlayers: number
+	name: string
+	players: { username: string }[]
+	serverPing: number
+}
+
+/** A place as its page shows it to the current user. */
+export interface PlacePage extends PlaceSettings {
+	created: Date
 	dislikeCount: number
 	dislikes: boolean
 	featured: boolean
-	id: string
 	likeCount: number
 	likes: boolean
-	maxPlayers: number
-	name: string
-	players: { status: "Playing"; username: string }[]
-	privateServer: boolean
-	privateTicket: string
-	serverPing: number
-	updated: Date
-}
-
-/** A place as its settings page edits it. */
-export interface PlaceSettings {
-	clientVersion: number
-	created: string
-	description: string | null
-	id: string
-	maxPlayers: number
-	name: string
-	privateServer: boolean
-	privateTicket: string
-	serverPing: number
 	updated: Date
 }
 
@@ -137,6 +126,7 @@ export interface PlacePreview {
 export interface PlaceFlags extends PlacePreview {
 	clientVersion: number
 	iconVersion?: string
+	joinsDisabled: boolean
 	privateServer: boolean
 	privateTicket: string
 }
@@ -161,6 +151,36 @@ export function placePageOf(
 		place: Record("place", id),
 		user: viewer,
 	})
+}
+
+interface PlaceActivity {
+	friendCount: number
+	friends: { username: string }[]
+	minutes: number
+	visits: number
+}
+
+export async function placeActivity(
+	id: number,
+	user: RecordId<"user">
+): Promise<PlaceActivity> {
+	// The same Monday boundary applies to every client and the server.
+	const since = new Date()
+	since.setUTCHours(0, 0, 0, 0)
+	since.setUTCDate(since.getUTCDate() - ((since.getUTCDay() + 6) % 7))
+	const [activity] = await dbQuery<[PlaceActivity]>(activityQuery, {
+		place: Record("place", id),
+		since,
+		user,
+	})
+	return activity
+}
+
+export async function recommendedPlaces(id: number): Promise<GamePlace[]> {
+	const [places] = await dbQuery<GamePlace[][]>(recommendedQuery, {
+		place: Record("place", id),
+	})
+	return places
 }
 
 /** Whether a place has no slot for a user, who may be a moderator or already playing there. */
@@ -222,11 +242,12 @@ export async function updatePlaceNetwork(
 
 export async function setPlacePrivacy(
 	id: number,
-	privateServer: boolean
+	access: "everyone" | "link" | "closed"
 ): Promise<void> {
 	await dbQuery(privacyQuery, {
+		joinsDisabled: access === "closed",
 		place: Record("place", id),
-		privateServer,
+		privateServer: access !== "everyone",
 	})
 }
 

@@ -5,6 +5,7 @@
 	// The shared label/control/help/issues layout used by the form field components. Layout classes default to the standard row arrangement and can be overridden per component.
 	const {
 		label = "",
+		labelSuffix,
 		help = "",
 		issues = [],
 		forId,
@@ -18,6 +19,7 @@
 		...rest
 	}: {
 		label?: string
+		labelSuffix?: Snippet
 		help?: string
 		issues?: readonly { message: string }[]
 		forId: string | number
@@ -32,10 +34,11 @@
 		$props()
 </script>
 
-<div class={class_} {...rest}>
+<div data-form-field class={class_} {...rest}>
 	{#if alwaysLabel || label}
 		<label {id} for={String(forId)} class={labelClass}>
 			{label}
+			{@render labelSuffix?.()}
 		</label>
 	{/if}
 	<div class={contentClass}>

@@ -1,12 +1,13 @@
 <script lang="ts" generics="T extends RemoteFormInput">
-	
+	import type { Snippet } from "svelte"
 	import type { HTMLTextareaAttributes } from "svelte/elements"
-import FormField from "#components/forms/FormField.svelte"
+	import FormField from "#components/forms/FormField.svelte"
 	import { type ClientForm, type ExtractId, plainIssues } from "#lib/validate.ts"
 
 	const {
 		name,
 		label = "",
+		labelSuffix,
 		help = "",
 		placeholder = "",
 		rows = 3,
@@ -17,6 +18,7 @@ import FormField from "#components/forms/FormField.svelte"
 	}: {
 		name: ExtractId<T>
 		label?: string
+		labelSuffix?: Snippet
 		help?: string
 		placeholder?: string
 		rows?: number
@@ -30,6 +32,7 @@ import FormField from "#components/forms/FormField.svelte"
 
 <FormField
 	{label}
+	{labelSuffix}
 	{help}
 	{issues}
 	forId={name}

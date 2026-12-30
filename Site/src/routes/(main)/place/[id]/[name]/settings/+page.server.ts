@@ -1,6 +1,7 @@
 import { error } from "@sveltejs/kit"
 import { m } from "#lib/paraglide/messages.js"
 import { assetRegex } from "#lib/paramTests.ts"
+import config from "#lib/server/config.ts"
 import { ownedPlace } from "#lib/server/ownership.ts"
 import { encode } from "#lib/urlName.ts"
 import clientVersions from "../../../../games/create/clientVersions"
@@ -14,5 +15,7 @@ export async function load({ params }: PageServerLoadEvent) {
 		...place,
 		clientVersions,
 		slug: encode(place.name),
+		thumbnail:
+			Number(params.id) % config.Images.DefaultPlaceThumbnails.length,
 	}
 }
