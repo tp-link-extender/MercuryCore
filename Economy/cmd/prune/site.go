@@ -1,13 +1,14 @@
 package main
 
 import (
-	sdb "Economy/internal/surreal"
 	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
+
+	sdb "Economy/internal/surreal"
 )
 
 type (
@@ -82,12 +83,12 @@ func loadOrphanImages(c *sdb.Client, tables map[string]bool, primary []uint32) (
 		return nil, nil
 	}
 
-	candidates, err := sdb.Query[uint32](c, `SELECT VALUE record::id(out) FROM imageAsset WHERE record::id(in) IN $primary;`, map[string]any{"primary": primary})
+	candidates, err := sdb.Query[uint32](c, "SELECT VALUE record::id(out) FROM imageAsset WHERE record::id(in) IN $primary;", map[string]any{"primary": primary})
 	if err != nil {
 		return nil, fmt.Errorf("query imageAsset candidates: %w", err)
 	}
 
-	kept, err := sdb.Query[uint32](c, `SELECT VALUE record::id(out) FROM imageAsset WHERE record::id(in) NOT IN $primary;`, map[string]any{"primary": primary})
+	kept, err := sdb.Query[uint32](c, "SELECT VALUE record::id(out) FROM imageAsset WHERE record::id(in) NOT IN $primary;", map[string]any{"primary": primary})
 	if err != nil {
 		return nil, fmt.Errorf("query retained imageAsset: %w", err)
 	}
@@ -149,8 +150,14 @@ func loadTables(c *sdb.Client) (map[string]bool, error) {
 
 func siteCounts(c *sdb.Client, tables map[string]bool, removedIDs []uint32, removedIDStrings, commentIDs []string, orphanIDs []uint32) (map[string]int, error) {
 	queries := []countQuery{
-		{"assets", `SELECT count() AS n FROM asset WHERE record::id(id) IN $removedIds GROUP ALL;`},
-		{"comments", `SELECT count() AS n FROM comment WHERE record::id(id) IN $commentIds GROUP ALL;`},
+		{
+			name: "assets",
+			sql: "SELECT count() AS n FROM asset WHERE record::id(id) IN $removedIds GROUP ALL;",
+		},
+		{
+			name: "comments",
+			sql: "SELECT count() AS n FROM comment WHERE record::id(id) IN $commentIds GROUP ALL;",
+		},
 	}
 	vars := map[string]any{
 		"commentIds": commentIDs,
@@ -161,83 +168,86 @@ func siteCounts(c *sdb.Client, tables map[string]bool, removedIDs []uint32, remo
 
 	if tables["commentLink"] {
 		queries = append(queries, countQuery{
-			"commentLinks",
-			`SELECT count() AS n FROM commentLink WHERE record::id(in) IN $commentIds OR record::id(out) IN $commentIds GROUP ALL;`,
+			name: "commentLinks",
+			sql: "SELECT count() AS n FROM commentLink WHERE record::id(in) IN $commentIds OR record::id(out) IN $commentIds GROUP ALL;",
 		})
 	}
 
 	if tables["createdComment"] {
 		queries = append(queries, countQuery{
-			"createdComments",
-			`SELECT count() AS n FROM createdComment WHERE record::id(out) IN $commentIds GROUP ALL;`,
+			name: "createdComments",
+			sql: "SELECT count() AS n FROM createdComment WHERE record::id(out) IN $commentIds GROUP ALL;",
 		})
 	}
 
 	if tables["likes"] {
 		queries = append(queries, countQuery{
-			"likes",
-			`SELECT count() AS n FROM likes WHERE record::id(out) IN $removedIds OR record::id(out) IN $commentIds GROUP ALL;`,
+			name: "likes",
+			sql: "SELECT count() AS n FROM likes WHERE record::id(out) IN $removedIds OR record::id(out) IN $commentIds GROUP ALL;",
 		})
 	}
 
 	if tables["dislikes"] {
 		queries = append(queries, countQuery{
-			"dislikes",
-			`SELECT count() AS n FROM dislikes WHERE record::id(out) IN $removedIds OR record::id(out) IN $commentIds GROUP ALL;`,
+			name: "dislikes",
+			sql: "SELECT count() AS n FROM dislikes WHERE record::id(out) IN $removedIds OR record::id(out) IN $commentIds GROUP ALL;",
 		})
 	}
 
 	if tables["wearing"] {
 		queries = append(queries, countQuery{
-			"wearing",
-			`SELECT count() AS n FROM wearing WHERE record::id(out) IN $removedIds GROUP ALL;`,
+			name: "wearing",
+			sql: "SELECT count() AS n FROM wearing WHERE record::id(out) IN $removedIds GROUP ALL;",
 		})
 	}
 
 	if tables["recentlyWorn"] {
 		queries = append(queries, countQuery{
-			"recentlyWorn",
-			`SELECT count() AS n FROM recentlyWorn WHERE record::id(out) IN $removedIds GROUP ALL;`,
+			name: "recentlyWorn",
+			sql: "SELECT count() AS n FROM recentlyWorn WHERE record::id(out) IN $removedIds GROUP ALL;",
 		})
 	}
 
 	if tables["imageAsset"] {
 		queries = append(queries, countQuery{
-			"imageAssets",
-			`SELECT count() AS n FROM imageAsset WHERE record::id(in) IN $removedIds OR record::id(out) IN $removedIds OR record::id(out) IN $orphanIds GROUP ALL;`,
+			name: "imageAssets",
+			sql: "SELECT count() AS n FROM imageAsset WHERE record::id(in) IN $removedIds OR record::id(out) IN $removedIds OR record::id(out) IN $orphanIds GROUP ALL;",
 		})
 	}
 
 	if tables["notification"] {
 		queries = append(queries, countQuery{
-			"notifications",
-			`SELECT count() AS n FROM notification WHERE relativeId IN $commentIds OR (type = "ItemPurchase" AND relativeId IN $removedIdStrings) GROUP ALL;`,
+			name: "notifications",
+			sql: `SELECT count() AS n FROM notification WHERE relativeId IN $commentIds OR (type = "ItemPurchase" AND relativeId IN $removedIdStrings) GROUP ALL;`,
 		})
 	}
 
 	if tables["render"] {
 		queries = append(queries, countQuery{
-			"renders",
-			`SELECT count() AS n FROM render WHERE (relativeId IN $removedIds OR relativeId IN $removedIdStrings) AND type != "Avatar" GROUP ALL;`,
+			name: "renders",
+			sql: `SELECT count() AS n FROM render WHERE (relativeId IN $removedIds OR relativeId IN $removedIdStrings) AND type != "Avatar" GROUP ALL;`,
 		})
 	}
 
 	if tables["created"] {
 		queries = append(queries, countQuery{
-			"createdRelations",
-			`SELECT count() AS n FROM created WHERE record::id(out) IN $removedIds GROUP ALL;`,
+			name: "createdRelations",
+			sql: "SELECT count() AS n FROM created WHERE record::id(out) IN $removedIds GROUP ALL;",
 		})
 	}
 
 	if tables["ownsAsset"] {
 		queries = append(queries, countQuery{
-			"ownsAssetRelations",
-			`SELECT count() AS n FROM ownsAsset WHERE record::id(out) IN $removedIds GROUP ALL;`,
+			name: "ownsAssetRelations",
+			sql: "SELECT count() AS n FROM ownsAsset WHERE record::id(out) IN $removedIds GROUP ALL;",
 		})
 	}
 
 	if tables["packageItem"] {
-		queries = append(queries, countQuery{"packageItems", `SELECT count() AS n FROM packageItem GROUP ALL;`})
+		queries = append(queries, countQuery{
+			name: "packageItems",
+			sql: "SELECT count() AS n FROM packageItem GROUP ALL;",
+		})
 	}
 
 	counts := make(map[string]int, len(queries))

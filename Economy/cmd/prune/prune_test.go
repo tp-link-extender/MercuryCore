@@ -1,14 +1,15 @@
 package main
 
 import (
-	pkgplanner "Economy/internal/planner"
-	"Economy/ledger"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
+
+	pkgplanner "Economy/internal/planner"
+	"Economy/ledger"
 )
 
 type testLedger struct {
@@ -100,6 +101,166 @@ func newTestLedger(t *testing.T) *testLedger {
 	return {
 		l: l,
 	}
+}
+
+func TestPrunePreservesLimitedMarket(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		check := func(err error) {
+			t.Helper()
+
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+		old := newTestLedger(t).l
+		e := ledger.NewEconomy(old, 0, 0, 0, 0, 0, 0, time.Hour)
+		a, b, c := ledger.User{
+			Id: "anna",
+		}, ledger.User{
+			Id: "bob",
+		}, ledger.User{
+			Id: "cara",
+		}
+		deadline := time.Now().Add(time.Hour).UnixMilli()
+		src, err := e.CreateStaffLimited(a, 3, {
+			Enabled: true,
+			Deadline: deadline,
+		})
+
+		check(err)
+
+		for _, buyer := range []ledger.User{b, a} {
+			_, _, err := e.BuyLimitedAsset(buyer, src, 0, 1)
+
+			check(err)
+		}
+
+		soldOut, err := e.CreateStaffLimited(a, 1, {
+			Enabled: true,
+		})
+
+		check(err)
+
+		_, _, err = e.BuyLimitedAsset(b, soldOut, 0, 1)
+
+		check(err)
+
+		closed, err := e.Resellers(soldOut, b)
+
+		check(err)
+		time.Sleep(25 * time.Hour)
+
+		_, err = e.MintCurrency(c, 40)
+
+		check(err)
+		check(e.ListCopy(src, b, 1, 40))
+
+		page, err := e.Resellers(src, c)
+
+		check(err)
+		check(e.BuyResale(src, c, 1, 40, page.Offers[0].ID))
+		check(e.ListCopy(src, c, 1, 0))
+		check(e.ChangeTrade(a, {
+			Action: "offer",
+			Other: b.Id,
+			Give: {
+				Copies: {
+					{
+						Asset: src.Id,
+						Serial: 2,
+					},
+				},
+			},
+			Receive: {
+				Copies: {
+					{
+						Asset: soldOut.Id,
+						Serial: 1,
+					},
+				},
+			},
+		}))
+
+		trades, err := e.Trades(b)
+
+		check(err)
+
+		before, err := e.Resellers(src, c)
+
+		check(err)
+
+		assets := []dbAsset{
+			{
+				ID: src.Id,
+				Type: 2,
+			},
+			{
+				ID: soldOut.Id,
+				Type: 2,
+			},
+		}
+		plan, err := buildPlan(old, assets, nil, nil, false, nil)
+
+		check(err)
+
+		out := filepath.Join(t.TempDir(), "pruned.db")
+		next, err := ledger.NewLedger(out)
+
+		check(err)
+		check(applyPlan(pkgplanner.New(next, 2, "prune"), plan))
+		check(next.Close())
+
+		if problems := verifyPlan(out, plan); len(problems) > 0 {
+			t.Fatal(problems)
+		}
+
+		next, err = ledger.NewLedger(out)
+
+		check(err)
+
+		defer next.Close()
+
+		e = ledger.NewEconomy(next, 0, 0, 0, 0, 0, 0, time.Hour)
+		after, err := e.Resellers(src, c)
+
+		check(err)
+
+		values, err := e.TradeValues({
+			{
+				ID: src.Id,
+			},
+		})
+
+		check(err)
+
+		if len(values) != 1 || values[0].RTV != 10 {
+			t.Fatalf("prune changed resale history: %+v", values)
+		}
+
+		if after.Sale.Available || after.Sale.Deadline != deadline || after.OpensAt != before.OpensAt || len(after.Copies) != 1 || after.Copies[0].First != 1 || len(after.Offers) != 1 || after.Offers[0] != before.Offers[0] {
+			t.Fatalf("prune changed limited market: before %+v, after %+v", before, after)
+		}
+
+		check(e.BuyResale(src, b, 1, 0, before.Offers[0].ID))
+
+		reopened, err := e.Resellers(soldOut, b)
+
+		check(err)
+
+		if !reopened.CanSell || reopened.OpensAt != closed.OpensAt {
+			t.Fatalf("prune restarted the sell-out wait: %+v", reopened)
+		}
+
+		if len(reopened.Reserved) != 1 || reopened.Reserved[0] != 1 {
+			t.Fatal("prune lost a pending trade reservation")
+		}
+
+		check(e.ChangeTrade(b, {
+			Action: "accept",
+			ID: trades[0].ID,
+		}))
+		check(e.ListCopy(soldOut, a, 1, 1))
+	})
 }
 
 func (tl *testLedger) apply(t *testing.T, tfs ...ledger.Transfer) {
@@ -283,14 +444,14 @@ func fixturePlan(t *testing.T) (*testLedger, []dbAsset, *prunePlan) {
 	const (
 		userA = "userA"
 		userB = "userB"
-		retained uint32 = 1000
-		packageChild uint32 = 1001
-		retainedTwo uint32 = 1002
-		hat uint32 = 2000
-		packageHat uint32 = 2001
-		pkg uint32 = 3000
-		imageAsset uint32 = 4000
-		limited uint32 = 5000
+		retained uint32 = 1_000
+		packageChild uint32 = 1_001
+		retainedTwo uint32 = 1_002
+		hat uint32 = 2_000
+		packageHat uint32 = 2_001
+		pkg uint32 = 3_000
+		imageAsset uint32 = 4_000
+		limited uint32 = 5_000
 	)
 
 	tl := newTestLedger(t)
@@ -344,7 +505,6 @@ func fixturePlan(t *testing.T) (*testLedger, []dbAsset, *prunePlan) {
 	}, ledger.UnlimitedAsset{
 		Id: imageAsset,
 	})
-
 	// Package contents are sources held by the package source.
 	tl.apply(t, {
 		{
@@ -400,7 +560,6 @@ func fixturePlan(t *testing.T) (*testLedger, []dbAsset, *prunePlan) {
 			},
 		},
 	})
-
 	// Limited stock: two left, one sold.
 	tl.apply(t, {
 		{
@@ -480,88 +639,6 @@ func fixturePlan(t *testing.T) (*testLedger, []dbAsset, *prunePlan) {
 	return tl, assets, plan
 }
 
-func TestPrunePreservesLimitedMarket(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		check := func(err error) {
-			t.Helper()
-			if err != nil {
-				t.Fatal(err)
-			}
-		}
-		old := newTestLedger(t).l
-		e := ledger.NewEconomy(old, 0, 0, 0, 0, 0, 0, time.Hour)
-		a, b, c := ledger.User{Id: "anna"}, ledger.User{Id: "bob"}, ledger.User{Id: "cara"}
-		deadline := time.Now().Add(time.Hour).UnixMilli()
-		src, err := e.CreateStaffLimited(a, 3, ledger.LimitedSale{Enabled: true, Deadline: deadline})
-		check(err)
-		for _, buyer := range []ledger.User{b, a} {
-			_, _, err := e.BuyLimitedAsset(buyer, src, 0, 1)
-			check(err)
-		}
-		soldOut, err := e.CreateStaffLimited(a, 1, ledger.LimitedSale{Enabled: true})
-		check(err)
-		_, _, err = e.BuyLimitedAsset(b, soldOut, 0, 1)
-		check(err)
-		closed, err := e.Resellers(soldOut, b)
-		check(err)
-		time.Sleep(25 * time.Hour)
-		_, err = e.MintCurrency(c, 40)
-		check(err)
-		check(e.ListCopy(src, b, 1, 40))
-		page, err := e.Resellers(src, c)
-		check(err)
-		check(e.BuyResale(src, c, 1, 40, page.Offers[0].ID))
-		check(e.ListCopy(src, c, 1, 0))
-		check(e.ChangeTrade(a, ledger.TradeRequest{
-			Action: "offer", Other: b.Id,
-			Give: ledger.TradeSide{Copies: []ledger.TradeCopy{{Asset: src.Id, Serial: 2}}},
-			Receive: ledger.TradeSide{Copies: []ledger.TradeCopy{{Asset: soldOut.Id, Serial: 1}}},
-		}))
-		trades, err := e.Trades(b)
-		check(err)
-		before, err := e.Resellers(src, c)
-		check(err)
-
-		assets := []dbAsset{{ID: src.Id, Type: 2}, {ID: soldOut.Id, Type: 2}}
-		plan, err := buildPlan(old, assets, nil, nil, false, nil)
-		check(err)
-		out := filepath.Join(t.TempDir(), "pruned.db")
-		next, err := ledger.NewLedger(out)
-		check(err)
-		check(applyPlan(pkgplanner.New(next, 2, "prune"), plan))
-		check(next.Close())
-		if problems := verifyPlan(out, plan); len(problems) > 0 {
-			t.Fatal(problems)
-		}
-		next, err = ledger.NewLedger(out)
-		check(err)
-		defer next.Close()
-		e = ledger.NewEconomy(next, 0, 0, 0, 0, 0, 0, time.Hour)
-		after, err := e.Resellers(src, c)
-		check(err)
-		values, err := e.TradeValues([]ledger.TradeValueRequest{{ID: src.Id}})
-		check(err)
-		if len(values) != 1 || values[0].RTV != 10 {
-			t.Fatalf("prune changed resale history: %+v", values)
-		}
-		if after.Sale.Available || after.Sale.Deadline != deadline || after.OpensAt != before.OpensAt ||
-			len(after.Copies) != 1 || after.Copies[0].First != 1 || len(after.Offers) != 1 || after.Offers[0] != before.Offers[0] {
-			t.Fatalf("prune changed limited market: before %+v, after %+v", before, after)
-		}
-		check(e.BuyResale(src, b, 1, 0, before.Offers[0].ID))
-		reopened, err := e.Resellers(soldOut, b)
-		check(err)
-		if !reopened.CanSell || reopened.OpensAt != closed.OpensAt {
-			t.Fatalf("prune restarted the sell-out wait: %+v", reopened)
-		}
-		if len(reopened.Reserved) != 1 || reopened.Reserved[0] != 1 {
-			t.Fatal("prune lost a pending trade reservation")
-		}
-		check(e.ChangeTrade(b, ledger.TradeRequest{Action: "accept", ID: trades[0].ID}))
-		check(e.ListCopy(soldOut, a, 1, 1))
-	})
-}
-
 func TestPruneBuildsVerifiedLedger(t *testing.T) {
 	_, _, plan := fixturePlan(t)
 	out := filepath.Join(t.TempDir(), "pruned.db")
@@ -595,7 +672,7 @@ func TestPruneBuildsVerifiedLedger(t *testing.T) {
 	if !check.OwnsOne(ledger.User{
 		Id: "userB",
 	}, ledger.UnlimitedAsset{
-		Id: 1000,
+		Id: 1_000,
 	}) {
 		t.Fatalf("retained asset 1000 missing")
 	}
@@ -603,7 +680,7 @@ func TestPruneBuildsVerifiedLedger(t *testing.T) {
 	if check.OwnsOne(ledger.User{
 		Id: "userB",
 	}, ledger.UnlimitedAsset{
-		Id: 1001,
+		Id: 1_001,
 	}) {
 		t.Fatalf("package child asset 1001 should be gone")
 	}
@@ -615,15 +692,15 @@ func TestPruneBuildsVerifiedLedger(t *testing.T) {
 	if got := check.OwnsMany(ledger.User{
 		Id: "userB",
 	}, ledger.LimitedAsset{
-		Id: 5000,
+		Id: 5_000,
 	}); got != 1 {
 		t.Fatalf("expected 1 limited asset, got %d", got)
 	}
 
 	if got := check.Inventory(ledger.LimitedSource{
-		Id: 5000,
+		Id: 5_000,
 	}).Many[ledger.LimitedAsset{
-		Id: 5000,
+		Id: 5_000,
 	}]; got != 2 {
 		t.Fatalf("expected 2 limited stock, got %d", got)
 	}
@@ -632,23 +709,23 @@ func TestPruneBuildsVerifiedLedger(t *testing.T) {
 func TestPrunePlanRemovesPackagesAndChildren(t *testing.T) {
 	_, _, plan := fixturePlan(t)
 
-	for _, id := range []uint32{1001, 2000, 2001, 3000, 4000} {
+	for _, id := range []uint32{1_001, 2_000, 2_001, 3_000, 4_000} {
 		if _, ok := plan.removed[id]; !ok {
 			t.Fatalf("expected asset %d to be removed", id)
 		}
 	}
 
-	for _, id := range []uint32{1000, 1002, 5000} {
+	for _, id := range []uint32{1_000, 1_002, 5_000} {
 		if _, ok := plan.removed[id]; ok {
 			t.Fatalf("expected asset %d to be retained", id)
 		}
 	}
 
-	if _, ok := plan.sources[1001]; ok {
+	if _, ok := plan.sources[1_001]; ok {
 		t.Fatalf("package child source should not be retained")
 	}
 
-	if _, ok := plan.sources[1000]; !ok {
+	if _, ok := plan.sources[1_000]; !ok {
 		t.Fatalf("retained source 1000 missing")
 	}
 
@@ -671,15 +748,15 @@ func TestPruneRemovesDatabasePackageChildren(t *testing.T) {
 
 	plan, err := buildPlan(tl.l, assets, {
 		{
-			PackageID: 3000,
-			ChildID: 1002,
+			PackageID: 3_000,
+			ChildID: 1_002,
 		},
 	}, removeTypes, false, nil)
 	if err != nil {
 		t.Fatalf("buildPlan: %v", err)
 	}
 
-	if _, ok := plan.removed[1002]; !ok {
+	if _, ok := plan.removed[1_002]; !ok {
 		t.Fatalf("expected database package child 1002 to be removed")
 	}
 }

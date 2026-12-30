@@ -1,9 +1,10 @@
 package ledger_test
 
 import (
-	. "Economy/ledger"
 	"errors"
 	"testing"
+
+	. "Economy/ledger"
 )
 
 // the asset itself is still one-per-person, so a second purchase has to be rejected
@@ -162,7 +163,7 @@ func TestUnissuedUnlimitedSourceCannotMint(t *testing.T) {
 
 	// this source was never created through the Economy service, so nobody owns it
 	src := UnlimitedSource{
-		Id: 987654321,
+		Id: 987_654_321,
 	}
 	asset, _, err := e.BuyUnlimitedAsset(buyer, src, 10)
 

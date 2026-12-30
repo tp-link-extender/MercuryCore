@@ -1,8 +1,9 @@
 package main
 
 import (
-	pkgplanner "Economy/internal/planner"
 	"time"
+
+	pkgplanner "Economy/internal/planner"
 )
 
 type (

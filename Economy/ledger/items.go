@@ -23,7 +23,6 @@ const (
 	// MaxCollectionEntries caps how many entries a single deserialised collection may claim.
 	// It is checked before allocating, so a forged length prefix cannot force a huge allocation.
 	MaxCollectionEntries = 100_000
-
 	// MaxStringIDBytes caps string item IDs. The wire format length-prefixes them with a single byte, so this is structural, not a policy choice.
 	MaxStringIDBytes = 255
 )
@@ -66,32 +65,32 @@ func DeserialiseUint64(r io.Reader) (uint64, error) {
 	return n, nil
 }
 
-func (is Items) IsEmpty() bool {
-	return len(is.One) == 0 && len(is.Many) == 0
+func (i Items) IsEmpty() bool {
+	return len(i.One) == 0 && len(i.Many) == 0
 }
 
-func (io ItemsOne) String() string {
-	parts := make([]string, 0, len(io))
+func (o ItemsOne) String() string {
+	parts := make([]string, 0, len(o))
 
-	for coo := range io {
+	for coo := range o {
 		parts = append(parts, coo.String())
 	}
 
 	return "{" + strings.Join(parts, ", ") + "}"
 }
 
-func (im ItemsMany) String() string {
-	parts := make([]string, 0, len(im))
+func (m ItemsMany) String() string {
+	parts := make([]string, 0, len(m))
 
-	for com, qty := range im {
+	for com, qty := range m {
 		parts = append(parts, fmt.Sprintf("%s: %d", com.String(), qty))
 	}
 
 	return "{" + strings.Join(parts, ", ") + "}"
 }
 
-func (is Items) String() string {
-	if is.One == nil && is.Many == nil {
+func (i Items) String() string {
+	if i.One == nil && i.Many == nil {
 		return "Items {}"
 	}
 
@@ -99,14 +98,14 @@ func (is Items) String() string {
 
 	b.WriteString("Items {")
 
-	if len(is.One) > 0 {
+	if len(i.One) > 0 {
 		b.WriteString("\n\tOne ")
-		b.WriteString(is.One.String())
+		b.WriteString(i.One.String())
 	}
 
-	if len(is.Many) > 0 {
+	if len(i.Many) > 0 {
 		b.WriteString("\n\tMany ")
-		b.WriteString(is.Many.String())
+		b.WriteString(i.Many.String())
 	}
 
 	b.WriteString("\n}")
@@ -114,25 +113,25 @@ func (is Items) String() string {
 	return b.String()
 }
 
-func (im *ItemsMany) Add(i CanOwnMany, qty Quantity) {
-	if *im == nil {
-		*im = {
+func (m *ItemsMany) Add(i CanOwnMany, qty Quantity) {
+	if *m == nil {
+		*m = {
 			i: qty,
 		}
 
 		return
 	}
 
-	(*im)[i] += qty
+	(*m)[i] += qty
 }
 
-func (im ItemsMany) Equal(other ItemsMany) bool {
-	if len(im) != len(other) {
+func (m ItemsMany) Equal(other ItemsMany) bool {
+	if len(m) != len(other) {
 		return false
 	}
 
-	for com := range im {
-		if qty, ok := other[com]; !ok || qty != im[com] {
+	for com := range m {
+		if qty, ok := other[com]; !ok || qty != m[com] {
 			return false
 		}
 	}
@@ -140,30 +139,30 @@ func (im ItemsMany) Equal(other ItemsMany) bool {
 	return true
 }
 
-func (im ItemsMany) Serialise(w io.Writer) error {
-	return serialiseMany(im, w)
+func (m ItemsMany) Serialise(w io.Writer) error {
+	return serialiseMany(m, w)
 }
 
-func (im ItemsMany) clone() ItemsMany {
-	if im == nil {
+func (m ItemsMany) clone() ItemsMany {
+	if m == nil {
 		return nil
 	}
 
-	out := make(ItemsMany, len(im))
+	out := make(ItemsMany, len(m))
 
-	maps.Copy(out, im)
+	maps.Copy(out, m)
 
 	return out
 }
 
-func (im ItemsMany) cloneNonZero() ItemsMany {
-	if len(im) == 0 {
+func (m ItemsMany) cloneNonZero() ItemsMany {
+	if len(m) == 0 {
 		return nil
 	}
 
-	out := make(ItemsMany, len(im))
+	out := make(ItemsMany, len(m))
 
-	for i, qty := range im {
+	for i, qty := range m {
 		if qty == 0 {
 			continue
 		}
@@ -178,24 +177,24 @@ func (im ItemsMany) cloneNonZero() ItemsMany {
 	return out
 }
 
-func (io *ItemsOne) Add(i CanOwnOne) {
-	if *io == nil {
-		*io = {
+func (o *ItemsOne) Add(i CanOwnOne) {
+	if *o == nil {
+		*o = {
 			i: {},
 		}
 
 		return
 	}
 
-	(*io)[i] = {}
+	(*o)[i] = {}
 }
 
-func (io ItemsOne) Equal(other ItemsOne) bool {
-	if len(io) != len(other) {
+func (o ItemsOne) Equal(other ItemsOne) bool {
+	if len(o) != len(other) {
 		return false
 	}
 
-	for coo := range io {
+	for coo := range o {
 		if _, ok := other[coo]; !ok {
 			return false
 		}
@@ -204,58 +203,58 @@ func (io ItemsOne) Equal(other ItemsOne) bool {
 	return true
 }
 
-func (is Items) Equal(other Items) bool {
-	return is.One.Equal(other.One) && is.Many.Equal(other.Many)
+func (i Items) Equal(other Items) bool {
+	return i.One.Equal(other.One) && i.Many.Equal(other.Many)
 }
 
-func (io ItemsOne) Has(i CanOwnOne) bool {
-	_, ok := io[i]
+func (o ItemsOne) Has(i CanOwnOne) bool {
+	_, ok := o[i]
 
 	return ok
 }
 
-func (io ItemsOne) Serialise(w io.Writer) error {
-	return serialiseOne(io, w)
+func (o ItemsOne) Serialise(w io.Writer) error {
+	return serialiseOne(o, w)
 }
 
-func (is Items) Serialise(w io.Writer) error {
-	if err := is.One.Serialise(w); err != nil {
+func (i Items) Serialise(w io.Writer) error {
+	if err := i.One.Serialise(w); err != nil {
 		return fmt.Errorf("serialise ItemsOne: %w", err)
 	}
 
-	if err := is.Many.Serialise(w); err != nil {
+	if err := i.Many.Serialise(w); err != nil {
 		return fmt.Errorf("serialise ItemsMany: %w", err)
 	}
 
 	return nil
 }
 
-func (io ItemsOne) clone() ItemsOne {
-	if len(io) == 0 {
+func (o ItemsOne) clone() ItemsOne {
+	if len(o) == 0 {
 		return nil
 	}
 
-	out := make(ItemsOne, len(io))
+	out := make(ItemsOne, len(o))
 
-	for i := range io {
+	for i := range o {
 		out[i] = {}
 	}
 
 	return out
 }
 
-func (is Items) clone() Items {
+func (i Items) clone() Items {
 	return {
-		One: is.One.clone(),
-		Many: is.Many.clone(),
+		One: i.One.clone(),
+		Many: i.Many.clone(),
 	}
 }
 
 // cloneNonZero copies an inventory, dropping zero quantities the same way getInventory used to.
-func (is Items) cloneNonZero() Items {
+func (i Items) cloneNonZero() Items {
 	return {
-		One: is.One.clone(),
-		Many: is.Many.cloneNonZero(),
+		One: i.One.clone(),
+		Many: i.Many.cloneNonZero(),
 	}
 }
 

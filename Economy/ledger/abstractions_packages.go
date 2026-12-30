@@ -7,7 +7,6 @@ import (
 
 func (e *Economy) buyPackage(u User, src PackageSource, price Quantity, retry *purchase) (p Package, tid TransferID, err error) {
 	p = src.Create()
-
 	// Contents and the buyer's inventory are read inside the same lock that applies the transfer, so a package can't change between pricing it and selling it.
 	tid, err = e.ledger.transferPurchase(retry, func(s *State) (Transfer, error) {
 		contents := s.packageContents(src)

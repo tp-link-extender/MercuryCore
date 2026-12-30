@@ -20,7 +20,6 @@ type (
 
 const (
 	PlaceLimit = 5
-
 	// maxIdAttempts bounds the retries when a random numeric id collides with an existing source or place.
 	maxIdAttempts = 10
 )
@@ -33,7 +32,6 @@ var (
 	ErrPlaceLimit = errors.New("place ownership limit reached")
 	ErrEmptyPackage = errors.New("package needs at least one component")
 	ErrSelfNestedPackage = errors.New("package cannot contain itself")
-
 	// ErrUnsupportedPackageComponent is returned for a component a package can't reissue, which is anything that isn't an unlimited asset source or a nested package source.
 	// Limited sources are the awkward case: their asset is CanOwnMany, so it can't travel in a One and the contents walk would drop it without a word, leaving the buyer short of what they paid for.
 	ErrUnsupportedPackageComponent = errors.New("package components must be unlimited asset sources or package sources")

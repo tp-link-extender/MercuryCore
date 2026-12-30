@@ -1,8 +1,9 @@
 package ledger_test
 
 import (
-	. "Economy/ledger"
 	"testing"
+
+	. "Economy/ledger"
 )
 
 func TestImportAllowsStipendAndDependencies(t *testing.T) {
@@ -22,7 +23,6 @@ func TestImportAllowsStipendAndDependencies(t *testing.T) {
 	src := UnlimitedSource{
 		Id: 123,
 	}
-
 	// The source mint and the asset issue are dependent, and the currency mint is stipend-shaped.
 	transfers := []Transfer{
 		{

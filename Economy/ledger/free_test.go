@@ -1,9 +1,10 @@
 package ledger_test
 
 import (
-	. "Economy/ledger"
 	"testing"
 	"time"
+
+	. "Economy/ledger"
 )
 
 func TestBuyFreeLimitedAsset(t *testing.T) {

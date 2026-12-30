@@ -6,8 +6,6 @@ import (
 	"maps"
 )
 
-var ErrInsufficientQuantity = errors.New("insufficient quantity")
-
 type State struct {
 	pending map[string]Trade
 	ownerItems map[Owner]*Items
@@ -18,11 +16,14 @@ type State struct {
 	lastTimestamp uint64
 }
 
+var ErrInsufficientQuantity = errors.New("insufficient quantity")
+
 // duplicateMint reports whether t mints a one-per-owner item whose id already has an owner entry.
 // Two records with the same id would share an inventory and ownership index, so one could be sold twice or credited to the wrong owner.
 // Live transfers reject this; replaying existing history stays permissive, so a ledger written before the check still loads.
 func (s *State) duplicateMint(t Transfer) error {
 	minted := make(map[uint32]bool)
+
 	for _, send := range t {
 		if send.Owner != nil {
 			continue
@@ -38,10 +39,12 @@ func (s *State) duplicateMint(t Transfer) error {
 			if !ok {
 				continue
 			}
+
 			id := src.ID()
 			if minted[id] || s.itemOwnersOne[LimitedSource{id}] != nil || s.itemOwnersOne[UnlimitedSource{id}] != nil || s.itemOwnersOne[PackageSource{id}] != nil {
 				return fmt.Errorf("%w: %v", ErrDuplicateItemID, item)
 			}
+
 			minted[id] = true
 		}
 	}
@@ -290,7 +293,6 @@ func (s *State) recordTimestamp(tid TransferID) {
 
 // The snapshot methods below are read-only: they never create or clean entries, so callers can hold a read lock while using them.
 // They copy the maps so callers never see a map being mutated by a later transfer.
-
 func (s *State) snapshotInventory(id Owner) Items {
 	inv, ok := s.ownerItems[id]
 	if !ok {
@@ -347,11 +349,11 @@ func (s State) CanApply(t Transfer) error {
 
 		for com, qty := range send.Items.Many {
 			if user, ok := send.Owner.(User); ok && com == (Currency{}) && len(s.pending) != 0 {
-				available := s.spendable(user, "")
-				if available < s.manyOf(user, com) && qty >= available {
+				if available := s.spendable(user, ""); available < s.manyOf(user, com) && qty >= available {
 					return ErrTradeFunds
 				}
 			}
+
 			if send.Owner != nil && s.manyOf(send.Owner, com) < qty {
 				errs = append(errs, fmt.Errorf("%w of item %v for user %s", ErrInsufficientQuantity, com, send.Owner))
 			}

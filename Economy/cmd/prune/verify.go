@@ -1,10 +1,11 @@
 package main
 
 import (
-	"Economy/ledger"
 	"fmt"
 	"reflect"
 	"time"
+
+	"Economy/ledger"
 )
 
 func verifyPlan(path string, plan *prunePlan) []string {
@@ -18,8 +19,9 @@ func verifyPlan(path string, plan *prunePlan) []string {
 	defer l.Close()
 
 	for id, expected := range plan.markets {
-		got, err := l.SnapshotLimited(ledger.LimitedSource{Id: id})
-		if err != nil || !reflect.DeepEqual(got, expected) {
+		if got, err := l.SnapshotLimited({
+			Id: id,
+		}); err != nil || !reflect.DeepEqual(got, expected) {
 			problems = append(problems, fmt.Sprintf("limited %d sale, serials, or offers changed during pruning: %v", id, err))
 		}
 	}

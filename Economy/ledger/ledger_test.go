@@ -1,7 +1,6 @@
 package ledger_test
 
 import (
-	. "Economy/ledger"
 	"bytes"
 	"errors"
 	"fmt"
@@ -9,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	. "Economy/ledger"
 )
 
 func TestEncItemsOne(t *testing.T) {
@@ -499,7 +500,8 @@ func TestMint(t *testing.T) {
 	l := newTestLedger(t)
 
 	// let there be rocks
-	currency := Currency{0}
+	var currency Currency
+
 	user1 := User{"user1"}
 
 	mintTest(l, t, currency, user1)
@@ -509,7 +511,8 @@ func TestStipend(t *testing.T) {
 	l := newTestLedger(t)
 
 	// let there be rocks
-	currency := Currency{0}
+	var currency Currency
+
 	user1 := User{"user1"}
 	tid := mintTest(l, t, currency, user1)
 	tid2, ok := l.GetUserLastStipend(user1)
@@ -526,7 +529,6 @@ func TestStipend(t *testing.T) {
 // A stipend that would wrap the balance must be refused.
 func TestStipendOverflowRejected(t *testing.T) {
 	l := newTestLedger(t)
-
 	// no cooldown, so only the overflow check can reject the stipend
 	e := NewEconomy(l, 10, 10, 100, 10, 10, 10, 0)
 	user := User{"stipend-overflow-user"}
@@ -957,6 +959,7 @@ func TestBuyLimitedAsset(t *testing.T) {
 	if _, _, err := e.BuyLimitedAsset(buyer, src, price, 3); !errors.Is(err, ErrPurchaseQuantity) {
 		t.Fatalf("expected bulk purchase rejection, got %v", err)
 	}
+
 	asset, _, err := e.BuyLimitedAsset(buyer, src, price, qty)
 	if err != nil {
 		t.Fatalf("BuyLimitedAsset: %v", err)
@@ -965,6 +968,7 @@ func TestBuyLimitedAsset(t *testing.T) {
 	if asset != src.Create() {
 		t.Fatalf("expected %v, got %v", src.Create(), asset)
 	}
+
 	if _, _, err := e.BuyLimitedAsset(buyer, src, price, 1); !errors.Is(err, ErrLimitedOwned) {
 		t.Fatalf("expected duplicate purchase rejection, got %v", err)
 	}
@@ -1026,8 +1030,8 @@ func TestBuyLimitedAssetRespectsStock(t *testing.T) {
 
 	_, e := newTestEconomy(t)
 	buyer := User{"buyer"}
-	other := User{"other"}
 	creator := User{"creator"}
+	other := User{"other"}
 
 	fund(t, e, creator, buyer, other)
 
@@ -1237,7 +1241,7 @@ func TestCreateLimitedSourceFailureIsClean(t *testing.T) {
 	_, e := newTestEconomy(t)
 	broke := User{"broke"}
 
-	src, _, err := e.CreateLimitedSource(broke, 1000)
+	src, _, err := e.CreateLimitedSource(broke, 1_000)
 	if err == nil {
 		t.Fatalf("expected CreateLimitedSource to fail for a user with no currency")
 	}
@@ -1253,10 +1257,9 @@ func TestCreateLimitedSourceFailureIsClean(t *testing.T) {
 
 // The user is charged before any stock is granted, so a creation that fails partway through must not leave that stock behind. Otherwise anyone who can't afford a source can strand unlimited copies in the ledger forever, since the stock quantity is unbounded and there's nothing to claw it back with.
 func TestCreateLimitedSourceFailureStrandsNoStock(t *testing.T) {
-	const stock = 1000
+	const stock = 1_000
 
 	_, e := newTestEconomy(t)
-
 	// no currency at all, so the handover can't possibly be paid for
 	broke := User{"broke"}
 
@@ -1502,7 +1505,6 @@ func TestCreatePackageSourceRejectsLimitedSource(t *testing.T) {
 func TestCreateUnlimitedSourceFree(t *testing.T) {
 	_, e := newTestEconomy(t)
 	staff := User{"staff"}
-
 	// no funding at all, so any charge would fail instead of going unnoticed
 	src, _, err := e.CreateUnlimitedSourceFree(staff)
 	if err != nil {
@@ -1712,7 +1714,6 @@ func TestPackageContentsNested(t *testing.T) {
 	}
 
 	contents := e.PackageContents(outerSrc)
-
 	// the outer package, the inner package, and both assets inside it
 	if !contents.Has(outerSrc.Create()) {
 		t.Fatalf("expected contents to include the outer package")
@@ -1981,7 +1982,8 @@ func TestTransferOverflowRejected(t *testing.T) {
 
 	fund(t, e, sender)
 
-	currency := Currency{}
+	var currency Currency
+
 	tf := Transfer{
 		{
 			Owner: sender,

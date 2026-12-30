@@ -7,54 +7,6 @@ import (
 	"time"
 )
 
-// CreateLimitedSource mints a limited source and stocks it with qty of the asset it creates.
-// The source has to go to the user while its stock has to go to the source, which needs two transfers. They are applied as one batch, so a failure in either leaves neither the charge nor the source behind.
-func (e *Economy) CreateLimitedSource(u User, qty Quantity) (LimitedSource, TransferID, error) {
-	return e.createLimitedSource(u, qty, e.LimitedSourcePrice, nil)
-}
-
-func (e *Economy) createLimitedSource(u User, qty, price Quantity, sale *LimitedSale) (src LimitedSource, tid TransferID, err error) {
-	if qty == 0 {
-		return src, tid, ErrNoStock
-	}
-
-	// Numeric ids are 9 digits, so a collision with an existing source is possible; retry rather than sharing the id, which would let both owners sell the same stock
-	for range maxIdAttempts {
-		src = RandLimitedSource()
-		handover := Transfer{
-			{
-				Owner: u,
-				Items: {
-					Many: currencyItems(e.defaultCurrency, price),
-				},
-			},
-			{
-				Items: {
-					One: {
-						src: {},
-					},
-				},
-			},
-		}
-		var tids []TransferID
-		l := e.ledger
-		l.mu.Lock()
-		tids, err = l.commitBatchLocked(sale.writer(src), handover, mintCopies(src, qty))
-		l.mu.Unlock()
-		tid = tids[0]
-
-		if err == nil {
-			return src, tid, nil
-		}
-
-		if !errors.Is(err, ErrDuplicateItemID) {
-			return src, tid, fmt.Errorf("create limited source transfers: %w", err)
-		}
-	}
-
-	return src, tid, fmt.Errorf("create limited source transfers: no unused id found after %d attempts: %w", maxIdAttempts, err)
-}
-
 func (e *Economy) MintCurrency(u User, qty Quantity) (tid TransferID, err error) {
 	tf := Transfer{
 		{
@@ -97,7 +49,6 @@ func (e *Economy) Stipend(user User) (tid TransferID, err error) {
 			},
 		},
 	}
-
 	// we built the check, now test it
 	if !tf.Stipend() {
 		return tid, fmt.Errorf("invalid stipend transfer: %v", tf)
@@ -131,7 +82,6 @@ func (e *Economy) Stipend(user User) (tid TransferID, err error) {
 
 func (e *Economy) buyLimitedAsset(u User, src LimitedSource, priceEach, qty Quantity, p *purchase) (a LimitedAsset, tid TransferID, err error) {
 	a = src.Create()
-
 	// A wrapped total would charge far less than the real price
 	hi, total := bits.Mul64(uint64(priceEach), uint64(qty))
 	if hi != 0 {
@@ -157,19 +107,23 @@ func (e *Economy) buyLimitedAsset(u User, src LimitedSource, priceEach, qty Quan
 
 	if tid, err = e.ledger.transferPurchase(p, func(s *State) (Transfer, error) {
 		if qty != 1 {
-			return Transfer{}, ErrPurchaseQuantity
+			return {}, ErrPurchaseQuantity
 		}
+
 		sale, err := e.ledger.readSale(src)
 		if err != nil {
-			return Transfer{}, err
+			return {}, err
 		}
+
 		if !sale.Open(time.Now().UnixMilli()) {
-			return Transfer{}, ErrSaleClosed
+			return {}, ErrSaleClosed
 		}
+
 		// Only the original seller limits buyers to one copy. Resales transfer individual serials.
 		if s.manyOf(u, a) > 0 {
-			return Transfer{}, ErrLimitedOwned
+			return {}, ErrLimitedOwned
 		}
+
 		return tf, nil
 	}); err != nil {
 		return a, tid, fmt.Errorf("buy limited asset transfer %v: %w", tid, err)
@@ -256,6 +210,60 @@ func (e *Economy) CreateGroup(u User) (g Group, tid TransferID, err error) {
 // CreateUnlimitedSourceAt charges for a source whose asset the Site has already prepared.
 func (e *Economy) CreateUnlimitedSourceAt(u User, src UnlimitedSource) (TransferID, error) {
 	return e.createAt(u, src, e.UnlimitedSourcePrice)
+}
+
+func (e *Economy) createLimitedSource(u User, qty, price Quantity, sale *LimitedSale) (src LimitedSource, tid TransferID, err error) {
+	if qty == 0 {
+		return src, tid, ErrNoStock
+	}
+
+	// Numeric ids are 9 digits, so a collision with an existing source is possible; retry rather than sharing the id, which would let both owners sell the same stock
+	for range maxIdAttempts {
+		src = RandLimitedSource()
+		handover := Transfer{
+			{
+				Owner: u,
+				Items: {
+					Many: currencyItems(e.defaultCurrency, price),
+				},
+			},
+			{
+				Items: {
+					One: {
+						src: {},
+					},
+				},
+			},
+		}
+
+		var tids []TransferID
+
+		l := e.ledger
+
+		l.mu.Lock()
+
+		tids, err = l.commitBatchLocked(sale.writer(src), handover, mintCopies(src, qty))
+
+		l.mu.Unlock()
+
+		tid = tids[0]
+
+		if err == nil {
+			return src, tid, nil
+		}
+
+		if !errors.Is(err, ErrDuplicateItemID) {
+			return src, tid, fmt.Errorf("create limited source transfers: %w", err)
+		}
+	}
+
+	return src, tid, fmt.Errorf("create limited source transfers: no unused id found after %d attempts: %w", maxIdAttempts, err)
+}
+
+// CreateLimitedSource mints a limited source and stocks it with qty of the asset it creates.
+// The source has to go to the user while its stock has to go to the source, which needs two transfers. They are applied as one batch, so a failure in either leaves neither the charge nor the source behind.
+func (e *Economy) CreateLimitedSource(u User, qty Quantity) (LimitedSource, TransferID, error) {
+	return e.createLimitedSource(u, qty, e.LimitedSourcePrice, nil)
 }
 
 // createUnlimitedSourceWithPrice mints an unlimited source with apply and charges price for it. A zero price is free, since currencyItems returns no currency entry at zero.

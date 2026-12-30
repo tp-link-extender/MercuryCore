@@ -1,7 +1,6 @@
 package main
 
 import (
-	sdb "Economy/internal/surreal"
 	"bufio"
 	"encoding/json"
 	"fmt"
@@ -9,6 +8,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	sdb "Economy/internal/surreal"
 )
 
 type (

@@ -1,9 +1,10 @@
 package ledger_test
 
 import (
-	. "Economy/ledger"
 	"testing"
 	"time"
+
+	. "Economy/ledger"
 )
 
 // Transfers are replayed in ID order when a ledger is opened. If the clock steps back, a transfer that spends currency must still be replayed after the one that provided it, or the ledger can never be opened again.

@@ -1,13 +1,14 @@
 package main
 
 import (
-	pkgplanner "Economy/internal/planner"
-	sdb "Economy/internal/surreal"
 	"flag"
 	"fmt"
 	"maps"
 	"os"
 	"time"
+
+	pkgplanner "Economy/internal/planner"
+	sdb "Economy/internal/surreal"
 )
 
 type (

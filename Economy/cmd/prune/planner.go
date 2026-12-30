@@ -1,10 +1,11 @@
 package main
 
 import (
-	pkgplanner "Economy/internal/planner"
-	"Economy/ledger"
 	"maps"
 	"slices"
+
+	pkgplanner "Economy/internal/planner"
+	"Economy/ledger"
 )
 
 func sortedStringKeys[V any](m map[string]V) []string {
@@ -203,5 +204,6 @@ func applyPlan(p *pkgplanner.Planner, plan *prunePlan) error {
 	if err := p.RestoreLimitedMarkets(plan.markets); err != nil {
 		return err
 	}
+
 	return p.RestoreTrades(plan.trades)
 }

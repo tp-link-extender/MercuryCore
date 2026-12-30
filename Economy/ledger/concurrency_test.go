@@ -1,11 +1,12 @@
 package ledger_test
 
 import (
-	. "Economy/ledger"
 	"errors"
 	"fmt"
 	"sync"
 	"testing"
+
+	. "Economy/ledger"
 )
 
 // Concurrent buyers must not all validate against the same stock, and reads must not race with the transfer applying.
@@ -94,7 +95,7 @@ func TestConcurrentLimitedPurchasesDoNotOversell(t *testing.T) {
 		t.Fatalf("expected exactly %d successful purchases, got %d", stock, successes)
 	}
 
-	sold := Quantity(0)
+	var sold Quantity
 
 	for _, qty := range e.OwnersMany(src.Create()) {
 		sold += qty

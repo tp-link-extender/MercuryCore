@@ -214,7 +214,6 @@ func putTransfer(tx *bolt.Tx, tid TransferID, t Transfer) error {
 	}
 
 	key := tid.Serialise()
-
 	// The key is the idempotency guard: reapplying a transfer ID must fail rather than overwrite the stored transfer and apply its effects twice.
 	if bucket.Get(key) != nil {
 		return fmt.Errorf("%w: %v", ErrDuplicateTransferID, tid)
@@ -259,7 +258,6 @@ func (l *Ledger) applyLocked(tid TransferID, t Transfer, p *purchase) error {
 	if err != nil {
 		return fmt.Errorf("append transfer to db: %w", err)
 	}
-
 	// Apply the transfer to the in-memory state
 	l.state.commit(tid, t)
 
@@ -323,6 +321,7 @@ func (l *Ledger) transferBatchLocked(tids []TransferID, transfers []Transfer, al
 		if save != nil {
 			return save(tx)
 		}
+
 		return nil
 	})
 	if err != nil {
@@ -367,7 +366,9 @@ func (l *Ledger) commitBatchLocked(save func(*bolt.Tx) error, transfers ...Trans
 
 func (l *Ledger) transferBatch(transfers ...Transfer) ([]TransferID, error) {
 	l.mu.Lock()
+
 	defer l.mu.Unlock()
+
 	return l.commitBatchLocked(nil, transfers...)
 }
 
@@ -413,16 +414,19 @@ func NewLedgerWithTimeout(dbPath string, timeout time.Duration) (*Ledger, error)
 
 	if err := l.backfillClosures(); err != nil {
 		db.Close()
-		return nil, fmt.Errorf("backfill limited closures: %w",err)
+		return nil, fmt.Errorf("backfill limited closures: %w", err)
 	}
+
 	if err := l.backfillResales(); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("backfill resale history: %w", err)
 	}
+
 	if err := l.loadPending(); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("load trades: %w", err)
 	}
+
 	return l, nil
 }
 

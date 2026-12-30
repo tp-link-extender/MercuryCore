@@ -1,7 +1,6 @@
 package main
 
 import (
-	. "Economy/ledger"
 	"bytes"
 	"crypto/sha256"
 	"crypto/subtle"
@@ -16,6 +15,8 @@ import (
 	"time"
 
 	c "github.com/TwiN/go-color"
+
+	. "Economy/ledger"
 )
 
 type (
@@ -32,10 +33,9 @@ type (
 
 const (
 	maxRequestBodyBytes = 1 << 20 // 1 MiB
-	maxHistoryEntries = 1000
+	maxHistoryEntries = 1_000
 	bearerPrefix = "Bearer "
 	minKeyLength = 16
-
 	// logTimeFormat is the timestamp layout every Economy service log line uses, matching the Orbiter: 2026-12-08 22:09:11
 	logTimeFormat = "2006-01-02 15:04:05"
 )

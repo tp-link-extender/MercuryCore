@@ -1,12 +1,13 @@
 package main
 
 import (
-	pkgplanner "Economy/internal/planner"
-	"Economy/ledger"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	pkgplanner "Economy/internal/planner"
+	"Economy/ledger"
 )
 
 func TestParseOldLedger(t *testing.T) {

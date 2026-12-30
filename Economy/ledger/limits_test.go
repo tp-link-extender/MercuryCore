@@ -1,13 +1,14 @@
 package ledger_test
 
 import (
-	. "Economy/ledger"
 	"bytes"
 	"encoding/binary"
 	"io"
 	"strings"
 	"testing"
 	"time"
+
+	. "Economy/ledger"
 )
 
 func TestCollectionLengthLimits(t *testing.T) {

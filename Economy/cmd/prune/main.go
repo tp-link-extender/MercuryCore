@@ -1,9 +1,6 @@
 package main
 
 import (
-	pkgplanner "Economy/internal/planner"
-	sdb "Economy/internal/surreal"
-	"Economy/ledger"
 	"flag"
 	"fmt"
 	"maps"
@@ -13,6 +10,10 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	pkgplanner "Economy/internal/planner"
+	sdb "Economy/internal/surreal"
+	"Economy/ledger"
 )
 
 type options struct {

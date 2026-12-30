@@ -1,9 +1,10 @@
 package ledger_test
 
 import (
-	. "Economy/ledger"
 	"sync"
 	"testing"
+
+	. "Economy/ledger"
 )
 
 // Two attempts to put the same component sources into different packages must not both succeed or both charge.
@@ -49,7 +50,10 @@ func TestConcurrentCreatePackageSourceSameComponentsIsAtomic(t *testing.T) {
 			<-start
 
 			src, _, err := e.CreatePackageSource(creator, sources)
-			results <- result{src, err}
+			results <- result{
+				src: src,
+				err: err,
+			}
 		}()
 	}
 
@@ -126,7 +130,10 @@ func TestConcurrentLimitedSourceCreationIsAtomic(t *testing.T) {
 			<-start
 
 			src, _, err := e.CreateLimitedSource(creator, stock)
-			results <- result{src, err}
+			results <- result{
+				src: src,
+				err: err,
+			}
 		}()
 	}
 

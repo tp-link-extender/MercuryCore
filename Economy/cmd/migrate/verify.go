@@ -1,8 +1,9 @@
 package main
 
 import (
-	"Economy/ledger"
 	"fmt"
+
+	"Economy/ledger"
 )
 
 func verifyLedger(path string, d *migrationData) []string {

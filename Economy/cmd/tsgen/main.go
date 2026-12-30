@@ -47,7 +47,6 @@ type (
 var (
 	// markerOrder is the order the client lists behaviour interfaces in, after the ID interface.
 	markerOrder = []string{"CanOwnOne", "CanOwnMany", "Mintable", "Owner", "Source"}
-
 	// samples are the values each kind's test instance is built from. The numeric one is the largest uint32, so the test covers the full width. The string one is not ASCII, so the test covers the byte length prefix.
 	samples = map[string]string{"number": "4294967295", "string": `"é"`}
 )
@@ -403,7 +402,7 @@ func writeClass(b *strings.Builder, k kind) {
 
 // writeImport writes the type-only import of the client interfaces, breaking the names over lines as Biome does past 80 columns.
 func writeImport(b *strings.Builder, names []string) {
-	line := fmt.Sprintf("import type { %s } from \"./types\"", strings.Join(names, ", "))
+	line := fmt.Sprintf(`import type { %s } from "./types"`, strings.Join(names, ", "))
 	if len(line) <= 80 {
 		b.WriteString(line + "\n\n")
 		return

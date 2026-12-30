@@ -1,8 +1,9 @@
 package ledger_test
 
 import (
-	. "Economy/ledger"
 	"testing"
+
+	. "Economy/ledger"
 )
 
 // mintEmptyPackageSource mints a package source with no components, which the public creation API rejects.

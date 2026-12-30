@@ -118,8 +118,11 @@ func (l *Ledger) transferPurchase(p *purchase, prepare func(*State) (Transfer, e
 
 func (p *purchase) record(tx *bolt.Tx, tid TransferID) error {
 	if p.onRecord != nil {
-		if err := p.onRecord(tx); err != nil { return err }
+		if err := p.onRecord(tx); err != nil {
+			return err
+		}
 	}
+
 	bucket, err := tx.CreateBucketIfNotExists(purchaseBucketNameBytes)
 	if err != nil {
 		return fmt.Errorf("create purchase bucket: %w", err)

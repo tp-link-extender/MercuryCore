@@ -9,7 +9,7 @@ import (
 	"math/rand"
 	"time"
 
-	gonanoid "github.com/matoous/go-nanoid/v2"
+	"github.com/matoous/go-nanoid/v2"
 )
 
 type (
@@ -35,7 +35,6 @@ type (
 	// HERE'S MY SOLUTION
 	// we have 2 item types associated with assets: the asset itself, and the source of the asset
 	// with the asset itself being fungible and the source being non-fungible
-
 	TransferID struct {
 		timestamp uint64
 		id string
@@ -123,27 +122,27 @@ func NewTransferID(timestamp uint64, id string) TransferID {
 	}
 }
 
-func (om *OwnersMany) Add(o Owner, qty Quantity) {
-	if *om == nil {
-		*om = {
+func (m *OwnersMany) Add(o Owner, qty Quantity) {
+	if *m == nil {
+		*m = {
 			o: qty,
 		}
 
 		return
 	}
 
-	(*om)[o] += qty
+	(*m)[o] += qty
 }
 
-func (om OwnersMany) Serialise(w io.Writer) error {
-	return serialiseMany(om, w)
+func (m OwnersMany) Serialise(w io.Writer) error {
+	return serialiseMany(m, w)
 }
 
 // clone returns a copy of the quantities.
-func (om OwnersMany) clone() OwnersMany {
-	out := make(OwnersMany, len(om))
+func (m OwnersMany) clone() OwnersMany {
+	out := make(OwnersMany, len(m))
 
-	maps.Copy(out, om)
+	maps.Copy(out, m)
 
 	return out
 }
@@ -160,8 +159,8 @@ func (oo *OwnersOne) Add(o Owner) {
 	(*oo)[o] = {}
 }
 
-func (oo OwnersOne) Serialise(w io.Writer) error {
-	return serialiseOne(oo, w)
+func (o OwnersOne) Serialise(w io.Writer) error {
+	return serialiseOne(o, w)
 }
 
 // clone returns a copy of the set.
@@ -268,11 +267,11 @@ func (t Transfer) Stipend() bool {
 }
 
 // The timestamp comes first so they are ordered chronologically when sorted lexicographically
-func (t TransferID) Serialise() []byte {
-	bs := make([]byte, 8+len(t.id))
+func (i TransferID) Serialise() []byte {
+	bs := make([]byte, 8+len(i.id))
 
-	binary.BigEndian.PutUint64(bs[:8], t.timestamp)
-	copy(bs[8:], t.id)
+	binary.BigEndian.PutUint64(bs[:8], i.timestamp)
+	copy(bs[8:], i.id)
 
 	return bs
 }
@@ -291,13 +290,13 @@ func (s Send) Serialise(w io.Writer) error {
 	return nil
 }
 
-func (t TransferWithID) Serialise(w io.Writer) error {
-	idBytes := t.ID.Serialise()
+func (i TransferWithID) Serialise(w io.Writer) error {
+	idBytes := i.ID.Serialise()
 
 	w.Write({byte(len(idBytes))})
 	w.Write(idBytes)
 
-	return t.Transfer.Serialise(w)
+	return i.Transfer.Serialise(w)
 }
 
 func (t Transfer) Serialise(w io.Writer) error {
@@ -312,12 +311,12 @@ func (t Transfer) Serialise(w io.Writer) error {
 	return nil
 }
 
-func (t TransferID) String() string {
-	return fmt.Sprintf("%d-%s", t.timestamp, t.id)
+func (i TransferID) String() string {
+	return fmt.Sprintf("%d-%s", i.timestamp, i.id)
 }
 
-func (t TransferWithID) String() string {
-	return fmt.Sprintf("%s: %s", t.ID, t.Transfer)
+func (i TransferWithID) String() string {
+	return fmt.Sprintf("%s: %s", i.ID, i.Transfer)
 }
 
 // stringIDTooLong reports whether i carries a string ID the wire format cannot round-trip.

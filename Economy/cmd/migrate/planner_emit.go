@@ -1,10 +1,11 @@
 package main
 
 import (
-	pkgplanner "Economy/internal/planner"
-	"Economy/ledger"
 	"fmt"
 	"slices"
+
+	pkgplanner "Economy/internal/planner"
+	"Economy/ledger"
 )
 
 func emitAssetOwners(p *pkgplanner.Planner, d *migrationData) error {

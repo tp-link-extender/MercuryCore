@@ -105,7 +105,7 @@ func (l *Ledger) TransferHistoryOwner(n int, o Owner) (twids []TransferWithID, e
 		// Seek past the end of this owner's key range (transfer IDs are at
 		// most 8+255 bytes, so 512 bytes of 0xFF clears them), then walk
 		// backwards collecting the newest n entries.
-		seek := append(append([]byte{}, prefix...), bytes.Repeat({0xFF}, 512)...)
+		seek := append(append([]byte{}, prefix...), bytes.Repeat({0xff}, 512)...)
 		c := index.Cursor()
 
 		c.Seek(seek)

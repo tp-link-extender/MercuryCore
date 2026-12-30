@@ -1,11 +1,12 @@
 package ledger_test
 
 import (
-	. "Economy/ledger"
 	"errors"
 	"sync"
 	"testing"
 	"time"
+
+	. "Economy/ledger"
 )
 
 const (
@@ -78,6 +79,42 @@ func TestConcurrentDuplicatePurchase(t *testing.T) {
 	expectPurchased(t, e, buyer, src, 1, 170)
 }
 
+func TestLimitedOriginalPurchaseLimit(t *testing.T) {
+	_, _, e, buyer, src := purchaseTest(t)
+
+	for _, qty := range []Quantity{0, 2} {
+		if _, err := e.Purchase(buyer, src, 30, qty, purchaseKey); !errors.Is(err, ErrPurchaseQuantity) {
+			t.Fatalf("quantity %d: %v", qty, err)
+		}
+	}
+
+	expectPurchased(t, e, buyer, src, 0, 200)
+
+	results := make(chan error, 2)
+
+	for _, key := range []string{purchaseKey, otherPurchaseKey} {
+		go func() {
+			_, err := e.Purchase(buyer, src, 30, 1, key)
+			results <- err
+		}()
+	}
+
+	first, second := <-results, <-results
+	if first == nil {
+		first, second = second, first
+	}
+
+	if !errors.Is(first, ErrLimitedOwned) || second != nil {
+		t.Fatalf("expected exactly one original purchase, got %v and %v", first, second)
+	}
+
+	expectPurchased(t, e, buyer, src, 1, 170)
+
+	if left := e.OwnersMany(src.Create())[src]; left != 4 {
+		t.Fatalf("expected 4 copies in stock, got %d", left)
+	}
+}
+
 func TestPurchaseKeyIsBoundToItsPurchase(t *testing.T) {
 	_, _, e, buyer, src := purchaseTest(t)
 	other := User{"other"}
@@ -110,7 +147,6 @@ func TestPurchaseKeyIsBoundToItsPurchase(t *testing.T) {
 	}
 
 	expectPurchased(t, e, buyer, src, 1, 170)
-
 	// another user's key is their own: it neither returns nor blocks the first purchase
 	if _, err := e.Purchase(other, src, 30, 1, purchaseKey); err != nil {
 		t.Fatal(err)
@@ -138,7 +174,6 @@ func TestPurchaseRetryChargesOnce(t *testing.T) {
 	}
 
 	expectPurchased(t, e, buyer, src, 1, 160)
-
 	// the key has to outlive a crash after the commit
 	if err := l.Close(); err != nil {
 		t.Fatal(err)
@@ -164,35 +199,6 @@ func TestPurchaseRetryChargesOnce(t *testing.T) {
 	}
 
 	expectPurchased(t, e, buyer, src, 1, 160)
-}
-
-func TestLimitedOriginalPurchaseLimit(t *testing.T) {
-	_, _, e, buyer, src := purchaseTest(t)
-	for _, qty := range []Quantity{0, 2} {
-		if _, err := e.Purchase(buyer, src, 30, qty, purchaseKey); !errors.Is(err, ErrPurchaseQuantity) {
-			t.Fatalf("quantity %d: %v", qty, err)
-		}
-	}
-	expectPurchased(t, e, buyer, src, 0, 200)
-
-	results := make(chan error, 2)
-	for _, key := range []string{purchaseKey, otherPurchaseKey} {
-		go func() {
-			_, err := e.Purchase(buyer, src, 30, 1, key)
-			results <- err
-		}()
-	}
-	first, second := <-results, <-results
-	if first == nil {
-		first, second = second, first
-	}
-	if !errors.Is(first, ErrLimitedOwned) || second != nil {
-		t.Fatalf("expected exactly one original purchase, got %v and %v", first, second)
-	}
-	expectPurchased(t, e, buyer, src, 1, 170)
-	if left := e.OwnersMany(src.Create())[src]; left != 4 {
-		t.Fatalf("expected 4 copies in stock, got %d", left)
-	}
 }
 
 // Assets that can only be owned once would refuse the retry if the key were checked after ownership.

@@ -1,12 +1,13 @@
 package main
 
 import (
-	"Economy/ledger"
 	"fmt"
 	"maps"
 	"slices"
 	"sort"
 	"strings"
+
+	"Economy/ledger"
 )
 
 type (
@@ -487,10 +488,12 @@ func buildPlan(led *ledger.Ledger, assets []dbAsset, packageChildren []dbPackage
 				Id: id,
 			}]
 			plan.limitedStock[id] = uint64(stock)
+
 			snapshot, err := led.SnapshotLimited(item)
 			if err != nil {
 				return nil, fmt.Errorf("snapshot limited %d: %w", id, err)
 			}
+
 			plan.markets[id] = snapshot
 		case ledger.UnlimitedAsset:
 			users, err := userOwners(owners)
@@ -629,10 +632,12 @@ func buildPlan(led *ledger.Ledger, assets []dbAsset, packageChildren []dbPackage
 	if err != nil {
 		return nil, err
 	}
+
 	for i, trade := range plan.trades {
 		if trade.Status != "pending" {
 			continue
 		}
+
 		for _, side := range []ledger.TradeSide{trade.Give, trade.Receive} {
 			for _, item := range side.Copies {
 				if _, ok := plan.markets[item.Asset]; !ok {
@@ -641,5 +646,6 @@ func buildPlan(led *ledger.Ledger, assets []dbAsset, packageChildren []dbPackage
 			}
 		}
 	}
+
 	return plan, nil
 }

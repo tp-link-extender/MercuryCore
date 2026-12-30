@@ -1,11 +1,12 @@
 package ledger_test
 
 import (
-	. "Economy/ledger"
 	"bytes"
 	"reflect"
 	"testing"
 	"testing/iotest"
+
+	. "Economy/ledger"
 )
 
 func TestDeserialiseNumbersFromPartialReads(t *testing.T) {
@@ -94,9 +95,8 @@ func TestDeserialiseOwnersFromPartialReads(t *testing.T) {
 }
 
 func sampleTransfer() Transfer {
-	currency := Currency{
-		Id: 0,
-	}
+	var currency Currency
+
 	limitedAsset := LimitedAsset{
 		Id: 2,
 	}

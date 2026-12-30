@@ -1,7 +1,6 @@
 package main
 
 import (
-	. "Economy/ledger"
 	"bytes"
 	"encoding/binary"
 	"encoding/json"
@@ -15,13 +14,15 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	. "Economy/ledger"
 )
 
 const testEconomyKey = "test-economy-key"
 
 // The Economy service and the Orbiter share one log timestamp format
 func TestLogTimeFormat(t *testing.T) {
-	if got := time.Date(2026, 12, 8, 22, 9, 11, 0, time.UTC).Format(logTimeFormat); got != "2026-12-08 22:09:11" {
+	if got := time.Date(2_026, 12, 8, 22, 9, 11, 0, time.UTC).Format(logTimeFormat); got != "2026-12-08 22:09:11" {
 		t.Fatalf("log timestamp = %q, want 2026-12-08 22:09:11", got)
 	}
 }
@@ -390,17 +391,30 @@ func TestBuyLimitedAssetOverHTTP(t *testing.T) {
 		qty uint64
 		status int
 	}{
-		{3, http.StatusBadRequest},
-		{1, http.StatusNoContent},
-		{1, http.StatusBadRequest},
+		{
+			qty: 3,
+			status: http.StatusBadRequest,
+		},
+		{
+			qty: 1,
+			status: http.StatusNoContent,
+		},
+		{
+			qty: 1,
+			status: http.StatusBadRequest,
+		},
 	} {
 		body := &bytes.Buffer{}
+
 		SerialiseItem(buyer, body)
 		SerialiseItem(src, body)
 		putUint64(body, 10)
 		putUint64(body, attempt.qty)
+
 		res := post(t, srv, "buyLimitedAsset", body)
+
 		res.Body.Close()
+
 		if res.StatusCode != attempt.status {
 			t.Fatalf("quantity %d: expected %d, got %d", attempt.qty, attempt.status, res.StatusCode)
 		}
@@ -551,7 +565,7 @@ func TestConcurrentBuyLimitedAssetOverHTTP(t *testing.T) {
 	wg.Wait()
 	close(statuses)
 
-	ok, rejected := 0, 0
+	var ok, rejected int
 
 	for status := range statuses {
 		switch status {
@@ -568,7 +582,7 @@ func TestConcurrentBuyLimitedAssetOverHTTP(t *testing.T) {
 		t.Fatalf("expected %d purchases and %d rejections, got %d and %d", stock, buyers-stock, ok, rejected)
 	}
 
-	sold := Quantity(0)
+	var sold Quantity
 
 	for _, qty := range e.OwnersMany(src.Create()) {
 		sold += qty
@@ -591,7 +605,7 @@ func TestCreateGroupAndSourceAt(t *testing.T) {
 	}
 
 	for _, u := range []User{creator, other} {
-		if _, err := e.MintCurrency(u, 1000); err != nil {
+		if _, err := e.MintCurrency(u, 1_000); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -613,14 +627,13 @@ func TestCreateGroupAndSourceAt(t *testing.T) {
 		}
 	}
 	group, src := RandGroup(), UnlimitedSource{
-		Id: 123456789,
+		Id: 123_456_789,
 	}
 
 	check("createGroupAt", creator, Group{}, http.StatusBadRequest)
 	check("createUnlimitedSourceAt", creator, UnlimitedSource{
 		Id: 1,
 	}, http.StatusBadRequest)
-
 	// the second request is a retry of a lost response, and the other user's is a collision
 	for route, item := range map[string]Item{"createGroupAt": group, "createUnlimitedSourceAt": src} {
 		check(route, creator, item, http.StatusNoContent)
@@ -628,11 +641,11 @@ func TestCreateGroupAndSourceAt(t *testing.T) {
 		check(route, other, item, http.StatusBadRequest)
 	}
 
-	if got, want := e.Balance(creator), 1000-e.GroupPrice-e.UnlimitedSourcePrice; got != want {
+	if got, want := e.Balance(creator), 1_000-e.GroupPrice-e.UnlimitedSourcePrice; got != want {
 		t.Fatalf("expected each creation to be charged once, leaving %d, got %d", want, got)
 	}
 
-	if got := e.Balance(other); got != 1000 {
+	if got := e.Balance(other); got != 1_000 {
 		t.Fatalf("expected collisions to cost nothing, got a balance of %d", got)
 	}
 }
@@ -733,42 +746,6 @@ func TestCreatePackageSourceRejectsLimitedOverHTTP(t *testing.T) {
 	}
 }
 
-func TestPlaceCreationFunds(t *testing.T) {
-	for _, route := range []string{"createPlaceAt", "createPlaceAtUnlimited"} {
-		t.Run(route, func(t *testing.T) {
-			srv, e := testServer(t)
-			defer srv.Close()
-
-			user := User{Id: "creator"}
-			place := NewPlace(123456789)
-			check := func(want int) {
-				t.Helper()
-				body := &bytes.Buffer{}
-				SerialiseItem(user, body)
-				SerialiseItem(place, body)
-				res := post(t, srv, route, body)
-				res.Body.Close()
-				if res.StatusCode != want {
-					t.Fatalf("got status %d, want %d", res.StatusCode, want)
-				}
-			}
-
-			check(http.StatusPaymentRequired)
-			if e.OwnsOne(user, place) {
-				t.Fatal("a refused purchase granted ownership")
-			}
-			if _, err := e.MintCurrency(user, e.PlacePrice); err != nil {
-				t.Fatal(err)
-			}
-			check(http.StatusNoContent)
-			check(http.StatusNoContent)
-			if !e.OwnsOne(user, place) || e.Balance(user) != 0 {
-				t.Fatal("expected exactly 1 charge, including the retry at zero balance")
-			}
-		})
-	}
-}
-
 func TestCreatePlaceAt(t *testing.T) {
 	srv, e := testServer(t)
 
@@ -780,7 +757,7 @@ func TestCreatePlaceAt(t *testing.T) {
 	other := User{
 		Id: "other",
 	}
-	p := NewPlace(123456789)
+	p := NewPlace(123_456_789)
 
 	for _, u := range []User{creator, other} {
 		if _, err := e.MintCurrency(u, 2*e.PlacePrice); err != nil {
@@ -1150,7 +1127,6 @@ func TestPackageOverHTTP(t *testing.T) {
 	pkgSrc := PackageSource{
 		Id: binary.BigEndian.Uint32(srcBytes[1:]),
 	}
-
 	// buy it over HTTP
 	body = &bytes.Buffer{}
 
@@ -1181,28 +1157,51 @@ func TestPackageOverHTTP(t *testing.T) {
 	}
 }
 
-func TestPlaceOwners(t *testing.T) {
-	srv, e := testServer(t)
-	defer srv.Close()
+func TestPlaceCreationFunds(t *testing.T) {
+	for _, route := range []string{"createPlaceAt", "createPlaceAtUnlimited"} {
+		t.Run(route, func(t *testing.T) {
+			srv, e := testServer(t)
 
-	for i, name := range []string{"alice", "bob"} {
-		user := User{Id: name}
-		if _, err := e.MintCurrency(user, e.PlacePrice); err != nil {
-			t.Fatal(err)
-		}
-		if _, err := e.CreatePlaceAt(user, NewPlace(uint32(123456780+i))); err != nil {
-			t.Fatal(err)
-		}
-	}
+			defer srv.Close()
 
-	res := post(t, srv, "placeOwners", bytes.NewBufferString("[123456781,123456780,123456789]"))
-	defer res.Body.Close()
-	var owners map[uint32]string
-	if err := json.NewDecoder(res.Body).Decode(&owners); err != nil {
-		t.Fatal(err)
-	}
-	if len(owners) != 2 || owners[123456780] != "alice" || owners[123456781] != "bob" {
-		t.Fatalf("unexpected owners: %v", owners)
+			user := User{
+				Id: "creator",
+			}
+			place := NewPlace(123_456_789)
+			check := func(want int) {
+				t.Helper()
+
+				body := &bytes.Buffer{}
+
+				SerialiseItem(user, body)
+				SerialiseItem(place, body)
+
+				res := post(t, srv, route, body)
+
+				res.Body.Close()
+
+				if res.StatusCode != want {
+					t.Fatalf("got status %d, want %d", res.StatusCode, want)
+				}
+			}
+
+			check(http.StatusPaymentRequired)
+
+			if e.OwnsOne(user, place) {
+				t.Fatal("a refused purchase granted ownership")
+			}
+
+			if _, err := e.MintCurrency(user, e.PlacePrice); err != nil {
+				t.Fatal(err)
+			}
+
+			check(http.StatusNoContent)
+			check(http.StatusNoContent)
+
+			if !e.OwnsOne(user, place) || e.Balance(user) != 0 {
+				t.Fatal("expected exactly 1 charge, including the retry at zero balance")
+			}
+		})
 	}
 }
 
@@ -1220,7 +1219,7 @@ func TestPlaceCreationLimit(t *testing.T) {
 	}
 
 	for i := range PlaceLimit - 1 {
-		if _, err := e.CreatePlaceAt(user, NewPlace(uint32(123456780+i))); err != nil {
+		if _, err := e.CreatePlaceAt(user, NewPlace(uint32(123_456_780+i))); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -1249,7 +1248,7 @@ func TestPlaceCreationLimit(t *testing.T) {
 
 	results := make(chan result, 2)
 
-	for _, id := range []uint32{223456789, 223456790} {
+	for _, id := range []uint32{223_456_789, 223_456_790} {
 		req, err := newPostRequest(srv, "createPlaceAt", bodyFor(id), testEconomyKey)
 		if err != nil {
 			t.Fatal(err)
@@ -1326,6 +1325,40 @@ func TestPlaceCreationLimit(t *testing.T) {
 	}
 }
 
+func TestPlaceOwners(t *testing.T) {
+	srv, e := testServer(t)
+
+	defer srv.Close()
+
+	for i, name := range []string{"alice", "bob"} {
+		user := User{
+			Id: name,
+		}
+
+		if _, err := e.MintCurrency(user, e.PlacePrice); err != nil {
+			t.Fatal(err)
+		}
+
+		if _, err := e.CreatePlaceAt(user, NewPlace(uint32(123_456_780+i))); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	res := post(t, srv, "placeOwners", bytes.NewBufferString("[123456781,123456780,123456789]"))
+
+	defer res.Body.Close()
+
+	var owners map[uint32]string
+
+	if err := json.NewDecoder(res.Body).Decode(&owners); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(owners) != 2 || owners[123_456_780] != "alice" || owners[123_456_781] != "bob" {
+		t.Fatalf("unexpected owners: %v", owners)
+	}
+}
+
 func TestPurchaseOverHTTP(t *testing.T) {
 	const key = "0b0f1d5e-3c57-4b0e-9d0c-6f6f0a4f7a11"
 
@@ -1340,7 +1373,7 @@ func TestPurchaseOverHTTP(t *testing.T) {
 	}
 
 	for _, u := range []User{buyer, creator} {
-		if _, err := e.MintCurrency(u, 1000); err != nil {
+		if _, err := e.MintCurrency(u, 1_000); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -1355,13 +1388,41 @@ func TestPurchaseOverHTTP(t *testing.T) {
 		price uint64
 		want int
 	}{
-		{"", 30, http.StatusBadRequest},
-		{strings.ToUpper(key), 30, http.StatusBadRequest},
-		{key + "0", 30, http.StatusBadRequest},
-		{key + "\n", 30, http.StatusBadRequest},
-		{key, 30, http.StatusNoContent},
-		{key, 30, http.StatusNoContent},
-		{key, 31, http.StatusConflict},
+		{
+			key: "",
+			price: 30,
+			want: http.StatusBadRequest,
+		},
+		{
+			key: strings.ToUpper(key),
+			price: 30,
+			want: http.StatusBadRequest,
+		},
+		{
+			key: key + "0",
+			price: 30,
+			want: http.StatusBadRequest,
+		},
+		{
+			key: key + "\n",
+			price: 30,
+			want: http.StatusBadRequest,
+		},
+		{
+			key: key,
+			price: 30,
+			want: http.StatusNoContent,
+		},
+		{
+			key: key,
+			price: 30,
+			want: http.StatusNoContent,
+		},
+		{
+			key: key,
+			price: 31,
+			want: http.StatusConflict,
+		},
 	} {
 		body := &bytes.Buffer{}
 

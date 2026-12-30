@@ -7,7 +7,7 @@ import (
 	"os"
 	"time"
 
-	surrealdb "github.com/surrealdb/surrealdb.go/v2"
+	"github.com/surrealdb/surrealdb.go/v2"
 	"github.com/surrealdb/surrealdb.go/v2/pkg/connection"
 	httpconn "github.com/surrealdb/surrealdb.go/v2/pkg/connection/http"
 )

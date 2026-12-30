@@ -1,11 +1,12 @@
 package ledger_test
 
 import (
-	. "Economy/ledger"
 	"errors"
 	"path/filepath"
 	"testing"
 	"time"
+
+	. "Economy/ledger"
 )
 
 func TestLimitedSaleEdits(t *testing.T) {
@@ -13,44 +14,66 @@ func TestLimitedSaleEdits(t *testing.T) {
 	l := openTestLedger(t, path)
 	e := usualEconomy(l)
 	src, err := e.CreateStaffLimited(User{"staff"}, 1, LimitedSale{})
+
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	buyer := User{"buyer"}
+
 	if _, err := e.Purchase(buyer, src, 0, 1, "first"); !errors.Is(err, ErrSaleClosed) {
 		t.Fatalf("initially offsale: %v", err)
 	}
-	next := LimitedSale{Enabled: true, Revision: 1, Deadline: time.Now().UnixMilli()}
+
+	next := LimitedSale{
+		Enabled: true,
+		Revision: 1,
+		Deadline: time.Now().UnixMilli(),
+	}
+
 	if err := e.EditLimited(src, 3, next); !errors.Is(err, ErrSaleChanged) {
 		t.Fatalf("expired deadline: %v", err)
 	}
+
 	next.Deadline = time.Now().Add(time.Hour).UnixMilli()
+
 	if err := e.EditLimited(src, 3, next); err != nil {
 		t.Fatal(err)
 	}
+
 	if err := e.EditLimited(src, 3, next); !errors.Is(err, ErrSaleChanged) {
 		t.Fatalf("duplicate restock: %v", err)
 	}
+
 	if _, err := e.Purchase(buyer, src, 0, 1, "first"); err != nil {
 		t.Fatal(err)
 	}
-	if err := e.EditLimited(src, 0, LimitedSale{Revision: 2}); err != nil {
+
+	if err := e.EditLimited(src, 0, LimitedSale{
+		Revision: 2,
+	}); err != nil {
 		t.Fatal(err)
 	}
+
 	if err := l.Close(); err != nil {
 		t.Fatal(err)
 	}
+
 	e = usualEconomy(openTestLedger(t, path))
+
 	if _, err := e.Purchase(buyer, src, 0, 1, "first"); err != nil {
 		t.Fatal(err)
 	}
+
 	if _, _, err := e.BuyLimitedAsset(buyer, src, 0, 1); !errors.Is(err, ErrSaleClosed) {
 		t.Fatalf("closed after restart: %v", err)
 	}
+
 	rows, err := e.LimitedListings()
 	if err != nil || len(rows) != 1 || rows[0].Remaining != 3 || rows[0].Available {
 		t.Fatalf("listings: %v %v", rows, err)
 	}
+
 	if next.Open(next.Deadline) || !next.Open(next.Deadline-1) {
 		t.Fatal("wrong deadline boundary")
 	}

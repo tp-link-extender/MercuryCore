@@ -2,10 +2,11 @@
 package planner
 
 import (
-	"Economy/ledger"
 	"fmt"
 	"os"
 	"time"
+
+	"Economy/ledger"
 )
 
 type (
@@ -18,7 +19,6 @@ type (
 		batchTFs []ledger.Transfer
 		batchSize int
 		prefix string
-
 		// Counts holds the number of transfers emitted per category.
 		Counts map[string]int
 	}
@@ -63,17 +63,6 @@ func (p *Planner) Flush() error {
 	return nil
 }
 
-func (p *Planner) RestoreTrades(trades []ledger.Trade) error {
-	return p.ledger.RestoreTrades(trades)
-}
-
-func (p *Planner) RestoreLimitedMarkets(snapshots map[uint32]ledger.LimitedSnapshot) error {
-	if err := p.Flush(); err != nil || len(snapshots) == 0 {
-		return err
-	}
-	return p.ledger.RestoreLimitedMarkets(snapshots)
-}
-
 // Emit queues a transfer, flushing once a full batch is ready.
 func (p *Planner) Emit(category string, tf ledger.Transfer) error {
 	p.seq++
@@ -87,6 +76,18 @@ func (p *Planner) Emit(category string, tf ledger.Transfer) error {
 	}
 
 	return nil
+}
+
+func (p *Planner) RestoreLimitedMarkets(snapshots map[uint32]ledger.LimitedSnapshot) error {
+	if err := p.Flush(); err != nil || len(snapshots) == 0 {
+		return err
+	}
+
+	return p.ledger.RestoreLimitedMarkets(snapshots)
+}
+
+func (p *Planner) RestoreTrades(trades []ledger.Trade) error {
+	return p.ledger.RestoreTrades(trades)
 }
 
 // Total returns the number of transfers emitted across every category.
