@@ -4,17 +4,23 @@ import {
 	assetThumbnailCurrent,
 	saveAssetThumbnail,
 } from "#lib/server/assetThumbnail.ts"
+import { avatarModel } from "#lib/server/avatarModel.ts"
 import { bearerMatches } from "#lib/server/bearer.ts"
 import { assetFind } from "#lib/server/db/catalog.ts"
 import {
 	completeRender,
 	failRender,
 	markRendering,
+	publishAvatar,
 	publishThumbnail,
 	type RenderTask,
 	renderTask,
 } from "#lib/server/db/renders.ts"
-import { assetThumbnailPath } from "#lib/server/images.ts"
+import {
+	assetThumbnailPath,
+	avatarPath,
+	removeAvatarFiles,
+} from "#lib/server/images.ts"
 import {
 	InvalidThumbnailError,
 	savePlaceThumbnail,
@@ -29,7 +35,7 @@ import type { RequestEvent } from "./$types"
 
 /** Place, mesh and model renders fail at once when their result can't be used, so that they can be requested again. */
 const failsWhenRefused = ({ type }: RenderTask): boolean =>
-	type === "Place" || type === "Mesh" || type === "Model"
+	type === "Avatar" || type === "Place" || type === "Mesh" || type === "Model"
 
 /** Saves a render's result, failing the render if that isn't possible. */
 async function saveOrFail(
@@ -114,16 +120,39 @@ async function saveVersionedRender(
 	)
 }
 
-/** Saves the render of an avatar, or of any asset without versions. */
+async function saveAvatar(
+	account: string,
+	taskId: string,
+	{ body, head, scene }: RenderUpdate
+): Promise<void> {
+	if (!head || !body) throw new InvalidThumbnailError("Missing avatar images")
+	const path = avatarPath(account, taskId)
+	const model = scene
+		? await avatarModel(scene).catch(err => {
+				console.error("Avatar model conversion failed", err)
+				return undefined
+			})
+		: undefined
+	await Promise.all([
+		Bun.write(`${path}-head.png`, head),
+		Bun.write(`${path}-body.png`, body),
+		model && Bun.write(`${path}.glb`, model),
+	])
+	const result = await publishAvatar(account, taskId, !!model)
+	if (result.previous !== taskId)
+		await removeAvatarFiles(
+			account,
+			result.published ? result.previous : taskId
+		)
+}
+
+/** Saves an asset without versions. */
 async function saveRender(
-	type: RenderTask["type"],
 	relativeId: string,
 	{ body, head }: RenderUpdate
 ): Promise<void> {
 	const getPath = (name: string) =>
-		type === "Avatar"
-			? `../data/avatars/${relativeId}${name && "-"}${name}.png`
-			: `../data/thumbnails/${relativeId}${name && "-"}${name}`
+		`../data/thumbnails/${relativeId}${name && "-"}${name}`
 	const write = (input: Uint8Array, name = "") =>
 		Bun.write(getPath(name), input) // much better than base64
 
@@ -194,7 +223,11 @@ export async function POST({ params, request }: RequestEvent) {
 		return new Response()
 	}
 
-	await saveRender(task.type, relativeId, update)
+	if (task.type === "Avatar") {
+		await saveOrFail(taskId, () => saveAvatar(relativeId, taskId, update))
+		return new Response()
+	}
+	await saveRender(relativeId, update)
 	await completeRender(taskId)
 	return new Response()
 }

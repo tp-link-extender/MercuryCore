@@ -1,5 +1,19 @@
-import { stat } from "node:fs/promises"
+import { rm, stat } from "node:fs/promises"
 import type { PlacePreview } from "./db/places.ts"
+
+export const avatarPath = (account: string, version?: string): string =>
+	`../data/avatars/${account}${version ? `-${version}` : ""}`
+
+export async function removeAvatarFiles(
+	account: string,
+	version?: string
+): Promise<void> {
+	const path = avatarPath(account, version)
+	for (const suffix of ["-head.png", "-body.png", ".glb"])
+		await rm(`${path}${suffix}`, { force: true }).catch(err =>
+			console.error("Failed to remove old avatar", err)
+		)
+}
 
 /** The file a place's icon is uploaded to, which the place's icon route serves. */
 export const placeIconPath = (

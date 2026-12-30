@@ -7,46 +7,50 @@ import {
 	User as EconUser,
 	LimitedAsset,
 } from "economy/types"
+import sharp from "sharp"
 import { brickColours } from "#lib/brickColours.ts"
 import {
 	allowedTypes,
-	isBodyPart,
+	bodyParts,
 	oneEquippable,
-	packageConflicting,
 	packageWearable,
 } from "#lib/character.ts"
 import { m } from "#lib/paraglide/messages.js"
-import { assetRegex } from "#lib/paramTests.ts"
+import { assetRegex, idRegex } from "#lib/paramTests.ts"
 import { authorise } from "#lib/server/auth.ts"
-import { paintBodyPart } from "#lib/server/db/appearance.ts"
+import { avatarOf, paintBody } from "#lib/server/db/appearance.ts"
 import {
 	equipAsset,
 	equipDataOf,
-	equipPackage,
 	unequipAsset,
 	unequipPackage,
 } from "#lib/server/db/character.ts"
-import { economyConnFailedMessage } from "#lib/server/economy.ts"
+import { editOutfit, saveOutfit, wearOutfit } from "#lib/server/db/outfits.ts"
+import { economyConnFailedMessage, ownedAssets } from "#lib/server/economy.ts"
+import { avatarPath } from "#lib/server/images.ts"
 import { packageItems } from "#lib/server/packageItems.ts"
-import { ratelimited, tooManyRequestsMessage } from "#lib/server/ratelimit.ts"
+import { ratelimitKey, tooManyRequestsMessage } from "#lib/server/ratelimit.ts"
 import requestRender from "#lib/server/requestRender.ts"
 import { Record } from "#lib/server/surreal.ts"
 import { idTest } from "#lib/typeTests.ts"
-import { form, getRequestEvent } from "$app/server"
+import { command, getRequestEvent } from "$app/server"
+
+import { outfitSchema } from "./outfitSchema.ts"
 
 const equipSchema = type({
 	id: idTest,
 })
 
-const paintSchema = type({
-	c: "string",
-	p: "string",
-})
+function limit(user: SessionUser): void {
+	if (ratelimitKey("character", user.id, 30, 30))
+		error(429, tooManyRequestsMessage())
+}
 
 async function getEquipData(id: string, requireVisible = true) {
 	const { fetch: f, locals } = getRequestEvent()
 	const { user } = await authorise(locals)
 
+	limit(user)
 	if (!assetRegex.test(id)) error(400, m.asset_invalid_id({ id }))
 	const assetId = Number(id)
 
@@ -90,53 +94,38 @@ async function rerender(user: SessionUser): Promise<boolean> {
 	}
 }
 
-export const equipForm = form(equipSchema, async ({ id }, issues) => {
+export const equip = command(equipSchema, async ({ id }) => {
 	const { user, asset, id: assetId } = await getEquipData(id)
 
-	// Packages simply equip the user with every item inside them
+	let children = [{ id: assetId, type: asset.type }]
 	if (asset.type === 32) {
-		const { fetch: f } = getRequestEvent()
-		const items = await packageItems(f, assetId, user.id)
-		const children = items.filter(
+		const items = await packageItems(
+			getRequestEvent().fetch,
+			assetId,
+			user.id
+		)
+		children = items.filter(
 			item =>
 				item.owned &&
 				item.visibility === "Visible" &&
 				packageWearable.includes(item.type)
 		)
-		if (children.length === 0)
-			return issues(m.asset_package_nothing_to_equip())
-
-		await equipPackage({
-			children: children.map(item => Record("asset", item.id)),
-			conflicting: [
-				...new Set(
-					// slots that package items occupy are replaced wholesale
-					children
-						.map(item => item.type)
-						.filter(itemType =>
-							packageConflicting.includes(itemType)
-						)
-				),
-			],
-			user: Record("user", user.id),
-		})
-
-		return rerender(user)
+		if (!children.length) error(400, m.asset_package_nothing_to_equip())
+		if (children.filter(item => item.type === 8).length > 3)
+			error(400, m.asset_hat_limit())
 	}
-
-	// the 3-hat cap is enforced inside the equip transaction
-	const equipped = await equipAsset({
+	await equipAsset({
 		asset: Record("asset", assetId),
-		isHat: asset.type === 8,
-		type: oneEquippable.includes(asset.type) ? asset.type : undefined,
+		children: children.map(child => Record("asset", child.id)),
+		conflicting: children
+			.map(child => child.type)
+			.filter(type => oneEquippable.includes(type)),
 		user: Record("user", user.id),
 	})
-	if (!equipped) return issues(m.asset_hat_limit())
-
 	return rerender(user)
 })
 
-export const unequipForm = form(equipSchema, async ({ id }) => {
+export const unequip = command(equipSchema, async ({ id }) => {
 	// a worn item can always be removed, even if it was re-uploaded and is awaiting approval again
 	const { user, asset, id: assetId } = await getEquipData(id, false)
 
@@ -162,29 +151,81 @@ export const unequipForm = form(equipSchema, async ({ id }) => {
 	return rerender(user)
 })
 
-export const paintForm = form(paintSchema, async ({ c, p }, issues) => {
-	const { locals } = getRequestEvent()
-	const { user } = await authorise(locals)
+export const paint = command(
+	type({
+		"+": "delete",
+		Head: "number",
+		LeftArm: "number",
+		LeftLeg: "number",
+		RightArm: "number",
+		RightLeg: "number",
+		Torso: "number",
+	}),
+	async colours => {
+		const { user } = await authorise(getRequestEvent().locals)
+		limit(user)
+		if (
+			!bodyParts.every(part =>
+				(brickColours as readonly number[]).includes(colours[part])
+			)
+		)
+			error(400, m.asset_invalid_body_colour())
+		await paintBody(user.id, colours)
+		return rerender(user)
+	}
+)
 
-	const bodyColour = Number(c)
-	if (
-		!(brickColours as readonly number[]).includes(bodyColour) ||
-		!isBodyPart(p)
-	)
-		return issues(m.asset_invalid_body_colour())
-
-	await paintBodyPart(user.id, p, bodyColour)
-
+export const regenerate = command(async () => {
+	const { user } = await authorise(getRequestEvent().locals)
+	if (ratelimitKey("regen", user.id, 2)) error(429, tooManyRequestsMessage())
 	return rerender(user)
 })
 
-export const regenForm = form(async () => {
-	const { locals, getClientAddress } = getRequestEvent()
-	const { user } = await authorise(locals)
-
-	if (ratelimited("regen", getClientAddress, 2))
-		error(429, tooManyRequestsMessage())
-
-	// reported back so the page can say when the render didn't finish, instead of leaving the avatar as it was
-	return { rendered: await rerender(user) }
-})
+export const changeOutfit = command(
+	outfitSchema,
+	async ({ action, id, name }) => {
+		const { locals, fetch: f } = getRequestEvent()
+		const { user } = await authorise(locals)
+		limit(user)
+		if (action === "clear") {
+			await wearOutfit(user.id)
+			return rerender(user)
+		}
+		const title = name?.trim() ?? ""
+		if (
+			(action === "rename" || action === "save") &&
+			(!title || title.length > 32)
+		)
+			error(400, m.character_name_error())
+		if (action !== "save" && (!id || !idRegex.test(id)))
+			error(400, m.character_missing())
+		if (action === "wear") {
+			const owned = await ownedAssets(f, user.id)
+			if (!owned.ok) error(500, economyConnFailedMessage())
+			if (!(await wearOutfit(user.id, id, [...owned.value.ids])))
+				error(409, m.character_unavailable())
+			return rerender(user)
+		}
+		if (action === "rename" || action === "delete") {
+			if (!id || !(await editOutfit(user.id, id, action, title)))
+				error(404, m.character_missing())
+			return true
+		}
+		const avatar = await avatarOf(user.username)
+		if (!avatar?.current || !avatar.version)
+			error(409, m.character_regenerate())
+		const body = `${avatarPath(user.id, avatar.version)}-body.png`
+		const thumbnail = await sharp(body).resize(256, 256).webp().toBuffer()
+		if (
+			!(await saveOutfit(
+				user.id,
+				action === "save" ? undefined : id,
+				title,
+				thumbnail.toString("base64"),
+				avatar.version
+			))
+		)
+			error(409, m.character_regenerate())
+		return true
+	}
+)

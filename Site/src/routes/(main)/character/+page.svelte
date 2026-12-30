@@ -1,235 +1,355 @@
 <script lang="ts">
-	import { tooltip } from "#lib/ui/tooltip.ts"
-	import { untrack } from "svelte"
+	import { onMount } from "svelte"
+	import { isHttpError } from "@sveltejs/kit"
+	import { invalidate } from "$app/navigation"
+	import { page } from "$app/state"
 	import Head from "#components/Head.svelte"
-	import TabData from "#components/TabData.ts"
+	import ModelPreview from "#components/ModelPreview.svelte"
+	import Pagination from "#components/Pagination.svelte"
+	import { activeTab, linkedTabData } from "#components/TabData.ts"
 	import TabNav from "#components/TabNav.svelte"
-	import {
-		bodyPartTabTypes,
-		catalogTabTypes,
-		characterTabTypes,
-	} from "#lib/assetTypes.ts"
-	import { brickColours, brickNames, brickToHex } from "#lib/brickColours.ts"
+	import { avatarModelUrl } from "#lib/character.ts"
+	import { pageNumber } from "#lib/pageNumber.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { tabLabel } from "#lib/tabLabel.ts"
+	import type { PageData } from "./$types"
+	import type { Asset } from "./wardrobe.ts"
 	import AvatarItem from "./AvatarItem.svelte"
-	import { paintForm, regenForm } from "./character.remote"
+	import BodyPalette from "./BodyPalette.svelte"
+	import Outfits from "./Outfits.svelte"
+	import { changeOutfit, equip, paint, regenerate, unequip } from "./character.remote"
 	import { emptyMessage } from "./emptyMessage.ts"
+	import { equippedItems, groups, itemsIn, wornItems } from "./wardrobe.ts"
 
-	const { data } = $props()
-
-	let { user } = $derived(data)
-
-	// Every render is requested server-side, so a changing query string shows the new one instead of the browser's cached copy
-	let avatarVersion = $state(0)
-	const avatarUrl = $derived(
-		`/api/avatar/${user.username}-body?r=${avatarVersion}`
+	const { data }: { data: PageData } = $props()
+	const url = $derived(page.url)
+	const tabs = ["Recent", "Accessories", "Clothing", "Body", "Outfits"]
+	const requested = $derived(url.searchParams.get("tab"))
+	const legacyGroup = $derived(tabs.find(group => groups[group].includes(requested ?? "")))
+	const group = $derived(legacyGroup ?? activeTab(tabs, requested))
+	const category = $derived(
+		activeTab(groups[group], legacyGroup ? requested : url.searchParams.get("category"))
 	)
-
-	// swatch forms are created up front so their pending state can be watched together
-	const paintForms: { [_: string]: ReturnType<typeof paintForm.for> } = {}
-	for (const part of ["Head", "LeftArm", "LeftLeg", "RightArm", "RightLeg", "Torso"])
-		for (const colour of brickColours)
-			paintForms[`${part}-${colour}`] = paintForm.for(`${part}-${colour}`)
-
-	// the version must only bump once a render has actually finished server-side: bumping on submit fetches the old avatar and caches it under the new URL
-	let avatarPending = false
-	$effect(() => {
-		const pending =
-			regenForm.pending > 0 ||
-			Object.values(paintForms).some(f => f.pending > 0)
-		if (avatarPending && !pending) avatarVersion++
-		avatarPending = pending
+	const main = $derived(linkedTabData(url.href, tabs, group))
+	const sub = $derived(linkedTabData(url.href, groups[group], category, "category"))
+	const assets = $derived(equippedItems(data.inventory, data.packages, data.equipment))
+	const wearing = $derived(wornItems(assets, data.packages))
+	const items = $derived(itemsIn(assets, category))
+	const saved = $derived(category === "Saved outfits")
+	const palette = $derived(category === "Body colours")
+	const pageSize = 20
+	const pages = $derived(Math.ceil((saved ? data.outfits.length : items.length) / pageSize))
+	const current = $derived(Math.max(1, Math.min(pages, pageNumber(url.searchParams.get("p")))))
+	const start = $derived((current - 1) * pageSize)
+	const base = $derived.by(() => {
+		const link = new URL(url.href)
+		link.searchParams.set("p", String(current))
+		return link.href
 	})
-
-	let tabData = $state(
-		untrack(() =>
-			TabData(data.url, Object.keys(characterTabTypes), undefined, "tab", [
-				{ name: "Body parts", tabs: Object.keys(bodyPartTabTypes) }
-			])
-		)
+	const image = $derived(`/api/avatar/${data.user.username}-body?r=${data.avatar.version ?? 0}`)
+	const model = $derived(
+		data.avatar.model && data.avatar.version
+			? avatarModelUrl(data.user.username, data.avatar.version)
+			: undefined
 	)
+	let busy = $state(false)
+	let message = $state("")
 
-	const bodyParts: { [_: string]: number } = $state(
-		untrack(() => ({
-			Head: data.bodyColours.Head,
-			LeftArm: data.bodyColours.LeftArm,
-			LeftLeg: data.bodyColours.LeftLeg,
-			RightArm: data.bodyColours.RightArm,
-			RightLeg: data.bodyColours.RightLeg,
-			Torso: data.bodyColours.Torso
-		}))
-	)
-	const bodyPartPopovers: { [_: string]: HTMLDivElement } = $state({})
-	const styles: { [_: string]: string } = Object.freeze({
-		Head: "left-17 size-12",
-		LeftArm: "left-0 top-14 h-22 w-10",
-		LeftLeg: "left-12 top-38 h-22 w-10",
-		RightArm: "left-36 top-14 h-22 w-10",
-		RightLeg: "left-24 top-38 h-22 w-10", 
-		Torso: "left-12 top-14 size-22"
+	function href(tab: string, child?: string): string {
+		const search = new URLSearchParams({ tab })
+		if (child) search.set("category", child)
+		return `?${search}`
+	}
+
+	async function run(operation: () => Promise<boolean>): Promise<boolean> {
+		if (busy) return false
+		busy = true
+		message = ""
+		try {
+			const rendered = await operation()
+			await invalidate("app:character")
+			if (!rendered) message = m.asset_avatar_render_failed()
+			return rendered
+		} catch (err) {
+			message = isHttpError(err) ? err.body.message : m.character_error()
+			return false
+		} finally {
+			busy = false
+		}
+	}
+
+	function select(asset: Asset): void {
+		const change = asset.wearing ? unequip : equip
+		run(() => change({ id: asset.id.toString() }))
+	}
+
+	onMount(() => {
+		if (!data.avatar.version) run(() => regenerate())
 	})
-
-	const bodyPartText: {
-		[_: string]: { label(): string; choose(): string }
-	} = Object.freeze({
-		Head: { choose: m.asset_choose_colour_head, label: m.asset_body_part_head },
-		LeftArm: { choose: m.asset_choose_colour_left_arm, label: m.asset_body_part_left_arm },
-		LeftLeg: { choose: m.asset_choose_colour_left_leg, label: m.asset_body_part_left_leg },
-		RightArm: { choose: m.asset_choose_colour_right_arm, label: m.asset_body_part_right_arm },
-		RightLeg: { choose: m.asset_choose_colour_right_leg, label: m.asset_body_part_right_leg },
-		Torso: { choose: m.asset_choose_colour_torso, label: m.asset_body_part_torso },
-	})
-
-	// tabs that exist in the catalog; the rest (Heads, Torso, limbs, Body parts) have no catalog tab to link to
-	const catalogTabs = new Set(Object.keys(catalogTabTypes))
-
-	let assets = $derived(
-		data.assets.filter(a =>
-			tabData.currentTab === "Recent"
-				? true
-				: tabData.currentTab === "Body parts"
-					? // all body part types at once
-						Object.values(bodyPartTabTypes).includes(a.type)
-					: a.type === characterTabTypes[tabData.currentTab]
-		)
-	)
 </script>
 
 <Head name={data.siteName} title={m.nav_character()} />
 
-<div class="ctnr light-text">
+<div class="character light-text">
 	<h1>{m.nav_character()}</h1>
-	<div class="grid lg:grid-cols-4 gap-4 pt-6">
-		<div class="<md:col-span-3 flex <sm:flex-col lg:flex-col gap-4">
-			<div class="card w-full p-4">
-				<form {...regenForm}>
+	<div class="workspace">
+		<section aria-label={m.asset_your_character()}>
+			<ModelPreview {image} {model} alt={m.asset_your_character()} {busy} initial3D />
+			<button class="regenerate" disabled={busy} onclick={() => run(() => regenerate())}>
+				<fa fa-rotate class={[{ "animate-spin": busy }]}></fa>{busy
+					? m.asset_regenerating()
+					: m.asset_regenerate()}
+			</button>
+			{#if message}<p class="error" role="alert">{message}</p>{/if}
+			<div class="flex justify-between items-center pt-5.5 pb-3">
+				<h2>{m.character_wearing()}<span>{wearing.length}</span></h2>
+				{#if wearing.length}
 					<button
-						class="btn btn-secondary w-full"
-						disabled={regenForm.pending > 0}>
-						<fa
-							fa-rotate
-							class={[{ "animate-spin": regenForm.pending > 0 }]}></fa>
-						{regenForm.pending > 0 ? m.asset_regenerating() : m.asset_regenerate()}
+						class="clear"
+						disabled={busy}
+						onclick={() => run(() => changeOutfit({ action: "clear" }))}
+					>
+						{m.character_clear()}
 					</button>
-				</form>
-				{#if regenForm.result?.rendered === false}
-					<p class="text-red-600 pt-2 text-center">
-						{m.asset_avatar_render_failed()}
-					</p>
 				{/if}
-				<img
-					alt={m.asset_your_character()}
-					class={[
-						"w-full transition-opacity duration-300",
-						{ "opacity-50": regenForm.pending > 0 }
-					]}
-					src={avatarUrl} />
 			</div>
-			<div class="card w-full p-4">
-				{m.asset_body_colours()}
-				<div class="flex justify-center pt-4">
-					<div class="relative h-60 w-46">
-						{#each Object.keys(bodyParts) as bodyPart}
-							<button
-								popovertarget={bodyPart}
-								style="background-color: #{brickToHex[
-									bodyParts[bodyPart]
-								]}"
-								class="btn bodyPart absolute p-0 {styles[
-									bodyPart
-								]}"
-								aria-label={bodyPartText[bodyPart].label()}>
-							</button>
-						{/each}
-					</div>
-				</div>
+			<div class="thumbs">
+				{#each wearing as asset (asset.id)}
+					<AvatarItem {asset} {select} {busy} worn />
+				{:else}
+					<p class="empty">{m.character_no_items()}</p>
+				{/each}
 			</div>
-		</div>
-		<div class="col-span-3">
-			<TabNav bind:tabData labelForTab={tabLabel} justify syncUrl />
-			{#if assets.length > 0}
-				<div
-					class="grid xl:grid-cols-6 sm:grid-cols-4 grid-cols-3 gap-4">
-					{#each assets as asset, num}
-						<AvatarItem
-							{asset}
-							{num}
-							total={assets.length}
-							bumpAvatar={() => avatarVersion++} />
-					{/each}
+		</section>
+		<section class="wardrobe" data-sveltekit-reset="false" aria-label={m.character_wardrobe()}>
+			<h2>{m.character_wardrobe()}</h2>
+			<TabNav
+				tabData={main}
+				compact
+				labelForTab={tabLabel}
+				hrefForTab={tab => href(tab)}
+				ariaLabel={m.character_wardrobe()}
+			/>
+			<div class={["categories", { body: group === "Body" }]}>
+				<TabNav
+					tabData={sub}
+					compact
+					pills
+					labelForTab={tabLabel}
+					hrefForTab={tab => href(group, tab)}
+					ariaLabel={tabLabel(group)}
+				/>
+			</div>
+			{#key [group, category, current].join("/")}
+				<div class="panel">
+					{#if palette}
+						<BodyPalette
+							colours={data.bodyColours}
+							{busy}
+							save={colours => run(() => paint(colours))}
+						/>
+					{:else}
+						{#if saved}
+							<Outfits
+								outfits={data.outfits.slice(start, start + pageSize)}
+								items={data.equipment.worn}
+								colours={data.bodyColours}
+								{image}
+								{busy}
+								{run}
+								{message}
+							/>
+						{:else}
+							<div class="items">
+								{#each items.slice(start, start + pageSize) as asset (asset.id)}
+									<AvatarItem {asset} {select} {busy} />
+								{:else}
+									<p class="empty">
+										{emptyMessage(category) ?? m.asset_none_recent()}
+									</p>
+								{/each}
+							</div>
+						{/if}
+						<Pagination totalPages={pages} baseUrl={base} />
+					{/if}
 				</div>
-			{:else if tabData.currentTab === "Recent"}
-				<h2 class="pt-12 text-center">{m.asset_none_recent()}</h2>
-			{:else}
-				<h2 class="pt-12 text-center">
-					{emptyMessage(tabData.currentTab)}
-				</h2>
-				{#if catalogTabs.has(tabData.currentTab)}
-					<h3 class="pt-4 text-center">
-						{m.asset_head_to_before()}
-						<a href="/catalog?tab={tabData.currentTab}">{m.nav_catalog()}</a>
-						{m.asset_head_to_after()}
-					</h3>
-				{/if}
-			{/if}
-		</div>
+			{/key}
+		</section>
 	</div>
 </div>
 
-{#each Object.keys(bodyParts) as bodyPart}
-	<div
-		bind:this={bodyPartPopovers[bodyPart]}
-		id={bodyPart}
-		popover="auto"
-		class="light-text p-4">
-		<h1 class="text-lg pb-2">{bodyPartText[bodyPart].choose()}</h1>
-		<div class="text-left max-w-108 flex flex-wrap gap-2">
-			{#each brickColours as colour}
-				{const swatchForm = $derived(paintForms[`${bodyPart}-${colour}`])}
-				<form
-					{...swatchForm}
-					onsubmit={() => {
-						bodyParts[bodyPart] = colour
-						bodyPartPopovers[bodyPart].hidePopover()
-					}}
-					class="inline">
-					<input
-						{...swatchForm.fields.p.as("hidden", bodyPart)} />
-					<input
-						{...swatchForm.fields.c.as(
-							"hidden",
-							colour.toString()
-						)} />
-					<button
-						class="btn colour size-10"
-						style="background-color: #{brickToHex[colour]}"
-						{@attach tooltip}
-						aria-label={brickNames[colour]}>
-					</button>
-				</form>
-			{/each}
-		</div>
-	</div>
-{/each}
-
 <style>
-	.card {
-		border: 1px solid var(--accent2);
+	.character {
+		width: 100%;
+		max-width: 1068px;
+		margin-inline: auto;
+		padding-inline: 16px;
+		--character-purple: #6b2cef;
+		--tab-active: #c6abff;
+		--muted: #bbb8c6;
+		--tab-gap: 26px;
 	}
-
-	.bodyPart {
-		border-radius: 3px;
-		&:first-child {
-			border-radius: 12px;
+	.workspace {
+		display: grid;
+		grid-template-columns: minmax(0, 36.87%) minmax(0, 1fr);
+		gap: 28px;
+		align-items: start;
+	}
+	section {
+		min-width: 0;
+	}
+	h1 {
+		font-size: 30px;
+		font-weight: 700;
+		letter-spacing: -0.9px;
+		line-height: 1.4;
+		padding-bottom: 20px;
+	}
+	.character :global(h2) {
+		font-size: 21px;
+		font-weight: 680;
+		letter-spacing: -0.55px;
+		line-height: 1.4;
+	}
+	h2 span {
+		color: #bbb8c6;
+		font-size: 15px;
+		font-weight: 500;
+		padding-inline-start: 6px;
+	}
+	.wardrobe h2 {
+		padding-bottom: 4px;
+	}
+	.wardrobe :global(.horizontal:not(.pills) .horizontal-link) {
+		font-size: 15px;
+		display: grid;
+		place-items: center;
+		min-height: 51px;
+	}
+	.categories {
+		padding-top: 16px;
+		min-width: 0;
+	}
+	.categories.body {
+		--pill-gap: 5px;
+		--pill-pad: 8px;
+	}
+	.regenerate,
+	.clear {
+		color: #c6adff;
+		font-weight: 550;
+		font-size: 15px;
+		border: none;
+		background: none;
+		padding: 0;
+	}
+	.regenerate {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
+		border-radius: 8px;
+		width: 100%;
+		min-height: 45px;
+		margin-top: 12px;
+		background: #242328;
+		transition: background 0.16s;
+	}
+	.regenerate:enabled:hover {
+		background: #39373f;
+	}
+	.clear {
+		font-size: 14px;
+	}
+	.clear:hover {
+		text-decoration: underline;
+	}
+	.thumbs,
+	.items {
+		display: grid;
+		align-items: start;
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+		gap: 10px;
+	}
+	.items {
+		grid-template-columns: repeat(4, minmax(0, 21.75%));
+		justify-content: space-between;
+		gap: 17px 0;
+		padding-top: 16px;
+	}
+	.empty,
+	.error {
+		grid-column: 1/-1;
+		text-align: center;
+		color: #bbb8c6;
+		padding-block: 55px;
+		font-size: 14px;
+	}
+	.error {
+		color: #ff939c;
+		padding-block: 10px;
+	}
+	.thumbs .empty {
+		padding-block: 14px;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.panel {
+			animation: appear 200ms linear;
 		}
 	}
-
-	.bodyPart,
-	.colour {
-		transition: all 0.2s ease-out;
-		&:hover {
-			filter: brightness(70%);
+	@keyframes appear {
+		from {
+			opacity: 0;
+		}
+	}
+	@media (min-width: 768px) and (max-width: 900px) {
+		.workspace {
+			--tab-gap: 16px;
+			gap: 16px;
+		}
+		.character :global(h2) {
+			font-size: 18px;
+		}
+		.clear {
+			font-size: 13px;
+			white-space: nowrap;
+		}
+		.thumbs {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+	@media (max-width: 767px) {
+		h1 {
+			font-size: 24px;
+			padding-bottom: 14px;
+		}
+		.workspace {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 21px;
+		}
+		.wardrobe h2 {
+			display: none;
+		}
+		.wardrobe :global(.horizontal:not(.pills) .horizontal-link) {
+			font-size: 13px;
+			min-height: 42px;
+		}
+		.categories {
+			padding-top: 9px;
+		}
+		.regenerate {
+			margin-top: 10px;
+			min-height: 44px;
+			font-size: 14px;
+		}
+		.thumbs {
+			grid-template-columns: repeat(6, minmax(0, 1fr));
+			gap: 8px;
+		}
+		.items {
+			grid-template-columns: repeat(3, minmax(0, 30%));
+			padding-top: 13px;
+			row-gap: 15px;
 		}
 	}
 </style>

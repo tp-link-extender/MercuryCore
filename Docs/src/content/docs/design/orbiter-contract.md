@@ -87,6 +87,10 @@ Each host queues a snapshot every 60 seconds and when the player leaves. The eng
 	- Gameservers ask about every 15 seconds while they have players. They remove nobody if the request fails or if the 1st line of the response is not `OK`.
 - `POST {SITE_URL}/api/render/update/{renderId}`: reports render progress. Sends the bearer key with `Content-Type: application/octet-stream`. The body is the status line and a newline, then for `Completed` the big-endian `uint32` body length, the big-endian `uint32` head length, the body image, and the head image. The status is `Rendering`, `Completed`, or `Error`. The Site responds `200`.
 
+For avatars, RCC may append a newline and a JSON scene after the 2 base64 images in the loopback callback. The Orbiter forwards up to 12 MiB of scene JSON immediately after the length-delimited PNGs, without an extra delimiter. The image lengths exclude the scene. If the scene is missing, too large, or unusable, then the Site can still publish the 2D images.
+
+The Site converts the scene into a self-contained GLB and publishes the files together only if the render still belongs to the current appearance. Deploy the Orbiter first to enable 3D previews. Accounts with legacy images receive a versioned render when Character is first opened.
+
 `SITE_URL` is the one Site address that the Orbiter uses for all of these, including a scheme and no trailing slash.
 
 ## Errors

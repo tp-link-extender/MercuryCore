@@ -289,6 +289,10 @@ img[src^="/api/avatar"] {
 		background: hsl(var(--hue) 55 20);
 	}
 }
+.btn.btn-cancel {
+	color: #c6adff;
+}
+
 .btn-red-secondary {
 	@apply bg-red-950/60 border-red-700/80 ring-red-700/50;
 

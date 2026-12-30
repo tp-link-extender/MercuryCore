@@ -4,7 +4,6 @@ import {
 	bodyParts,
 	isBodyPart,
 	oneEquippable,
-	packageConflicting,
 	packageWearable,
 } from "./character"
 
@@ -26,10 +25,9 @@ describe("character asset types", () => {
 		)
 	})
 
-	test("equipping a package replaces hats and one-per-slot items", () => {
-		expect(new Set(packageConflicting)).toEqual(
-			new Set([...oneEquippable, 8])
-		)
+	test("hats share the three-item limit across packages and individual items", () => {
+		expect(oneEquippable).not.toContain(8)
+		expect(packageWearable).toContain(8)
 	})
 })
 

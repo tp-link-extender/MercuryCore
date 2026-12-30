@@ -182,7 +182,7 @@
 				{#if confirming === trade.ID}
 					<strong>{m.trade_final()}</strong>
 					<div class="flex flex-wrap justify-end gap-2">
-						<button class="btn btn-secondary" onclick={() => confirming = ""}>{m.trade_cancel()}</button>
+						<button class="btn btn-cancel btn-secondary" onclick={() => confirming = ""}>{m.trade_cancel()}</button>
 						<button class="btn btn-success" disabled={pending || missing} onclick={() => submit({ Action: "accept", ID: trade.ID })}>
 							{m.trade_confirm_accept()}
 						</button>

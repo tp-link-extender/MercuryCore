@@ -1,0 +1,255 @@
+import {
+	Box3,
+	type BufferGeometry,
+	DirectionalLight,
+	type Group,
+	HemisphereLight,
+	LoadingManager,
+	type Material,
+	Mesh,
+	PerspectiveCamera,
+	type Texture,
+	Vector3,
+	WebGLRenderer,
+} from "three"
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"
+
+interface Model {
+	dispose(): void
+	extent: number
+	scene: Group
+	target: Vector3
+}
+
+export interface ModelViewer {
+	dispose(): void
+	load(url: string, signal: AbortSignal): Promise<void>
+}
+
+// The preview only accepts a self-contained GLB published by the Site.
+async function readModel(url: string, signal: AbortSignal): Promise<Model> {
+	const response = await fetch(url, { signal })
+	if (!response.ok) throw new Error("Model unavailable")
+	const bytes = await response.arrayBuffer()
+	signal.throwIfAborted()
+	const loader = new GLTFLoader(new LoadingManager())
+	loader.manager.setURLModifier(path => {
+		if (!path.startsWith("blob:"))
+			throw new Error("External model resource")
+		return path
+	})
+	const { scene } = await loader.parseAsync(bytes, "")
+	const geometries = new Set<BufferGeometry>()
+	const materials = new Set<Material>()
+	const textures = new Set<Texture>()
+	scene.traverse(object => {
+		if (!(object instanceof Mesh)) return
+		geometries.add(object.geometry)
+		for (const material of [object.material].flat()) {
+			materials.add(material)
+			if (material.map) textures.add(material.map)
+		}
+	})
+	function dispose(): void {
+		for (const geometry of geometries) geometry.dispose()
+		for (const material of materials) material.dispose()
+		for (const texture of textures) {
+			texture.dispose()
+			if (
+				typeof ImageBitmap !== "undefined" &&
+				texture.image instanceof ImageBitmap
+			)
+				texture.image.close()
+		}
+	}
+	const bounds = new Box3().setFromObject(scene)
+	const size = bounds.getSize(new Vector3())
+	const extent = Math.max(size.x, size.y, size.z)
+	if (!extent || !Number.isFinite(extent) || signal.aborted) {
+		dispose()
+		signal.throwIfAborted()
+		throw new Error("Invalid model dimensions")
+	}
+	return { dispose, extent, scene, target: bounds.getCenter(new Vector3()) }
+}
+
+export function createModelViewer(canvas: HTMLCanvasElement): ModelViewer {
+	const lifetime = new AbortController()
+	const { signal } = lifetime
+	let model: Model | undefined
+	let source: string | undefined
+	let frame = 0
+	const resize = new ResizeObserver(fit)
+	const camera = new PerspectiveCamera(70)
+	const key = new DirectionalLight(0xfff7ef, 2.45)
+	key.position.set(-3, 4, 4)
+	const rim = new DirectionalLight(0xd5deff, 0.94)
+	rim.position.set(4, 3, -2)
+	camera.add(key, rim)
+	const sky = new HemisphereLight(0xffffff, 0xb6b5c7, 1.03)
+	const renderer = new WebGLRenderer({
+		alpha: true,
+		antialias: true,
+		canvas,
+		powerPreference: "low-power",
+	})
+	renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+	const clamp = (v: number, min: number, max: number): number =>
+		Math.min(max, Math.max(min, v))
+	let yaw = 0
+	let pitch = 0
+	let zoom = 1
+	function draw(): void {
+		frame = 0
+		const { clientWidth: w, clientHeight: h } = canvas
+		if (!w || !h || !model || signal.aborted) return
+		const { scene, extent, target } = model
+		// Match the full-body render framing while leaving space for the controls.
+		camera.zoom = zoom * 1.05 * Math.min(1, w / h)
+		camera.setViewOffset(w, h, 0, -h * 0.046, w, h)
+		camera.position
+			.setFromSphericalCoords(extent * 0.99, Math.PI / 2 - pitch, yaw)
+			.add(target)
+		camera.lookAt(target)
+		renderer.render(scene, camera)
+	}
+	function schedule(): void {
+		if (!frame && !signal.aborted) frame = requestAnimationFrame(draw)
+	}
+	function reset(): void {
+		yaw = Math.PI + 0.46
+		pitch = 0.418
+		zoom = 1
+		schedule()
+	}
+	const points = new Map<number, PointerEvent>()
+	canvas.addEventListener(
+		"pointerdown",
+		event => {
+			if (event.button !== 0) return
+			canvas.setPointerCapture(event.pointerId)
+			points.set(event.pointerId, event)
+		},
+		{ signal }
+	)
+	canvas.addEventListener(
+		"pointermove",
+		event => {
+			const prev = points.get(event.pointerId)
+			if (!prev) return
+			points.set(event.pointerId, event)
+			const other = [...points.values()].find(
+				p => p.pointerId !== event.pointerId
+			)
+			if (other) {
+				const distance = (p: PointerEvent): number =>
+					Math.max(
+						1,
+						Math.hypot(
+							p.clientX - other.clientX,
+							p.clientY - other.clientY
+						)
+					)
+				zoom = clamp(
+					(zoom * distance(event)) / distance(prev),
+					0.75,
+					1.85
+				)
+			} else {
+				const width = canvas.getBoundingClientRect().width
+				yaw -= ((event.clientX - prev.clientX) * 5.4) / width
+				if (event.pointerType !== "touch")
+					pitch = clamp(
+						pitch + ((event.clientY - prev.clientY) * 2.6) / width,
+						-0.67,
+						0.92
+					)
+			}
+			schedule()
+		},
+		{ signal }
+	)
+	canvas.addEventListener(
+		"lostpointercapture",
+		event => points.delete(event.pointerId),
+		{ signal }
+	)
+	canvas.addEventListener(
+		"wheel",
+		event => {
+			if (event.ctrlKey || event.metaKey) return
+			const next = clamp(
+				zoom * Math.exp(-event.deltaY * 0.0018),
+				0.75,
+				1.85
+			)
+			if (next === zoom) return
+			event.preventDefault()
+			zoom = next
+			schedule()
+		},
+		{ passive: false, signal }
+	)
+	canvas.addEventListener("dblclick", reset, { signal })
+	canvas.addEventListener(
+		"keydown",
+		event => {
+			switch (event.key) {
+				case "Home":
+					reset()
+					break
+				case "ArrowLeft":
+					yaw += Math.PI / 8
+					break
+				case "ArrowRight":
+					yaw -= Math.PI / 8
+					break
+				case "ArrowUp":
+					zoom = clamp(zoom + 0.125, 0.75, 1.85)
+					break
+				case "ArrowDown":
+					zoom = clamp(zoom - 0.125, 0.75, 1.85)
+					break
+				default:
+					return
+			}
+			event.preventDefault()
+			schedule()
+		},
+		{ signal }
+	)
+	function fit(): void {
+		renderer.setSize(canvas.clientWidth, canvas.clientHeight, false)
+		schedule()
+	}
+	resize.observe(canvas)
+	fit()
+	return {
+		dispose(): void {
+			lifetime.abort()
+			resize.disconnect()
+			cancelAnimationFrame(frame)
+			model?.dispose()
+			renderer.dispose()
+			renderer.forceContextLoss()
+		},
+		async load(url, request): Promise<void> {
+			if (url === source) {
+				schedule()
+				return
+			}
+			const next = await readModel(url, request)
+			if (request.aborted || signal.aborted) {
+				next.dispose()
+				return
+			}
+			model?.dispose()
+			model = next
+			source = url
+			camera.near = model.extent * 0.01
+			camera.far = model.extent * 12
+			model.scene.add(camera, sky)
+			reset()
+		},
+	}
+}

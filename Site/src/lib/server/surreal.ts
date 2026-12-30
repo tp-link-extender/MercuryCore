@@ -145,6 +145,7 @@ export interface RecordIdTypes {
 	likes: string
 	moderation: string
 	notification: string
+	outfit: string
 	place: number
 	playHistory: string
 	playing: string

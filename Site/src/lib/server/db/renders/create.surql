@@ -27,6 +27,10 @@ IF $versionedAsset AND ($versionedAsset.fileVersion != $fileVersion
 		LET $reserved = UPDATE $targetPlace SET thumbnailTask = $render.id WHERE !deleted RETURN VALUE id;
 		IF !array::len($reserved) { THROW "Place is unavailable" };
 	};
+	IF $renderType = "Avatar" {
+		LET $account = type::record("user", $relativeId);
+		UPDATE $account SET avatarTask = $render.id RETURN NONE;
+	};
 
 	record::id($render.id);
 };

@@ -45,6 +45,7 @@ for (const { active, permissionLevel, visible } of [
 				LET $search = $query;
 				LET $pageSize = 50;
 				LET $offset = 0;
+				${sql("../appearance/model")}
 				${sql("../search/users")}
 				${sql("../social/userPage")}
 				${sql("../social/findUser")}
@@ -53,6 +54,9 @@ for (const { active, permissionLevel, visible } of [
 			`)
 			const user = { status: "Offline", username: "Moderated" }
 			const userWithModeration = { ...user, moderated: active }
+			expect(results.at(-7)).toMatchObject(
+				visible ? [{ account: "target" }] : []
+			)
 			expect(results.slice(-6, -1)).toMatchObject(
 				visible
 					? [

@@ -230,6 +230,7 @@ func TestAllRoutesRegistered(t *testing.T) {
 		"packageItems",
 		"history",
 		"historyOwner",
+		"wardrobe",
 	}
 
 	for _, route := range expected {

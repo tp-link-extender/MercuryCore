@@ -1,17 +1,15 @@
 BEGIN TRANSACTION;
-# Hats are capped at 3; checked here so concurrent equips can't both pass a stale count.
-# Re-equipping an already-worn hat doesn't count against the cap.
-LET $hats = count(SELECT 1 FROM $user->wearing WHERE out.type = 8 AND out != $asset);
-IF $isHat AND $hats >= 3 {
-	RETURN false;
+UPDATE $user SET avatarTask = NONE, appearanceChanged = time::now() RETURN NONE;
+# Existing package parts are counted only once when making room for incoming hats.
+DELETE $user->wearing WHERE out IN $children OR out.type IN $conflicting;
+LET $incoming = count(SELECT id FROM $children WHERE type = 8);
+IF $incoming > 0 {
+	LET $keep = 3 - $incoming;
+	LET $hats = SELECT id, time FROM $user->wearing WHERE out.type = 8 ORDER BY time DESC, id DESC START $keep;
+	FOR $old IN $hats { DELETE $old.id };
 };
-# Unequip if there's already a T-Shirt/Shirt/Pants/Face equipped.
-# Also drop any existing edge for this asset, so equipping it twice can't duplicate the relation
-IF $type {
-	DELETE $user->wearing WHERE out.type = $type;
-};
-DELETE $user->wearing WHERE out = $asset;
-RELATE $user->wearing->$asset;
-RELATE $user->recentlyWorn->$asset;
-RETURN true;
+FOR $child IN $children { RELATE $user->wearing->$child };
+LET $recent = array::union($children, [$asset]);
+DELETE $user->recentlyWorn WHERE out IN $recent;
+FOR $item IN $recent { RELATE $user->recentlyWorn->$item };
 COMMIT TRANSACTION;

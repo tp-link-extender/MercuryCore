@@ -1,11 +1,5 @@
-# Worn items stay listed even when they're no longer visible, so they can still be taken off
-
-SELECT
-	record::id(id) AS id,
-	name,
-	price,
-	type,
-	($user IN <-wearing<-user) AS wearing
+SELECT record::id(id) AS id, name, type, fileVersion
 FROM $assets
 WHERE type IN $allowedTypes
-	AND (visibility = "Visible" OR $user IN <-wearing<-user);
+	AND (visibility = "Visible" OR $user IN <-wearing<-user)
+ORDER BY id DESC;

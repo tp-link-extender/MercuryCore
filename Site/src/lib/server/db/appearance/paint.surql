@@ -1,1 +1,1 @@
-UPDATE $user SET bodyColours[$part] = $colour RETURN VALUE id;
+UPDATE $user SET avatarTask = NONE, appearanceChanged = time::now(), bodyColours = $colours RETURN VALUE id;

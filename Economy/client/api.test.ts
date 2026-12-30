@@ -24,6 +24,7 @@ import {
 	prices,
 	purchase,
 	stipend,
+	wardrobe,
 } from "./api"
 import { Send, Transfer, TransferID, TransferWithID } from "./economy"
 import { Buf, BufReader, Items, ItemsOne, SerialiseItem, SerialiseUint64 } from "./items"
@@ -85,6 +86,16 @@ test("RTV sends the original Catalog prices and preserves zero values", async ()
 
 const itemOf = (body: Uint8Array) =>
 	DeserialiseItem(new BufReader(new Buf(body)))
+
+test("wardrobe loads inventory, package contents and purchase dates together", async () => {
+	const data = { Assets: [1, 2], Limited: [3], Packages: { 1: [2] }, Bought: { 1: 12345 } }
+	const { calls, fetchFn } = stub(() => Response.json(data))
+	const result = await wardrobe(fetchFn, new User("buyer"))
+	expect(calls).toHaveLength(1)
+	expect(calls[0]?.route).toBe("wardrobe")
+	expect(itemOf(calls[0]!.body)?.String()).toBe("user(buyer)")
+	expect(result.ok && result.value).toEqual(data)
+})
 
 const transfer = (id: string) =>
 	new TransferWithID(

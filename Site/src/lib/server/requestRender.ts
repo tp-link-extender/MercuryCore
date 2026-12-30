@@ -12,6 +12,7 @@ import {
 import { buildLoadscript } from "#lib/server/loadscript.ts"
 import { submitRender } from "#lib/server/orbiter.ts"
 import { waitForChange } from "#lib/server/waitForChange.ts"
+import avatarScript from "./renderAvatar.lua?raw"
 import { renderFileMatcher } from "./renderFileMatch.ts"
 
 export type { RenderType, Status } from "#lib/server/db/renders.ts"
@@ -33,7 +34,10 @@ export default async function requestRender(
 	relativeName = relativeId,
 	wait = false
 ): Promise<void> {
-	const status = await activeRenderStatus(relativeId, renderType)
+	const status =
+		renderType === "Avatar"
+			? undefined
+			: await activeRenderStatus(relativeId, renderType)
 	if (status && status !== "Error") return
 	const asset =
 		renderType === "Mesh" || renderType === "Model"
@@ -84,9 +88,10 @@ async function startRender(
 		const scriptFile = Bun.file(
 			`../data/server/render/render${renderType}.lua`
 		)
-		if (!(await scriptFile.exists()))
+		if (renderType !== "Avatar" && !(await scriptFile.exists()))
 			throw new Error(`Script file for ${renderType} does not exist`)
-		const scriptText = await scriptFile.text()
+		const scriptText =
+			renderType === "Avatar" ? avatarScript : await scriptFile.text()
 		if (mesh && !scriptText.includes("_MESH_LOCATION"))
 			throw new Error(
 				"Render script for Mesh must support _MESH_LOCATION"
@@ -101,7 +106,8 @@ async function startRender(
 		fs.mkdirSync(path, { recursive: true })
 
 		const script = buildLoadscript(scriptText, {
-			BASE_URL: config.Domain,
+			BASE_URL:
+				renderType === "Avatar" ? config.DomainInsecure : config.Domain,
 			PING_URL: pingUrl,
 			...(place
 				? {
@@ -119,6 +125,23 @@ async function startRender(
 							: {}),
 					}),
 		})
+		// Await this exact publication. An older render finishing or a partial file write cannot wake this request.
+		if (renderType === "Avatar") {
+			await submitRender(f, renderId, script)
+			if (!wait) return
+			const deadline = Date.now() + renderTimeout
+			for (
+				let delay = 100;
+				Date.now() < deadline;
+				delay = Math.min(delay * 2, 1000)
+			) {
+				const task = await renderTask(renderId)
+				if (task?.status === "Completed") return
+				if (!task || task.status === "Error") break
+				await Bun.sleep(delay)
+			}
+			throw new Error("Avatar render failed or was superseded")
+		}
 		const waiter =
 			wait &&
 			waitForChange(

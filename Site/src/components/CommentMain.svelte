@@ -115,7 +115,7 @@ import Time from "#components/Time.svelte"
 							onclick={() => {
 								replyingTo = ""
 							}}
-							class="btn btn-tertiary grey-text">
+							class="btn btn-cancel btn-tertiary">
 							<fa fa-cancel class="pr-2"></fa>
 							{m.comment_cancel()}
 						</button>

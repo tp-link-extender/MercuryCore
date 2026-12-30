@@ -49,7 +49,7 @@
 			autocomplete="off" spellcheck={false} required disabled={!!purge.pending} />
 		<FormIssues formData={purge} />
 		<footer>
-			<button type="button" class="btn btn-tertiary" disabled={!!purge.pending} onclick={() => dialog.close()}>{m.profile_cancel()}</button>
+			<button type="button" class="btn btn-cancel btn-tertiary" disabled={!!purge.pending} onclick={() => dialog.close()}>{m.profile_cancel()}</button>
 			<button class="btn btn-danger" disabled={!confirmed || !!purge.pending}>{m.place_purge()}</button>
 		</footer>
 	</form>

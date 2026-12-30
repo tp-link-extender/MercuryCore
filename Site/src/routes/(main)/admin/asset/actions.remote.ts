@@ -20,7 +20,11 @@ import {
 	setAssetVisibility,
 } from "#lib/server/db/catalog.ts"
 import { reviewThumbnail } from "#lib/server/db/places.ts"
-import { assetThumbnailPath, placeThumbnailPath } from "#lib/server/images.ts"
+import {
+	assetThumbnailPath,
+	placeThumbnailPath,
+	removeAvatarFiles,
+} from "#lib/server/images.ts"
 import { readModelFile } from "#lib/server/modelDelivery.ts"
 import { validateThumbnail } from "#lib/server/placeThumbnail.ts"
 import { reviewBanner } from "#lib/server/profileBanner.ts"
@@ -216,11 +220,31 @@ export const purgeForm = form(schema, async ({ id }) => {
 	const imageAsset = Record("asset", iaid ?? 0)
 
 	// The records go first, so a missing file can't fail the purge after the asset is already gone
-	await purgeAsset({
+	const wearers = await purgeAsset({
 		...params,
 		imageAsset,
 		note: `Purge asset ${assetName} (id ${assetId})`,
 	})
+	const { fetch: f } = getRequestEvent()
+	// Limit concurrent submissions when a popular item is removed.
+	for (let i = 0; i < wearers.length; i += 4)
+		await Promise.all(
+			wearers
+				.slice(i, i + 4)
+				.map(async ({ account, username, version }) => {
+					await removeAvatarFiles(account, version)
+					if (version) await removeAvatarFiles(account)
+					try {
+						await requestRender(f, "Avatar", account, username)
+					} catch (err) {
+						console.error(
+							"Failed to queue avatar after asset purge",
+							account,
+							err
+						)
+					}
+				})
+		)
 	const paths = [`../data/assets/${assetId}`, `../data/thumbnails/${assetId}`]
 	if (iaid !== undefined) paths.push(`../data/assets/${iaid}`)
 	if ([4, 10].includes(assetType)) {

@@ -67,7 +67,7 @@
 		{@render children()}
 		{#if cancel}
 			<footer>
-				<button class="btn btn-tertiary" type="reset" disabled={pending}>{cancel}</button>
+				<button class="btn btn-cancel btn-tertiary" type="reset" disabled={pending}>{cancel}</button>
 				<button class="btn btn-primary" disabled={pending}>{pending ? working : submit}</button>
 			</footer>
 		{:else if submit}

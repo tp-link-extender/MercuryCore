@@ -2,6 +2,7 @@ import type { RenderType } from "#lib/renderTypes.ts"
 import { dbQuery, dbQueryOne, txValue } from "#lib/server/db/query.ts"
 import { Record } from "#lib/server/surreal.ts"
 import { hashToken } from "#lib/server/token.ts"
+import avatarQuery from "./renders/avatar.surql"
 import completeQuery from "./renders/complete.surql"
 import countsQuery from "./renders/counts.surql"
 import createQuery from "./renders/create.surql"
@@ -72,6 +73,25 @@ export async function createRender(
 	if (renderId === false) return
 	if (!renderId) throw new Error("Failed to create render record")
 	return renderId
+}
+
+export async function publishAvatar(
+	account: string,
+	version: string,
+	model: boolean
+): Promise<{ published: boolean; previous?: string }> {
+	const results = await dbQuery<{ published: boolean; previous?: string }[]>(
+		avatarQuery,
+		{
+			account: Record("user", account),
+			model,
+			render: Record("render", version),
+			version,
+		}
+	)
+	const result = txValue(results)
+	if (!result) throw new Error("Missing avatar publication result")
+	return result
 }
 
 export async function failRender(id: string): Promise<void> {

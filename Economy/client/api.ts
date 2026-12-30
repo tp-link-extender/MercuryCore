@@ -70,6 +70,7 @@ type Route =
 	| "packageItems"
 	| "history"
 	| "historyOwner"
+	| "wardrobe"
 
 const url = globalThis.process?.env?.ECONOMY_URL ?? "http://localhost:2009"
 // read per request, not at module load: hosts that inject env after import (vite dev) still work
@@ -751,6 +752,16 @@ export const history = (
 	}
 	return getHistory(f, "history", body)
 }
+
+export interface Wardrobe {
+	Assets: number[]
+	Limited: number[]
+	Packages: { [id: string]: number[] }
+	Bought: { [id: string]: number }
+}
+
+export const wardrobe = (f: Fetch, user: User): ReturnValue<Wardrobe> =>
+	postParse(f, "wardrobe", SerialiseItem(user), async res => res.json())
 
 export const historyOwner = (
 	f: Fetch,

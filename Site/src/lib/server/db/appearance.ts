@@ -1,6 +1,7 @@
 import { dbQueryOne } from "#lib/server/db/query.ts"
-import { Record, type RecordId } from "#lib/server/surreal.ts"
+import { Record } from "#lib/server/surreal.ts"
 import bodyColoursQuery from "./appearance/bodyColours.surql"
+import modelQuery from "./appearance/model.surql"
 import paintQuery from "./appearance/paint.surql"
 import userIdQuery from "./appearance/userId.surql"
 import wornAssetsQuery from "./appearance/wornAssets.surql"
@@ -14,18 +15,29 @@ export interface BodyColours {
 	Torso: number
 }
 
-/**
- * Finds the record id of a user from their username.
- * @returns The id, or undefined if there is no such user.
- */
-export async function userIdOf(
-	username: string
-): Promise<RecordId<"user"> | undefined> {
-	const user = await dbQueryOne<{ id: RecordId<"user"> }>(userIdQuery, {
-		username,
-	})
-	return user?.id
+export interface AvatarRender {
+	account: string
+	current: boolean
+	model?: boolean
+	version?: string
 }
+
+export const avatarOf = (username: string): Promise<AvatarRender | undefined> =>
+	dbQueryOne<AvatarRender>(userIdQuery, { username })
+
+interface VisibleAvatar {
+	account: string
+	model?: boolean
+	status?: string
+	username: string
+	version?: string
+}
+
+export const visibleAvatarOf = (
+	username: string,
+	includeModerated: boolean
+): Promise<VisibleAvatar | undefined> =>
+	dbQueryOne<VisibleAvatar>(modelQuery, { includeModerated, username })
 
 /**
  * Finds the body colours of a user, which the character appearance is built from.
@@ -54,15 +66,12 @@ export async function wornAssetsOf(
 	return user?.wearing
 }
 
-/** Sets one of a user's body colours, leaving the others as they are so two paints at once can't undo each other. */
-export async function paintBodyPart(
+export async function paintBody(
 	id: string,
-	part: keyof BodyColours,
-	colour: number
+	colours: BodyColours
 ): Promise<void> {
 	await dbQueryOne(paintQuery, {
-		colour,
-		part,
+		colours,
 		user: Record("user", id),
 	})
 }

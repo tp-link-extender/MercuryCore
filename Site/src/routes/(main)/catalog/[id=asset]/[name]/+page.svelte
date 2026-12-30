@@ -363,7 +363,7 @@
 					{offer.price === 0 ? m.toolbox_get() : m.asset_buy_now()}
 				</button>
 			{/if}
-			<button class="btn btn-dark" onclick={() => confirmation?.hidePopover()}>{m.comment_cancel()}</button>
+			<button class="btn btn-cancel btn-dark" onclick={() => confirmation?.hidePopover()}>{m.comment_cancel()}</button>
 		{/if}
 	</div>
 {/if}

@@ -58,7 +58,7 @@
 		{/if}
 		<div class="flex justify-end gap-3">
 			{#if review}
-				<button type="button" class="btn btn-secondary" disabled={pending} onclick={() => review = false}>{m.trade_cancel()}</button>
+				<button type="button" class="btn btn-cancel btn-secondary" disabled={pending} onclick={() => review = false}>{m.trade_cancel()}</button>
 			{/if}
 			<button type="submit" class="btn btn-primary" disabled={pending || !valid || !affordable || missing}>
 				{review ? data.previous ? m.trade_send_counter() : m.trade_send() : m.trade_review()}

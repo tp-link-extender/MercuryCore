@@ -21,6 +21,16 @@ const text = (value: Uint8Array | undefined) =>
 	value === undefined ? undefined : new TextDecoder().decode(value)
 
 describe("parseRenderUpdate", () => {
+	test("separates an optional multi-line avatar scene from both PNGs", () => {
+		const legacy = renderUpdate("Completed", bytes("body"), bytes("head"))
+		const scene = bytes('{\n"files":{}\n}')
+		expect(parseRenderUpdate(legacy).scene).toBeUndefined()
+		const result = parseRenderUpdate(Uint8Array.from([...legacy, ...scene]))
+		expect(text(result.body)).toBe("body")
+		expect(text(result.head)).toBe("head")
+		expect(result.scene).toEqual(scene)
+	})
+
 	test("reads a status with no images", () => {
 		const update = parseRenderUpdate(bytes("Rendering\n"))
 

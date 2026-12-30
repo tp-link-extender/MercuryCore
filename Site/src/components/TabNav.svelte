@@ -14,6 +14,7 @@
 		// keeps the selected tab in the URL, so reload, back and shared links show it. Off by default, so the tab is local state only
 		syncUrl = false,
 		compact = false,
+		pills = false,
 		hrefForTab,
 		tabSuffix,
 		labelForTab,
@@ -25,6 +26,7 @@
 		vertical?: boolean
 		syncUrl?: boolean
 		compact?: boolean
+		pills?: boolean
 		hrefForTab?(tab: string): string
 		tabSuffix?: Snippet<[string]>
 		// the text shown for a tab or group, as the name itself identifies it in the URL
@@ -47,11 +49,12 @@
 	})
 
 	let list = $state<HTMLUListElement>()
+	const narrow = new MediaQuery("max-width: 767px", false)
 
 	// Slide the underline only when the tabs are on the same row.
 	$effect.pre(() => {
 		const selected = tabData.currentTab
-		if (vertical || !list || matchMedia("(prefers-reduced-motion: reduce)").matches) return
+		if (vertical || pills || narrow.current || !list || matchMedia("(prefers-reduced-motion: reduce)").matches) return
 		const previous = list.querySelector(".item.active")?.getBoundingClientRect()
 		if (!previous?.width) return
 		tick().then(() => {
@@ -68,19 +71,18 @@
 	})
 
 	// On phones a vertical nav is a single scrolling row, which would clip the group menus, so their tabs are listed directly
-	const narrow = new MediaQuery("max-width: 767px", false)
 	const items = $derived(
-		tabNavItems(vertical && narrow.current ? { ...tabData, groups: undefined } : tabData)
+		tabNavItems(narrow.current ? { ...tabData, groups: undefined } : tabData)
 	)
 
 	// keeps the open tab on screen, without scrolling the page as scrollIntoView would
 	$effect(() => {
-		if (!vertical || !narrow.current || !list) return
+		if ((!narrow.current && !pills) || !list) return
 		const tab = tabData.currentTab
 		const item = list.querySelector<HTMLElement>(`[data-tab="${CSS.escape(tab)}"]`)
 		if (!item) return
 		const offset = item.getBoundingClientRect().left - list.getBoundingClientRect().left
-		list.scrollLeft += offset - 32
+		if (offset < 0 || offset + item.offsetWidth > list.clientWidth) list.scrollLeft += offset - 32
 	})
 
 	// the URL is the source of truth when syncing, so back, forward and shared links all show the tab they name
@@ -161,7 +163,7 @@
 		"flex flex-wrap list-none min-w-28 shrink-0",
 		vertical ? "vertical flex-col gap-2" : ["horizontal pl-0", !compact && "spaced"],
 		class_,
-		{ justified: justify }
+		{ justified: justify, pills }
 	]}
 	role={hrefForTab ? undefined : "tablist"}
 	aria-label={ariaLabel}>
@@ -409,5 +411,47 @@
 		&:active {
 			@apply ring-3;
 		}
+	}
+	.horizontal.pills {
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		scrollbar-width: none;
+		gap: var(--pill-gap, 7px);
+		background: transparent;
+	}
+	.horizontal.pills > .item { flex: none; }
+	.horizontal.pills > .item::after { display: none; }
+	.horizontal.pills > .item > .horizontal-link {
+		display: grid;
+		place-items: center;
+		padding: 0 var(--pill-pad, 14px);
+		min-height: 35px;
+		font-size: 14px;
+		color: var(--light-text);
+		background: var(--accent);
+	}
+	.horizontal.pills > .item > .horizontal-link:hover { background: #2a2533; }
+	.horizontal.pills > .active > .horizontal-link { background: #402d60; color: white; }
+	@media (max-width: 767px) {
+		ul.horizontal,ul.vertical {
+			flex-wrap: nowrap;
+			gap: 5px;
+			overflow-x: auto;
+			scrollbar-width: none;
+			background: transparent;
+		}
+		ul.horizontal > .item { flex: 1 0 auto; width: auto; }
+		ul.horizontal > .item::after { display: none; }
+		ul.horizontal > .item > .horizontal-link {
+			display: grid;
+			place-items: center;
+			min-height: 42px;
+			padding: 0 6px;
+			font-size: 13px;
+			background: var(--accent);
+			color: var(--light-text);
+		}
+		ul.horizontal.pills > .item > .horizontal-link { min-height: 40px; padding-inline: 13px; }
+		ul.horizontal > .active > .horizontal-link, ul.vertical > .item.activetab { background: #402d60; color: white; }
 	}
 </style>

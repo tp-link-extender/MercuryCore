@@ -2,6 +2,7 @@ import { error, invalid } from "@sveltejs/kit"
 import { type } from "arktype"
 import { m } from "#lib/paraglide/messages.js"
 import { authorise } from "#lib/server/auth.ts"
+import { visibleAvatarOf } from "#lib/server/db/appearance.ts"
 import {
 	acceptFriendRequest,
 	alreadyFriends,
@@ -16,11 +17,11 @@ import {
 	unfriend,
 	userRecordOf,
 } from "#lib/server/db/social.ts"
-import { ratelimitRemoteKey } from "#lib/server/ratelimit.ts"
+import { ratelimitKey, ratelimitRemoteKey } from "#lib/server/ratelimit.ts"
 import { toRawId } from "#lib/server/recordId.ts"
 import requestRender from "#lib/server/requestRender.ts"
 import { Record } from "#lib/server/surreal.ts"
-import { form, getRequestEvent } from "$app/server"
+import { command, form, getRequestEvent } from "$app/server"
 
 // Friend and follow buttons are repeated per profile, so each is a `.for(username)` instance; the key arrives as `id`
 
@@ -100,6 +101,35 @@ export const acceptForm = form(schema, async ({ id: username }) => {
 	await acceptFriendRequest(pair, acceptNotice(user))
 })
 
+// A first model is generated on demand for PNG-only profiles.
+export const prepareAvatar = command(schema, async ({ id: username }) => {
+	const { fetch: f, locals } = getRequestEvent()
+	const { user } = await authorise(locals)
+	const lookup = () => visibleAvatarOf(username, user.permissionLevel >= 3)
+	const avatar = await lookup()
+	if (!avatar) error(404, m.lib_user_not_found())
+	if (avatar.model && avatar.version) return avatar.version
+	if (
+		avatar.status === "Pending" ||
+		avatar.status === "Rendering" ||
+		ratelimitKey("previewViewer", user.id, 60, 6) ||
+		ratelimitKey("previewAvatar", avatar.account, 60)
+	)
+		return
+	try {
+		await requestRender(f, "Avatar", avatar.account, avatar.username, true)
+	} catch (err) {
+		console.error(
+			"Could not prepare the profile model",
+			avatar.account,
+			err
+		)
+		return
+	}
+	const next = await lookup()
+	return next?.model ? next.version : undefined
+})
+
 export const rerenderForm = form(schema, async ({ id: username }) => {
 	const { fetch: f, locals } = getRequestEvent()
 	const { user } = await authorise(locals, 5)
@@ -109,9 +139,14 @@ export const rerenderForm = form(schema, async ({ id: username }) => {
 
 	try {
 		await requestRender(f, "Avatar", toRawId(user2), username, true)
+		const rendered = await visibleAvatarOf(
+			username,
+			user.permissionLevel >= 3
+		)
 		return {
 			avatar: `/api/avatar/${username}?r=${Math.random()}`,
 			avatarBody: `/api/avatar/${username}-body?r=${Math.random()}`,
+			modelVersion: rendered?.model ? rendered.version : undefined,
 		}
 	} catch (err) {
 		console.error(err)

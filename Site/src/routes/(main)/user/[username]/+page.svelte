@@ -5,13 +5,15 @@
 	import FormIssues from "#components/forms/FormIssues.svelte"
 	import Group from "#components/Group.svelte"
 	import Head from "#components/Head.svelte"
+	import ModelPreview from "#components/ModelPreview.svelte"
 	import Place from "#components/Place.svelte"
 	import Play from "#components/Play.svelte"
 	import ReportButton from "#components/ReportButton.svelte"
 	import RTV from "#components/RTV.svelte"
 	import User from "#components/User.svelte"
 	import { formatNumber } from "#lib/i18n.ts"
-	import { rerenderForm } from "#lib/interactions.remote.ts"
+	import { avatarModelUrl } from "#lib/character.ts"
+	import { prepareAvatar, rerenderForm } from "#lib/interactions.remote.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import permissionLevels from "#lib/permissionLevels.ts"
 	import { tooltip } from "#lib/ui/tooltip.ts"
@@ -36,6 +38,15 @@
 	}
 	const perms = $derived(permissionLevels(data.permissionLevel))
 	const rerender = $derived(rerenderForm.for(data.username))
+	const model = $derived.by(() => {
+		const username = data.username
+		const version = rerender.result ? rerender.result.modelVersion : data.avatarModel && data.avatarRender
+		if (version) return avatarModelUrl(username, version)
+		return async (): Promise<string | undefined> => {
+			const next = await prepareAvatar({ id: username })
+			return next ? avatarModelUrl(username, next) : undefined
+		}
+	})
 	const stats = $derived([
 		{ count: data.friendCount, href: owner ? "/friends" : `/user/${data.username}/friends`, label: m.nav_friends() },
 		{ count: data.followerCount, href: owner ? "/friends?tab=followers" : `/user/${data.username}/followers`, label: m.account_followers() },
@@ -169,7 +180,14 @@
 						{/if}
 					{:else if key === "avatar"}
 						<div class="avatar">
-							<img draggable="false" class={{ "opacity-50": rerender.pending > 0 }} src={rerender.result?.avatarBody || `/api/avatar/${data.username}-body`} alt={data.username} />
+							{#key data.id}
+								<ModelPreview
+									image={rerender.result?.avatarBody || `/api/avatar/${data.username}-body?r=${data.avatarRender ?? 0}`}
+									{model}
+									alt={data.username}
+									busy={!!rerender.pending}
+								/>
+							{/key}
 							{#if data.user.permissionLevel >= 5}
 								<form {...rerender} class="absolute end-3 top-3">
 									<button class="btn btn-sm btn-tertiary" aria-label={m.place_thumbnail_rerender_button()} {@attach tooltip} disabled={!!rerender.pending}>
@@ -259,8 +277,16 @@
 	@media (min-width: 768px) {
 		:global(.half) .groups { --track-gap: 14px; --group-size: calc((100% - 28px) / 3); }
 	}
-	.avatar { position: relative; display: grid; place-items: center; height: 396px; background: var(--accent); border-radius: 12px; margin-top: 14px; }
-	.avatar img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+	.avatar {
+		--preview-height: 100%;
+		--preview-ratio: auto;
+		--preview-bg: var(--accent);
+		--preview-offset: 0%;
+		--preview-radius: 12px;
+		position: relative;
+		height: 396px;
+		margin-top: 14px;
+	}
 	.empty { display: grid; place-items: center; width: 100%; text-align: center; min-height: 86px; padding: 0; }
 	.badges { min-height: 170px; }
 	@media (max-width: 1023px) {

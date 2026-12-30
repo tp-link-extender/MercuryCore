@@ -4,9 +4,10 @@ import sharp from "sharp"
 import type { ComponentProps } from "svelte"
 import { render } from "svelte/server"
 import config from "#lib/server/config.ts"
+import { avatarOf } from "#lib/server/db/appearance.ts"
 import { type StudioPlace, studioPlacesOf } from "#lib/server/db/places.ts"
+import { avatarPath } from "#lib/server/images.ts"
 import { placeAvailability } from "#lib/server/placeLimit.ts"
-import { toRawId } from "#lib/server/recordId.ts"
 import { studioPage } from "../studioPage.ts"
 import css from "./places.css?raw"
 import StudioPlaces from "./StudioPlaces.svelte"
@@ -63,7 +64,7 @@ export async function renderGallery(
 	>
 ): Promise<Response> {
 	const avatar = await navbarImage(
-		`../data/avatars/${toRawId(user.id)}-head.png`
+		`${avatarPath(user.id, (await avatarOf(user.username))?.version)}-head.png`
 	).catch(() => navbarImage("static/dots.png"))
 	logo ??= await navbarImage(`../Assets/${config.Branding.Icon}`).catch(() =>
 		navbarImage("static/dots.png")

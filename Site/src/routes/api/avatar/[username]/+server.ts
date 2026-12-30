@@ -1,9 +1,10 @@
 import { error } from "@sveltejs/kit"
 import { authorise } from "#lib/server/auth.ts"
-import { userIdOf } from "#lib/server/db/appearance.ts"
+import { avatarOf } from "#lib/server/db/appearance.ts"
 import { imageResponse } from "#lib/server/imageResponse.ts"
+import { avatarPath } from "#lib/server/images.ts"
 import { ratelimited, tooManyRequests } from "#lib/server/ratelimit.ts"
-import { toRawId } from "#lib/server/recordId.ts"
+import { renderFileMatcher } from "#lib/server/renderFileMatch.ts"
 import { waitForChange } from "#lib/server/waitForChange.ts"
 import type { RequestEvent } from "./$types"
 
@@ -35,15 +36,29 @@ export async function GET({
 		shotType = "-body"
 	}
 
-	const userId = await userIdOf(username)
-	if (!userId) error(404, "User not found")
-
-	const path = `../data/avatars/${toRawId(userId)}${shotType}.png`
+	let avatar = await avatarOf(username)
+	if (!avatar) error(404, "User not found")
 
 	try {
-		if (wait)
-			// If the file doesn't exist, this returns at once; if it does, wait for it to be modified, but not forever
-			await waitForChange(path, timeout * 1000)
+		if (wait) {
+			const matches = renderFileMatcher("Avatar", avatar.account)
+			const changed = await waitForChange(
+				"../data/avatars",
+				timeout * 1000,
+				name => matches(name) && !!name?.endsWith(`${shotType}.png`)
+			)
+			// The files are written before the version is published. Ignore stale task writes.
+			if (changed)
+				for (const delay of [0, 40, 100, 200, 400]) {
+					if (delay) await Bun.sleep(delay)
+					const next = await avatarOf(username)
+					if (next && next.version !== avatar.version) {
+						avatar = next
+						break
+					}
+				}
+		}
+		const path = `${avatarPath(avatar.account, avatar.version)}${shotType}.png`
 
 		// The file may still be missing after a wait, such as when it was never created, and reading it would fail
 		if (!(await Bun.file(path).exists()))

@@ -29,6 +29,8 @@ describe("renderFileMatcher", () => {
 	test("matches the head and body files for avatars", () => {
 		expect(matches("Avatar", 123, "123-head.png")).toBe(true)
 		expect(matches("Avatar", 123, "123-body.png")).toBe(true)
+		expect(matches("Avatar", 123, "123-renderId-body.png")).toBe(true)
+		expect(matches("Avatar", 123, "123-renderId.glb")).toBe(false)
 		expect(matches("Avatar", 123, "123")).toBe(false)
 		expect(matches("Avatar", 123, "123-head")).toBe(false)
 	})

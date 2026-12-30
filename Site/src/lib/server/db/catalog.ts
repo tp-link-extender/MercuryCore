@@ -456,8 +456,15 @@ export async function purgeAsset(args: {
 	imageAsset: RecordId<"asset">
 	note: string
 	user: RecordId<"user">
-}): Promise<void> {
-	await dbQuery(purgeQuery, args)
+}): Promise<PurgedAvatar[]> {
+	const result = await dbQuery<PurgedAvatar[][]>(purgeQuery, args)
+	return txValue(result) ?? []
+}
+
+interface PurgedAvatar {
+	account: string
+	username: string
+	version?: string
 }
 
 /**

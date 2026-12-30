@@ -146,7 +146,7 @@ main:has(> .game-settings) {
 		justify-content: end;
 		padding-top: 4px;
 	}
-	.settings-form footer .btn-tertiary,
+	.settings-form footer .btn-tertiary:not(.btn-cancel),
 	.copy-link {
 		color: var(--light-text);
 		background: var(--accent1);

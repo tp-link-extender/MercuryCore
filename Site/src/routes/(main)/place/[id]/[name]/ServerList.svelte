@@ -80,7 +80,7 @@
 						{confirm === "all" ? m.place_confirm_all() : m.place_confirm_close({ number: 1 })}
 						{m.place_disconnect({ count: players.length })}
 					</div>
-					<button class="btn btn-tertiary" type="button" disabled={!!close.pending} bind:this={cancel} onclick={dismiss}>{m.profile_cancel()}</button>
+					<button class="btn btn-cancel btn-tertiary" type="button" disabled={!!close.pending} bind:this={cancel} onclick={dismiss}>{m.profile_cancel()}</button>
 					<button class="btn btn-danger" disabled={!!close.pending}>
 						{@render power()}{confirm === "all" ? m.place_close_all() : m.place_close_server()}
 					</button>

@@ -1,3 +1,6 @@
+export const avatarModelUrl = (username: string, version: string): string =>
+	`/api/avatar/${encodeURIComponent(username)}/model?v=${encodeURIComponent(version)}`
+
 // Faces, T-Shirts, Shirts, Pants + body parts; only one of each of these types can be worn
 export const oneEquippable = Object.freeze([
 	2, 11, 12, 18, 25, 26, 27, 28, 29, 30, 31,
@@ -8,8 +11,6 @@ export const allowedTypes = Object.freeze(
 )
 // items inside a package that can be worn (which is everything except packages themselves)
 export const packageWearable = Object.freeze(allowedTypes.filter(t => t !== 32))
-// slots replaced wholesale when a package is equipped (hats included)
-export const packageConflicting = Object.freeze(oneEquippable.concat([8]))
 export const bodyParts = Object.freeze([
 	"Head",
 	"LeftArm",

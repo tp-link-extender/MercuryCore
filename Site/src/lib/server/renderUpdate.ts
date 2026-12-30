@@ -1,6 +1,7 @@
 export interface RenderUpdate {
 	body?: Uint8Array<ArrayBuffer>
 	head?: Uint8Array<ArrayBuffer>
+	scene?: Uint8Array
 	status: string
 }
 
@@ -8,7 +9,7 @@ const newline = 10
 
 /**
  * Splits a render status update from the RCCService proxy into its status line and images.
- * The proxy sends the status, a newline, the body and head lengths as 32-bit big-endian integers, then the body and head images.
+ * The proxy sends the status, a newline, the body and head lengths as 32-bit big-endian integers, then the body and head images, optionally followed by the RCC scene.
  * @param content The raw request body.
  * @returns The status, and the body and head images when they were sent.
  */
@@ -17,8 +18,7 @@ export function parseRenderUpdate(content: Uint8Array): RenderUpdate {
 	if (statusEnd === -1) return { status: new TextDecoder().decode(content) }
 
 	const status = new TextDecoder().decode(content.slice(0, statusEnd))
-	// Sliced rather than subarrayed, so the lengths start at the front of their own buffer
-	const rest = content.slice(statusEnd + 1)
+	const rest = content.subarray(statusEnd + 1)
 	if (rest.length < 8) return { status }
 
 	const lengths = new DataView(rest.buffer, rest.byteOffset, 8)
@@ -39,6 +39,10 @@ export function parseRenderUpdate(content: Uint8Array): RenderUpdate {
 		head:
 			headLength > 0
 				? rest.slice(headStart, headStart + headLength)
+				: undefined,
+		scene:
+			rest.length > headStart + headLength
+				? rest.subarray(headStart + headLength)
 				: undefined,
 		status,
 	}

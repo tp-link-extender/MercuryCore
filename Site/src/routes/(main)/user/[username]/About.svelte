@@ -32,7 +32,7 @@
 		<FormIssues formData={saveAbout} />
 		<div class="flex gap-2">
 			<button class="btn btn-primary" disabled={!!saveAbout.pending}>{m.profile_save()}</button>
-			<button type="reset" class="btn btn-tertiary" disabled={!!saveAbout.pending} onclick={() => editing = false}>{m.profile_cancel()}</button>
+			<button type="reset" class="btn btn-cancel btn-tertiary" disabled={!!saveAbout.pending} onclick={() => editing = false}>{m.profile_cancel()}</button>
 		</div>
 	</form>
 {:else}

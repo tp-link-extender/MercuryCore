@@ -204,6 +204,10 @@ var (
 			h: (*EconomyServer).historyRoute,
 		},
 		{
+			path: "wardrobe",
+			h: (*EconomyServer).wardrobeRoute,
+		},
+		{
 			path: "historyOwner",
 			h: (*EconomyServer).historyOwnerRoute,
 		},
@@ -849,6 +853,20 @@ func writeTransfers(w http.ResponseWriter, history []TransferWithID) {
 			return
 		}
 	}
+}
+
+func (s *EconomyServer) wardrobeRoute(w http.ResponseWriter, b *body) {
+	user := readItem[User](b)
+	if b.refused(w) {
+		return
+	}
+	result, err := s.Wardrobe(user)
+	if err != nil {
+		fail(w, http.StatusInternalServerError, "read wardrobe: %v", err)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(result)
 }
 
 func (s *EconomyServer) historyOwnerRoute(w http.ResponseWriter, b *body) {

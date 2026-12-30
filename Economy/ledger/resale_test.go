@@ -120,6 +120,12 @@ func TestResaleLifecycle(t *testing.T) {
 
 		expectPurchased(t, e, a, src, 3, 0)
 
+		wardrobe, err := e.Wardrobe(a)
+		check(err)
+		if wardrobe.Bought[src.Id] == 0 {
+			t.Fatal("a resale should appear in recent purchases")
+		}
+
 		for i, seller := range sellers {
 			expectPurchased(t, e, seller, src, 0, Quantity(i+3))
 		}

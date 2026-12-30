@@ -38,6 +38,8 @@ export interface UserWithNote extends UserWithModeration {
 }
 
 export interface UserPage extends UserWithNote {
+	avatarModel?: boolean
+	avatarRender?: string
 	bannerPending: boolean
 	bannerPlace?: { id: number; name: string }
 	created: Date

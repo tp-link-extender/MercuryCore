@@ -1,22 +1,21 @@
-import { dbQuery, dbQueryOne, txValue } from "#lib/server/db/query.ts"
+import { dbQuery, dbQueryOne } from "#lib/server/db/query.ts"
 import { withAssetIconVersions } from "#lib/server/images.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
+import appearanceQuery from "./character/appearance.surql"
 import equipQuery from "./character/equip.surql"
 import equipDataQuery from "./character/equipData.surql"
-import equipPackageQuery from "./character/equipPackage.surql"
 import unequipQuery from "./character/unequip.surql"
 import unequipPackageQuery from "./character/unequipPackage.surql"
 import wardrobeQuery from "./character/wardrobe.surql"
 import wornQuery from "./character/worn.surql"
 
-/** An asset as the wardrobe lists it, and whether it's worn. */
+/** An inventory item, independent of the current appearance. */
 export interface WardrobeAsset {
+	fileVersion?: string
 	iconVersion: string
 	id: number
 	name: string
-	price: number
 	type: number
-	wearing: boolean
 }
 
 /** What equipping an asset checks before it's worn. */
@@ -42,6 +41,24 @@ export async function wardrobeOf(args: {
 	return withAssetIconVersions(rows)
 }
 
+interface EquipTime {
+	asset: number
+	equipped: number
+}
+
+export async function equipmentOf(
+	id: string
+): Promise<{ worn: Set<number>; recent: Map<number, number> }> {
+	const [wearing, recent] = await dbQuery<[EquipTime[], EquipTime[]]>(
+		appearanceQuery,
+		{ user: Record("user", id) }
+	)
+	const dates = new Map(recent.map(row => [row.asset, row.equipped]))
+	for (const row of wearing)
+		if (!dates.has(row.asset)) dates.set(row.asset, row.equipped)
+	return { recent: dates, worn: new Set(wearing.map(row => row.asset)) }
+}
+
 /** Finds whether the user is wearing each of these assets. */
 export async function wornStatesOf(
 	ids: number[],
@@ -61,27 +78,14 @@ export function equipDataOf(id: number): Promise<EquipData | undefined> {
 	})
 }
 
-/**
- * Wears an asset. A one-per-slot item (shirts, pants and faces) replaces what's already worn in its slot.
- * @returns Whether the asset was equipped. False when the hat cap (3) has been reached.
- */
+/** A package and an individual item use the same slot limits and history. */
 export async function equipAsset(args: {
 	asset: RecordId<"asset">
-	isHat: boolean
-	type: number | undefined
-	user: RecordId<"user">
-}): Promise<boolean> {
-	const results = await dbQuery<boolean[]>(equipQuery, args)
-	return txValue(results) === true
-}
-
-/** Wears a package's items, replacing anything in the slots they occupy. */
-export async function equipPackage(args: {
 	children: RecordId<"asset">[]
 	conflicting: number[]
 	user: RecordId<"user">
 }): Promise<void> {
-	await dbQuery(equipPackageQuery, args)
+	await dbQuery(equipQuery, args)
 }
 
 export async function unequipAsset(

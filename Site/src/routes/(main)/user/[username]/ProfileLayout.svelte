@@ -305,7 +305,7 @@
 				{#if mobile}{m.profile_sync()}{/if}
 			</button>
 		{/if}
-		<button type="button" class="btn btn-tertiary" disabled={!!saveLayout.pending} onclick={cancel}>{m.profile_cancel()}</button>
+		<button type="button" class="btn btn-cancel btn-tertiary" disabled={!!saveLayout.pending} onclick={cancel}>{m.profile_cancel()}</button>
 		<button type="submit" class="btn btn-primary" disabled={!!saveLayout.pending}>{m.account_save_changes()}</button>
 	</form>
 {/snippet}

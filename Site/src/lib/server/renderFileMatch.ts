@@ -1,7 +1,7 @@
 import type { RenderType } from "./requestRender.ts"
 
 /**
- * Builds a `waitForChange` matcher for the file a render writes. Clothing, model and the other asset renders write the bare asset id to `data/thumbnails`, while avatars write `<id>-head.png` and `<id>-body.png` to `data/avatars`. Matching has to be exact, or an id that is a prefix of another (such as user 12 and user 123) would match the wrong render's file.
+ * Builds a `waitForChange` matcher for the file a render writes. An avatar may be a legacy PNG or a versioned PNG. The model alone does not complete a request for an image.
  */
 export function renderFileMatcher(
 	renderType: RenderType,
@@ -17,8 +17,11 @@ export function renderFileMatcher(
 			)
 		}
 	}
-	if (renderType === "Avatar")
+	if (renderType === "Avatar") {
+		const prefix = `${id}-`
 		return filename =>
-			filename === `${id}-head.png` || filename === `${id}-body.png`
+			!!filename?.startsWith(prefix) &&
+			/^(?:\w+-)?(?:head|body)\.png$/.test(filename.slice(prefix.length))
+	}
 	return filename => filename === id
 }

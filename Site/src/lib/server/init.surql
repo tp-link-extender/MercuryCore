@@ -421,7 +421,20 @@ DEFINE TABLE OVERWRITE session SCHEMAFULL TYPE NORMAL;
 # What's in it? Nobody knooooowssssssss
 DEFINE TABLE OVERWRITE stuff SCHEMALESS;
 
+DEFINE TABLE OVERWRITE outfit SCHEMAFULL TYPE NORMAL;
+	DEFINE FIELD OVERWRITE owner ON outfit TYPE record<user>;
+	DEFINE FIELD OVERWRITE name ON outfit TYPE string ASSERT string::len($value) > 0 AND string::len($value) <= 32;
+	DEFINE FIELD OVERWRITE items ON outfit TYPE array<int>;
+	DEFINE FIELD OVERWRITE colours ON outfit TYPE object FLEXIBLE;
+	DEFINE FIELD OVERWRITE thumbnail ON outfit TYPE string;
+	DEFINE FIELD OVERWRITE updated ON outfit TYPE datetime DEFAULT time::now();
+	DEFINE INDEX OVERWRITE outfitOwner ON outfit FIELDS owner;
+
 DEFINE TABLE OVERWRITE user SCHEMAFULL TYPE NORMAL;
+	DEFINE FIELD OVERWRITE appearanceChanged ON user TYPE option<datetime>;
+	DEFINE FIELD OVERWRITE avatarTask ON user TYPE option<record<render>>;
+	DEFINE FIELD OVERWRITE avatarRender ON user TYPE option<string>;
+	DEFINE FIELD OVERWRITE avatarModel ON user TYPE option<bool>;
 	DEFINE FIELD OVERWRITE id ON user TYPE string;
 	DEFINE FIELD OVERWRITE admin ON user TYPE bool DEFAULT count(SELECT 1 FROM user) == 0; # Only the first account should be admin
 	DEFINE FIELD OVERWRITE bodyColours ON user TYPE object;
