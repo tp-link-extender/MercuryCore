@@ -3,6 +3,7 @@ SELECT
 	name,
 	fn::currentContent($this.description) AS description,
 	serverPing,
+	featured,
 	privateServer,
 	privateTicket,
 	clientVersion,

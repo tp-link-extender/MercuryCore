@@ -5,6 +5,7 @@ import {
 	limitedListings,
 	ownersOne,
 	ownsOne,
+	placeOwners,
 	type ResalePage,
 	resellers,
 } from "economy/api"
@@ -69,6 +70,32 @@ export async function itemOwner(
 	const owners = await ownersOne(f, i)
 	if (!owners.ok) return owners
 	return resolveOwners(f, [...owners.value.set], new Set())
+}
+
+export async function placeOwnerNames(
+	fetch: typeof globalThis.fetch,
+	ids: number[]
+): Promise<Map<number, string>> {
+	const names = new Map<number, string>()
+	if (ids.length === 0) return names
+	const owners = await placeOwners(fetch, ids)
+	if (!owners.ok) return names
+	const accounts = new Set(
+		Object.values(owners.value).filter(id => id != null)
+	)
+	if (accounts.size === 0) return names
+	const [users] = await ownerRecordsOf({
+		assets: [],
+		groups: [],
+		users: Array.from(accounts, id => Record("user", id)),
+	})
+	const usernames = new Map(users.map(user => [user.id, user.username]))
+	for (const id of ids) {
+		const owner = owners.value[id]
+		const name = owner && usernames.get(owner)
+		if (name) names.set(id, name)
+	}
+	return names
 }
 
 type AssetSource = LimitedSource | PackageSource | UnlimitedSource

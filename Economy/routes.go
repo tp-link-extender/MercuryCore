@@ -27,6 +27,7 @@ var (
 		{"inventory", (*EconomyServer).inventoryRoute},
 		{"inventoryCopies", (*EconomyServer).inventoryCopiesRoute},
 		{"placeInventory", (*EconomyServer).placeInventoryRoute},
+		{"placeOwners", (*EconomyServer).placeOwnersRoute},
 		{"balance", (*EconomyServer).balanceRoute},
 		{"prices", (*EconomyServer).pricesRoute},
 		{"stipend", (*EconomyServer).stipendRoute},
@@ -648,6 +649,28 @@ func (e *EconomyServer) placeInventoryRoute(w http.ResponseWriter, b *body) {
 	writeSerialised(w, "place inventory", Items{
 		One: e.PlaceInventory(u),
 	})
+}
+
+func (e *EconomyServer) placeOwnersRoute(w http.ResponseWriter, b *body) {
+	var ids []uint32
+	data, err := io.ReadAll(b.r)
+	if err != nil || json.Unmarshal(data, &ids) != nil || ids == nil {
+		fail(w, http.StatusBadRequest, "invalid place IDs")
+		return
+	}
+
+	owners := make(map[uint32]string, len(ids))
+	for _, id := range ids {
+		for owner := range e.OwnersOne(NewPlace(id)) {
+			if user, ok := owner.(User); ok {
+				owners[id] = user.Id
+				break
+			}
+		}
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(owners)
 }
 
 // writeTransfers writes transfer history to the response.

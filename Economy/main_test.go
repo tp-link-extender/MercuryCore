@@ -4,6 +4,7 @@ import (
 	. "Economy/ledger"
 	"bytes"
 	"encoding/binary"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -191,6 +192,7 @@ func TestAllRoutesRegistered(t *testing.T) {
 		"inventory",
 		"inventoryCopies",
 		"placeInventory",
+		"placeOwners",
 		"balance",
 		"prices",
 		"stipend",
@@ -1176,6 +1178,31 @@ func TestPackageOverHTTP(t *testing.T) {
 
 	if got := e.Balance(buyer); got != 200-35 {
 		t.Fatalf("expected buyer balance %d, got %d", 200-35, got)
+	}
+}
+
+func TestPlaceOwners(t *testing.T) {
+	srv, e := testServer(t)
+	defer srv.Close()
+
+	for i, name := range []string{"alice", "bob"} {
+		user := User{Id: name}
+		if _, err := e.MintCurrency(user, e.PlacePrice); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := e.CreatePlaceAt(user, NewPlace(uint32(123456780+i))); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	res := post(t, srv, "placeOwners", bytes.NewBufferString("[123456781,123456780,123456789]"))
+	defer res.Body.Close()
+	var owners map[uint32]string
+	if err := json.NewDecoder(res.Body).Decode(&owners); err != nil {
+		t.Fatal(err)
+	}
+	if len(owners) != 2 || owners[123456780] != "alice" || owners[123456781] != "bob" {
+		t.Fatalf("unexpected owners: %v", owners)
 	}
 }
 

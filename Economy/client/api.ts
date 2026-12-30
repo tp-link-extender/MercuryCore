@@ -33,6 +33,7 @@ type Route =
 	| "inventory"
 	| "inventoryCopies"
 	| "placeInventory"
+	| "placeOwners"
 	| "balance"
 	| "prices"
 	| "stipend"
@@ -217,6 +218,12 @@ export const inventory = (f: Fetch, o: Owner): ReturnValue<Items> =>
 	postParse(f, "inventory", SerialiseItem(o), async res =>
 		Items.Deserialise(await resReader(res))
 	)
+
+export const placeOwners = (
+	f: Fetch,
+	ids: number[]
+): ReturnValue<{ [id: number]: string | undefined }> =>
+	postParse(f, "placeOwners", new Buf(new TextEncoder().encode(JSON.stringify(ids))), res => res.json())
 
 export const placeInventory = (
 	f: Fetch,

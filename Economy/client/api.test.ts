@@ -20,6 +20,7 @@ import {
 	ownsOne,
 	packageItems,
 	placeInventory,
+	placeOwners,
 	prices,
 	purchase,
 	stipend,
@@ -105,6 +106,16 @@ describe("request helpers", () => {
 		expect(calls[0]?.init?.method).toBe("POST")
 		expect(itemOf(calls[0]!.body)?.String()).toBe("user(user)")
 	})
+})
+
+test("looks up multiple place owners in one request", async () => {
+	const owners = { 123456780: "alice", 123456781: "bob" }
+	const { fetchFn, calls } = stub(() => Response.json(owners))
+	const ids = [123456780, 123456781, 123456789]
+	expect(await placeOwners(fetchFn, ids)).toEqual({ ok: true, value: owners })
+	expect(calls).toHaveLength(1)
+	expect(calls[0]?.route).toBe("placeOwners")
+	expect(JSON.parse(new TextDecoder().decode(calls[0]?.body))).toEqual(ids)
 })
 
 describe("createPlaceAt", () => {

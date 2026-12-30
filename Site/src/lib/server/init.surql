@@ -179,6 +179,9 @@ UPDATE notification SET detail = array::join(array::slice(string::split(note, " 
 UPDATE notification SET detail = array::join(array::slice(string::split(note, " just purchased your item "), 1), " just purchased your item ")
 	WHERE detail = NONE AND note != NONE AND type IN ["ItemPurchase"] AND string::contains(note, " just purchased your item ");
 
+DEFINE TABLE OVERWRITE gameRanking SCHEMAFULL TYPE NORMAL;
+	DEFINE FIELD OVERWRITE positions ON gameRanking TYPE object FLEXIBLE;
+
 BEGIN TRANSACTION;
 DEFINE TABLE OVERWRITE place SCHEMAFULL TYPE NORMAL;
 	DEFINE FIELD OVERWRITE id ON place TYPE int;
@@ -192,6 +195,8 @@ DEFINE TABLE OVERWRITE place SCHEMAFULL TYPE NORMAL;
 		MIGRATE EXISTING ROWS AS placeClientVersion USING $value ?? 2013 FALLBACK 2013;
 	DEFINE FIELD OVERWRITE deleted ON place TYPE bool DEFAULT false
 		MIGRATE EXISTING ROWS AS placeDeleted USING $value ?? false FALLBACK false;
+	DEFINE FIELD OVERWRITE featured ON place TYPE bool DEFAULT false
+		MIGRATE EXISTING ROWS AS placeFeatured USING $value ?? false FALLBACK false;
 	# SurrealDB requires migrations on the nested fields once they have been defined.
 	LET $placeFields = (INFO FOR TABLE place).fields;
 	IF $placeFields["description.*.text"] IS NONE AND $placeFields["description.*.updated"] IS NONE {

@@ -2,6 +2,7 @@
 	
 	import { untrack } from "svelte"
 	import EllipsisMenu from "#components/EllipsisMenu.svelte"
+	import FormIssues from "#components/forms/FormIssues.svelte"
 	import Head from "#components/Head.svelte"
 	import Play from "#components/Play.svelte"
 	import ReportButton from "#components/ReportButton.svelte"
@@ -14,6 +15,7 @@
 	import { type Likeable, likePercentage, vote } from "#lib/like2.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { tabLabel } from "#lib/tabLabel.ts"
+	import { featurePlaceForm } from "./feature.remote"
 	import { likePlaceForm } from "./like.remote"
 	import ServerList from "./ServerList.svelte"
 	import Thumbnails from "./Thumbnails.svelte"
@@ -50,6 +52,8 @@
 	let play = $state<Play>()
 
 	const isOwner = $derived(place.ownerUser?.id === user.id)
+	const canFeature = $derived(user.permissionLevel === 5 && !place.privateServer)
+	const feature = $derived(featurePlaceForm.for(place.id))
 	let tabData = $state(untrack(() => TabData(data.url, ["Description", "Servers"])))
 </script>
 
@@ -101,13 +105,30 @@
 					<VersionBadge version={place.clientVersion} />
 					<span class="float-end">
 						<EllipsisMenu>
-							<ul class="p-2 rounded-3">
+							<ul class={["p-2 rounded-3", canFeature && "min-w-52"]}>
+								{#if canFeature}
+									<li class="rounded-2">
+										<form {...feature}>
+											<input {...feature.fields.id.as("hidden", place.id)} />
+											<button
+												{...feature.fields.action.as("submit", place.featured ? "unfeature" : "feature")}
+												disabled={!!feature.pending}
+												class="btn light-text pl-4 pr-0 whitespace-nowrap">
+												<fa fa-gamepad class="pr-2" aria-hidden="true"></fa>
+												{place.featured ? m.games_remove_featured() : m.games_make_featured()}
+											</button>
+										</form>
+									</li>
+								{/if}
 								<ReportButton
 									user={place.ownerUser?.username || ""}
 									url="/place/{place.id}/{data.slug}" />
 							</ul>
 						</EllipsisMenu>
 					</span>
+					{#if canFeature}
+						<FormIssues formData={feature} class="pt-2 pb-0" />
+					{/if}
 				</div>
 			</div>
 			<div id="buttons" class="flex flex-col">

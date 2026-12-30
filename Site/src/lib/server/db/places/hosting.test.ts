@@ -42,12 +42,14 @@ test.skipIf(!surreal)(
 		expect(rows).toMatchObject([
 			{
 				clientVersion: 2016,
+				featured: false,
 				id: "place:1",
 				maxPlayers: 12,
 				privateTicket: "invite",
 			},
 			{
 				clientVersion: 2016,
+				featured: false,
 				id: "place:2",
 				maxPlayers: 12,
 				name: "New",

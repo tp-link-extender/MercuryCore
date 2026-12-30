@@ -1,10 +1,10 @@
 import { autoApproveAssets } from "#lib/permissionLevels.ts"
 import { dbQuery, dbQueryOne, txValue } from "#lib/server/db/query.ts"
-import { type PlaceIconRow, withPlaceIconVersions } from "#lib/server/images.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
 import accessQuery from "./places/access.surql"
 import createQuery from "./places/create.surql"
 import discardQuery from "./places/discard.surql"
+import featureQuery from "./places/feature.surql"
 import flagsQuery from "./places/flags.surql"
 import fullQuery from "./places/full.surql"
 import gamesQuery from "./places/games.surql"
@@ -64,6 +64,7 @@ export interface PlacePage {
 	description: string | null
 	dislikeCount: number
 	dislikes: boolean
+	featured: boolean
 	id: string
 	likeCount: number
 	likes: boolean
@@ -93,13 +94,10 @@ export interface PlaceSettings {
 /** A place as the game list shows it. */
 export interface GamePlace {
 	clientVersion: number
-	dislikeCount: number
-	iconVersion: string
 	id: number
-	likeCount: number
 	name: string
 	playerCount: number
-	serverPing: number
+	rating: number | null
 }
 
 /**
@@ -257,19 +255,41 @@ export const issueRuntimeTicket = (
 		place: Record("place", id),
 	})
 
-/**
- * Finds the games on a page of the game list, most players first.
- * @returns The places on the page, and how many pages there are.
- */
+interface GameListing {
+	featured: GamePlace[]
+	places: GamePlace[]
+	regularCount: number
+}
+
 export async function gamesPage(
 	page: number,
-	ownedIds: number[]
-): Promise<{ pages: number; places: GamePlace[] }> {
-	const [rows, pages] = await dbQuery<[PlaceIconRow<GamePlace>[], number]>(
-		gamesQuery,
-		{ owned: ownedIds.map(id => Record("place", id)), page }
-	)
-	return { pages, places: await withPlaceIconVersions(rows) }
+	ownedIds: number[],
+	version: number | null
+): Promise<GameListing & { pages: number }> {
+	const limit = 16
+	const results = await dbQuery<GameListing[]>(gamesQuery, {
+		limit,
+		offset: (page - 1) * limit,
+		owned: ownedIds,
+		version,
+	})
+	const listing = txValue(results)
+	if (!listing) throw new Error("Missing games listing")
+	return { ...listing, pages: Math.ceil(listing.regularCount / limit) }
+}
+
+export async function setPlaceFeatured(
+	id: number,
+	featured: boolean,
+	admin: string
+): Promise<boolean> {
+	const results = await dbQuery<boolean[]>(featureQuery, {
+		admin: Record("user", admin),
+		featured,
+		note: `${featured ? "Feature" : "Unfeature"} place ${id}`,
+		place: Record("place", id),
+	})
+	return txValue(results) === true
 }
 
 interface StudioPublication extends StudioPlace {

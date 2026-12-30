@@ -1,20 +1,51 @@
 import { placeInventory } from "economy/api"
 import { User } from "economy/types"
 import { authorise } from "#lib/server/auth.ts"
-import { gamesPage } from "#lib/server/db/places.ts"
+import config from "#lib/server/config.ts"
+import { type GamePlace, gamesPage } from "#lib/server/db/places.ts"
+import { placeOwnerNames } from "#lib/server/economy.ts"
 import pageQuery from "#lib/server/pageQuery.ts"
-import type { PageServerLoadEvent } from "./$types"
+import type { PageServerLoad } from "./$types"
 
-export async function load({ fetch: f, url, locals }: PageServerLoadEvent) {
+export const load = (async ({ fetch, url, locals }) => {
 	const { user } = await authorise(locals)
 	const { page, checkPages } = pageQuery(url)
+	const device = url.searchParams.get("platform")
+	const platform = device === "mobile" || device === "desktop" ? device : ""
+	const year = url.searchParams.get("version")
+	const version =
+		year === "2016" || (year === "2013" && platform !== "mobile")
+			? year
+			: ""
 
-	const inventory = await placeInventory(f, new User(user.id))
-	const { places, pages } = await gamesPage(
+	const inventory = await placeInventory(fetch, new User(user.id))
+	const owned = inventory.ok ? inventory.value.ids : []
+	const { places, featured, regularCount, pages } = await gamesPage(
 		page,
-		inventory.ok ? inventory.value.ids : []
+		owned,
+		platform === "mobile" ? 2016 : Number(version) || null
 	)
 	checkPages(pages)
 
-	return { pages, places }
-}
+	const mine = new Set(owned)
+	const otherIds = [...places, ...featured]
+		.map(place => place.id)
+		.filter(id => !mine.has(id))
+	const owners = await placeOwnerNames(fetch, otherIds)
+	const card = (
+		place: GamePlace
+	): GamePlace & { owner?: string; thumbnail: number } => ({
+		...place,
+		owner: mine.has(place.id) ? user.username : owners.get(place.id),
+		thumbnail: place.id % config.Images.DefaultPlaceThumbnails.length,
+	})
+
+	return {
+		featured: featured.map(card),
+		pages,
+		places: places.map(card),
+		platform,
+		total: regularCount + featured.length,
+		version,
+	}
+}) satisfies PageServerLoad

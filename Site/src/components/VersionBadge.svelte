@@ -21,13 +21,29 @@
 
 	const {
 		version,
+		discovery = false,
 		class: class_
 	}: {
 		version: number | string
+		discovery?: boolean
 		class?: ClassValue
 	} = $props()
 </script>
 
-<small class={["rounded-2 p-2 py-1", colours[version] ?? "bg-purple-600 text-white", class_]}>
+<small class={[discovery ? "discovery" : "rounded-2 p-2 py-1", colours[version] ?? "bg-purple-600 text-white", class_]} data-version={version}>
 	{version}
 </small>
+
+<style>
+	.discovery {
+		color: white;
+		font-size: .84em;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+		line-height: 1.3;
+		padding: .2em .5em;
+		border-radius: .44em;
+	}
+	.discovery[data-version="2013"] { background: #a64611; }
+	.discovery[data-version="2016"] { background: #315ecd; }
+</style>
