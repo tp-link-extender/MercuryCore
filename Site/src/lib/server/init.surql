@@ -216,6 +216,7 @@ DEFINE TABLE OVERWRITE place SCHEMAFULL TYPE NORMAL;
 		MIGRATE EXISTING ROWS AS placeMaxPlayers USING $value ?? 0 FALLBACK 0;
 	DEFINE FIELD OVERWRITE name ON place TYPE string DEFAULT ""
 		MIGRATE EXISTING ROWS AS placeName USING $value ?? "" FALLBACK "";
+	DEFINE FIELD OVERWRITE joinsDisabled ON place TYPE option<bool>;
 	DEFINE FIELD OVERWRITE privateServer ON place TYPE bool DEFAULT false
 		MIGRATE EXISTING ROWS AS placePrivateServer USING $value ?? false FALLBACK false;
 	DEFINE FIELD OVERWRITE privateTicket ON place TYPE string DEFAULT rand::id()
@@ -276,9 +277,20 @@ DEFINE TABLE OVERWRITE playing SCHEMAFULL TYPE RELATION FROM user TO place ENFOR
 	# Set when a gameserver accepts the ticket during join, so a join ticket works only once
 	DEFINE FIELD OVERWRITE joined ON playing TYPE option<datetime>;
 	DEFINE FIELD OVERWRITE profileLaunch ON playing TYPE option<string>;
+	# Bind private admissions to the link authorised when the play ticket was requested.
+	DEFINE FIELD OVERWRITE accessHash ON playing TYPE option<string>;
 	# Whether the session counts as playing: it has been claimed, isn't past its maximum lifetime and hasn't missed its pings
 	DEFINE FIELD OVERWRITE active ON playing TYPE bool COMPUTED
 		claimed IS NOT NONE AND created > time::now() - 1d AND ping > time::now() - 35s;
+
+DEFINE FUNCTION OVERWRITE fn::canJoinPlace($playing: record<playing>) {
+	LET $place = $playing.out;
+	IF $place.deleted { RETURN false };
+	IF $playing.in.permissionLevel >= 3 { RETURN true };
+	IF $place.joinsDisabled { RETURN false };
+	IF !$place.privateServer { RETURN true };
+	RETURN $playing.accessHash IS NOT NONE AND $playing.accessHash = crypto::sha256($place.privateTicket)
+};
 
 # Every play session that has finished, under the id it had in playing. They are kept forever, away from the current sessions, since finding the players of a place or the status of a user reads all of their rows in playing.
 # Indexes on playing wouldn't do instead: SurrealDB doesn't use them in computed fields, functions or subqueries that refer to the parent
@@ -294,6 +306,7 @@ DEFINE TABLE OVERWRITE playHistory SCHEMAFULL TYPE NORMAL;
 	DEFINE FIELD OVERWRITE replaced ON playHistory TYPE bool;
 	DEFINE FIELD OVERWRITE user ON playHistory TYPE record<user>;
 	DEFINE INDEX IF NOT EXISTS playHistoryUser ON playHistory FIELDS user;
+	DEFINE INDEX IF NOT EXISTS playHistoryPlace ON playHistory FIELDS place, user;
 
 DEFINE FUNCTION OVERWRITE fn::endSessions($sessions: array<record<playing>>, $replaced: bool) {
 	INSERT INTO playHistory (

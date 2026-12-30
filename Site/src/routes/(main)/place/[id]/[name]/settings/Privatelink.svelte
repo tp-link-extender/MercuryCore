@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onDestroy } from "svelte"
-	import fade from "#lib/fade.ts"
+	import FormIssues from "#components/forms/FormIssues.svelte"
 	import { m } from "#lib/paraglide/messages.js"
 	import { successOf } from "#lib/validate.ts"
 	import { privatelinkForm } from "./settings.remote.js"
@@ -11,7 +11,7 @@
 
 	let value = $derived(
 		encodeURI(
-			`https://${data.domain}/place/${data.id}/${data.slug}?privateServer=${data.privateTicket}`
+			`${new URL(data.url).origin}/place/${data.id}/${data.slug}?privateServer=${data.privateTicket}`
 		)
 	)
 
@@ -50,52 +50,21 @@
 	}
 </script>
 
-<form {...privatelinkFormFor}>
-	<fieldset class="flex flex-wrap pb-2">
-		<label for="privateLink" class="w-full md:w-1/4">
-			{m.place_private_link()}
-		</label>
-		<div class="w-full md:w-3/4">
-			<div class="input-group">
-				<input id="privateLink" {value} disabled />
-				<button
-					type="button"
-					onclick={copyLink}
-					class="btn btn-tertiary border-[--accent2] border-l-0"
-					aria-label={m.place_copy_link()}>
-					<fa fa-copy></fa>
-				</button>
-				<button
-					class="btn btn-{successOf(privatelinkFormFor.result)
-						? 'success'
-						: 'secondary'}">
-					<fa fa-rotate></fa>
-					{#if privatelinkFormFor.pending > 0}
-						{m.common_working()}
-					{:else}
-						{successOf(privatelinkFormFor.result) || m.place_regenerate()}
-					{/if}
-				</button>
-			</div>
-			{#if copyStatus === "copied"}
-				<small
-					id="copiedSuccess"
-					transition:fade
-					class="block text-yellow-500">
-					{m.place_link_copied()}
-				</small>
-			{:else if copyStatus === "failed"}
-				<small
-					id="copiedFailed"
-					transition:fade
-					class="block text-red-500">
-					{m.place_link_copy_failed()}
-				</small>
-			{/if}
-
-			<small class="formhelp">
-				{m.place_private_link_help()}
-			</small>
-		</div>
-	</fieldset>
-</form>
+<div class="fieldline">
+	<div class="line">
+		<label for="privateLink">{m.place_private_link()}</label>
+		<button form="new-link" type="submit" class="subaction" disabled={!!privatelinkFormFor.pending}>
+			<fa fa-rotate aria-hidden="true"></fa>
+			{privatelinkFormFor.pending ? m.common_working() : m.place_regenerate()}
+		</button>
+	</div>
+	<div class="flex gap-2">
+		<input id="privateLink" class="link-field" {value} readonly />
+		<button type="button" onclick={copyLink} class="btn btn-tertiary copy-link whitespace-nowrap">{m.place_copy_link()}</button>
+	</div>
+	<p class="help">{m.place_private_link_help()}</p>
+	<FormIssues formData={privatelinkFormFor} />
+	{#if copyStatus !== "idle" || successOf(privatelinkFormFor.result)}
+		<small role="status">{copyStatus === "copied" ? m.place_link_copied() : copyStatus === "failed" ? m.place_link_copy_failed() : successOf(privatelinkFormFor.result)}</small>
+	{/if}
+</div>

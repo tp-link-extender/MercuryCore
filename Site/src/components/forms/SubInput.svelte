@@ -1,5 +1,5 @@
 <script lang="ts" generics="T extends RemoteFormInput">
-		import type { ClientForm, ExtractId, InputAttributes } from "#lib/validate.ts"
+	import type { ClientForm, ExtractId, InputAttributes } from "#lib/validate.ts"
 
 	const {
 		name,
@@ -12,7 +12,7 @@
 		// Imported into Input.svelte to prevent code duplication
 		name: ExtractId<T>
 		disabled: boolean
-		defaultValue?: boolean | string
+		defaultValue?: boolean | number | string
 		type:
 			| "text"
 			| "number"
@@ -28,7 +28,7 @@
 
 	type AsField = (
 		type: string,
-		value?: boolean | string
+		value?: boolean | number | string
 	) => InputAttributes
 
 	const field = $derived(formData.fields[name])
@@ -50,7 +50,7 @@
 		id={name}
 		{type}
 		style={type === "number"
-			? "width: 9rem"
+			? "width: var(--number-input-width, 9rem)"
 			: type === "color"
 				? "height: 2.5rem; border-radius: var(--rounding)"
 				: type === "date"

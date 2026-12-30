@@ -23,7 +23,7 @@ export async function load({ fetch: f, locals, params }: PageServerLoadEvent) {
 		)
 		if (!owns.ok) error(500, economyConnFailedMessage())
 
-		if (!place.privateServer || owns.value)
+		if (!place.privateServer || owns.value || user.permissionLevel >= 3)
 			redirect(302, `/place/${params.id}/${encode(place.name)}`)
 	}
 

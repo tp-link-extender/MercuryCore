@@ -17,7 +17,7 @@ export const ticketMatches = (
 	supplied !== "" &&
 	constantTimeEqual(supplied, place.privateTicket)
 
-/** Finds a place the current user may see, which for a private place means owning it or having its private ticket. */
+/** Finds a place the current user may see, including staff access to private places. */
 export async function findPlace(id: string, privateTicket: string) {
 	const { fetch: f, locals } = getRequestEvent()
 	const { user } = await authorise(locals)
@@ -32,9 +32,10 @@ export async function findPlace(id: string, privateTicket: string) {
 	if (!owns.ok) error(500, economyConnFailedMessage())
 
 	if (
+		user.permissionLevel < 3 &&
 		!owns.value &&
 		place.privateServer &&
-		!ticketMatches(privateTicket, place)
+		(place.joinsDisabled || !ticketMatches(privateTicket, place))
 	)
 		error(404, m.place_not_found())
 

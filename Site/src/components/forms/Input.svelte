@@ -25,7 +25,7 @@
 		label?: string
 		help?: string
 		after?: string
-		defaultValue?: boolean | string
+		defaultValue?: boolean | number | string
 		type?: "text" | "number" | "color" | "date" | "datetime-local" | "checkbox" | "file" | "password" | "email"
 		inline?: boolean
 		column?: boolean

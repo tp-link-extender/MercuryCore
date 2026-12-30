@@ -1,5 +1,5 @@
 import fs from "node:fs"
-import { error } from "@sveltejs/kit"
+import { error, invalid } from "@sveltejs/kit"
 import { type } from "arktype"
 import { Place as EconPlace } from "economy/types"
 import { m } from "#lib/paraglide/messages.js"
@@ -39,7 +39,9 @@ const closeSchema = type({
 const pendingStarts = new Map<number, Promise<ReturnErr>>()
 
 export const join = command(playSchema, async ({ id, privateTicket }) => {
-	const { placeR, user } = await findPlace(id, privateTicket)
+	const { placeR, user, place } = await findPlace(id, privateTicket)
+	if (place.joinsDisabled && user.permissionLevel < 3)
+		error(403, m.place_unavailable())
 	const userR = Record("user", user.id)
 
 	// Every claimed ticket is kept forever
@@ -49,7 +51,11 @@ export const join = command(playSchema, async ({ id, privateTicket }) => {
 	// Only for telling the user early: the slot is taken when the client claims the ticket
 	if (await placeFull(placeR, userR)) return { full: true }
 
-	const ticket = await startPlaying(placeR, userR)
+	const ticket = await startPlaying(
+		placeR,
+		userR,
+		place.privateServer ? place.privateTicket : null
+	)
 
 	return { full: false, ticket }
 })
@@ -57,6 +63,8 @@ export const join = command(playSchema, async ({ id, privateTicket }) => {
 export const start = command(playSchema, async ({ id, privateTicket }) => {
 	const { fetch: f, getClientAddress } = getRequestEvent()
 	const { place, placeId, user } = await findPlace(id, privateTicket)
+	if (place.joinsDisabled && user.permissionLevel < 3)
+		error(403, m.place_unavailable())
 
 	// check for existence of a place file
 	const placeFile = `../data/places/${placeId}`
@@ -104,12 +112,12 @@ export const start = command(playSchema, async ({ id, privateTicket }) => {
 
 export const closeForm: ClientForm<typeof closeSchema.inferIn> = form(
 	closeSchema,
-	async ({ id }) => {
+	async ({ id }, issues) => {
 		const { fetch: f, locals } = getRequestEvent()
 		const { user } = await authorise(locals)
 		const placeId = Number(id)
 
-		// Not findPlace, as its private ticket check would hide private places from moderators
+		if (!Number.isSafeInteger(placeId)) error(404, m.place_not_found())
 		if (user.permissionLevel < 4) {
 			const owns = await ownsItem(f, user.id, new EconPlace(placeId))
 			if (!owns.ok) error(500, economyConnFailedMessage())
@@ -123,7 +131,7 @@ export const closeForm: ClientForm<typeof closeSchema.inferIn> = form(
 				placeId,
 				res.msg
 			)
-			error(500, m.place_server_close_failed())
+			invalid(issues(m.place_server_close_failed()))
 		}
 		return { success: m.place_server_closed() }
 	}

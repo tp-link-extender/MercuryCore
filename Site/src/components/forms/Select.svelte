@@ -58,6 +58,18 @@
 
 	onDestroy(() => state.destroy())
 
+	// Reset the custom trigger along with its form's native fields.
+	$effect(() => {
+		const form = state.triggerEl?.form
+		if (!form) return
+		function reset(): void {
+			state.closeMenu()
+			state.value = selected ?? options[0]
+		}
+		form.addEventListener("reset", reset)
+		return () => form.removeEventListener("reset", reset)
+	})
+
 	// Keep the remote form's field state in sync with the displayed value, so that pages reading fields[name].value() react to selections. Changing the hidden input's value alone does not do this, as remote forms only track genuine input events from their inputs.
 	$effect(() => {
 		if (state.effectiveValue !== undefined)

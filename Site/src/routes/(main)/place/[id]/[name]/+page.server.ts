@@ -5,8 +5,16 @@ import { m } from "#lib/paraglide/messages.js"
 import { assetRegex } from "#lib/paramTests.ts"
 import { authorise } from "#lib/server/auth.ts"
 import config from "#lib/server/config.ts"
-import { placePageOf } from "#lib/server/db/places.ts"
-import { economyConnFailedMessage, itemOwner } from "#lib/server/economy.ts"
+import {
+	placeActivity,
+	placePageOf,
+	recommendedPlaces,
+} from "#lib/server/db/places.ts"
+import {
+	economyConnFailedMessage,
+	itemOwner,
+	placeOwnerNames,
+} from "#lib/server/economy.ts"
 import { Record } from "#lib/server/surreal.ts"
 import { couldMatch, encode } from "#lib/urlName.ts"
 import type { PageServerLoadEvent } from "./$types"
@@ -36,8 +44,14 @@ export async function load({
 	}
 
 	const isOwner = owner.value?.id === user.id
-	const hasTicket = ticketMatches(privateTicket, place)
-	if (!isOwner && place.privateServer && !hasTicket)
+	const hasTicket =
+		!place.joinsDisabled && ticketMatches(privateTicket, place)
+	if (
+		user.permissionLevel < 3 &&
+		!isOwner &&
+		place.privateServer &&
+		!hasTicket
+	)
 		error(404, m.place_not_found())
 
 	// Non-owners only get back the ticket they came with, so seeing a place while it's public doesn't give access once it's private
@@ -51,15 +65,29 @@ export async function load({
 		// Invitation links made before a rename still need their ticket
 		redirect(302, `/place/${id}/${slug}${url.search}`)
 
-	// don't check gameserver status here or your mercury will slow to a crawl
+	const [activity, games] = await Promise.all([
+		placeActivity(id, Record("user", user.id)),
+		recommendedPlaces(id),
+	])
+	const owners = await placeOwnerNames(
+		f,
+		games.map(game => game.id)
+	)
 
 	return {
+		activity,
 		clientVersion: place.clientVersion,
 		launcher: launcherPlatform(request.headers.get("user-agent")),
 		orbiterURL: config.Orbiter.PublicURL,
 		place,
+		recommended: games.map(game =>
+			Object.assign(game, {
+				owner: owners.get(game.id),
+				thumbnail: game.id % thumbnails.length,
+			})
+		),
 		scheme: config.LauncherURI,
 		slug,
-		thumbnails: [id % thumbnails.length],
+		thumbnail: id % thumbnails.length,
 	}
 }

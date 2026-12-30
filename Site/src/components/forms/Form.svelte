@@ -12,6 +12,7 @@
 	const {
 		working = m.common_working(),
 		submit = m.common_submit(),
+		cancel,
 		inline = false,
 		nopad = false, // Don't pad the icon on the submit button
 		// method = "post",
@@ -21,6 +22,7 @@
 	}: {
 		working?: string
 		submit?: string
+		cancel?: string
 		inline?: boolean
 		nopad?: boolean // Don't pad the icon on the submit button
 		// method?: HTMLFormAttributes["method"]
@@ -63,7 +65,12 @@
 <form {...formData} {...rest} {@attach watchBlocked}>
 	<fieldset class={inline ? "input-group" : "pb-2 max-w-200"}>
 		{@render children()}
-		{#if submit}
+		{#if cancel}
+			<footer>
+				<button class="btn btn-tertiary" type="reset" disabled={pending}>{cancel}</button>
+				<button class="btn btn-primary" disabled={pending}>{pending ? working : submit}</button>
+			</footer>
+		{:else if submit}
 			<button
 				class={["btn btn-primary h-full", { nopad }]}
 				disabled={pending}>
