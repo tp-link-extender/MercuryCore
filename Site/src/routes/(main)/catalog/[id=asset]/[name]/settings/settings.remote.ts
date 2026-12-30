@@ -4,9 +4,11 @@ import { type } from "arktype"
 import { editLimited } from "economy/api"
 import { LimitedSource } from "economy/types"
 import { assetPriceSchema } from "#lib/assetPrice.ts"
+import { typeToNumber } from "#lib/assetTypes.ts"
 import { saleDeadline, supportsLimited } from "#lib/limited.ts"
 import { m } from "#lib/paraglide/messages.js"
 import { autoApproveAssets, canManageLimiteds } from "#lib/permissionLevels.ts"
+import { renderTypeOf } from "#lib/renderTypes.ts"
 import { authorise } from "#lib/server/auth.ts"
 import {
 	type AssetCheck,
@@ -293,13 +295,17 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 		)
 			invalid(issues.asset(m.catalog_reupload_moderated()))
 
-		if ([11, 12].includes(asset.type))
+		const renderType = renderTypeOf(assetType)
+		if (
+			renderType === "Clothing" ||
+			(assetType === typeToNumber.Gear && renderType === "Model")
+		)
 			try {
 				// The previous image must not stand in for the new one while it renders, or if that fails
 				await fs.promises.rm(assetThumbnailPath(assetId), {
 					force: true,
 				})
-				await requestRender(f, "Clothing", assetId)
+				await requestRender(f, renderType, assetId)
 			} catch (e) {
 				console.log("Render request failed!")
 				console.error(e)

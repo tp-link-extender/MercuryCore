@@ -11,12 +11,12 @@ import types, { typeToNumber } from "#lib/assetTypes.ts"
 import { saleDeadline, supportsLimited } from "#lib/limited.ts"
 import { m } from "#lib/paraglide/messages.js"
 import { canManageLimiteds } from "#lib/permissionLevels.ts"
+import { renderTypeOf } from "#lib/renderTypes.ts"
 import { authorise } from "#lib/server/auth.ts"
 import {
 	createPackageRecords,
 	createStaffAsset,
 } from "#lib/server/db/catalog.ts"
-import { renderTypeOf } from "#lib/server/db/renders.ts"
 import { searchUsernames } from "#lib/server/db/search.ts"
 import { userRecordOf } from "#lib/server/db/social.ts"
 import filter from "#lib/server/filter.ts"
@@ -267,7 +267,7 @@ export const formData: ClientForm<typeof schema.inferIn> = form(
 		}
 		if (id === undefined) invalid(issues(m.admin_create_asset_failed()))
 
-		// hats are rendered as models, clothing as clothing, and body parts as close-ups of the part, like the manual rerender button does
+		// Use the same renderer as the Catalog rerender button.
 		const renderType = renderTypeOf(assetType, false)
 		if (renderType)
 			try {
