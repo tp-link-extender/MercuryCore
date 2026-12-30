@@ -62,7 +62,7 @@ test.skipIf(!surreal)(
 )
 
 test.skipIf(!surreal)(
-	"games rank by players then approval, page independently of features, and filter both lists",
+	"games rank by players then approval and only show featured games on the first page",
 	() => {
 		const results = runQueries(`
 			${ranking}
@@ -85,8 +85,10 @@ test.skipIf(!surreal)(
 			LET $version = 2016;
 			LET $owned = [6];
 			${sql("games")}
+			LET $offset = 0;
+			${sql("games")}
 		`)
-		const [first, second, filtered] = results.filter(
+		const [first, second, filteredSecond, filteredFirst] = results.filter(
 			row => row && typeof row === "object" && "regularCount" in row
 		)
 		const game = (id: number): unknown => expect.objectContaining({ id })
@@ -94,16 +96,25 @@ test.skipIf(!surreal)(
 			featured: [game(5)],
 			places: [game(4), game(3)],
 			regularCount: 4,
+			total: 5,
 		})
 		expect(second).toEqual({
-			featured: [game(5)],
+			featured: [],
 			places: [expect.objectContaining({ id: 2, rating: 50 }), game(1)],
 			regularCount: 4,
+			total: 5,
 		})
-		expect(filtered).toEqual({
+		expect(filteredSecond).toEqual({
 			featured: [],
 			places: [game(1), game(6)],
 			regularCount: 4,
+			total: 4,
+		})
+		expect(filteredFirst).toEqual({
+			featured: [],
+			places: [game(4), game(3)],
+			regularCount: 4,
+			total: 4,
 		})
 	}
 )
@@ -138,10 +149,11 @@ test.skipIf(!surreal)(
 			featured: [],
 			places: [expect.objectContaining({ id })],
 			regularCount: 17,
+			total: 17,
 		})
 		expect(listings).toEqual([
 			last(16),
-			{ featured: [], places: [], regularCount: 0 },
+			{ featured: [], places: [], regularCount: 0, total: 0 },
 			last(16),
 			last(17),
 		])

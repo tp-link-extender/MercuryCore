@@ -16,11 +16,19 @@
 	<header>
 		<h1>{m.nav_games()} <span>{formatNumber(data.total)}</span></h1>
 		<form method="get" onchange={event => event.currentTarget.requestSubmit()}>
-			<select name="platform" aria-label={m.games_platforms()} value={data.platform}>
-				<option value="">{m.games_platforms()}</option>
-				<option value="desktop">{m.games_desktop()}</option>
-				<option value="mobile" disabled={data.version === "2013"}>{m.games_mobile()}</option>
-			</select>
+			<fieldset aria-label={m.games_platforms()} disabled={data.version === "2013"}>
+				<label>
+					<input type="checkbox" name="platform" value="desktop" checked={data.platform !== "mobile"} />
+					{m.games_desktop()}
+				</label>
+				<label>
+					<input type="checkbox" name="platform" value="mobile" checked={data.platform !== "desktop" && data.version !== "2013"} />
+					{m.games_mobile()}
+				</label>
+			</fieldset>
+			{#if data.version === "2013" && data.platform === "desktop"}
+				<input type="hidden" name="platform" value="desktop" />
+			{/if}
 			<select name="version" aria-label={m.place_client_version()} value={data.version}>
 				<option value="">{m.games_versions()}</option>
 				<option value="2016">2016</option>
@@ -65,8 +73,8 @@
 	header { justify-content: space-between; flex-wrap: wrap; padding-bottom: 1.25em; }
 	h1 { font-size: clamp(21px, 3.25vw, 32px); font-weight: 680; gap: .4em; align-items: baseline; letter-spacing: -.03em; }
 	h1 span { font-size: .58em; color: var(--muted); font-weight: 480; letter-spacing: normal; }
-	select {
-		padding: .6em 2.35em .6em .85em;
+	fieldset { display: flex; gap: .4em; }
+	label, select {
 		font-size: .98em;
 		font-weight: 540;
 		background-color: var(--accent1);
@@ -76,8 +84,27 @@
 		min-height: 40px;
 		width: auto;
 	}
-	select:hover { background-color: #282331; color: white; }
-	select:focus-visible { outline: 2px solid var(--link); }
+	select { padding: .6em 2.35em .6em .85em; }
+	label {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: .4em;
+		padding-inline: .8em;
+		cursor: pointer;
+	}
+	label input {
+		width: 1.1em;
+		height: 1.1em;
+		border-radius: .3em;
+		border-color: var(--muted);
+	}
+	label input:checked { background-color: hsl(var(--hue) 85 55); border-color: transparent; }
+	label:has(:checked) { color: white; }
+	fieldset:disabled label, fieldset:disabled input { cursor: default; }
+	fieldset:disabled label:has(input:not(:checked)) { opacity: .45; }
+	fieldset:enabled label:hover, select:hover { background-color: #282331; color: white; }
+	label:has(:focus-visible), select:focus-visible { outline: 2px solid var(--link); }
 	.gallery {
 		display: grid;
 		reading-flow: grid-rows;
@@ -93,6 +120,9 @@
 		.gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: .8em; }
 		header { gap: 1em; }
 		form { width: 100%; flex-wrap: wrap; }
-		select { flex: 1 1 0; min-width: 0; min-height: 42px; font-size: 1em; }
+		fieldset { flex: 1.5 0 auto; }
+		label, select { min-height: 42px; font-size: 1em; }
+		label { flex: 1; padding-inline: .45em; }
+		select { flex: 1 0 auto; padding-inline: .55em 2.25em; }
 	}
 </style>

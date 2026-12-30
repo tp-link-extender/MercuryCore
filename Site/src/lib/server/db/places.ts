@@ -259,6 +259,7 @@ interface GameListing {
 	featured: GamePlace[]
 	places: GamePlace[]
 	regularCount: number
+	total: number
 }
 
 export async function gamesPage(

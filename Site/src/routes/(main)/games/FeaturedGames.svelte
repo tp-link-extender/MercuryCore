@@ -6,9 +6,18 @@
 
 	const { games, first }: { games: PageData["featured"]; first: boolean } = $props()
 	const title = $derived(m.games_featured())
-	let index = $state(0)
+	let selected = $state<number>()
+	const index = $derived(selected ?? games.reduce(
+		(best, game, i) => game.playerCount > games[best].playerCount ? i : best, 0
+	))
+	let outgoing = $state<number>()
 	const previous = $derived((index + games.length - 1) % games.length)
 	const next = $derived((index + 1) % games.length)
+
+	function show(target: number): void {
+		outgoing = index
+		selected = target
+	}
 </script>
 
 <section class={{ first }} aria-label={title}>
@@ -23,16 +32,21 @@
 		</span>
 	{/if}
 	<div class="covers" data-count={games.length}>
+		{#each games as place, i (place.id)}
+			{#if i === index || i === previous || i === next}
+				<PlaceCard
+					{place}
+					position={i === index ? "centre" : i === next ? "right" : "left"}
+					outgoing={i === outgoing} />
+			{/if}
+		{/each}
 		{#if games.length > 2}
-			<PlaceCard place={games[previous]} position="left" />
-			<button class="previous" aria-label={m.home_previous({ section: title })} onclick={() => index = previous}>
+			<button class="previous" aria-label={m.home_previous({ section: title })} onclick={() => show(previous)}>
 				<fa fa-chevron-left aria-hidden="true"></fa>
 			</button>
 		{/if}
-		<PlaceCard place={games[index]} position="centre" />
 		{#if games.length > 1}
-			<PlaceCard place={games[next]} position="right" />
-			<button class="next" aria-label={m.home_next({ section: title })} onclick={() => index = next}>
+			<button class="next" aria-label={m.home_next({ section: title })} onclick={() => show(next)}>
 				<fa fa-chevron-right aria-hidden="true"></fa>
 			</button>
 		{/if}

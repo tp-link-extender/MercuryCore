@@ -23,8 +23,11 @@ IF $positions != $previous {
 LET $visible = $ranked[WHERE (!privateServer OR id IN $owned) AND ($version IS NULL OR clientVersion = $version)];
 LET $regular = $visible[WHERE !featured];
 RETURN {
-	featured: (SELECT * OMIT privateServer, featured FROM $visible WHERE featured),
+	featured: IF $offset = 0 {
+		SELECT * OMIT privateServer, featured FROM $visible WHERE featured
+	} ELSE { [] },
 	places: (SELECT * OMIT privateServer, featured FROM $regular LIMIT $limit START $offset),
-	regularCount: array::len($regular)
+	regularCount: array::len($regular),
+	total: array::len($visible)
 };
 COMMIT TRANSACTION;

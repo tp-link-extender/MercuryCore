@@ -10,8 +10,10 @@ import type { PageServerLoad } from "./$types"
 export const load = (async ({ fetch, url, locals }) => {
 	const { user } = await authorise(locals)
 	const { page, checkPages } = pageQuery(url)
-	const device = url.searchParams.get("platform")
-	const platform = device === "mobile" || device === "desktop" ? device : ""
+	const platforms = url.searchParams.getAll("platform")
+	const desktop = platforms.includes("desktop")
+	const mobile = platforms.includes("mobile")
+	const platform = desktop === mobile ? "" : mobile ? "mobile" : "desktop"
 	const year = url.searchParams.get("version")
 	const version =
 		year === "2016" || (year === "2013" && platform !== "mobile")
@@ -20,7 +22,7 @@ export const load = (async ({ fetch, url, locals }) => {
 
 	const inventory = await placeInventory(fetch, new User(user.id))
 	const owned = inventory.ok ? inventory.value.ids : []
-	const { places, featured, regularCount, pages } = await gamesPage(
+	const { places, featured, total, pages } = await gamesPage(
 		page,
 		owned,
 		platform === "mobile" ? 2016 : Number(version) || null
@@ -45,7 +47,7 @@ export const load = (async ({ fetch, url, locals }) => {
 		pages,
 		places: places.map(card),
 		platform,
-		total: regularCount + featured.length,
+		total,
 		version,
 	}
 }) satisfies PageServerLoad

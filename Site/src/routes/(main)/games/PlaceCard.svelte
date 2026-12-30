@@ -1,6 +1,4 @@
 <script lang="ts">
-	import { prefersReducedMotion } from "svelte/motion"
-	import { fade, fly } from "svelte/transition"
 	import VersionBadge from "#components/VersionBadge.svelte"
 	import { formatNumber } from "#lib/i18n.ts"
 	import { m } from "#lib/paraglide/messages.js"
@@ -10,16 +8,17 @@
 	const {
 		place,
 		position = "tile",
+		outgoing = false,
 	}: {
 		place: PageData["places"][number]
 		position?: "tile" | "centre" | "left" | "right"
+		outgoing?: boolean
 	} = $props()
 
 	const href = $derived(`/place/${place.id}/${encode(place.name)}`)
 	const prefix = $derived(`[${place.clientVersion}] `)
 	const title = $derived(place.name.startsWith(prefix) ? place.name.slice(prefix.length) || place.name : place.name)
 	const side = $derived(position === "left" || position === "right")
-	const duration = $derived(prefersReducedMotion.current || position === "tile" ? 0 : 340)
 
 	function fallback(image: Element): void {
 		if (!(image instanceof HTMLImageElement)) return
@@ -32,38 +31,32 @@
 	}
 </script>
 
-<a {href} class={[position, { side, cover: position !== "tile" }]} aria-label={side ? place.name : undefined}>
+<a {href} class={[position, { side, outgoing, cover: position !== "tile" }]} aria-label={side ? place.name : undefined}>
 	<span class="art">
-		{#key place.id}
-			<img
-				src="{href}/thumbnail/{place.thumbnail}"
-				loading={position === "tile" ? "lazy" : "eager"}
-				onerror={event => fallback(event.currentTarget)}
-				alt=""
-				in:fade={{ duration }}
-				out:fade={{ delay: duration, duration: 0 }} />
-		{/key}
+		<img
+			src="{href}/thumbnail/{place.thumbnail}"
+			loading={position === "tile" ? "lazy" : "eager"}
+			onerror={event => fallback(event.currentTarget)}
+			alt="" />
 		{#if !side}
 			<span class="year"><VersionBadge version={place.clientVersion} discovery /></span>
 		{/if}
 	</span>
-	{#key place.id}
-		<span class="caption" in:fly={{ y: 4, duration }}>
-			<strong>{title}</strong>
-			<span class="creator">{place.owner ? m.games_creator({ username: place.owner }) : m.place_unknown_owner()}</span>
-			<span class="meta">
-				<span>
-					<fa fa-thumbs-up aria-hidden="true"></fa>
-					{place.rating == null ? m.games_no_ratings() : `${formatNumber(Math.floor(place.rating))}%`}
-				</span>
-				<span>
-					<fa fa-user aria-hidden="true"></fa>
-					<span class="sr-only">{m.place_now_playing()}</span>
-					{formatNumber(place.playerCount)}
-				</span>
+	<span class="caption">
+		<strong>{title}</strong>
+		<span class="creator">{place.owner ? m.games_creator({ username: place.owner }) : m.place_unknown_owner()}</span>
+		<span class="meta">
+			<span>
+				<fa fa-thumbs-up aria-hidden="true"></fa>
+				{place.rating == null ? m.games_no_ratings() : `${formatNumber(Math.floor(place.rating))}%`}
+			</span>
+			<span>
+				<fa fa-user aria-hidden="true"></fa>
+				<span class="sr-only">{m.place_now_playing()}</span>
+				{formatNumber(place.playerCount)}
 			</span>
 		</span>
-	{/key}
+	</span>
 </a>
 
 <style>
@@ -122,6 +115,7 @@
 	.cover .meta { color: #eceaf1; }
 	.cover:focus-visible { outline-offset: -3px; border-radius: 12px; }
 	.side { clip-path: inset(0 var(--crop) round 12px); z-index: 1; }
+	.outgoing { z-index: 2; }
 	.side img { filter: brightness(.72); }
 	.side .art::before { inset-inline: var(--crop); width: auto; }
 	.side .art::after { background: linear-gradient(0deg, #08070ef5, #08070ebf 22%, transparent 57%); }
@@ -130,6 +124,16 @@
 	.side .meta { gap: .65em; }
 	.left { transform: translateX(calc(-1 * var(--shift))) rotateY(15deg) scale(.85); }
 	.right { transform: translateX(var(--shift)) rotateY(-15deg) scale(.85); }
+	@media (prefers-reduced-motion: no-preference) {
+		.cover {
+			--ease: cubic-bezier(.22, .75, .24, 1);
+			transition: transform .5s var(--ease), clip-path .5s var(--ease);
+		}
+		.cover img { transition: filter .36s ease; }
+		@starting-style {
+			.side { transform: scale(.85); }
+		}
+	}
 	.left .caption { left: var(--crop); }
 	.right .caption { right: var(--crop); }
 	.side:focus-visible .art::before { outline: 3px solid var(--link); outline-offset: -3px; border-radius: 12px; }
