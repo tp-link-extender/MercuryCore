@@ -39,6 +39,10 @@ declare global {
 	type RemoteFormInput = RFI
 
 	namespace App {
+		interface PageState {
+			joinPlaceId?: string
+		}
+
 		interface Locals {
 			// The locale Paraglide resolved for this request in hooks.server.ts
 			locale: Locale

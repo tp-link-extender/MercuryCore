@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { onDestroy } from "svelte"
 	import fade from "#lib/fade.ts"
-	import { type LauncherPlatform, launcherFiles } from "#lib/launcher.ts"
+	import { type LauncherPlatform, launcherFiles, quickPlayPath } from "#lib/launcher.ts"
 	import { m } from "#lib/paraglide/messages.js"
+	import { goto } from "$app/navigation"
 	import { PlaceLauncher } from "../routes/(main)/place/[id]/[name]/launcher.svelte"
 
 	const { data, place, owner, gamePage = false }: {
@@ -25,6 +26,16 @@
 		launcher.joinPlace()
 	}
 
+	function play(event: MouseEvent): void {
+		const path = gamePage ? undefined : quickPlayPath(navigator.userAgent, place)
+		if (!path) {
+			launcher.joinPlace()
+			return
+		}
+		event.preventDefault()
+		goto(path, { state: { joinPlaceId: String(place.id) } })
+	}
+
 	const download = $derived(launcherFiles[data.launcher === "other" ? "windows" : data.launcher])
 	const message = $derived.by((): string => {
 		const { name } = place
@@ -40,7 +51,7 @@
 	})
 </script>
 
-<button type="button" onclick={launcher.joinPlace} class={["btn btn-primary", gamePage ? "launch" : "quick"]} popovertarget={id} popovertargetaction="show">
+<button type="button" onclick={play} class={["btn btn-primary", gamePage ? "launch" : "quick"]} popovertarget={id} popovertargetaction="show">
 	<fa class="fa-play" aria-hidden="true"></fa>
 	{m.home_play()}
 </button>

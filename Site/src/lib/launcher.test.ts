@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { downloadOrder, launcherPlatform } from "./launcher.ts"
+import { downloadOrder, launcherPlatform, quickPlayPath } from "./launcher.ts"
 
 const windowsChrome =
 	"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
@@ -11,6 +11,17 @@ const androidChrome =
 	"Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36"
 const chromeOs =
 	"Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+
+test("only the Android Client needs the place URL before quick play", () => {
+	const place = { id: 42, name: "Race / Track" }
+	for (const agent of [
+		"ROBLOX Android App 2.0 Hybrid()",
+		"MercuryAndroid/108",
+	])
+		expect(quickPlayPath(agent, place)).toBe("/place/42/Race-Track")
+	for (const agent of [androidChrome, windowsChrome, linuxFirefox, macSafari])
+		expect(quickPlayPath(agent, place)).toBeUndefined()
+})
 
 describe("launcherPlatform", () => {
 	test("finds Windows", () => {

@@ -1,3 +1,14 @@
+import { encode } from "./urlName.ts"
+
+/** The Android Client reads the place ID from the WebView URL when it handles a launch. */
+export const quickPlayPath = (
+	userAgent: string,
+	place: { id: number | string; name: string }
+): string | undefined =>
+	/\b(?:ROBLOX Android App|MercuryAndroid\/)/.test(userAgent)
+		? `/place/${place.id}/${encode(place.name)}`
+		: undefined
+
 /** The platform a visitor's browser runs on, as far as the launcher downloads are concerned. */
 export type LauncherPlatform = "android" | "linux" | "windows" | "other"
 

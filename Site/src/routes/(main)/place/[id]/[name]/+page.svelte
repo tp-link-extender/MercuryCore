@@ -15,11 +15,13 @@
 	import { type Likeable, likePercentage, vote } from "#lib/like2.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { tabLabel } from "#lib/tabLabel.ts"
+	import { afterNavigate } from "$app/navigation"
+	import { page } from "$app/state"
 	import PlaceCard from "../../../games/PlaceCard.svelte"
+	import type { PageData } from "./$types"
 	import { featurePlaceForm } from "./feature.remote"
 	import { likePlaceForm } from "./like.remote"
 	import ServerList from "./ServerList.svelte"
-	import type { PageData } from "./$types"
 
 	const { data }: { data: PageData } = $props()
 	const { place, user, activity } = $derived(data)
@@ -37,6 +39,11 @@
 	const percentage = $derived(rated ? likePercentage(votes.likeCount, votes.dislikeCount) : 0)
 	let play = $state<Play>()
 	let tabData = $state(untrack(() => TabData(data.url, ["About", "Servers", "Passes", "Badges"])))
+
+	afterNavigate(({ type, shallow }) => {
+		if (type === "goto" && !shallow && page.state.joinPlaceId === String(place.id))
+			play?.joinPlace()
+	})
 
 	function pulse(event: MouseEvent): void {
 		if (!(event.currentTarget instanceof HTMLElement) || matchMedia("(prefers-reduced-motion: reduce)").matches) return
