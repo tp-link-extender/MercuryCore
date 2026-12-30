@@ -89,7 +89,7 @@
 	<h1>{m.nav_character()}</h1>
 	<div class="workspace">
 		<section aria-label={m.asset_your_character()}>
-			<ModelPreview {image} {model} alt={m.asset_your_character()} {busy} initial3D />
+			<ModelPreview {image} {model} alt={m.asset_your_character()} {busy} />
 			<button class="regenerate" disabled={busy} onclick={() => run(() => regenerate())}>
 				<fa fa-rotate class={[{ "animate-spin": busy }]}></fa>{busy
 					? m.asset_regenerating()
