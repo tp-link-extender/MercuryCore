@@ -225,6 +225,8 @@ DEFINE TABLE OVERWRITE place SCHEMAFULL TYPE NORMAL;
 	DEFINE FIELD OVERWRITE publicationHash ON place TYPE option<string>;
 	DEFINE FIELD OVERWRITE runtimeTicket ON place TYPE option<string>;
 	DEFINE FIELD OVERWRITE storeLaunch ON place TYPE option<string>;
+	DEFINE FIELD OVERWRITE purgeToken ON place TYPE option<string>;
+	DEFINE FIELD OVERWRITE purgeUntil ON place TYPE option<datetime>;
 	DEFINE FIELD OVERWRITE storeKeys ON place TYPE option<int>;
 	DEFINE FIELD OVERWRITE storeBytes ON place TYPE option<int>;
 	DEFINE FIELD OVERWRITE storeRevision ON place TYPE option<int>;

@@ -6,12 +6,34 @@ import {
 	sortedResponse,
 	validateStoreValue,
 } from "../dataStore.ts"
+import cancelPurge from "./dataStores/cancelPurge.surql"
 import close from "./dataStores/close.surql"
 import get from "./dataStores/get.surql"
+import purge from "./dataStores/purge.surql"
+import reservePurge from "./dataStores/reservePurge.surql"
 import sorted from "./dataStores/sorted.surql"
 import descending from "./dataStores/sortedDescending.surql"
 import write from "./dataStores/write.surql"
-import { dbQuery, txValue } from "./query.ts"
+import { dbQuery, dbQueryOne, txValue } from "./query.ts"
+
+export const reserveSavedData = (
+	id: number,
+	name: string
+): Promise<string | undefined> => dbQueryOne<string>(reservePurge, { id, name })
+
+export async function cancelSavedDataPurge(
+	id: number,
+	purgeId: string
+): Promise<void> {
+	await dbQuery(cancelPurge, { id, purgeId })
+}
+
+export const purgeSavedData = async (
+	id: number,
+	name: string,
+	purgeId: string
+): Promise<boolean> =>
+	txValue(await dbQuery<boolean[]>(purge, { id, name, purgeId })) === true
 
 interface WriteResult {
 	currentValue?: string

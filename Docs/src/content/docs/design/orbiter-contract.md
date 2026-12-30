@@ -26,9 +26,10 @@ The key also guards the Site's `GET /game/{id}` place-file route and `GET /game/
 ## Private listener (Site calls the Orbiter)
 
 - `POST /render/{id}`: starts a render. The body is the render loadscript as `text/plain`, at most 8 MiB. The Site fills in `PING_URL` as `http://127.0.0.1:64990/ping/{id}`, the loopback callback. Responds `202` with an empty body once the render is accepted.
-- `GET /gameservers`: lists current gameservers. Responds `200` with `[[placeId, {"pid": number, "startTime": number, "status": number}], ...]`. `status` is `0` closed, `1` starting, `2` running. The Site reads only `pid` and `startTime`.
+- `GET /gameservers`: lists current gameservers. Responds `200` with `[[placeId, {"pid": number, "startTime": number, "status": number}], ...]`. `status` is `0` closed, `1` starting, `2` running. Before saved data is purged, the Site checks that every entry for the place has closed.
 - `PUT /gameserver/{placeId}?engine=studio|rcc`: starts a gameserver. `engine` defaults to the Orbiter's `DEFAULT_ENGINE`. Responds `202` when started. If the gameserver is already running, responds `202` too, so that 2 players starting the same place at once do not see an error.
 - `DELETE /gameserver/{placeId}`: closes a gameserver. Idempotent. Responds `204` whether or not it existed.
+- `DELETE /gameserver/{placeId}/drain`: required before purging a game's saved data. Pending starts are cancelled and the Orbiter waits for Studio to exit or RCC to acknowledge closure. A `204` confirms shutdown, including when no server exists. If shutdown cannot be verified, then the purge is refused. The Site reserves the place against new runtime credentials for up to 60 seconds and allows 35 seconds for the Orbiter's 30-second drain. Deploy the Orbiter first. The Site never falls back to the ordinary close route.
 
 Gameserver ids are decimal integers. Render ids are SurrealDB record ids, validated by the Orbiter as `[A-Za-z0-9_-]`, 1 to 64 characters.
 

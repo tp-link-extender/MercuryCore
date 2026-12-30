@@ -49,6 +49,7 @@ export async function ownedPlace(
 ): Promise<{
 	place: PlaceSettings
 	placeId: number
+	isOwner: boolean
 	user: SessionUser
 }> {
 	const { fetch: f, locals } = getRequestEvent()
@@ -63,5 +64,5 @@ export async function ownedPlace(
 	if (!owns.ok) error(500, economyConnFailedMessage())
 	if (!owns.value && user.permissionLevel < 4) error(403, forbidden)
 
-	return { place, placeId, user }
+	return { isOwner: owns.value, place, placeId, user }
 }

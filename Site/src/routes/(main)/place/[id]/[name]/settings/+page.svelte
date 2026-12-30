@@ -11,6 +11,7 @@
 	import DataForm from "./Data.svelte"
 	import NetworkForm from "./Network.svelte"
 	import PrivacyForm from "./Privacy.svelte"
+	import SavedData from "./SavedData.svelte"
 	import ViewForm from "./View.svelte"
 	import "./settings.css"
 
@@ -33,6 +34,9 @@
 			<NetworkForm {data} />
 			{#if tabData.currentTab === "Servers"}
 				<ServerList place={data} manage />
+				{#if data.isOwner}
+					<SavedData {data} />
+				{/if}
 			{/if}
 		</Tab>
 		<Tab bind:tabData keepMounted><PrivacyForm {data} /></Tab>

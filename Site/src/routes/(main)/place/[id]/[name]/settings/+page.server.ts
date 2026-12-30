@@ -9,11 +9,15 @@ import type { PageServerLoadEvent } from "./$types"
 
 export async function load({ params }: PageServerLoadEvent) {
 	if (!assetRegex.test(params.id)) error(404, m.place_not_found())
-	const { place } = await ownedPlace(params.id, m.place_view_forbidden())
+	const { place, isOwner } = await ownedPlace(
+		params.id,
+		m.place_view_forbidden()
+	)
 
 	return {
 		...place,
 		clientVersions,
+		isOwner,
 		slug: encode(place.name),
 		thumbnail:
 			Number(params.id) % config.Images.DefaultPlaceThumbnails.length,

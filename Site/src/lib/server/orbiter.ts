@@ -5,6 +5,7 @@ import type { ReturnErr, ReturnValue } from "./economy"
 interface Gameserver {
 	pid: number
 	startTime: number
+	status?: number
 }
 
 type GameserverId = [number, Gameserver]
@@ -13,6 +14,8 @@ const bearer = (): HeadersInit => ({ Authorization: `Bearer ${ORBITER_KEY}` })
 
 // Listing and closing local gameservers should not stall a page or a completed publication.
 const gameserverTimeout = 5e3
+// Allow the Orbiter's 30-second drain to finish within the 60-second purge reservation.
+const drainTimeout = 35e3
 
 /**
  * The message in an Orbiter error response: its JSON `error` field, or the raw body if it isn't JSON.
@@ -63,16 +66,15 @@ async function fetchGameserver(
 	f: typeof globalThis.fetch,
 	path: string,
 	method: "PUT" | "DELETE",
-	expectedStatus: number
+	expectedStatus: number,
+	timeout = gameserverTimeout
 ): Promise<ReturnErr> {
 	try {
 		const res = await f(`${config.Orbiter.PrivateURL}/${path}`, {
 			headers: bearer(),
 			method,
 			signal:
-				method === "DELETE"
-					? AbortSignal.timeout(gameserverTimeout)
-					: undefined,
+				method === "DELETE" ? AbortSignal.timeout(timeout) : undefined,
 		})
 		if (!res.ok) return { msg: await errorMessage(res), ok: false }
 		if (res.status !== expectedStatus)
@@ -103,6 +105,15 @@ export const startGameserver = (
 
 export const closeGameserver = (f: typeof globalThis.fetch, placeId: number) =>
 	fetchGameserver(f, `gameserver/${placeId}`, "DELETE", 204)
+
+export const drainGameserver = (f: typeof globalThis.fetch, placeId: number) =>
+	fetchGameserver(
+		f,
+		`gameserver/${placeId}/drain`,
+		"DELETE",
+		204,
+		drainTimeout
+	)
 
 // The update has already committed, so a shutdown failure must not report a failed save.
 export async function closeAfterPlaceUpdate(
