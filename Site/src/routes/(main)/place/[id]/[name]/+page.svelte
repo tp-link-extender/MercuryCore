@@ -15,6 +15,7 @@
 	import { type Likeable, likePercentage, vote } from "#lib/like2.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { tabLabel } from "#lib/tabLabel.ts"
+	import { tooltip } from "#lib/ui/tooltip.ts"
 	import { afterNavigate } from "$app/navigation"
 	import { page } from "$app/state"
 	import PlaceCard from "../../../games/PlaceCard.svelte"
@@ -62,7 +63,14 @@
 	<div class="identity">
 		<img class="icon" src="{href}/icon?{ticket}v={place.iconVersion ?? ''}" alt="" />
 		<div class="min-w-0">
-			<h1>{title}</h1>
+			<h1>
+				{#if place.featured}
+					<span class="featured-star" role="img" aria-label={m.games_featured()} {@attach tooltip}>
+						<fa fa-star aria-hidden="true"></fa>
+					</span>
+				{/if}
+				{title}
+			</h1>
 			{#if place.ownerUser}
 				<a class="author" href="/user/{place.ownerUser.username}">
 					<User user={place.ownerUser} size="1.8em" image />
@@ -195,6 +203,7 @@
 	.identity { grid-area: identity; display: flex; align-items: start; padding-left: 1em; gap: 1.1em; }
 	.icon { width: 7.45em; aspect-ratio: 1; flex: none; border-radius: 1em; margin-top: -3.35em; position: relative; box-shadow: 0 0 0 4px var(--background); }
 	h1 { font-size: clamp(21px, 2.62vw, 28px); font-weight: 700; letter-spacing: -.035em; line-height: 1.25; overflow-wrap: anywhere; }
+	.featured-star { display: inline-flex; vertical-align: .1em; font-size: .68em; color: #ac81ff; cursor: help; }
 	.author { display: inline-flex; align-items: center; gap: .55em; color: var(--light-text); padding-top: .55em; text-decoration: none; overflow-wrap: anywhere; }
 	.author:hover { color: var(--link); }
 	.launch { grid-area: launch; display: grid; grid-template-columns: 1fr 46px; align-content: start; gap: .65em; }
