@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { untrack } from "svelte"
-	import { prefersReducedMotion } from "svelte/motion"
 	import Carousel from "#components/Carousel.svelte"
 	import EllipsisMenu from "#components/EllipsisMenu.svelte"
 	import FormIssues from "#components/forms/FormIssues.svelte"
@@ -10,11 +9,8 @@
 	import Tab from "#components/Tab.svelte"
 	import TabData from "#components/TabData.ts"
 	import TabNav from "#components/TabNav.svelte"
-	import Time from "#components/Time.svelte"
 	import User from "#components/User.svelte"
-	import { formatDate, formatNumber } from "#lib/i18n.ts"
 	import { compatibleDevice } from "#lib/launcher.ts"
-	import { type Likeable, likePercentage, vote } from "#lib/like2.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { placeTitle } from "#lib/placeTitle.ts"
 	import { tabLabel } from "#lib/tabLabel.ts"
@@ -23,9 +19,11 @@
 	import { page } from "$app/state"
 	import PlaceCard from "../../../games/PlaceCard.svelte"
 	import type { PageData } from "./$types"
+	import About from "./About.svelte"
 	import { featurePlaceForm } from "./feature.remote"
 	import { likePlaceForm } from "./like.remote"
 	import ServerList from "./ServerList.svelte"
+	import Votes from "./Votes.svelte"
 
 	const { data }: { data: PageData } = $props()
 	const { place, user, activity } = $derived(data)
@@ -37,9 +35,6 @@
 	const canPlay = $derived(!place.joinsDisabled || user.permissionLevel >= 3)
 	const feature = $derived(featurePlaceForm.for(place.id))
 	const like = $derived(likePlaceForm.for(place.id))
-	let votes = $derived<Likeable & { dislikeCount: number; likeCount: number }>(data.place)
-	const rated = $derived(votes.likeCount + votes.dislikeCount > 0)
-	const percentage = $derived(rated ? likePercentage(votes.likeCount, votes.dislikeCount) : 0)
 	let play = $state<Play>()
 	let tabData = $state(untrack(() => TabData(data.url, ["About", "Servers", "Passes", "Badges"])))
 
@@ -47,15 +42,6 @@
 		if (type === "goto" && !shallow && page.state.joinPlaceId === String(place.id))
 			play?.joinPlace()
 	})
-
-	function pulse(event: MouseEvent): void {
-		if (!(event.currentTarget instanceof HTMLElement) || prefersReducedMotion.current) return
-		event.currentTarget.animate([
-			{ boxShadow: "0 0 0 1px #ac81ff00" },
-			{ boxShadow: "0 0 0 1px #ac81ff", offset: .32 },
-			{ boxShadow: "0 0 0 1px #ac81ff00" },
-		], { duration: 390, easing: "ease-in-out" })
-	}
 </script>
 
 <Head name={data.siteName} title={place.name} />
@@ -111,58 +97,14 @@
 				</ul>
 			</EllipsisMenu>
 		</div>
-		<form class="votes" {...like.enhance(({ fields, submit }) =>
-			vote(votes, fields.value().action, (voted = data.place) => (votes = voted), submit)
-		)}>
-			<input {...like.fields.id.as("hidden", place.id)} />
-			<input {...like.fields.privateTicket.as("hidden", place.privateTicket)} />
-			<button {...like.fields.action.as("submit", votes.likes ? "unlike" : "like")}
-				onclick={pulse} disabled={!!like.pending} aria-pressed={votes.likes}
-				aria-label="{votes.likes ? m.comment_unlike() : m.comment_like()} · {m.place_like_count({ count: votes.likeCount })}">
-				<fa fa-thumbs-up aria-hidden="true"></fa>{formatNumber(votes.likeCount)}
-			</button>
-			<div class="rating" aria-live="polite">
-				{rated ? `${formatNumber(Math.floor(percentage))}%` : m.games_no_ratings()}
-				<div class={{ rated }}><div style:width="{percentage}%"></div></div>
-			</div>
-			<button {...like.fields.action.as("submit", votes.dislikes ? "undislike" : "dislike")}
-				onclick={pulse} disabled={!!like.pending} aria-pressed={votes.dislikes}
-				aria-label="{votes.dislikes ? m.comment_undislike() : m.comment_dislike()} · {m.place_dislike_count({ count: votes.dislikeCount })}">
-				<fa fa-thumbs-down aria-hidden="true"></fa>{formatNumber(votes.dislikeCount)}
-			</button>
-		</form>
+		<Votes place={data.place} />
 	</div>
 	<div class="content">
 		{#if canFeature}<FormIssues formData={feature} />{/if}
 		<FormIssues formData={like} />
 		<TabNav bind:tabData compact labelForTab={tabLabel} />
 		<Tab bind:tabData>
-			<div class="insights">
-				<div><fa fa-clock aria-hidden="true"></fa>{m.place_week({ minutes: formatNumber(activity.minutes) })}</div>
-				<div>
-					{#if activity.friendCount}
-						<span class={["faces", { over: activity.friendCount > 3 }]}>
-							{#each activity.friends as friend}
-								<img src="/api/avatar/{friend.username}" alt={friend.username} />
-							{/each}
-							{#if activity.friendCount > 3}<b>+{formatNumber(activity.friendCount - 3)}</b>{/if}
-						</span>
-					{/if}
-					{m.place_friends_played({ count: activity.friendCount })}
-				</div>
-			</div>
-			<section class="description">
-				<h2>{m.studio_description()}</h2>
-				<p>{place.description ?? ""}</p>
-			</section>
-			<dl>
-				<div><dt>{m.place_version()}</dt><dd>{place.clientVersion}</dd></div>
-				<div><dt>{m.place_playing()}</dt><dd>{formatNumber(place.players.length)}</dd></div>
-				<div><dt>{m.place_visits()}</dt><dd>{formatNumber(activity.visits)}</dd></div>
-				<div><dt>{m.place_created()}</dt><dd>{formatDate(place.created)}</dd></div>
-				<div><dt>{m.place_updated()}</dt><dd><Time date={place.updated} /></dd></div>
-				<div><dt>{m.place_server_size()}</dt><dd>{place.maxPlayers ? formatNumber(place.maxPlayers) : "∞"}</dd></div>
-			</dl>
+			<About {place} {activity} />
 			{#if data.recommended.length}
 				{#key place.id}
 					<Carousel title={m.place_recommended()}>
@@ -217,31 +159,8 @@
 	.menu :global(.btn.text-red-500) { color: #ff7983; }
 	.menu .feature { color: #79b5ff; }
 	.menu a { color: var(--light-text); }
-	.votes { flex-wrap: wrap; grid-column: 1/-1; display: flex; align-items: center; gap: .55em; font-size: .93em; }
-	.votes button { display: inline-flex; align-items: center; justify-content: center; min-width: 4em; height: 2.45em; padding: 0 .5em; gap: .5em; background: var(--accent1); color: var(--idle); border: 0; border-radius: 7px; cursor: pointer; font-weight: 600; transition: color 150ms ease-out, background-color 150ms ease-out; }
-	.votes button:hover { background: #312940; }
-	.votes button[aria-pressed=true] { background: #302241; color: #46d7a7; }
-	.votes button:last-child[aria-pressed=true] { color: #ff7983; }
-	.rating { display: grid; min-width: 3em; flex: 1; text-align: center; gap: 5px; font-size: .9em; font-weight: 600; }
-	.rating > div { background: var(--accent2); height: 4px; border-radius: 4px; overflow: hidden; }
-	.rating .rated { background: #ff6877; }
-	.rating > div > div { background: #46d7a7; height: 100%; transition: width .25s ease; }
 	.content { grid-area: content; display: grid; gap: 1em; grid-template-columns: minmax(0,1fr); }
-	.insights, .insights > div, .faces { display: flex; align-items: center; }
-	.insights { gap: 8px; padding-bottom: 1em; }
-	.insights > div { gap: 9px; background: var(--panel); font-weight: 550; border-radius: 8px; padding: 8px 12px; min-height: 40px; font-size: .92em; }
-	.insights fa { color: var(--idle); }
-	.faces { flex: none; }
-	.faces > * { width: 24px; height: 24px; background: var(--accent1); border-radius: 50%; box-shadow: 0 0 0 1px var(--panel); }
-	.faces > * + * { margin-left: -4px; }
-	.faces.over > img + img { margin-left: -9px; }
-	.faces b { display: grid; place-content: center; font-size: 10px; width: auto; min-width: 24px; padding-inline: 3px; background: #393743; }
-	.description { background: var(--panel); border-radius: 12px; padding: 1.2em; }
 	.game :global(h2) { font-size: 1.25em; font-weight: 660; letter-spacing: -.025em; line-height: 1.3; }
-	.description p { padding: .65em 0 0; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
-	dl { margin: 0; display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); text-align: center; padding: 1.65em 0 2em; gap: 1.3em 0; }
-	dt { color: var(--muted); font-size: .92em; }
-	dd { margin: 0; padding-top: .3em; font-weight: 640; font-variant-numeric: tabular-nums; }
 	.suggestion { width: calc((100% - 36px) / 4); font-size: .9em; }
 	.empty { text-align: center; padding-block: 3em; color: var(--muted); }
 	@media (max-width: 915px) {
@@ -251,7 +170,6 @@
 	@media (max-width: 705px) {
 		.game { width: 93%; }
 		.icon { width: 5.7em; margin-top: -2.6em; }
-		dl { grid-template-columns: repeat(3,minmax(0,1fr)); }
 		.suggestion { width: calc((100% - 24px) / 3); }
 	}
 	@media (max-width: 630px) {
@@ -262,19 +180,11 @@
 		.launch { display: flex; gap: .9em; align-items: center; flex-wrap: wrap; }
 		.options { position: absolute; grid-area: identity; top: 0; right: 0; }
 		.options :global(.dropdown-trigger) { background: transparent; height: 44px; width: 44px; }
-		.votes { justify-content: center; }
-		.votes button { min-height: 44px; min-width: 3.5em; }
-		.rating { min-width: clamp(3.3em,15vw,5.5em); max-width: 6em; }
 		.content { --tab-gap: 0; }
 		.content :global(.horizontal > .item) { flex: 1; text-align: center; }
-		.insights > div { font-size: .88em; padding-inline: 8px; gap: 6px; }
-		.insights { align-items: stretch; }
 		.suggestion { width: calc((100% - 12px) / 2); }
 	}
 	@media (max-width: 355px) {
-		.insights { flex-direction: column; }
 		.icon { width: 4.15em; margin-top: -1.85em; }
-		.votes { gap: 4px; }
-		dd { font-size: .92em; }
 	}
 </style>
