@@ -234,7 +234,6 @@
 <style>
 	.item { max-width: 58rem; --muted: #b6b3c1; }
 	.item :global(fa.text-neutral-600:not(:hover)), .item :global(.text-neutral-5:not(:hover)) { color: #9896a3; }
-	:global(main:has(> .ctnr.item)) { padding-top: 22px; }
 	.description p { padding-bottom: 0; }
 	.description :global(audio) { display: block; margin-top: 12px; }
 	.refresh { color: #c6adff; cursor: pointer; border: 0; background: transparent; }
