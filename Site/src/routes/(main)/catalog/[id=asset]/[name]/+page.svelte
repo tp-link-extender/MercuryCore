@@ -232,14 +232,20 @@
 {/key}
 
 <style>
-	.item { max-width: 58rem; --muted: #b6b3c1; }
+	.item { max-width: 62rem; --muted: #b6b3c1; }
 	.item :global(fa.text-neutral-600:not(:hover)), .item :global(.text-neutral-5:not(:hover)) { color: #9896a3; }
 	.description p { padding-bottom: 0; }
 	.description :global(audio) { display: block; margin-top: 12px; }
 	.refresh { color: #c6adff; cursor: pointer; border: 0; background: transparent; }
 	.refresh:hover { color: var(--light-text); }
 	.refresh:disabled { cursor: wait; }
-	.hero { display: grid; grid-template-columns: 39% minmax(0, 1fr); gap: 2rem; padding-bottom: 2.25rem; }
+	.hero {
+		display: grid;
+		/* Keep room for the item details and gap as the preview grows. */
+		grid-template-columns: clamp(39%, 100% - 33.75rem, 26.25rem) minmax(0, 1fr);
+		gap: 2rem;
+		padding-bottom: 2.25rem;
+	}
 	.details {
 		display: grid;
 		align-content: start;
