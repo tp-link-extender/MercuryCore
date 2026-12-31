@@ -69,9 +69,9 @@ const schema = type({
 	"copies?": "number.integer",
 	"deadline?": "string",
 	"description?": "string <= 1000",
+	"forSale?": "boolean",
 	"limited?": "boolean",
 	name: assetNameTest,
-	"offsale?": "boolean",
 	price: assetPriceSchema,
 	type: type
 		.enumerated(...Object.values(types))
@@ -152,7 +152,7 @@ export const formData: ClientForm<typeof schema.inferIn> = form(
 			limited,
 			copies,
 			deadline,
-			offsale,
+			forSale = false,
 			uploadAs,
 			uploader,
 		},
@@ -161,7 +161,6 @@ export const formData: ClientForm<typeof schema.inferIn> = form(
 		const { fetch: f, locals } = getRequestEvent()
 		const { user } = await authorise(locals, 3)
 
-		const forSale = !offsale
 		const end = saleDeadline(deadline)
 		if (
 			(limited || copies != null || deadline) &&

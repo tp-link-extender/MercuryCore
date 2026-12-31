@@ -30,6 +30,9 @@
 		)
 	)
 
+	// A non-enhanced submission omits an unchecked checkbox.
+	const forSaleDefault = !formData.fields.allIssues()?.length
+
 	// for packages: uploads to include in the package
 	let assets = $state<AssetEntry[]>([])
 	let isPackage = $derived(formData.fields.type.value() === "Package")
@@ -78,7 +81,7 @@
 				max={maxAssetPrice}
 				label={m.develop_asset_price()}
 				type="number" />
-			<Input {formData} name="offsale" type="checkbox" label={m.catalog_offsale()} />
+			<Input {formData} name="forSale" type="checkbox" label={m.develop_asset_for_sale()} defaultValue={forSaleDefault} />
 			<Input {formData} name="uploadAs" type="checkbox" label={m.admin_upload_as()} />
 			{#if formData.fields.uploadAs.value()}
 				{const uploaderName = $derived(formData.fields.uploader.as("text").name)}
