@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { isHttpError } from "@sveltejs/kit"
 	import Head from "#components/Head.svelte"
-	import ModelPreview from "#components/ModelPreview.svelte"
 	import Pagination from "#components/Pagination.svelte"
 	import { activeTab, linkedTabData } from "#components/TabData.ts"
 	import TabNav from "#components/TabNav.svelte"
@@ -17,6 +16,7 @@
 	import { changeOutfit, equip, paint, regenerate, unequip } from "./character.remote"
 	import { emptyMessage } from "./emptyMessage.ts"
 	import Outfits from "./Outfits.svelte"
+	import Preview from "./Preview.svelte"
 	import type { Asset } from "./wardrobe.ts"
 	import { equippedItems, groups, itemsIn, wornItems } from "./wardrobe.ts"
 
@@ -88,34 +88,9 @@
 <div class="character light-text">
 	<h1>{m.nav_character()}</h1>
 	<div class="workspace">
-		<section aria-label={m.asset_your_character()}>
-			<ModelPreview {image} {model} alt={m.asset_your_character()} {busy} />
-			<button class="regenerate" disabled={busy} onclick={() => run(() => regenerate())}>
-				<fa fa-rotate class={[{ "animate-spin": busy }]}></fa>{busy
-					? m.asset_regenerating()
-					: m.asset_regenerate()}
-			</button>
-			{#if message}<p class="error" role="alert">{message}</p>{/if}
-			<div class="flex justify-between items-center pt-5.5 pb-3">
-				<h2>{m.character_wearing()}<span>{wearing.length}</span></h2>
-				{#if wearing.length}
-					<button
-						class="clear"
-						disabled={busy}
-						onclick={() => run(() => changeOutfit({ action: "clear" }))}
-					>
-						{m.character_clear()}
-					</button>
-				{/if}
-			</div>
-			<div class="thumbs">
-				{#each wearing as asset (asset.id)}
-					<AvatarItem {asset} {select} {busy} worn />
-				{:else}
-					<p class="empty">{m.character_no_items()}</p>
-				{/each}
-			</div>
-		</section>
+		<Preview {image} {model} {wearing} {busy} {message} {select}
+			onregenerate={() => run(() => regenerate())}
+			onclear={() => run(() => changeOutfit({ action: "clear" }))} />
 		<section class="wardrobe" data-sveltekit-reset="false" aria-label={m.character_wardrobe()}>
 			<h2>{m.character_wardrobe()}</h2>
 			<TabNav
@@ -206,12 +181,6 @@
 		letter-spacing: -0.55px;
 		line-height: 1.4;
 	}
-	h2 span {
-		color: #bbb8c6;
-		font-size: 15px;
-		font-weight: 500;
-		padding-inline-start: 6px;
-	}
 	.wardrobe h2 {
 		padding-bottom: 4px;
 	}
@@ -229,37 +198,6 @@
 		--pill-gap: 5px;
 		--pill-pad: 8px;
 	}
-	.regenerate,
-	.clear {
-		color: #c6adff;
-		font-weight: 550;
-		font-size: 15px;
-		border: none;
-		background: none;
-		padding: 0;
-	}
-	.regenerate {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: 8px;
-		border-radius: 8px;
-		width: 100%;
-		min-height: 45px;
-		margin-top: 12px;
-		background: #242328;
-		transition: background 0.16s;
-	}
-	.regenerate:enabled:hover {
-		background: #39373f;
-	}
-	.clear {
-		font-size: 14px;
-	}
-	.clear:hover {
-		text-decoration: underline;
-	}
-	.thumbs,
 	.items {
 		display: grid;
 		align-items: start;
@@ -272,20 +210,12 @@
 		gap: 17px 0;
 		padding-top: 16px;
 	}
-	.empty,
-	.error {
+	.empty {
 		grid-column: 1/-1;
 		text-align: center;
 		color: #bbb8c6;
 		padding-block: 55px;
 		font-size: 14px;
-	}
-	.error {
-		color: #ff939c;
-		padding-block: 10px;
-	}
-	.thumbs .empty {
-		padding-block: 14px;
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.panel {
@@ -304,13 +234,6 @@
 		}
 		.character :global(h2) {
 			font-size: 18px;
-		}
-		.clear {
-			font-size: 13px;
-			white-space: nowrap;
-		}
-		.thumbs {
-			grid-template-columns: repeat(4, minmax(0, 1fr));
 		}
 	}
 	@media (max-width: 767px) {
@@ -331,15 +254,6 @@
 		}
 		.categories {
 			padding-top: 9px;
-		}
-		.regenerate {
-			margin-top: 10px;
-			min-height: 44px;
-			font-size: 14px;
-		}
-		.thumbs {
-			grid-template-columns: repeat(6, minmax(0, 1fr));
-			gap: 8px;
 		}
 		.items {
 			grid-template-columns: repeat(3, minmax(0, 30%));
