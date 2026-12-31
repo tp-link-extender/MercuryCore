@@ -28,7 +28,13 @@ interface Model {
 export interface ModelViewer {
 	dispose(): void
 	load(url: string, signal: AbortSignal, item?: boolean): Promise<void>
+	setActive(active: boolean): void
 }
+
+const initialYaw = Math.PI + 0.46
+const initialPitch = 0.418
+const fullTurn = Math.PI * 2
+const turnDuration = 24_000
 
 // The 2016 thumbnail renderer shades display RGB with neutral ambient light, a 14:00 sun, and a weaker fill from the opposite direction.
 function previewMaterial(source: MeshStandardMaterial): ShaderMaterial {
@@ -203,9 +209,57 @@ export function createModelViewer(canvas: HTMLCanvasElement): ModelViewer {
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
 	const clamp = (v: number, min: number, max: number): number =>
 		Math.min(max, Math.max(min, v))
-	let yaw = 0
-	let pitch = 0
+	let yaw = initialYaw
+	let pitch = initialPitch
 	let zoom = 1
+	const points = new Map<number, PointerEvent>()
+	const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)")
+	let active = false
+	let idleTimer: number | undefined
+	let animate: ((now: number) => boolean) | undefined
+
+	function beginOrbit(): void {
+		const start = performance.now()
+		// Return along the shortest arc, even after dragging through several turns.
+		const angle = yaw - initialYaw
+		const yawOffset = Math.atan2(Math.sin(angle), Math.cos(angle))
+		const pitchOffset = pitch - initialPitch
+		const zoomOffset = zoom - 1
+		const duration = yawOffset || pitchOffset || zoomOffset ? 600 : 0
+		let lastTick = -1
+		animate = (now): boolean => {
+			const elapsed = Math.max(0, now - start)
+			if (elapsed < duration) {
+				const t = elapsed / duration
+				const remaining = 1 - t * t * (3 - 2 * t)
+				yaw = initialYaw + yawOffset * remaining
+				pitch = initialPitch + pitchOffset * remaining
+				zoom = 1 + zoomOffset * remaining
+				return true
+			}
+			// Limit idle GPU work to 30 frames per second, independent of refresh rate.
+			const spinning = elapsed - duration
+			const tick = Math.floor((spinning * 30) / 1000)
+			if (tick === lastTick) return false
+			lastTick = tick
+			yaw =
+				initialYaw +
+				((spinning % turnDuration) / turnDuration) * fullTurn
+			pitch = initialPitch
+			zoom = 1
+			return true
+		}
+		schedule()
+	}
+	function restartIdle(): void {
+		window.clearTimeout(idleTimer)
+		animate = undefined
+		if (!active || points.size || document.hidden || reducedMotion.matches)
+			return
+		idleTimer = window.setTimeout(beginOrbit, 3000)
+	}
+	document.addEventListener("visibilitychange", restartIdle, { signal })
+	reducedMotion.addEventListener("change", restartIdle, { signal })
 	function positionCamera({ target, extent, item }: Model): void {
 		const distance = extent * (item ? 2.1 : 0.99)
 		camera.position
@@ -213,10 +267,14 @@ export function createModelViewer(canvas: HTMLCanvasElement): ModelViewer {
 			.add(target)
 		camera.lookAt(target)
 	}
-	function draw(): void {
+	function draw(now: number): void {
 		frame = 0
 		const { clientWidth: w, clientHeight: h } = canvas
 		if (!w || !h || !model || signal.aborted) return
+		if (animate) {
+			schedule()
+			if (!animate(now)) return
+		}
 		const { scene, item } = model
 		camera.zoom = zoom * model.baseZoom * Math.min(1, w / h)
 		camera.setViewOffset(w, h, 0, item ? 0 : -h * 0.046, w, h)
@@ -227,18 +285,19 @@ export function createModelViewer(canvas: HTMLCanvasElement): ModelViewer {
 		if (!frame && !signal.aborted) frame = requestAnimationFrame(draw)
 	}
 	function reset(): void {
-		yaw = Math.PI + 0.46
-		pitch = 0.418
+		yaw = initialYaw
+		pitch = initialPitch
 		zoom = 1
+		restartIdle()
 		schedule()
 	}
-	const points = new Map<number, PointerEvent>()
 	canvas.addEventListener(
 		"pointerdown",
 		event => {
 			if (event.button !== 0) return
 			canvas.setPointerCapture(event.pointerId)
 			points.set(event.pointerId, event)
+			restartIdle()
 		},
 		{ signal }
 	)
@@ -279,15 +338,17 @@ export function createModelViewer(canvas: HTMLCanvasElement): ModelViewer {
 		},
 		{ signal }
 	)
-	canvas.addEventListener(
-		"lostpointercapture",
-		event => points.delete(event.pointerId),
-		{ signal }
-	)
+	function release(event: PointerEvent): void {
+		if (points.delete(event.pointerId)) restartIdle()
+	}
+	canvas.addEventListener("pointerup", release, { signal })
+	canvas.addEventListener("pointercancel", release, { signal })
+	canvas.addEventListener("lostpointercapture", release, { signal })
 	canvas.addEventListener(
 		"wheel",
 		event => {
 			if (event.ctrlKey || event.metaKey) return
+			restartIdle()
 			const next = clamp(
 				zoom * Math.exp(-event.deltaY * 0.0018),
 				0.75,
@@ -306,8 +367,9 @@ export function createModelViewer(canvas: HTMLCanvasElement): ModelViewer {
 		event => {
 			switch (event.key) {
 				case "Home":
+					event.preventDefault()
 					reset()
-					break
+					return
 				case "ArrowLeft":
 					yaw += Math.PI / 8
 					break
@@ -324,6 +386,7 @@ export function createModelViewer(canvas: HTMLCanvasElement): ModelViewer {
 					return
 			}
 			event.preventDefault()
+			restartIdle()
 			schedule()
 		},
 		{ signal }
@@ -337,6 +400,7 @@ export function createModelViewer(canvas: HTMLCanvasElement): ModelViewer {
 	return {
 		dispose(): void {
 			lifetime.abort()
+			window.clearTimeout(idleTimer)
 			resize.disconnect()
 			cancelAnimationFrame(frame)
 			model?.dispose()
@@ -345,8 +409,7 @@ export function createModelViewer(canvas: HTMLCanvasElement): ModelViewer {
 		},
 		async load(url, request, item = false): Promise<void> {
 			if (url === source && model?.item === item) {
-				if (item) reset()
-				else schedule()
+				reset()
 				return
 			}
 			const next = await readModel(url, request, item)
@@ -364,6 +427,10 @@ export function createModelViewer(canvas: HTMLCanvasElement): ModelViewer {
 				positionCamera(model)
 				fitItem(model, camera, renderer)
 			}
+		},
+		setActive(value): void {
+			active = value
+			restartIdle()
 		},
 	}
 }

@@ -21,6 +21,7 @@
 	let canvas: HTMLCanvasElement
 	let viewer: ModelViewer | undefined
 	let pending: { source: typeof model; attempt: number; result: Promise<string | undefined> } | undefined
+	let seen = $state(false)
 	let visible = $state(false)
 	let lost = $state(false)
 	const hintId = $props.id()
@@ -33,9 +34,8 @@
 
 	onMount(() => {
 		const observer = new IntersectionObserver(entries => {
-			if (!entries.some(entry => entry.isIntersecting)) return
-			visible = true
-			observer.disconnect()
+			visible = entries[entries.length - 1].isIntersecting
+			if (visible) seen = true
 		})
 		observer.observe(canvas)
 		const fallback = (): void => {
@@ -55,7 +55,7 @@
 		const attempt = retry
 		ready = false
 		failed = lost
-		if (lost || !enabled || !source || !visible) return
+		if (lost || !enabled || !source || !seen) return
 		if (typeof WebGL2RenderingContext === "undefined") {
 			failed = true
 			return
@@ -88,6 +88,13 @@
 			failed = true
 		})
 		return () => controller.abort()
+	})
+
+	$effect(() => {
+		if (!ready || !visible || !viewer) return
+		const current = viewer
+		current.setActive(true)
+		return () => current.setActive(false)
 	})
 </script>
 
