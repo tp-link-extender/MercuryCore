@@ -5,15 +5,27 @@ const cwd = "../Economy"
 const name = `Economy${process.platform === "win32" ? ".exe" : ""}`
 const path = `${cwd}/${name}`
 
-const startEconomy = async () => {
+async function needsBuild(): Promise<boolean> {
+	const binary = Bun.file(path)
+	if (!(await binary.exists())) return true
+
+	// A stale service can still list sales while missing the route that edits them.
+	const built = binary.lastModified
+	const sources = new Bun.Glob("**/*.{go,mod,sum}")
+	for await (const file of sources.scan({ cwd })) {
+		if (file.endsWith("_test.go")) continue
+		if (Bun.file(`${cwd}/${file}`).lastModified > built) return true
+	}
+	return false
+}
+
+async function startEconomy(): Promise<void> {
 	// Kept on globalThis rather than in this module, for the same reason as the SurrealDB start
 	if (globalThis.mercuryEconomyStarted) return
 	globalThis.mercuryEconomyStarted = true
 
-	if (!(await Bun.file(path).exists())) {
-		console.log(
-			"Economy service does not exist. Attempting to build it with Go..."
-		)
+	if (await needsBuild()) {
+		console.log("Building the Economy service with Go...")
 		try {
 			const exitCode = await Bun.spawn(["go", "build"], { cwd }).exited
 			// a failed build still resolves exited, so it has to be checked rather than caught

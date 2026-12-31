@@ -49,7 +49,7 @@ const schema = type({
 })
 
 const saleSchema = type({
-	add: "number.integer",
+	"add?": "number.integer | undefined",
 	"deadline?": "string",
 	id: "string",
 	revision: "string",
@@ -66,7 +66,7 @@ async function currentSale(
 
 export const saleForm: ClientForm<typeof saleSchema.infer> = form(
 	saleSchema,
-	async ({ id, revision, add, deadline }, issues) => {
+	async ({ id, revision, add = 0, deadline }, issues) => {
 		const { assetId } = await editableAsset(id, "sale")
 		const end = saleDeadline(deadline)
 		if (end == null || add < 0 || !Number.isSafeInteger(add))

@@ -46,7 +46,7 @@
 	)
 	const deadline = $derived(data.sale && data.sale.Deadline > Date.now() ? new Date(data.sale.Deadline).toISOString().slice(0, 16) : "")
 	const stockChanged = $derived(
-		(stock.fields.add.dirty() && stock.fields.add.value() !== 0) ||
+		(stock.fields.add.value() ?? 0) !== 0 ||
 		(stock.fields.deadline.value() ?? deadline) !== deadline
 	)
 	const icon = $derived(rerender.result?.icon ?? `${href}/icon`)
@@ -131,7 +131,7 @@
 					<Form class="settings-form" formData={stock} changed={stockChanged} cancel={m.profile_cancel()} submit={m.asset_save_changes()}>
 						<input {...stock.fields.revision.as("hidden", saleVersion(data.sale))} />
 						<div class="stock">
-							<Input formData={stock} name="add" type="number" min={0} defaultValue={0} required label={m.limited_add()} />
+							<Input formData={stock} name="add" type="number" min={0} placeholder="0" label={m.limited_add()} />
 							<Input formData={stock} name="deadline" type="datetime-local" label={m.limited_deadline()}
 								defaultValue={deadline} />
 						</div>

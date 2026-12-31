@@ -42,6 +42,36 @@ func TestCheckedRestockAfterFinalPurchase(t *testing.T) {
 	}
 }
 
+func TestCheckedDeadlineOnlyEdit(t *testing.T) {
+	l := openTestLedger(t, filepath.Join(t.TempDir(), "sales.db"))
+	defer l.Close()
+	e := usualEconomy(l)
+	now := time.Now()
+	src, err := e.CreateStaffLimited(User{"staff"}, 4, LimitedSale{
+		Enabled: true,
+		Deadline: now.Add(2 * time.Hour).UnixMilli(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for i, change := range []time.Duration{time.Hour, 3 * time.Hour} {
+		edit := LimitedSale{
+			Enabled: true,
+			Deadline: now.Add(change).UnixMilli(),
+			Revision: uint64(i + 1),
+			LastEdit: change.String(),
+		}
+		if err := e.EditLimitedChecked(src, 0, edit, true); err != nil {
+			t.Fatal(err)
+		}
+		rows, err := e.LimitedListings()
+		if err != nil || len(rows) != 1 || !rows[0].Available || rows[0].Remaining != 4 || rows[0].Deadline != edit.Deadline || rows[0].Revision != edit.Revision+1 {
+			t.Fatalf("deadline-only edit: %v %v", rows, err)
+		}
+	}
+}
+
 func TestLimitedSaleEdits(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "sales.db")
 	l := openTestLedger(t, path)
