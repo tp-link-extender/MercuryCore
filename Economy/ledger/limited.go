@@ -9,12 +9,19 @@ import (
 )
 
 type (
+	// Enabled, Deadline and the resulting Revision are already stored in the sale.
+	limitedEdit struct {
+		Add Quantity
+		ExpectedAvailable bool
+	}
+
 	LimitedSale struct {
 		ClosedAt int64
 		Enabled bool
 		Deadline int64
 		Revision uint64
 		LastEdit string `json:",omitempty"`
+		LastRequest *limitedEdit `json:",omitempty"`
 	}
 
 	LimitedListing struct {
@@ -32,15 +39,23 @@ const maxCopies = 9_007_199_254_740_991
 var (
 	ErrSaleClosed = errors.New("limited sale closed")
 	ErrLimitedOwned = errors.New("buyer already owns a copy of this limited asset")
+	ErrEditUnverified = errors.New("legacy sale edit has no request details")
 	ErrSaleChanged = errors.New("invalid or stale limited sale")
 	salesBucket = []byte("limitedSales")
 )
+
+func (s LimitedSale) withoutEdit() LimitedSale {
+	s.LastEdit = ""
+	s.LastRequest = nil
+	return s
+}
 
 func (e *Economy) CreateStaffLimited(u User, qty Quantity, sale LimitedSale) (LimitedSource, error) {
 	if qty > maxCopies {
 		return {}, ErrSaleChanged
 	}
 
+	sale = sale.withoutEdit()
 	sale.ClosedAt = 0
 
 	if !sale.Enabled {
@@ -120,9 +135,8 @@ func (e *Economy) LimitedListings() ([]LimitedListing, error) {
 			}
 
 			left := l.state.manyOf(src, src.Create())
-			sale.LastEdit = ""
 			listing := LimitedListing{
-				LimitedSale: sale,
+				LimitedSale: sale.withoutEdit(),
 				ID: src.ID(),
 				Remaining: left,
 				Available: left > 0 && sale.Open(now),
@@ -227,9 +241,22 @@ func (e *Economy) editLimited(src LimitedSource, add Quantity, sale LimitedSale,
 		return err
 	}
 
-	// A retry after a lost reply must not mint another batch or clear new offers.
-	if sale.LastEdit != "" && old.LastEdit == sale.LastEdit && old.Revision == sale.Revision+1 {
-		return nil
+	// Check the original request before looking at live availability, which may have changed since the commit.
+	if expectedAvailable == nil {
+		sale = sale.withoutEdit()
+	} else {
+		request := limitedEdit{Add: add, ExpectedAvailable: *expectedAvailable}
+		if old.LastEdit == sale.LastEdit {
+			// A pre-upgrade commit cannot be disproved. Keep any staged Site update pending.
+			if old.LastRequest == nil {
+				return ErrEditUnverified
+			}
+			if old.Revision != sale.Revision+1 || old.Enabled != sale.Enabled || old.Deadline != sale.Deadline || *old.LastRequest != request {
+				return ErrSaleChanged
+			}
+			return nil
+		}
+		sale.LastRequest = &request
 	}
 
 	if old.Revision != sale.Revision {

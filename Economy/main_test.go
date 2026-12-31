@@ -175,6 +175,54 @@ func testServer(t *testing.T) (*httptest.Server, *Economy) {
 	return httptest.NewServer(requireEconomyKey(testEconomyKey, loggingHandler(registerRoutesMux(l, e)))), e
 }
 
+func TestCatalogSalesExcludeCreatorCopies(t *testing.T) {
+	srv, e := testServer(t)
+	defer srv.Close()
+
+	creator := User{Id: "creator"}
+	item, _, err := e.CreateUnlimitedSourceFree(creator)
+	if err != nil {
+		t.Fatal(err)
+	}
+	component, _, err := e.CreateUnlimitedSourceFree(creator)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pkg, _, err := e.CreatePackageSourceFree(creator, {component})
+	if err != nil {
+		t.Fatal(err)
+	}
+	check := func(asset CanOwnOne, want int) {
+		t.Helper()
+		body := &bytes.Buffer{}
+		SerialiseItem(asset, body)
+		res := post(t, srv, "countSales", body)
+		defer res.Body.Close()
+		data, err := io.ReadAll(res.Body)
+		if err != nil || res.StatusCode != http.StatusOK || string(data) != strconv.Itoa(want) {
+			t.Fatalf("sales for %v: HTTP %d, %s, %v, want %d", asset, res.StatusCode, data, err, want)
+		}
+		if got := e.CountOwnersOne(asset); got != want+1 || !e.OwnsOne(creator, asset) {
+			t.Fatalf("expected creator and %d buyers for %v, got %d owners", want, asset, got)
+		}
+	}
+
+	for _, asset := range []CanOwnOne{item.Create(), pkg.Create(), component.Create()} {
+		check(asset, 0)
+	}
+	for i, src := range []Source{item, pkg} {
+		key := strconv.Itoa(i)
+		for range 2 {
+			if _, err := e.Purchase(User{Id: "buyer"}, src, 0, 1, key); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	for _, asset := range []CanOwnOne{item.Create(), pkg.Create(), component.Create()} {
+		check(asset, 1)
+	}
+}
+
 func TestCheckedSaleRequest(t *testing.T) {
 	srv, e := testServer(t)
 	defer srv.Close()
@@ -207,6 +255,7 @@ func TestCheckedSaleRequest(t *testing.T) {
 	edit(1, key, http.StatusBadRequest)
 	edit(0, key, http.StatusNoContent)
 	edit(0, key, http.StatusNoContent)
+	edit(1, key, http.StatusBadRequest)
 	rows, err := e.LimitedListings()
 	if err != nil || len(rows) != 1 || !rows[0].Available || rows[0].Remaining != 3 || rows[0].LastEdit != "" {
 		t.Fatalf("retried edit: %v %v", rows, err)
@@ -227,6 +276,7 @@ func TestAllRoutesRegistered(t *testing.T) {
 		"ownersOne",
 		"ownersMany",
 		"countOwnersOne",
+		"countSales",
 		"countOwnersMany",
 		"inventory",
 		"inventoryCopies",

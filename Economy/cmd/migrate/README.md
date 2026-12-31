@@ -5,7 +5,7 @@ This command imports the old JSONL economy ledger and the old database ownership
 The migration is intentionally a snapshot import:
 
 - Currency: old final balances become `Currency{0}` mints. Amounts are converted from micro-units to whole units with floor rounding; dust is reported.
-- Assets: old `created` relations become issuing sources. Old `ownsAsset` relations become asset-item ownership.
+- Assets: old `created` relations become issuing sources. Old `ownsAsset` relations become asset-item ownership. Each creator also receives one copy, including the components of their packages. The report counts each user and asset pair once.
 - Packages: old `packageItem` relations become `PackageSource` components. Nested packages are supported.
 - Places/groups: old `ownsPlace`/`ownsGroup` relations become `Place`/`Group` ledger ownership.
 - Users: every referenced user is checked against the current `user` table, so a deleted account cannot receive a balance or own a migrated source/item.

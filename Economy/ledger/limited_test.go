@@ -7,6 +7,8 @@ import (
 	"time"
 
 	. "Economy/ledger"
+
+	bolt "go.etcd.io/bbolt"
 )
 
 func TestCheckedRestockAfterFinalPurchase(t *testing.T) {
@@ -39,6 +41,95 @@ func TestCheckedRestockAfterFinalPurchase(t *testing.T) {
 	restock.LastEdit = "different"
 	if err := e.EditLimitedChecked(src, 3, restock, false); !errors.Is(err, ErrSaleChanged) {
 		t.Fatalf("stale edit with different ID: %v", err)
+	}
+}
+
+func TestCheckedEditBindsRequestAcrossRestart(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "sales.db")
+	l := openTestLedger(t, path)
+	e := usualEconomy(l)
+	src, err := e.CreateStaffLimited(User{"staff"}, 2, LimitedSale{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	edit := LimitedSale{Enabled: true, Deadline: time.Now().Add(time.Hour).UnixMilli(), Revision: 1, LastEdit: "restock"}
+	if err := e.EditLimitedChecked(src, 3, edit, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := l.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	e = usualEconomy(openTestLedger(t, path))
+	reject := func(add Quantity, changed LimitedSale, expected bool) {
+		t.Helper()
+		if err := e.EditLimitedChecked(src, add, changed, expected); !errors.Is(err, ErrSaleChanged) {
+			t.Fatalf("changed request accepted: add=%d sale=%+v expected=%t err=%v", add, changed, expected, err)
+		}
+	}
+	reject(4, edit, false)
+	reject(3, edit, true)
+	changed := edit
+	changed.Enabled = false
+	reject(3, changed, false)
+	changed = edit
+	changed.Deadline++
+	reject(3, changed, false)
+	changed = edit
+	changed.Revision++
+	reject(3, changed, false)
+
+	if err := e.EditLimitedChecked(src, 3, edit, false); err != nil {
+		t.Fatalf("exact retry: %v", err)
+	}
+	rows, err := e.LimitedListings()
+	if err != nil || len(rows) != 1 || rows[0].Remaining != 5 || rows[0].Revision != 2 || !rows[0].Available || rows[0].Deadline != edit.Deadline || rows[0].LastRequest != nil || rows[0].LastEdit != "" {
+		t.Fatalf("unexpected listing: %+v, %v", rows, err)
+	}
+	page, err := e.Resellers(src, User{"buyer"})
+	if err != nil || page.Sale.LastEdit != "" || page.Sale.LastRequest != nil {
+		t.Fatalf("unexpected reseller page: %+v, %v", page, err)
+	}
+}
+
+func TestLegacyCheckedEditCannotConfirmUnknownParameters(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "legacy.db")
+	l := openTestLedger(t, path)
+	src, err := usualEconomy(l).CreateStaffLimited(User{"staff"}, 5, LimitedSale{Enabled: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := l.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	db, err := bolt.Open(path, 0o600, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = db.Update(func(tx *bolt.Tx) error {
+		legacy := []byte(`{"Enabled":true,"Revision":2,"LastEdit":"legacy"}`)
+		return tx.Bucket([]byte("limitedSales")).Put([]byte(src.String()), legacy)
+	})
+	if closeErr := db.Close(); closeErr != nil {
+		t.Fatal(closeErr)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	e := usualEconomy(openTestLedger(t, path))
+	edit := LimitedSale{Enabled: true, Revision: 1, LastEdit: "legacy"}
+	if err := e.EditLimitedChecked(src, 2, edit, false); !errors.Is(err, ErrEditUnverified) {
+		t.Fatalf("unverifiable retry: %v", err)
+	}
+	edit.Revision = 2
+	edit.LastEdit = "new"
+	if err := e.EditLimitedChecked(src, 1, edit, true); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.OwnsMany(src, src.Create()); got != 6 {
+		t.Fatalf("expected only the new edit to change stock, got %d", got)
 	}
 }
 

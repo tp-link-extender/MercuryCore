@@ -153,6 +153,7 @@ func (e *Economy) createPackageSourceWithPrice(u User, comps []PackageComponent,
 				Items: {
 					One: {
 						src: {},
+						src.Create(): {},
 					},
 				},
 			},

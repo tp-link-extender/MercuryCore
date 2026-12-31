@@ -11,7 +11,7 @@ import (
 func verifyPlan(path string, plan *prunePlan) []string {
 	var problems []string
 
-	l, err := ledger.NewLedgerWithTimeout(path, 10*time.Second)
+	l, err := ledger.OpenLedgerForVerification(path, 10*time.Second)
 	if err != nil {
 		return {fmt.Sprintf("reopen ledger: %v", err)}
 	}

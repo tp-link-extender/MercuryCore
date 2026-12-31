@@ -149,7 +149,6 @@ func runMigrate(o options, rep *report) error {
 	rep.Counts["places"] = len(data.places)
 	rep.Counts["groups"] = len(data.groups)
 	rep.Counts["balanceUsers"] = len(data.balancesMicro)
-	rep.Counts["assetOwnerships"] = countOwners(data.owners)
 	rep.Counts["placeOwnerships"] = countOwners(data.placeOwners)
 	rep.Counts["groupOwnerships"] = countOwners(data.groupOwners)
 
@@ -203,6 +202,7 @@ func runMigrate(o options, rep *report) error {
 		return rep.Fail(err)
 	}
 
+	rep.Counts["assetOwnerships"] = countOwners(data.owners)
 	maps.Copy(rep.Counts, built.Counts)
 
 	transfers := built.Total

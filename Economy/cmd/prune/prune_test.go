@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"strings"
@@ -100,6 +101,42 @@ func newTestLedger(t *testing.T) *testLedger {
 
 	return {
 		l: l,
+	}
+}
+
+func TestPruneInputKeepsLegacyLedgerUnchanged(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "legacy.db")
+	original, err := ledger.NewLedger(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	user := ledger.User{Id: "author"}
+	src := ledger.UnlimitedSource{Id: 123456789}
+	if err := original.Transfer(ledger.MakeTransferID(), {{Owner: user}, {Items: {One: {src: {}}}}}); err != nil {
+		original.Close()
+		t.Fatal(err)
+	}
+	if err := original.Close(); err != nil {
+		t.Fatal(err)
+	}
+	before, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	input, closeInput, err := openPruneInput(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	upgraded := input.OwnsOne(user, src.Create())
+	snapshot := input.Inventory(user)
+	closeInput()
+	if !upgraded || !snapshot.One.Has(src) {
+		t.Fatal("expected a source and its creator copy in the working ledger")
+	}
+	after, err := os.ReadFile(path)
+	if err != nil || !bytes.Equal(before, after) {
+		t.Fatalf("opening the prune input changed the original ledger: %v", err)
 	}
 }
 

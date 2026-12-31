@@ -386,12 +386,8 @@ func readState(db *bolt.DB) (State, error) {
 	return s, err
 }
 
-// NewLedgerWithTimeout opens a ledger, waiting at most timeout for another process to release the bbolt file.
-// A zero timeout waits indefinitely.
-func NewLedgerWithTimeout(dbPath string, timeout time.Duration) (*Ledger, error) {
-	db, err := bolt.Open(dbPath, 0o600, {
-		Timeout: timeout,
-	})
+func openLedger(dbPath string, options *bolt.Options) (*Ledger, error) {
+	db, err := bolt.Open(dbPath, 0o600, options)
 	if err != nil {
 		return nil, fmt.Errorf("open db: %w", err)
 	}
@@ -406,7 +402,26 @@ func NewLedgerWithTimeout(dbPath string, timeout time.Duration) (*Ledger, error)
 		db: db,
 		state: s,
 	}
+	if err := l.loadPending(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("load trades: %w", err)
+	}
+	return l, nil
+}
 
+// OpenLedgerForVerification replays a freshly built database without repairing missing transfers or indices.
+func OpenLedgerForVerification(dbPath string, timeout time.Duration) (*Ledger, error) {
+	return openLedger(dbPath, &bolt.Options{ReadOnly: true, Timeout: timeout})
+}
+
+// NewLedgerWithTimeout opens a ledger, waiting at most timeout for another process to release the bbolt file.
+// A zero timeout waits indefinitely.
+func NewLedgerWithTimeout(dbPath string, timeout time.Duration) (*Ledger, error) {
+	l, err := openLedger(dbPath, &bolt.Options{Timeout: timeout})
+	if err != nil {
+		return nil, err
+	}
+	db := l.db
 	if err := l.backfillOwnerIndex(); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("backfill owner history index: %w", err)
@@ -422,9 +437,9 @@ func NewLedgerWithTimeout(dbPath string, timeout time.Duration) (*Ledger, error)
 		return nil, fmt.Errorf("backfill resale history: %w", err)
 	}
 
-	if err := l.loadPending(); err != nil {
+	if err := l.backfillCreatorCopies(); err != nil {
 		db.Close()
-		return nil, fmt.Errorf("load trades: %w", err)
+		return nil, fmt.Errorf("backfill creator copies: %w", err)
 	}
 
 	return l, nil

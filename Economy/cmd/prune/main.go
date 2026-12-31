@@ -14,6 +14,8 @@ import (
 	pkgplanner "Economy/internal/planner"
 	sdb "Economy/internal/surreal"
 	"Economy/ledger"
+
+	bolt "go.etcd.io/bbolt"
 )
 
 type options struct {
@@ -87,6 +89,44 @@ func printSummary(rep *report, o options) {
 	}
 }
 
+// Keep the input locked throughout pruning. Even opening an old ledger can write upgrades, so only open a private copy for normal ledger operations.
+func openPruneInput(path string) (*ledger.Ledger, func(), error) {
+	input, err := bolt.Open(path, 0o600, {ReadOnly: true, Timeout: 10 * time.Second})
+	if err != nil {
+		return nil, nil, err
+	}
+
+	dir, err := os.MkdirTemp("", "economy-prune-*")
+	if err != nil {
+		input.Close()
+		return nil, nil, err
+	}
+
+	snapshot := filepath.Join(dir, "input.db")
+	cleanup := func() {
+		os.Remove(snapshot)
+		os.Remove(dir)
+		input.Close()
+	}
+	if err := input.View(func(tx *bolt.Tx) error {
+		return tx.CopyFile(snapshot, 0o600)
+	}); err != nil {
+		cleanup()
+		return nil, nil, err
+	}
+
+	led, err := ledger.NewLedger(snapshot)
+	if err != nil {
+		cleanup()
+		return nil, nil, err
+	}
+
+	return led, func() {
+		led.Close()
+		cleanup()
+	}, nil
+}
+
 func run(o options, removeTypes map[int]struct{}, rep *report) error {
 	client, err := o.surreal.Connect(o.surrealTimeout)
 	if err != nil {
@@ -110,12 +150,12 @@ func run(o options, removeTypes map[int]struct{}, rep *report) error {
 		return rep.Fail(err)
 	}
 
-	led, err := ledger.NewLedgerWithTimeout(o.db, 10*time.Second)
+	led, closeInput, err := openPruneInput(o.db)
 	if err != nil {
 		return rep.Fail(fmt.Errorf("open ledger: %w", err))
 	}
 
-	defer led.Close()
+	defer closeInput()
 
 	var orphanImagesFn func([]uint32) ([]uint32, error)
 

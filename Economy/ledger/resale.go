@@ -281,9 +281,8 @@ func (l *Ledger) resalePage(src LimitedSource, user User) (ResalePage, market, e
 	}
 
 	left := l.state.manyOf(src, src.Create())
-	sale.LastEdit = ""
 	page.Sale = LimitedListing{
-		LimitedSale: sale,
+		LimitedSale: sale.withoutEdit(),
 		ID: src.ID(),
 		Remaining: left,
 		Available: left > 0 && sale.Open(now),

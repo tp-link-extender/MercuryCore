@@ -1,6 +1,6 @@
 import {
 	assetCreators,
-	countOwnersOne,
+	countSales,
 	inventory,
 	type LimitedListing,
 	limitedListings,
@@ -184,7 +184,7 @@ export async function assetStock(
 		const item = source.Create()
 		const [owned, sold] = await Promise.all([
 			ownsOne(f, user, item),
-			countOwnersOne(f, item),
+			countSales(f, item),
 		])
 		if (!owned.ok || !sold.ok) return { ok: false }
 		return {

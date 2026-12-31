@@ -40,6 +40,10 @@ var (
 			h: (*EconomyServer).countOwnersOneRoute,
 		},
 		{
+			path: "countSales",
+			h: (*EconomyServer).countSalesRoute,
+		},
+		{
 			path: "countOwnersMany",
 			h: (*EconomyServer).countOwnersManyRoute,
 		},
@@ -260,6 +264,20 @@ func (s *EconomyServer) countOwnersOneRoute(w http.ResponseWriter, b *body) {
 	fmt.Fprintf(w, "%d", s.CountOwnersOne(coo))
 }
 
+func (s *EconomyServer) countSalesRoute(w http.ResponseWriter, b *body) {
+	item := readItem[CanOwnOne](b)
+	if b.refused(w) {
+		return
+	}
+
+	count, err := s.CountSales(item)
+	if err != nil {
+		refuse(w, "count sales", err)
+		return
+	}
+	fmt.Fprintf(w, "%d", count)
+}
+
 func (s *EconomyServer) ownsManyRoute(w http.ResponseWriter, b *body) {
 	o := readItem[Owner](b)
 	com := readItem[CanOwnMany](b)
@@ -383,7 +401,7 @@ func readSale(b *body) LimitedSale {
 // refuse answers a request which the ledger turned down. Refusals that the Site handles separately have a status of their own.
 func refuse(w http.ResponseWriter, action string, err error) {
 	switch {
-	case errors.Is(err, ErrPlaceLimit), errors.Is(err, ErrPurchaseKeyReused):
+	case errors.Is(err, ErrPlaceLimit), errors.Is(err, ErrPurchaseKeyReused), errors.Is(err, ErrEditUnverified):
 		fail(w, http.StatusConflict, "%v", err)
 	case errors.Is(err, ErrStipendNotReady):
 		fail(w, http.StatusTooManyRequests, "%v", err) // we're not using 425

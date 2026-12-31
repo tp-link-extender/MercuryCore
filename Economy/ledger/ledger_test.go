@@ -801,8 +801,8 @@ func TestAbstractions2(t *testing.T) {
 	}
 
 	assetOwners := e.OwnersOne(asset)
-	if len(assetOwners) != 1 {
-		t.Fatalf("expected 1 owner of asset %v, got %d", asset, len(assetOwners))
+	if len(assetOwners) != 2 {
+		t.Fatalf("expected 2 owners of asset %v, got %d", asset, len(assetOwners))
 	}
 
 	if _, ok := assetOwners[users[1]]; !ok {
@@ -1964,8 +1964,8 @@ func TestSourceReissuesOwnAsset(t *testing.T) {
 			t.Fatalf("expected buyer %d to own %v", i, asset)
 		}
 
-		if e.OwnsOne(creator, asset) {
-			t.Fatalf("expected creator not to own %v", asset)
+		if !e.OwnsOne(creator, asset) {
+			t.Fatalf("expected creator to own %v", asset)
 		}
 	}
 }

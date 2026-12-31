@@ -295,6 +295,40 @@ func TestMigrationFixture(t *testing.T) {
 	}
 }
 
+func TestMigrationCountsCreatorCopies(t *testing.T) {
+	dir := t.TempDir()
+	input := filepath.Join(dir, "snapshot.json")
+	out := filepath.Join(dir, "ledger.db")
+	s := fixtureSnapshot()
+	// A previous purchase must not result in a second grant. The nested child belongs to the outer package creator.
+	s.AssetOwners = append(s.AssetOwners, legacyAssetOwner{AssetID: 1, UserID: "userA"})
+	s.Creators[4].UserID = "userB"
+	if err := pkgplanner.WriteJSON(input, s); err != nil {
+		t.Fatal(err)
+	}
+	rep := &report{Counts: make(map[string]int)}
+	if err := runMigrate({input: input, out: out, batchSize: 2}, rep); err != nil {
+		t.Fatal(err)
+	}
+	if rep.Counts["assetOwnerships"] != 10 {
+		t.Fatalf("expected 5 assets for each of 2 users, got %v", rep.Counts)
+	}
+	for range 2 {
+		l, err := ledger.NewLedger(out)
+		if err != nil {
+			t.Fatal(err)
+		}
+		history, err := l.TransferHistory(rep.Counts["transfers"] + 1)
+		owns := l.OwnsOne(ledger.User{Id: "userA"}, ledger.UnlimitedAsset{Id: 5})
+		if closeErr := l.Close(); closeErr != nil {
+			t.Fatal(closeErr)
+		}
+		if err != nil || !owns || len(history) != rep.Counts["transfers"] {
+			t.Fatalf("nested creator copy=%t, transfers=%d, report=%v, error=%v", owns, len(history), rep.Counts, err)
+		}
+	}
+}
+
 func TestMigrationRejectsMissingUser(t *testing.T) {
 	s := fixtureSnapshot()
 	s.Users = {"userA"}

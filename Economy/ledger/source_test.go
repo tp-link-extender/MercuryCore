@@ -35,8 +35,7 @@ func TestBuyingOwnedUnlimitedAssetFails(t *testing.T) {
 	}
 }
 
-// Owning a source is how a creator is represented, not the asset itself, so a creator must still be able to buy their own asset.
-func TestCreatorCanBuyOwnUnlimitedAsset(t *testing.T) {
+func TestUnlimitedCreatorReceivesCopy(t *testing.T) {
 	_, e := newTestEconomy(t)
 	creator := User{"creator"}
 
@@ -48,17 +47,12 @@ func TestCreatorCanBuyOwnUnlimitedAsset(t *testing.T) {
 	}
 
 	before := e.Balance(creator)
-	asset, _, err := e.BuyUnlimitedAsset(creator, src, 10)
-
-	if err != nil {
-		t.Fatalf("BuyUnlimitedAsset: %v", err)
+	if !e.OwnsOne(creator, src.Create()) {
+		t.Fatal("missing creator copy")
 	}
-
-	if !e.OwnsOne(creator, asset) {
-		t.Fatalf("expected %v to own %v", creator, asset)
+	if _, _, err := e.BuyUnlimitedAsset(creator, src, 10); err == nil {
+		t.Fatal("duplicate purchase succeeded")
 	}
-
-	// buying from yourself pays you, so only the asset moves
 	if got := e.Balance(creator); got != before {
 		t.Fatalf("expected the balance to be unchanged at %d, got %d", before, got)
 	}
@@ -186,5 +180,27 @@ func TestUnissuedUnlimitedSourceCannotMint(t *testing.T) {
 
 	if len(afterHistory) != len(beforeHistory) {
 		t.Fatalf("expected a rejected purchase to write no transfers, history went %d -> %d", len(beforeHistory), len(afterHistory))
+	}
+}
+
+func TestBackfillCreatorCopies(t *testing.T) {
+	path := t.TempDir() + "/legacy.db"
+	l := openTestLedger(t, path)
+	user := User{"legacy"}
+	src := RandUnlimitedSource()
+	if err := l.Transfer(NewTransferID(1, "legacy"), Transfer{{Owner: user}, {Items: {One: {src: {}}}}}); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if err := l.Close(); err != nil {
+			t.Fatal(err)
+		}
+		l = openTestLedger(t, path)
+		if !l.OwnsOne(user, src.Create()) {
+			t.Fatal("missing legacy creator copy")
+		}
+		if count, err := usualEconomy(l).CountSales(src.Create()); err != nil || count != 0 {
+			t.Fatalf("creator backfill counted as a sale: %d, %v", count, err)
+		}
 	}
 }

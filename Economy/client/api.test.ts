@@ -12,11 +12,13 @@ import {
 	trades,
 	resellers,
 	countOwnersMany,
+	countSales,
 	createPackageSource,
 	createGroupAt,
 	createPlaceAt,
 	createUnlimitedSourceAt,
 	createUnlimitedSourceFree,
+	editLimited,
 	history,
 	ownsOne,
 	packageItems,
@@ -301,6 +303,16 @@ describe("ownsOne", () => {
 	})
 })
 
+test("Catalog sales use the item and exclude creator grants", async () => {
+	for (const source of [new UnlimitedSource(1), new PackageSource(2)]) {
+		const item = source.Create()
+		const { fetchFn, calls } = stub(() => new Response("0"))
+		expect(await countSales(fetchFn, item)).toEqual({ ok: true, value: 0 })
+		expect(calls[0]?.route).toBe("countSales")
+		expect(calls[0]?.body).toEqual(SerialiseItem(item).buf)
+	}
+})
+
 describe("countOwnersMany", () => {
 	test("reads a numeric count", async () => {
 		const { fetchFn } = stub(() => new Response("3"))
@@ -476,6 +488,14 @@ describe("purchase", () => {
 			}
 			expect(new TextDecoder().decode(calls[0]!.body.slice(-36))).toBe(id)
 		})
+})
+
+test("unverifiable legacy edits keep pending updates while a rejected edit releases them", async () => {
+	for (const [status, outcome] of [[409, "unknown"], [400, "rejected"]] as const) {
+		const { fetchFn } = stub(() => new Response(null, { status }))
+		const id = "00000000-0000-4000-8000-000000000001"
+		expect(await editLimited(fetchFn, new LimitedSource(42), 0, true, 0, 1, false, id)).toBe(outcome)
+	}
 })
 
 describe("reselling a Limited", () => {

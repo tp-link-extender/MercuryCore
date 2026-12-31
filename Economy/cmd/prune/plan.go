@@ -596,6 +596,10 @@ func buildPlan(led *ledger.Ledger, assets []dbAsset, packageChildren []dbPackage
 	for id, source := range plan.sources {
 		switch source.Kind {
 		case sourceUnlimited:
+			if plan.itemsOne[id] == nil {
+				plan.itemsOne[id] = make(map[string]struct{})
+			}
+			plan.itemsOne[id][source.Owner] = struct{}{}
 			if _, ok := plan.itemsMany[id]; ok {
 				return nil, fmt.Errorf("asset %d has both an unlimited source and limited items", id)
 			}

@@ -354,7 +354,18 @@ func (s Send) Valid() error {
 	}
 
 	for i := range s.Items.One {
+		// A creator's copy can only be minted alongside its new source.
 		if s.Owner == nil && !IsMintable(i) {
+			switch asset := i.(type) {
+			case UnlimitedAsset:
+				if s.Items.One.Has(UnlimitedSource{asset.ID()}) {
+					continue
+				}
+			case Package:
+				if s.Items.One.Has(PackageSource{asset.ID()}) {
+					continue
+				}
+			}
 			return fmt.Errorf("CanOwnOne %v cannot be minted", i)
 		}
 	}

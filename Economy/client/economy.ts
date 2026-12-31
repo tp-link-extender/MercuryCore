@@ -18,6 +18,10 @@ import {
 	IsSource,
 	IsStringItem,
 	type Owner,
+	Package,
+	PackageSource,
+	UnlimitedAsset,
+	UnlimitedSource,
 	User,
 } from "./types"
 
@@ -85,10 +89,21 @@ export class Send {
 				return new Error(
 					`CanOwnOne ${i.String()} has a string id longer than 255 bytes`
 				)
-			if (this.Owner === null && !IsMintable(i))
+			if (this.Owner === null && !IsMintable(i)) {
+				if (
+					i instanceof UnlimitedAsset &&
+					this.Items.One.Has(new UnlimitedSource(i.ID))
+				)
+					continue
+				if (
+					i instanceof Package &&
+					this.Items.One.Has(new PackageSource(i.ID))
+				)
+					continue
 				return new Error(
 					`CanOwnOne ${JSON.stringify(i)} cannot be minted`
 				)
+			}
 		}
 
 		for (const [i, qty] of this.Items.Many.map) {

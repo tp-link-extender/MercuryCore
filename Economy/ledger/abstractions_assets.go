@@ -35,6 +35,33 @@ func (s *State) assetCreator(id uint32) (User, bool) {
 	return User{}, false
 }
 
+// CountSales counts one copy per non-creator owner for unlimited items and packages.
+// Read the creator and owners together so a package handover cannot change the result mid-query.
+func (e *Economy) CountSales(item CanOwnOne) (int, error) {
+	switch item.(type) {
+	case UnlimitedAsset, Package:
+	default:
+		return 0, ErrPurchaseSource
+	}
+
+	l := e.ledger
+	l.mu.RLock()
+	defer l.mu.RUnlock()
+
+	owners := l.state.itemOwnersOne[item]
+	if owners == nil {
+		return 0, nil
+	}
+
+	count := len(*owners)
+	if creator, ok := l.state.assetCreator(item.(NumericItem).ID()); ok {
+		if _, owns := (*owners)[creator]; owns {
+			count--
+		}
+	}
+	return count, nil
+}
+
 // AssetCreators resolves source owners in one snapshot, independent of who owns the copies.
 func (e *Economy) AssetCreators(ids []uint32) map[uint32]string {
 	creators := make(map[uint32]string, len(ids))
@@ -197,7 +224,6 @@ func (e *Economy) buyUnlimitedAsset(u User, src UnlimitedSource, price Quantity,
 	}
 
 	if tid, err = e.ledger.transferPurchase(p, func(s *State) (Transfer, error) {
-		// Owning the source is how creators are represented, so checking the source here would stop them from ever buying their own asset. The thing that can only be owned once is the asset.
 		if s.ownsOne(u, a) {
 			return {}, fmt.Errorf("user %v already owns unlimited asset %v", u, a)
 		}
@@ -216,6 +242,10 @@ func (e *Economy) BuyUnlimitedAsset(u User, src UnlimitedSource, price Quantity)
 
 // createAt charges for an item whose ID the Site chose, so its records can be prepared before the charge.
 func (e *Economy) createAt(u User, item CanOwnOne, price Quantity) (TransferID, error) {
+	items := ItemsOne{item: {}}
+	if src, ok := item.(UnlimitedSource); ok {
+		items.Add(src.Create())
+	}
 	return e.ledger.transferNew({
 		{
 			Owner: u,
@@ -225,9 +255,7 @@ func (e *Economy) createAt(u User, item CanOwnOne, price Quantity) (TransferID, 
 		},
 		{
 			Items: {
-				One: {
-					item: {},
-				},
+				One: items,
 			},
 		},
 	})
@@ -246,6 +274,41 @@ func (e *Economy) CreateGroup(u User) (g Group, tid TransferID, err error) {
 	}
 
 	return g, tid, nil
+}
+
+// Older ledgers issued the source alone. Resolve nested components through their package before granting missing copies.
+func (l *Ledger) backfillCreatorCopies() error {
+	var grants []Transfer
+	for item := range l.state.itemOwnersOne {
+		var asset CanOwnOne
+		switch src := item.(type) {
+		case UnlimitedSource:
+			asset = src.Create()
+		case PackageSource:
+			asset = src.Create()
+		default:
+			continue
+		}
+
+		src := item.(Source)
+		user, ok := l.state.assetCreator(src.ID())
+		if ok && !l.state.ownsOne(user, asset) {
+			grants = append(grants, creatorCopy(user, src, asset))
+		}
+	}
+
+	if len(grants) == 0 {
+		return nil
+	}
+	_, err := l.transferBatch(grants...)
+	return err
+}
+
+func creatorCopy(u User, src Owner, asset CanOwnOne) Transfer {
+	return {
+		{Owner: u},
+		{Owner: src, Items: {One: {asset: {}}}},
+	}
 }
 
 // CreateUnlimitedSourceAt charges for a source whose asset the Site has already prepared.
@@ -307,28 +370,15 @@ func (e *Economy) CreateLimitedSource(u User, qty Quantity) (LimitedSource, Tran
 	return e.createLimitedSource(u, qty, e.LimitedSourcePrice, nil)
 }
 
-// createUnlimitedSourceWithPrice mints an unlimited source with apply and charges price for it. A zero price is free, since currencyItems returns no currency entry at zero.
+// createUnlimitedSourceWithPrice mints an unlimited source and charges price for it. A zero price is free, since currencyItems returns no currency entry at zero.
 func (e *Economy) createUnlimitedSourceWithPrice(u User, price Quantity, apply func(Transfer) (TransferID, error)) (src UnlimitedSource, tid TransferID, err error) {
 	// Numeric ids are 9 digits, so a collision with an existing source is possible; retry rather than sharing the id, which would let both owners issue the same asset
 	for range maxIdAttempts {
 		src = RandUnlimitedSource()
-		tf := Transfer{
-			{
-				Owner: u,
-				Items: {
-					Many: currencyItems(e.defaultCurrency, price),
-				},
-			},
-			{
-				Items: {
-					One: {
-						src: {},
-					},
-				},
-			},
-		}
-
-		tid, err = apply(tf)
+		tid, err = apply(Transfer{
+			{Owner: u, Items: {Many: currencyItems(e.defaultCurrency, price)}},
+			{Items: {One: {src: {}, src.Create(): {}}}},
+		})
 		if err == nil {
 			return src, tid, nil
 		}
@@ -357,7 +407,7 @@ func (e *Economy) CreateModelSource(u User, started uint64, publication string) 
 		return {}, err
 	}
 
-	if tf[0].Owner == u && len(tf[1].Items.One) == 1 {
+	if tf[0].Owner == u {
 		for item := range tf[1].Items.One {
 			if original, ok := item.(UnlimitedSource); ok && e.OwnsOne(u, original) {
 				return original, nil

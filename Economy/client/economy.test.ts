@@ -14,6 +14,7 @@ import {
 	Currency,
 	Group,
 	LimitedAsset,
+	PackageSource,
 	UnlimitedAsset,
 	UnlimitedSource,
 	User,
@@ -66,6 +67,28 @@ describe("Send", () => {
 		)
 
 		expect(send.Valid()?.message).toContain("cannot be minted")
+	})
+
+	test("creator copies require their own source in the same mint", () => {
+		for (const src of [new UnlimitedSource(1), new PackageSource(1)]) {
+			const copy = src.Create()
+			const mint = new Send(null, new Items(new ItemsOne([copy, src])))
+			const transfer = new Transfer(new Send(user, new Items()), mint)
+			expect(transfer.Valid()).toBeNull()
+			const decoded = Transfer.Deserialise(new BufReader(transfer.Serialise()))
+			expect(decoded.Valid()).toBeNull()
+
+			const wrongKind = src instanceof PackageSource
+				? new UnlimitedSource(1)
+				: new PackageSource(1)
+			const wrongID = src instanceof PackageSource
+				? new PackageSource(2)
+				: new UnlimitedSource(2)
+			for (const items of [[copy], [copy, wrongKind], [copy, wrongID]]) {
+				const invalid = new Send(null, new Items(new ItemsOne(items)))
+				expect(invalid.Valid()?.message).toContain("cannot be minted")
+			}
+		}
 	})
 
 	test("rejects zero quantities", () => {

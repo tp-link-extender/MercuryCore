@@ -11,7 +11,7 @@ The active ledger is normally **Economy/mydb.db** when the Site starts the Econo
 
 ## Safety
 
-Stop the Site and the Economy service first. The command opens the ledger with bbolt's exclusive lock, so it waits 10 seconds for the Economy service to release it before failing.
+Stop the Site and the Economy service first. The command waits up to 10 seconds for a read-only lock on the input ledger. It runs ledger upgrades on a temporary copy, so allow space for a copy of the input as well as the pruned output.
 
 If the Site starts SurrealDB (`Database.AutoStart`), stopping the Site also stops it. Start SurrealDB manually for the command, or leave a separately managed instance running. SurrealDB must be running; the Site and Economy service must not be.
 

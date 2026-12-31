@@ -9,7 +9,7 @@ import (
 func verifyLedger(path string, d *migrationData) []string {
 	var problems []string
 
-	l, err := ledger.NewLedger(path)
+	l, err := ledger.OpenLedgerForVerification(path, 0)
 	if err != nil {
 		return {fmt.Sprintf("reopen ledger: %v", err)}
 	}

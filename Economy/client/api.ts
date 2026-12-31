@@ -17,8 +17,10 @@ import {
 	type Item,
 	LimitedSource,
 	type Owner,
+	type Package,
 	PackageSource,
 	Place,
+	type UnlimitedAsset,
 	UnlimitedSource,
 	type User,
 } from "./types"
@@ -29,6 +31,7 @@ type Route =
 	| "ownersOne"
 	| "ownersMany"
 	| "countOwnersOne"
+	| "countSales"
 	| "countOwnersMany"
 	| "inventory"
 	| "inventoryCopies"
@@ -209,6 +212,12 @@ export const countOwnersOne = (
 	i: CanOwnOne
 ): ReturnValue<number> =>
 	postParse(f, "countOwnersOne", SerialiseItem(i), parseNumber)
+
+export const countSales = (
+	f: Fetch,
+	item: UnlimitedAsset | Package
+): ReturnValue<number> =>
+	postParse(f, "countSales", SerialiseItem(item), parseNumber)
 
 export const countOwnersMany = (
 	f: Fetch,
