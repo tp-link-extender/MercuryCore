@@ -8,6 +8,7 @@
 	import Tab from "#components/Tab.svelte"
 	import TabData from "#components/TabData.ts"
 	import { m } from "#lib/paraglide/messages.js"
+	import AdminTable from "../AdminTable.svelte"
 	import { removeForm, setForm } from "./fflags.remote.js"
 
 	const { data } = $props()
@@ -39,40 +40,29 @@
 	<small class="formhelp block pb-4">
 		{m.admin_flags_shared()}
 	</small>
-	<div class="overflow-x-auto">
-		<table class="w-full">
-			<thead>
-				<tr>
-					<th scope="col">{m.admin_options()}</th>
-					<th scope="col">{m.admin_flag()}</th>
-					<th scope="col">{m.admin_value()}</th>
-				</tr>
-			</thead>
-			<tbody>
-				{#each data.flags as [name, value] (name)}
-					{const remove = untrack(() => removeForm.for(name))}
-					<tr>
-						<td>
-							<form {...remove}>
-								<input {...remove.fields.name.as("hidden", name)} />
-								<button class="btn btn-sm no-underline text-red-500 my-0">
-									<fa fa-trash></fa>
-									{m.comment_remove()}
-								</button>
-							</form>
-							<FormResult result={remove.result} />
-						</td>
-						<td class="break-all">{name}</td>
-						<td class="break-all">{value}</td>
-					</tr>
-				{:else}
-					<tr>
-						<td colspan="3"><h3 class="text-center pt-6">{m.admin_no_flags()}</h3></td>
-					</tr>
-				{/each}
-			</tbody>
-		</table>
-	</div>
+	<AdminTable headings={[m.admin_options(), m.admin_flag(), m.admin_value()]}>
+		{#each data.flags as [name, value] (name)}
+			{const remove = untrack(() => removeForm.for(name))}
+			<tr>
+				<td>
+					<form {...remove}>
+						<input {...remove.fields.name.as("hidden", name)} />
+						<button class="btn btn-sm no-underline text-red-500 my-0">
+							<fa fa-trash></fa>
+							{m.comment_remove()}
+						</button>
+					</form>
+					<FormResult result={remove.result} />
+				</td>
+				<td class="break-all">{name}</td>
+				<td class="break-all">{value}</td>
+			</tr>
+		{:else}
+			<tr>
+				<td colspan="3"><h3 class="text-center pt-6">{m.admin_no_flags()}</h3></td>
+			</tr>
+		{/each}
+	</AdminTable>
 {/snippet}
 
 <SidebarShell bind:tabData>

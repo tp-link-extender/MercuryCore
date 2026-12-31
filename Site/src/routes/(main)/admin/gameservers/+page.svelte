@@ -5,6 +5,7 @@
 	import TabData from "#components/TabData.ts"
 	import Time from "#components/Time.svelte"
 	import { m } from "#lib/paraglide/messages.js"
+	import AdminTable from "../AdminTable.svelte"
 
 	const { data } = $props()
 
@@ -23,31 +24,14 @@
 	{:else if data.gameservers.length === 0}
 		<h2 class="text-center">{m.admin_no_gameservers()}</h2>
 	{:else}
-		<div class="overflow-x-auto">
-			<table class="w-full">
-				<thead>
-					<tr>
-						<th scope="col">{m.admin_id()}</th>
-						<th scope="col">{m.admin_pid()}</th>
-						<th scope="col">{m.admin_start_time()}</th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each data.gameservers as [id, g]}
-						<tr>
-							<td><a href="/place/{id}">{id}</a></td>
-							<td>{g.pid}</td>
-							<td><Time date={g.startTime} /></td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
-		</div>
+		<AdminTable headings={[m.admin_id(), m.admin_pid(), m.admin_start_time()]} striped>
+			{#each data.gameservers as [id, g]}
+				<tr>
+					<td><a href="/place/{id}">{id}</a></td>
+					<td>{g.pid}</td>
+					<td><Time date={g.startTime} /></td>
+				</tr>
+			{/each}
+		</AdminTable>
 	{/if}
 </SidebarShell>
-
-<style>
-	tbody tr:nth-child(2n-1) {
-		background: var(--darker);
-	}
-</style>

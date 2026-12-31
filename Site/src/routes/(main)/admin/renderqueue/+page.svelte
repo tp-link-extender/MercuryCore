@@ -10,6 +10,7 @@
 	import { renderStatusLabel, renderTypeLabel } from "#lib/optionLabels.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { tabLabel } from "#lib/tabLabel.ts"
+	import AdminTable from "../AdminTable.svelte"
 	import StatusCount from "../StatusCount.svelte"
 
 	const { data } = $props()
@@ -86,60 +87,50 @@
 		</div>
 	</Tab>
 	<Tab bind:tabData>
-		<div class="overflow-x-auto">
-			<table id="rendertable" class="w-full light-text">
-				<thead>
-					<tr>
-						<th scope="col">{m.admin_task_id_lowercase()}</th>
-						<th scope="col">{m.admin_render_type()}</th>
-						<th scope="col">{m.admin_requested()}</th>
-						<th scope="col">{m.admin_status()}</th>
-						<th scope="col">{m.admin_time_started()}</th>
-						<th scope="col">{m.admin_time_completed()}</th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each data.queue as task}
-						<tr>
-							<td>{task.id}</td>
-							<td>{renderTypeLabel(task.type)}</td>
-							{#if task.user}
-								<td>
-									<User user={task.user} full thin />
-								</td>
-							{:else if task.asset}
-								<td>{task.asset.name}</td>
-							{:else}
-								<td>{m.admin_unknown()}</td>
-							{/if}
-							<td>{renderStatusLabel(task.status)}</td>
-							<td>
-								<Time date={task.created} />
-							</td>
-							<td>
-								{#if task.completed}
-									<Time date={task.completed} />
-								{:else}
-									{m.admin_not_applicable()}
-								{/if}
-							</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
-		</div>
+		<AdminTable
+			headings={[
+				m.admin_task_id_lowercase(),
+				m.admin_render_type(),
+				m.admin_requested(),
+				m.admin_status(),
+				m.admin_time_started(),
+				m.admin_time_completed(),
+			]}
+			striped
+			class="light-text">
+			{#each data.queue as task}
+				<tr class="queued">
+					<td>{task.id}</td>
+					<td>{renderTypeLabel(task.type)}</td>
+					{#if task.user}
+						<td>
+							<User user={task.user} full thin />
+						</td>
+					{:else if task.asset}
+						<td>{task.asset.name}</td>
+					{:else}
+						<td>{m.admin_unknown()}</td>
+					{/if}
+					<td>{renderStatusLabel(task.status)}</td>
+					<td>
+						<Time date={task.created} />
+					</td>
+					<td>
+						{#if task.completed}
+							<Time date={task.completed} />
+						{:else}
+							{m.admin_not_applicable()}
+						{/if}
+					</td>
+				</tr>
+			{/each}
+		</AdminTable>
 	</Tab>
 </SidebarShell>
 
 <style>
-	/* Change colour of every second row */
-	#rendertable {
-		& tbody tr:nth-child(2n-1) {
-			background: var(--darker);
-		}
-		& td {
-			height: 3rem;
-		}
+	.queued td {
+		height: 3rem;
 	}
 
 	.card {

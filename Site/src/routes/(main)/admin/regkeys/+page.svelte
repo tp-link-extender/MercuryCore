@@ -12,6 +12,7 @@
 	import fade from "#lib/fade.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { tabLabel } from "#lib/tabLabel.ts"
+	import AdminTable from "../AdminTable.svelte"
 	import { disableForm, formData } from "./regkeys.remote.js"
 
 	const { data } = $props()
@@ -69,60 +70,54 @@
 	</Tab>
 
 	<Tab bind:tabData>
-		<div class="overflow-x-auto">
-			<table class="w-full">
-				<thead>
-					<tr>
-						<th scope="col">{m.admin_options()}</th>
-						<th scope="col">{m.register_regkey()}</th>
-						<th scope="col">{m.admin_uses_left()}</th>
-						<th scope="col">{m.admin_expiry()}</th>
-						<th scope="col">{m.admin_creator()}</th>
-						<th scope="col">{m.admin_created()}</th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each data.regKeys as regKey (regKey.id)}
-						{const disable = untrack(() => disableForm.for(regKey.id))}
-						<tr>
-							<td>
-								<form {...disable}>
-									<input
-										{...disable.fields.id.as("hidden", regKey.id)} />
-									<button
-										class="btn btn-sm no-underline text-red-500 my-0">
-										<fa fa-ban></fa>
-										{m.admin_disable_key()}
-									</button>
-								</form>
-								<FormResult result={disable.result} />
-							</td>
-							<td>{data.prefix}{regKey.id}</td>
-							<td>{regKey.usesLeft}</td>
-							<td>
-								{#if regKey.expiry}
-									<Time date={regKey.expiry} />
-									{#if new Date(regKey.expiry) <= new Date()}
-										<span class="text-red-500">{m.admin_expired()}</span>
-									{/if}
-								{:else}
-									<em>{m.admin_never()}</em>
-								{/if}
-							</td>
-							<td>
-								{#if regKey.creator}
-									<User user={regKey.creator} full thin />
-								{:else}
-									<em>{m.transaction_nobody()}</em>
-								{/if}
-							</td>
-							<td>
-								<Time date={regKey.created} />
-							</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
-		</div>
+		<AdminTable
+			headings={[
+				m.admin_options(),
+				m.register_regkey(),
+				m.admin_uses_left(),
+				m.admin_expiry(),
+				m.admin_creator(),
+				m.admin_created(),
+			]}>
+			{#each data.regKeys as regKey (regKey.id)}
+				{const disable = untrack(() => disableForm.for(regKey.id))}
+				<tr>
+					<td>
+						<form {...disable}>
+							<input
+								{...disable.fields.id.as("hidden", regKey.id)} />
+							<button
+								class="btn btn-sm no-underline text-red-500 my-0">
+								<fa fa-ban></fa>
+								{m.admin_disable_key()}
+							</button>
+						</form>
+						<FormResult result={disable.result} />
+					</td>
+					<td>{data.prefix}{regKey.id}</td>
+					<td>{regKey.usesLeft}</td>
+					<td>
+						{#if regKey.expiry}
+							<Time date={regKey.expiry} />
+							{#if new Date(regKey.expiry) <= new Date()}
+								<span class="text-red-500">{m.admin_expired()}</span>
+							{/if}
+						{:else}
+							<em>{m.admin_never()}</em>
+						{/if}
+					</td>
+					<td>
+						{#if regKey.creator}
+							<User user={regKey.creator} full thin />
+						{:else}
+							<em>{m.transaction_nobody()}</em>
+						{/if}
+					</td>
+					<td>
+						<Time date={regKey.created} />
+					</td>
+				</tr>
+			{/each}
+		</AdminTable>
 	</Tab>
 </SidebarShell>

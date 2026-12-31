@@ -9,6 +9,7 @@
 	import User from "#components/User.svelte"
 	import { m } from "#lib/paraglide/messages.js"
 	import { tabLabel } from "#lib/tabLabel.ts"
+	import AdminTable from "../AdminTable.svelte"
 	import { formData } from "./accounts.remote.js"
 
 	const { data } = $props()
@@ -39,30 +40,20 @@
 		</Form>
 	</Tab>
 	<Tab bind:tabData>
-		<div class="overflow-x-auto">
-			<table class="w-full">
-				<tbody>
-					{#each data.users as user}
-						<tr>
-							<td>
-								<User
-									{user}
-									image={user.banned}
-									full
-									thin
-									bg="accent"
-									strikeThrough={user.moderated} />
-							</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
-		</div>
+		<AdminTable striped>
+			{#each data.users as user}
+				<tr>
+					<td>
+						<User
+							{user}
+							image={user.banned}
+							full
+							thin
+							bg="accent"
+							strikeThrough={user.moderated} />
+					</td>
+				</tr>
+			{/each}
+		</AdminTable>
 	</Tab>
 </SidebarShell>
-
-<style>
-	tbody tr:nth-child(2n-1) {
-		background: var(--darker);
-	}
-</style>

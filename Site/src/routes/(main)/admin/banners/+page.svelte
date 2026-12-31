@@ -11,6 +11,7 @@
 	import User from "#components/User.svelte"
 	import { m } from "#lib/paraglide/messages.js"
 	import { tabLabel } from "#lib/tabLabel.ts"
+	import AdminTable from "../AdminTable.svelte"
 	import {
 		bodyForm,
 		deleteForm,
@@ -57,98 +58,93 @@
 	</Tab>
 
 	<Tab bind:tabData>
-		<div class="overflow-x-auto">
-			<table class="w-full light-text">
-				<thead>
-					<tr>
-						<th scope="col">{m.admin_options()}</th>
-						<th scope="col">{m.admin_active()}</th>
-						<th scope="col">{m.admin_body()}</th>
-						<th scope="col">{m.admin_colour()}</th>
-						<th scope="col">{m.admin_text_colour()}</th>
-						<th scope="col">{m.admin_creator()}</th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each data.banners as banner, num (banner.id)}
-						{const remove = untrack(() => deleteForm.for(banner.id))}
-						{const visibility = untrack(() => visibilityForm.for(banner.id))}
-						{const textLight = untrack(() => textLightForm.for(banner.id))}
-						<tr>
-							<td>
-								<form {...remove}>
-									<button
-										class="btn py-0 no-underline text-red-500">
-										<fa fa-trash class="pr-1"></fa>
-										{m.admin_delete_banner()}
-									</button>
-								</form>
-								<FormResult result={remove.result} />
-								<form {...visibility}>
-									<input
-										{...visibility.fields.action.as(
-											"hidden",
-											banner.active ? "hide" : "show"
-										)} />
-									<button
-										class="btn py-0 no-underline {banner.active
-											? 'text-yellow-500'
-											: 'text-emerald-500'}">
-										<fa
-											class={banner.active
-												? "fa-eye-slash"
-												: "fa-eye"}>
-										</fa>
-										{banner.active ? m.admin_deactivate() : m.admin_activate()}
-									</button>
-								</form>
-								<FormResult result={visibility.result} />
-							</td>
-							<td>{banner.active ? m.toolbox_yes() : m.toolbox_no()}</td>
-							<td>
-								<button
-									type="button"
-									popovertarget={banner.id}
-									class="btn btn-sm btn-tertiary">
-									{m.admin_view_body()}
-								</button>
-							</td>
-							<td>
-								<input
-									type="color"
-									value={banner.bgColour}
-									disabled
-									class="valid" />
-							</td>
-							<td class="flex items-center">
-								<form {...textLight} class="px-2">
-									<input
-										{...textLight.fields.bannerTextLight.as(
-											"checkbox"
-										)}
-										aria-label={m.admin_banner_light_text_label({ number: num + 1 })}
-										checked={banner.textLight}
-										onchange={e =>
-											e.currentTarget.form?.requestSubmit()}
-										class="valid" />
-								</form>
-								{banner.textLight ? m.admin_light() : m.admin_dark()}
-								<FormResult result={textLight.result} />
-							</td>
-							<td>
-								<User user={banner.creator} full thin bg="accent" />
-							</td>
-						</tr>
-					{:else}
-						<tr>
-							<td colspan="6">
-								{m.admin_no_banners()}
-							</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
-		</div>
+		<AdminTable
+			headings={[
+				m.admin_options(),
+				m.admin_active(),
+				m.admin_body(),
+				m.admin_colour(),
+				m.admin_text_colour(),
+				m.admin_creator(),
+			]}
+			class="light-text">
+			{#each data.banners as banner, num (banner.id)}
+				{const remove = untrack(() => deleteForm.for(banner.id))}
+				{const visibility = untrack(() => visibilityForm.for(banner.id))}
+				{const textLight = untrack(() => textLightForm.for(banner.id))}
+				<tr>
+					<td>
+						<form {...remove}>
+							<button
+								class="btn py-0 no-underline text-red-500">
+								<fa fa-trash class="pr-1"></fa>
+								{m.admin_delete_banner()}
+							</button>
+						</form>
+						<FormResult result={remove.result} />
+						<form {...visibility}>
+							<input
+								{...visibility.fields.action.as(
+									"hidden",
+									banner.active ? "hide" : "show"
+								)} />
+							<button
+								class="btn py-0 no-underline {banner.active
+									? 'text-yellow-500'
+									: 'text-emerald-500'}">
+								<fa
+									class={banner.active
+										? "fa-eye-slash"
+										: "fa-eye"}>
+								</fa>
+								{banner.active ? m.admin_deactivate() : m.admin_activate()}
+							</button>
+						</form>
+						<FormResult result={visibility.result} />
+					</td>
+					<td>{banner.active ? m.toolbox_yes() : m.toolbox_no()}</td>
+					<td>
+						<button
+							type="button"
+							popovertarget={banner.id}
+							class="btn btn-sm btn-tertiary">
+							{m.admin_view_body()}
+						</button>
+					</td>
+					<td>
+						<input
+							type="color"
+							value={banner.bgColour}
+							disabled
+							class="valid" />
+					</td>
+					<td class="flex items-center">
+						<form {...textLight} class="px-2">
+							<input
+								{...textLight.fields.bannerTextLight.as(
+									"checkbox"
+								)}
+								aria-label={m.admin_banner_light_text_label({ number: num + 1 })}
+								checked={banner.textLight}
+								onchange={e =>
+									e.currentTarget.form?.requestSubmit()}
+								class="valid" />
+						</form>
+						{banner.textLight ? m.admin_light() : m.admin_dark()}
+						<FormResult result={textLight.result} />
+					</td>
+					<td>
+						<User user={banner.creator} full thin bg="accent" />
+					</td>
+				</tr>
+			{:else}
+				<tr>
+					<td colspan="6">
+						{m.admin_no_banners()}
+					</td>
+				</tr>
+			{/each}
+		</AdminTable>
 	</Tab>
 </SidebarShell>
 
