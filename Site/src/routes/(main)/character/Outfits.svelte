@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick } from "svelte"
 	import EllipsisMenu from "#components/EllipsisMenu.svelte"
+	import Modal from "#components/Modal.svelte"
 	import { bodyParts } from "#lib/character.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import type { BodyColours } from "#lib/server/db/appearance.ts"
@@ -33,7 +34,7 @@
 		replace: m.character_replace,
 		save: m.character_save,
 	}
-	let dialog: HTMLDialogElement
+	let modal = $state<Modal>()
 	let input = $state<HTMLInputElement>()
 	let action = $state<keyof typeof headings>("save")
 	let selected = $state<Outfit>()
@@ -52,14 +53,14 @@
 		name = next === "rename" ? (look?.name ?? "") : ""
 		submitted = false
 		await tick()
-		dialog.showModal()
+		modal?.open()
 		if (writing) input?.select()
 	}
 
 	async function submit(event: SubmitEvent): Promise<void> {
 		event.preventDefault()
 		submitted = true
-		if (await run(() => changeOutfit(outfitAction(action, name, selected?.id)))) dialog.close()
+		if (await run(() => changeOutfit(outfitAction(action, name, selected?.id)))) modal?.close()
 	}
 </script>
 
@@ -113,27 +114,14 @@
 		<fa fa-plus class="text-xl"></fa>{m.character_save_current()}
 	</button>
 </div>
-<dialog
-	bind:this={dialog}
-	class="light-text"
-	aria-labelledby="outfit-title"
-	oncancel={event => {
-		if (busy) event.preventDefault()
-	}}
+<Modal
+	bind:this={modal}
+	title={headings[action]()}
+	style="--modal-width: 380px; --modal-background: #1e1d21"
+	dismissible={false}
+	locked={busy}
 >
 	<form onsubmit={submit}>
-		<div class="flex items-center justify-between">
-			<h2 id="outfit-title">{headings[action]()}</h2>
-			<button
-				class="close"
-				type="button"
-				aria-label={m.common_close()}
-				disabled={busy}
-				onclick={() => dialog.close()}
-			>
-				<fa fa-xmark></fa>
-			</button>
-		</div>
 		<img
 			class="mini"
 			src={selected && action !== "replace" ? thumbnail(selected) : image}
@@ -163,7 +151,7 @@
 				type="button"
 				class="btn btn-tertiary btn-cancel"
 				disabled={busy}
-				onclick={() => dialog.close()}
+				onclick={() => modal?.close()}
 			>
 				{m.profile_cancel()}
 			</button>
@@ -175,7 +163,7 @@
 			</button>
 		</div>
 	</form>
-</dialog>
+</Modal>
 
 <style>
 	.looks {
@@ -230,8 +218,7 @@
 	.create:hover {
 		background: #291b41;
 	}
-	.look :global(.dropdown-trigger),
-	.close {
+	.look :global(.dropdown-trigger) {
 		display: grid;
 		place-items: center;
 		width: 31px;
@@ -261,25 +248,11 @@
 		background: none;
 		border: 0;
 	}
-	.manage button:hover,
-	.close:hover {
+	.manage button:hover {
 		background: #35323c;
 	}
 	.danger {
 		color: #ff939c;
-	}
-	dialog {
-		position: fixed;
-		inset: 0;
-		margin: auto;
-		background: #1e1d21;
-		padding: 22px;
-		border-radius: 16px;
-		border: 1px solid #353339;
-		width: min(380px, 93%);
-	}
-	dialog::backdrop {
-		background: #000a;
 	}
 	form {
 		display: grid;
@@ -309,25 +282,6 @@
 	}
 	.btn.delete {
 		background: #b32f47;
-	}
-	@media (prefers-reduced-motion: no-preference) {
-		dialog[open] {
-			animation: enter 220ms ease-out;
-		}
-		dialog[open]::backdrop {
-			animation: dim 180ms ease-out;
-		}
-		@keyframes enter {
-			from {
-				opacity: 0;
-				transform: translateY(8px);
-			}
-		}
-		@keyframes dim {
-			from {
-				opacity: 0;
-			}
-		}
 	}
 	@media (max-width: 767px) {
 		.looks {

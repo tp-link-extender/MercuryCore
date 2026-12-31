@@ -1,6 +1,7 @@
 <script lang="ts">
 	import FormIssues from "#components/forms/FormIssues.svelte"
 	import Input from "#components/forms/Input.svelte"
+	import Modal from "#components/Modal.svelte"
 	import { m } from "#lib/paraglide/messages.js"
 	import { successOf } from "#lib/validate.ts"
 	import type { PageData } from "./$types"
@@ -9,14 +10,14 @@
 	const { data }: { data: PageData } = $props()
 	const purge = $derived(purgeForm.for(data.id))
 	const confirmed = $derived(!!data.name.trim() && purge.fields.confirmation.value() === data.name)
-	let dialog: HTMLDialogElement
+	let modal = $state<Modal>()
 	let success = $state<string>()
 
 	function open(): void {
 		success = undefined
 		purge.element?.reset()
 		purge.fields.confirmation.set("")
-		dialog.showModal()
+		modal?.open()
 	}
 </script>
 
@@ -31,17 +32,15 @@
 	{#if success}<p role="status">{success}</p>{/if}
 </section>
 
-<dialog bind:this={dialog} class="light-text" aria-labelledby="purge-title" oncancel={event => {
-	if (purge.pending) event.preventDefault()
-}}>
+<Modal bind:this={modal} title={m.place_purge_title()} style="--modal-width: 444px; --modal-background: var(--accent1)"
+	closeButton={false} dismissible={false} locked={!!purge.pending}>
 	<form class="settings-form" {...purge.enhance(async ({ submit }) => {
 		if (!confirmed || purge.pending > 1) return
 		if (await submit()) {
 			success = successOf(purge.result)
-			dialog.close()
+			modal?.close()
 		}
 	})}>
-		<h2 id="purge-title">{m.place_purge_title()}</h2>
 		<p>{m.place_purge_message({ game: data.name })}</p>
 		<p class="warning">{m.place_purge_warning()}</p>
 		<input {...purge.fields.id.as("hidden", data.id)} />
@@ -49,11 +48,11 @@
 			autocomplete="off" spellcheck={false} required disabled={!!purge.pending} />
 		<FormIssues formData={purge} />
 		<footer>
-			<button type="button" class="btn btn-cancel btn-tertiary" disabled={!!purge.pending} onclick={() => dialog.close()}>{m.profile_cancel()}</button>
+			<button type="button" class="btn btn-cancel btn-tertiary" disabled={!!purge.pending} onclick={() => modal?.close()}>{m.profile_cancel()}</button>
 			<button class="btn btn-danger" disabled={!confirmed || !!purge.pending}>{m.place_purge()}</button>
 		</footer>
 	</form>
-</dialog>
+</Modal>
 
 <style>
 	section { display: flex; align-items: center; flex-wrap: wrap; gap: 16px 24px; padding-block: 24px; border-top: 1px solid var(--accent2); }
@@ -63,8 +62,6 @@
 	p[role="status"] { flex-basis: 100%; color: var(--link); }
 	.btn-red-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 8px; font-size: 14px; font-weight: 600; color: #ff9eaa; background: #361a22; border-color: #92424e; }
 	.btn-red-secondary:hover { background: #54252e; }
-	dialog { width: min(444px, 94vw); padding: 22px; border-radius: 15px; background: var(--accent1); border: 1px solid var(--accent2); }
-	dialog::backdrop { background: #050409b8; }
 	form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; overflow-wrap: anywhere; }
 	.warning { color: #ffb5bc; font-size: 14px; }
 	footer { flex-wrap: wrap; }
