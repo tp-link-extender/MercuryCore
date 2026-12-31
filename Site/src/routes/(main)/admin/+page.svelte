@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from "svelte"
 	import AdminLink from "#components/AdminLink.svelte"
+	import Emphasised from "#components/Emphasised.svelte"
 	import Head from "#components/Head.svelte"
 	import SidebarShell from "#components/SidebarShell.svelte"
 	import Tab from "#components/Tab.svelte"
@@ -102,16 +103,10 @@
 	let gbTotal = $derived(totalmem / 1e3 ** 3)
 </script>
 
-<!-- The part of the message inside its b tags is shown in bold -->
-{#snippet emphasised(message: string, boldClass?: string)}
-	{const [before, bold, after] = $derived(message.split(/<\/?b>/))}
-	{before}<b class={boldClass}>{bold}</b>{after}
-{/snippet}
-
 {#snippet assetCount(icon: string, message: string)}
 	<div>
 		<fa class="{icon} pr-2"></fa>
-		{@render emphasised(message)}
+		<Emphasised {message} />
 	</div>
 {/snippet}
 
@@ -176,12 +171,11 @@
 						{m.search_cat_users()}
 					</h3>
 					<span>
-						{@render emphasised(
-							online === 1
+						<Emphasised
+							message={online === 1
 								? m.admin_online_one({ count: online })
-								: m.admin_online_many({ count: online }),
-							"accent-text"
-						)}
+								: m.admin_online_many({ count: online })}
+							boldClass="accent-text" />
 					</span>
 				</div>
 				<div class="card bg-a p-4">

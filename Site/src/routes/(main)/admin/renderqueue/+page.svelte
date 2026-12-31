@@ -1,11 +1,11 @@
 <script lang="ts">
-	
 	import { untrack } from "svelte"
 	import AdminHeading from "#components/AdminHeading.svelte"
+	import Emphasised from "#components/Emphasised.svelte"
 	import SidebarShell from "#components/SidebarShell.svelte"
 	import Tab from "#components/Tab.svelte"
 	import TabData from "#components/TabData.ts"
-import Time from "#components/Time.svelte"
+	import Time from "#components/Time.svelte"
 	import User from "#components/User.svelte"
 	import { renderStatusLabel, renderTypeLabel } from "#lib/optionLabels.ts"
 	import { m } from "#lib/paraglide/messages.js"
@@ -30,16 +30,10 @@ import Time from "#components/Time.svelte"
 	)
 </script>
 
-<!-- The part of the message inside its b tags is shown in bold -->
-{#snippet emphasised(message: string, boldClass?: string)}
-	{const [before, bold, after] = $derived(message.split(/<\/?b>/))}
-	{before}<b class={boldClass}>{bold}</b>{after}
-{/snippet}
-
 {#snippet renderCount(icon: string, message: string)}
 	<div>
 		<fa class="{icon} pr-1"></fa>
-		{@render emphasised(message)}
+		<Emphasised {message} />
 	</div>
 {/snippet}
 
@@ -51,12 +45,11 @@ import Time from "#components/Time.svelte"
 			<div class="card light-text p-4">
 				<h2 class="text-xl mb-0">{m.admin_render_server()}</h2>
 				<small class="pb-3">
-					{@render emphasised(
-						data.active
+					<Emphasised
+						message={data.active
 							? m.admin_render_server_active()
-							: m.admin_render_server_unavailable(),
-						data.active ? "text-emerald-600" : "text-red-500"
-					)}
+							: m.admin_render_server_unavailable()}
+						boldClass={data.active ? "text-emerald-600" : "text-red-500"} />
 				</small>
 
 				{@render renderCount(
