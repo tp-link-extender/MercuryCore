@@ -1,13 +1,12 @@
 import {
 	Box3,
 	type BufferGeometry,
-	DirectionalLight,
 	type Group,
-	HemisphereLight,
 	LoadingManager,
-	type Material,
 	Mesh,
+	type MeshStandardMaterial,
 	PerspectiveCamera,
+	ShaderMaterial,
 	type Texture,
 	Vector3,
 	WebGLRenderer,
@@ -26,6 +25,56 @@ export interface ModelViewer {
 	load(url: string, signal: AbortSignal): Promise<void>
 }
 
+// The 2016 thumbnail renderer shades display RGB with neutral ambient light, a 14:00 sun, and a weaker fill from the opposite direction.
+function previewMaterial(source: MeshStandardMaterial): ShaderMaterial {
+	return new ShaderMaterial({
+		defines: source.map ? { TEXTURED: 1 } : {},
+		depthWrite: source.depthWrite,
+		fragmentShader: `
+			uniform vec3 base;
+			uniform float opacity;
+			uniform float cutoff;
+			uniform sampler2D image;
+			varying vec2 texCoord;
+			varying vec2 lighting;
+			void main() {
+				vec4 color = vec4(base, opacity);
+				#ifdef TEXTURED
+					color *= texture2D(image, texCoord);
+				#endif
+				if (color.a < cutoff) discard;
+				color = linearToOutputTexel(color);
+				gl_FragColor = vec4(color.rgb * lighting.x + lighting.y, color.a);
+			}
+		`,
+		side: source.side,
+		transparent: source.transparent,
+		uniforms: {
+			base: { value: source.color },
+			cutoff: { value: source.alphaTest },
+			image: { value: source.map },
+			opacity: { value: source.opacity },
+		},
+		vertexShader: `
+			varying vec2 texCoord;
+			varying vec2 lighting;
+			void main() {
+				vec4 pos = modelViewMatrix * vec4(position, 1.0);
+				vec3 sun = mat3(viewMatrix) * vec3(-0.475, 0.823, 0.313);
+				vec3 n = normalize(normalMatrix * normal);
+				float facing = dot(n, sun);
+				float diffuse = 0.5 + 0.675 * max(facing, -0.4 * facing);
+				vec3 halfway = normalize(sun - normalize(pos.xyz));
+				// The exported mesh has no gloss channel. Use the 2016 plastic highlight.
+				float shine = facing > 0.0 ? 0.27 * pow(max(dot(n, halfway), 0.0), 9.0) : 0.0;
+				lighting = vec2(diffuse, shine);
+				texCoord = uv;
+				gl_Position = projectionMatrix * pos;
+			}
+		`,
+	})
+}
+
 // The preview only accepts a self-contained GLB published by the Site.
 async function readModel(url: string, signal: AbortSignal): Promise<Model> {
 	const response = await fetch(url, { signal })
@@ -40,19 +89,27 @@ async function readModel(url: string, signal: AbortSignal): Promise<Model> {
 	})
 	const { scene } = await loader.parseAsync(bytes, "")
 	const geometries = new Set<BufferGeometry>()
-	const materials = new Set<Material>()
+	const materials = new Map<MeshStandardMaterial, ShaderMaterial>()
 	const textures = new Set<Texture>()
+	function shade(source: MeshStandardMaterial): ShaderMaterial {
+		const cached = materials.get(source)
+		if (cached) return cached
+		const material = previewMaterial(source)
+		materials.set(source, material)
+		if (source.map) textures.add(source.map)
+		source.dispose()
+		return material
+	}
 	scene.traverse(object => {
 		if (!(object instanceof Mesh)) return
 		geometries.add(object.geometry)
-		for (const material of [object.material].flat()) {
-			materials.add(material)
-			if (material.map) textures.add(material.map)
-		}
+		object.material = Array.isArray(object.material)
+			? object.material.map(shade)
+			: shade(object.material)
 	})
 	function dispose(): void {
 		for (const geometry of geometries) geometry.dispose()
-		for (const material of materials) material.dispose()
+		for (const material of materials.values()) material.dispose()
 		for (const texture of textures) {
 			texture.dispose()
 			if (
@@ -81,12 +138,6 @@ export function createModelViewer(canvas: HTMLCanvasElement): ModelViewer {
 	let frame = 0
 	const resize = new ResizeObserver(fit)
 	const camera = new PerspectiveCamera(70)
-	const key = new DirectionalLight(0xfff7ef, 2.45)
-	key.position.set(-3, 4, 4)
-	const rim = new DirectionalLight(0xd5deff, 0.94)
-	rim.position.set(4, 3, -2)
-	camera.add(key, rim)
-	const sky = new HemisphereLight(0xffffff, 0xb6b5c7, 1.03)
 	const renderer = new WebGLRenderer({
 		alpha: true,
 		antialias: true,
@@ -248,7 +299,6 @@ export function createModelViewer(canvas: HTMLCanvasElement): ModelViewer {
 			source = url
 			camera.near = model.extent * 0.01
 			camera.far = model.extent * 12
-			model.scene.add(camera, sky)
 			reset()
 		},
 	}
