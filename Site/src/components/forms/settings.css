@@ -24,10 +24,7 @@ main:has(> .settings-page) {
 		overflow-wrap: anywhere;
 	}
 	h1 {
-		font-size: 27px;
-		font-weight: 700;
 		line-height: 1.25;
-		letter-spacing: -0.04em;
 	}
 	.back,
 	.subaction {
@@ -186,9 +183,6 @@ main:has(> .settings-page) {
 		&.game-settings > header {
 			display: grid;
 			padding-block: 16px 9px;
-		}
-		h1 {
-			font-size: 23px;
 		}
 		.settings-form
 			:is(

@@ -78,8 +78,7 @@
 	}
 	header, h1, form { display: flex; align-items: center; gap: .65em; }
 	header { justify-content: space-between; flex-wrap: wrap; padding-bottom: 1.25em; }
-	h1 { font-size: clamp(21px, 3.25vw, 32px); font-weight: 680; gap: .4em; align-items: baseline; letter-spacing: -.03em; }
-	h1 span { font-size: .58em; color: var(--muted); font-weight: 480; letter-spacing: normal; }
+	h1 { gap: .4em; align-items: baseline; }
 	form :global(.platform-filter) { width: 10em; }
 	form :global([data-dropdown-content]) { width: 100%; }
 	fieldset { padding: .35em; border-radius: var(--rounding-md); background: var(--darker); }

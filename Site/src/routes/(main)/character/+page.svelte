@@ -169,9 +169,6 @@
 		min-width: 0;
 	}
 	h1 {
-		font-size: 30px;
-		font-weight: 700;
-		letter-spacing: -0.9px;
 		line-height: 1.4;
 		padding-bottom: 20px;
 	}
@@ -238,7 +235,6 @@
 	}
 	@media (max-width: 767px) {
 		h1 {
-			font-size: 24px;
 			padding-bottom: 14px;
 		}
 		.workspace {
