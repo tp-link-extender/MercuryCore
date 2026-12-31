@@ -1,4 +1,5 @@
 <script lang="ts">
+	import BackLink from "#components/BackLink.svelte"
 	import { untrack } from "svelte"
 	import Form from "#components/forms/Form.svelte"
 	import FormField from "#components/forms/FormField.svelte"
@@ -60,7 +61,7 @@
 <Head name={data.siteName} title={m.asset_settings_title({ name: data.name })} />
 
 <div class="ctnr catalog-item settings-page light-text">
-	<a class="back" {href}><fa fa-chevron-left aria-hidden="true"></fa>{m.asset_back()}</a>
+	<BackLink {href} label={m.asset_back()} />
 	<header>
 		<h1>{m.asset_settings_label()}</h1>
 		<span>{data.name}</span>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import BackLink from "#components/BackLink.svelte"
 	import { untrack } from "svelte"
 	import Head from "#components/Head.svelte"
 	import Tab from "#components/Tab.svelte"
@@ -22,7 +23,7 @@
 <Head name={data.siteName} title={m.place_settings_title({ name: data.name })} />
 
 <div class="game-settings settings-page light-text">
-	<a class="back" href="/place/{data.id}/{data.slug}"><fa fa-chevron-left aria-hidden="true"></fa>{m.place_back()}</a>
+	<BackLink href="/place/{data.id}/{data.slug}" label={m.place_back()} />
 	<header>
 		<h1>{m.place_settings()}</h1>
 		<span>{data.name}</span>

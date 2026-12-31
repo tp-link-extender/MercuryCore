@@ -1,4 +1,5 @@
 <script lang="ts">
+	import BackLink from "#components/BackLink.svelte"
 	import { untrack } from "svelte"
 	import Head from "#components/Head.svelte"
 	import Tab from "#components/Tab.svelte"
@@ -35,12 +36,9 @@
 <Head name={data.siteName} title={m.nav_settings()} />
 
 <div class="ctnr light-text">
-	<div class="pb-4">
+	<div class="flex flex-col gap-2 pb-4">
+		<BackLink href="/user/{user.username}" label={m.account_view_profile()} />
 		<h1>{m.account_user_settings()}</h1>
-		<a href="/user/{user.username}" class="no-underline">
-			<fa fa-caret-left></fa>
-			{m.account_view_profile()}
-		</a>
 	</div>
 
 	<TabNav bind:tabData labelForTab={tab => tabLabels[tab]()} />

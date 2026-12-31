@@ -26,7 +26,6 @@ main:has(> .settings-page) {
 	h1 {
 		line-height: 1.25;
 	}
-	.back,
 	.subaction {
 		display: inline-flex;
 		gap: 7px;
@@ -40,7 +39,6 @@ main:has(> .settings-page) {
 		background: none;
 		border: none;
 	}
-	.back:hover,
 	.subaction:hover {
 		text-decoration: underline;
 	}

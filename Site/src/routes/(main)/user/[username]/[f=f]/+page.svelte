@@ -1,4 +1,5 @@
 <script lang="ts">
+	import BackLink from "#components/BackLink.svelte"
 	// The friends, followers, and following pages for a user.
 
 	import Head from "#components/Head.svelte"
@@ -25,12 +26,9 @@
 
 <Head name={data.siteName} {title} />
 
-<div class="ctnr">
+<div class="ctnr flex flex-col gap-2">
+	<BackLink href="/user/{data.username}" label={m.account_back_to_profile({ username: data.username })} />
 	<h1>{title} <span class="grey-text">({formatNumber(data.count)})</span></h1>
-	<a href="/user/{data.username}" class="no-underline accent-text">
-		<fa fa-caret-left></fa>
-		{m.account_back_to_profile({ username: data.username })}
-	</a>
 </div>
 
 <div class="ctnr users pt-12 grid">

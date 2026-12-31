@@ -1,4 +1,5 @@
 <script lang="ts">
+	import BackLink from "#components/BackLink.svelte"
 	import Form from "#components/forms/Form.svelte"
 	import Input from "#components/forms/Input.svelte"
 	import Select from "#components/forms/Select.svelte"
@@ -23,12 +24,9 @@
 
 <Head name={data.siteName} title={m.develop_create_title()} />
 
-<div class="ctnr">
+<div class="ctnr flex flex-col gap-2">
+	<BackLink href="/develop" label={m.develop_create_back()} />
 	<h1>{m.develop_create_title()}</h1>
-	<a href="/develop" class="no-underline accent-text">
-		<fa fa-caret-left></fa>
-		{m.develop_create_back()}
-	</a>
 </div>
 
 <Form
