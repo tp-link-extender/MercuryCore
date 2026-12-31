@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy, type Snippet, tick } from "svelte"
+	import { prefersReducedMotion } from "svelte/motion"
 	import { MediaQuery } from "svelte/reactivity"
 	import FormIssues from "#components/forms/FormIssues.svelte"
 	import { formatNumber } from "#lib/i18n.ts"
@@ -89,7 +90,7 @@
 		const section = root.querySelector<HTMLElement>(`[data-section="${key}"]`)
 		section?.querySelector<HTMLButtonElement>(".handle")?.focus({ preventScroll: true })
 		section?.scrollIntoView({
-			behavior: centre && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant",
+			behavior: centre && !prefersReducedMotion.current ? "smooth" : "instant",
 			block: centre ? "center" : "nearest",
 		})
 	}
@@ -144,7 +145,7 @@
 		const bounds = root.getBoundingClientRect()
 		const next = target(geometry, mobile, key, x - bounds.left, y - bounds.top, x - startX)
 		if (JSON.stringify(next) === JSON.stringify(drop)) return
-		const before = matchMedia("(prefers-reduced-motion: reduce)").matches ? undefined : positions(root)
+		const before = prefersReducedMotion.current ? undefined : positions(root)
 		drop = next
 		await tick()
 		if (before && drag && drop === next) animateShift(root, before, key)

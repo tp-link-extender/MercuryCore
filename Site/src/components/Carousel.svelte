@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from "svelte"
+	import { prefersReducedMotion } from "svelte/motion"
 	import { m } from "#lib/paraglide/messages.js"
 
 	const {
@@ -38,7 +39,7 @@
 		const left = direction === 1
 			? offsets.find(x => x > track.scrollLeft + 2) ?? track.scrollWidth
 			: offsets.findLast(x => x < track.scrollLeft - 2) ?? 0
-		track.scrollTo({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", left })
+		track.scrollTo({ behavior: prefersReducedMotion.current ? "instant" : "smooth", left })
 		measure()
 	}
 

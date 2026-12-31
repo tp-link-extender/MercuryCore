@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { type Snippet, tick } from "svelte"
 	import type { ClassValue } from "svelte/elements"
+	import { prefersReducedMotion } from "svelte/motion"
 	import { MediaQuery } from "svelte/reactivity"
 	import Dropdown from "#components/Dropdown.svelte"
 	import { activeTab, type TabNavigation, tabNavItems } from "#components/TabData.ts"
@@ -54,7 +55,7 @@
 	// Slide the underline only when the tabs are on the same row.
 	$effect.pre(() => {
 		const selected = tabData.currentTab
-		if (vertical || pills || narrow.current || !list || matchMedia("(prefers-reduced-motion: reduce)").matches) return
+		if (vertical || pills || narrow.current || !list || prefersReducedMotion.current) return
 		const previous = list.querySelector(".item.active")?.getBoundingClientRect()
 		if (!previous?.width) return
 		tick().then(() => {
