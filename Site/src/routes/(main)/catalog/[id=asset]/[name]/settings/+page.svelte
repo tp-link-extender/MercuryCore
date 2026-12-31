@@ -94,7 +94,7 @@
 					<div>
 						<Form class="settings-form details" formData={details} changed={detailsChanged} cancel={m.profile_cancel()} submit={m.asset_save_changes()}>
 							<Input formData={details} name="name" label={m.asset_name()} defaultValue={data.name}
-								minlength={3} maxlength={50} required readonly={!data.canEdit} />
+								maxlength={50} required readonly={!data.canEdit} />
 							<Textarea formData={details} name="description" label={m.studio_description()} rows={4}
 								defaultValue={data.description ?? ""} placeholder={m.asset_description_placeholder()}
 								maxlength={1000} readonly={!data.canEdit}>

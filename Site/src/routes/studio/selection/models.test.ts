@@ -167,8 +167,14 @@ test("model settings match Site limits and keep sale price separate from creatio
 		fields.set("salePrice", price)
 		expect(modelDetails(fields)?.price).toBe(Number(price))
 	}
+	for (const name of ["x", "xx", "a".repeat(50)]) {
+		const fields = new URLSearchParams(valid)
+		fields.set("name", ` ${name} `)
+		expect(modelDetails(fields)?.name).toBe(name)
+	}
 	for (const [key, value] of [
-		["name", " xx "],
+		["name", ""],
+		["name", "   "],
 		["name", "a".repeat(51)],
 		["description", "x".repeat(1001)],
 		["salePrice", "1000000000"],

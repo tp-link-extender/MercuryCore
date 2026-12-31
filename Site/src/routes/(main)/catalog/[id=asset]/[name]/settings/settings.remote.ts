@@ -35,6 +35,7 @@ import {
 	versionedReuploadChanged,
 	versionedUploadFailed,
 } from "#lib/server/versionedAssetUpload.ts"
+import { assetNameTest } from "#lib/typeTests.ts"
 import type { ClientForm } from "#lib/validate.ts"
 import { form, getRequestEvent } from "$app/server"
 
@@ -42,7 +43,7 @@ const schema = type({
 	"description?": "0 <= string <= 1000",
 	"forSale?": "boolean",
 	id: "string",
-	name: "3 <= string <= 50",
+	name: assetNameTest,
 	price: assetPriceSchema,
 	"revision?": "string",
 })

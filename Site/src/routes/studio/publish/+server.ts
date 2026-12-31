@@ -10,7 +10,7 @@ import {
 	PlaceLimitReachedError,
 } from "#lib/server/placeFile.ts"
 import { placeAvailability } from "#lib/server/placeLimit.ts"
-import { maxPlayersTest } from "#lib/typeTests.ts"
+import { assetNameTest, maxPlayersTest } from "#lib/typeTests.ts"
 import { gallery } from "../places/gallery.ts"
 import type { RequestEvent } from "./$types"
 import { studioUpload, studioVersion } from "./upload.ts"
@@ -49,8 +49,7 @@ export async function POST(event: RequestEvent): Promise<Response> {
 	const description = fields.get("description")?.trim() ?? ""
 	const maxPlayers = Number(fields.get("maxPlayers"))
 	if (
-		name.length < 3 ||
-		name.length > 50 ||
+		!assetNameTest.allows(name) ||
 		!description ||
 		description.length > 1000 ||
 		!maxPlayersTest.allows(maxPlayers)

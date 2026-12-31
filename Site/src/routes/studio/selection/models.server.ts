@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto"
 import { parseAssetPrice } from "#lib/assetPrice.ts"
 import type { AssetRow } from "#lib/server/db/catalog.ts"
+import { assetNameTest } from "#lib/typeTests.ts"
 
 export const revision = (userId: string, asset: AssetRow): string =>
 	createHash("sha256")
@@ -110,8 +111,7 @@ export function modelDetails(
 	// The hidden false value is followed by true when the checkbox is checked. Older forms omit both.
 	const forSale = saleFlags.at(-1) ?? "true"
 	if (
-		name.length < 3 ||
-		name.length > 50 ||
+		!assetNameTest.allows(name) ||
 		description.length > 1000 ||
 		price === undefined ||
 		(forSale !== "true" && forSale !== "false") ||

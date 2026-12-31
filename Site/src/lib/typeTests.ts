@@ -10,6 +10,10 @@ export const usernameTest = type("3 <= string <= 21").and(
 		})
 )
 
+export const assetNameTest = type("string <= 50").and(
+	type(/\S/).configure({ problem: "must be non-empty" })
+)
+
 export const maxPlayersTest = type("1 <= number.integer <= 100")
 
 /** An id that may arrive as a string or a number, normalised to a string. */

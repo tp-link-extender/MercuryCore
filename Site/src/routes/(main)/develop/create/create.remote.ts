@@ -30,6 +30,7 @@ import {
 	versionedUploadFailed,
 } from "#lib/server/versionedAssetUpload.ts"
 import { graphicAsset, isGraphicType } from "#lib/server/xmlAsset.ts"
+import { assetNameTest } from "#lib/typeTests.ts"
 import { encode } from "#lib/urlName.ts"
 import type { ClientForm } from "#lib/validate.ts"
 import { form, getRequestEvent } from "$app/server"
@@ -39,7 +40,7 @@ const schema = type({
 	asset: formFile,
 	"description?": "0 <= string <= 1000",
 	"forSale?": "boolean",
-	name: "3 <= string <= 50",
+	name: assetNameTest,
 	price: assetPriceSchema,
 	// Object.keys(assets) doesn't work
 	type: type

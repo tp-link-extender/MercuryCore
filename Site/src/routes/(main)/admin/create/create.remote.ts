@@ -38,6 +38,7 @@ import {
 	versionedUploadFailed,
 } from "#lib/server/versionedAssetUpload.ts"
 import { isXML } from "#lib/server/xml.ts"
+import { assetNameTest } from "#lib/typeTests.ts"
 import { encode } from "#lib/urlName.ts"
 import type { ClientForm } from "#lib/validate.ts"
 import {
@@ -58,7 +59,7 @@ export const searchUploaders = query(
 const packageChildSchema = type({
 	"asset?": formFile,
 	description: "string <= 1000",
-	name: "3 <= string <= 50",
+	name: assetNameTest,
 	type: type.enumerated(...Object.values(types)),
 })
 
@@ -69,7 +70,7 @@ const schema = type({
 	"deadline?": "string",
 	"description?": "string <= 1000",
 	"limited?": "boolean",
-	name: "3 <= string <= 50",
+	name: assetNameTest,
 	"offsale?": "boolean",
 	price: assetPriceSchema,
 	type: type

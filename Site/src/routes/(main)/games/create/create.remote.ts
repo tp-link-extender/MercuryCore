@@ -10,7 +10,7 @@ import {
 	PlaceLimitReachedError,
 } from "#lib/server/placeFile.ts"
 import { placeAvailability } from "#lib/server/placeLimit.ts"
-import { maxPlayersTest } from "#lib/typeTests.ts"
+import { assetNameTest, maxPlayersTest } from "#lib/typeTests.ts"
 import { encode } from "#lib/urlName.ts"
 import type { ClientForm } from "#lib/validate.ts"
 import { form, getRequestEvent } from "$app/server"
@@ -22,7 +22,7 @@ const schema = type({
 	}),
 	description: "string <= 1000",
 	maxPlayers: maxPlayersTest.default(10),
-	name: "3 <= string <= 50",
+	name: assetNameTest,
 	price: "string",
 	"privateServer?": "boolean",
 })
@@ -37,7 +37,6 @@ export const formData: ClientForm<typeof schema.infer> = form(
 		const { user } = await authorise(locals)
 
 		const nname = name.trim()
-		if (!nname) return issues.name(m.place_name_required())
 		const ndescription = description.trim()
 		if (!ndescription)
 			return issues.description(m.place_description_required())

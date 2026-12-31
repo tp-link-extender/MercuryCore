@@ -73,11 +73,8 @@ describe("plainMessage", () => {
 
 	test("names a nested field by its label, whatever its path", () => {
 		expect(
-			plainMessage(
-				"children[0].name must be at least length 3 (was 1)",
-				"Asset name"
-			)
-		).toBe("Asset name must be at least 3 characters")
+			plainMessage("children[0].name must be non-empty", "Asset name")
+		).toBe("Asset name is required")
 	})
 
 	test("leaves messages that are not schema messages unchanged", () => {

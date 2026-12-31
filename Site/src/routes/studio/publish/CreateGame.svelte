@@ -17,7 +17,7 @@
 
 <form class="create-game" action={model ? "/studio/selection/submit" : "/studio/publish/submit"} method="get">
 	<FormField forId="name" label={model ? m.develop_asset_name() : m.studio_game_name()}>
-		<input id="name" name="name" required minlength="3" maxlength="50" />
+		<input id="name" name="name" required maxlength="50" />
 	</FormField>
 	<FormField forId="description" label={m.studio_description()}>
 		<textarea id="description" name="description" rows="5" required={!model} maxlength="1000"></textarea>
