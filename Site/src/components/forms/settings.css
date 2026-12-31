@@ -155,11 +155,9 @@ main:has(> .settings-page) {
 	}
 	.settings-form footer {
 		display: flex;
+		gap: 10px;
 		justify-content: end;
 		padding-top: 4px;
-	}
-	.settings-form > footer {
-		gap: 10px;
 	}
 	.settings-form footer .btn-tertiary:not(.btn-cancel),
 	.copy-link {
