@@ -7,7 +7,7 @@
 	} = $props()
 </script>
 
-<a class:profile href="/user/{friend.username}" aria-label={friend.username}>
+<a class={{ profile }} href="/user/{friend.username}" aria-label={friend.username}>
 	<User user={friend} image size="var(--headshot)" bg="accent" />
 	<span class={["truncate max-w-full", { "line-through": friend.moderated }]}>{friend.username}</span>
 </a>

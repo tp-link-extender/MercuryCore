@@ -1,5 +1,4 @@
 <script lang="ts">
-	
 	import { slide } from "svelte/transition"
 	import Dropdown from "#components/Dropdown.svelte"
 	import LocaleSwitcher from "#components/LocaleSwitcher.svelte"
@@ -11,7 +10,7 @@
 	import { m } from "#lib/paraglide/messages.js"
 	import { locales } from "#lib/paraglide/runtime.js"
 	import { logoutForm } from "#lib/session.remote.ts"
-import { tooltip } from "#lib/ui/tooltip.ts"
+	import { tooltip } from "#lib/ui/tooltip.ts"
 
 	const {
 		data,

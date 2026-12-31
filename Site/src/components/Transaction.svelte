@@ -1,10 +1,9 @@
 <script lang="ts">
 	
-	
 	import type { TransferWithID } from "economy/economy"
 	import type { Items } from "economy/items"
 	import { type Owner as EconOwner, User as EconUser } from "economy/types"
-import Time from "#components/Time.svelte"
+	import Time from "#components/Time.svelte"
 	import User from "#components/User.svelte"
 	import {
 		itemLabel,
@@ -13,7 +12,7 @@ import Time from "#components/Time.svelte"
 		orientTransfer,
 	} from "#lib/economy.ts"
 	import { m } from "#lib/paraglide/messages.js"
-import { tooltip } from "#lib/ui/tooltip.ts"
+	import { tooltip } from "#lib/ui/tooltip.ts"
 
 	const {
 		transfer: transaction,

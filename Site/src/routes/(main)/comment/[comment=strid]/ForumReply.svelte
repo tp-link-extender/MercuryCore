@@ -1,9 +1,8 @@
 <script lang="ts">
 	
-	
 	import CommentActionsMenu from "#components/CommentActionsMenu.svelte"
 	import CommentLike from "#components/CommentLike.svelte"
-import Time from "#components/Time.svelte"
+	import Time from "#components/Time.svelte"
 	import User from "#components/User.svelte"
 	import type { LikeForm } from "#lib/like2.ts"
 	import { m } from "#lib/paraglide/messages.js"

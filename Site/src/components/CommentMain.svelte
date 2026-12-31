@@ -1,9 +1,8 @@
 <script lang="ts">
-	
 	import Comment, { type UserType } from "#components/Comment.svelte"
 	import CommentActionsMenu from "#components/CommentActionsMenu.svelte"
 	import FormIssues from "#components/forms/FormIssues.svelte"
-import Time from "#components/Time.svelte"
+	import Time from "#components/Time.svelte"
 	import type { Comment as CommentType } from "#lib/comment.ts"
 	import { replyForm } from "#lib/commentActions.remote.ts"
 	import type { LikeForm } from "#lib/like2.ts"

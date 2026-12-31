@@ -1,5 +1,4 @@
 <script lang="ts">
-	
 	import Asset from "#components/Asset.svelte"
 	import Head from "#components/Head.svelte"
 	import Pagination from "#components/Pagination.svelte"
@@ -11,7 +10,7 @@
 	import { libraryLabels } from "#lib/libraryLabels.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { resultRange } from "#lib/resultRange.ts"
-import { tooltip } from "#lib/ui/tooltip.ts"
+	import { tooltip } from "#lib/ui/tooltip.ts"
 	import { type Filters, isFreeListing, type ToolboxPage, toolboxLink } from "./browse.ts"
 
 	const { account, currency, filters, issue, name, results, url }: {

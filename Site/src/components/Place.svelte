@@ -41,8 +41,7 @@
 
 <a
 	in:fade|global={wide ? { duration: 0 } : { num, total }}
-	class:featured
-	class={["rounded-3 light-text no-underline", wide ? "wide" : "text-center"]}
+	class={["rounded-3 light-text no-underline", wide ? "wide" : "text-center", { featured }]}
 	href={href ?? url}>
 	<div class={["place-preview rounded-1 overflow-hidden bg-black", { "mb-2": !featured }]}>
 		<img

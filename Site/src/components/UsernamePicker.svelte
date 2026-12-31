@@ -1,7 +1,6 @@
 <script lang="ts">
-	
 	import { tick, untrack } from "svelte"
-import { tooltip } from "#lib/ui/tooltip.ts"
+	import { tooltip } from "#lib/ui/tooltip.ts"
 
 	const {
 		name, label, help, username = "", options = [], search, compact = false,
@@ -84,7 +83,7 @@ import { tooltip } from "#lib/ui/tooltip.ts"
 		aria-autocomplete="list" aria-expanded={expanded} aria-controls={id}
 		aria-activedescendant={expanded && active >= 0 ? `${id}-${active}` : undefined}
 		required maxlength="64" autocomplete="off" spellcheck={false}
-		class:has-options={!!search || options.length > 0}
+		class={{ "has-options": search || options.length > 0 }}
 		onfocus={() => open = true}
 		onclick={() => open = true}
 		oninput={() => {

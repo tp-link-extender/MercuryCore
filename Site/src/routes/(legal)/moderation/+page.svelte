@@ -1,7 +1,6 @@
 <script lang="ts">
-	
 	import Head from "#components/Head.svelte"
-import Time from "#components/Time.svelte"
+	import Time from "#components/Time.svelte"
 	import { m } from "#lib/paraglide/messages.js"
 	import { reactivateForm } from "./reactivate.remote"
 

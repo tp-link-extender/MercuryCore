@@ -1,7 +1,6 @@
 <script lang="ts">
-	
 	import { pageNumber } from "#lib/pageNumber.ts"
-import { m } from "#lib/paraglide/messages.js"
+	import { m } from "#lib/paraglide/messages.js"
 	import { page } from "$app/state"
 
 	const { totalPages, baseUrl }: { totalPages: number; baseUrl?: string } = $props()

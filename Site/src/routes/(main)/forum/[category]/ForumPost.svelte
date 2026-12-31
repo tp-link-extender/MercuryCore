@@ -1,8 +1,7 @@
 <script lang="ts">
 	
-	
 	import CommentLike from "#components/CommentLike.svelte"
-import Time from "#components/Time.svelte"
+	import Time from "#components/Time.svelte"
 	import User from "#components/User.svelte"
 	import fade from "#lib/fade.ts"
 	import type { LikeForm } from "#lib/like2.ts"
