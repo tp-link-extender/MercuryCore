@@ -20,7 +20,7 @@ IF $versionedAsset AND ($versionedAsset.fileVersion != $fileVersion
 		type: $renderType,
 		downloadHash: $downloadHash ?? NONE,
 		fileVersion: IF $renderType IN ["Mesh", "Model"] { $fileVersion ?? NONE },
-		expires: IF $renderType = "Place" OR ($renderType = "Mesh" AND $downloadHash) { time::now() + 5m },
+		expires: IF $renderType = "Place" OR ($renderType IN ["Mesh", "Model"] AND $downloadHash) { time::now() + 5m },
 	};
 
 	IF $renderType = "Place" {

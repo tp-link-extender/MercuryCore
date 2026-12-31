@@ -3,6 +3,10 @@ import { error } from "@sveltejs/kit"
 import { assetRegex, idRegex, intRegex } from "#lib/paramTests.ts"
 import { fileVersionMatches, readMeshFile } from "#lib/server/assetDelivery.ts"
 import {
+	canInsertAsset,
+	isInsertionRequest,
+} from "#lib/server/assetInsertion.ts"
+import {
 	assetHeaders,
 	assetResponse,
 	rewriteAssetUrls,
@@ -14,7 +18,8 @@ import {
 } from "#lib/server/audioDelivery.ts"
 import constantTimeEqual from "#lib/server/constantTimeEqual.ts"
 import { type AssetFind, assetFind } from "#lib/server/db/catalog.ts"
-import { meshRenderDownloadHash } from "#lib/server/db/renders.ts"
+import { placeAccess } from "#lib/server/db/places.ts"
+import { assetRenderDownloadHash } from "#lib/server/db/renders.ts"
 import { readModelFile } from "#lib/server/modelDelivery.ts"
 import { loadOpenCloudAsset } from "#lib/server/openCloudAsset.ts"
 import { authorisePlaceDownload } from "#lib/server/placeDownload.ts"
@@ -38,9 +43,9 @@ async function loadPrivilegedAsset(id: number) {
 	return assetResponse(new Uint8Array(await file.arrayBuffer()))
 }
 
-async function meshRenderAllowed(
+async function assetRenderAllowed(
 	id: number,
-	version: string,
+	asset: AssetFind,
 	url: URL
 ): Promise<boolean> {
 	const render = url.searchParams.get("render")
@@ -51,7 +56,12 @@ async function meshRenderAllowed(
 			ticket &&
 			constantTimeEqual(
 				hashToken(ticket),
-				await meshRenderDownloadHash(render, id, version)
+				await assetRenderDownloadHash(
+					render,
+					id,
+					asset.type === 10 ? "Model" : "Mesh",
+					asset.fileVersion
+				)
 			)
 	)
 }
@@ -101,7 +111,7 @@ async function loadMediaAsset(
 		(audio ||
 			!pending ||
 			!asset.fileVersion ||
-			!(await meshRenderAllowed(id, asset.fileVersion, url)))
+			!(await assetRenderAllowed(id, asset, url)))
 	)
 		error(404, "Not Found")
 	const bytes = await (audio ? readAudioFile(id) : readMeshFile(id))
@@ -123,8 +133,7 @@ async function loadMediaAsset(
 		error(404, "Not Found")
 	if (
 		pending &&
-		(!current.fileVersion ||
-			!(await meshRenderAllowed(id, current.fileVersion, url)))
+		(!current.fileVersion || !(await assetRenderAllowed(id, current, url)))
 	)
 		error(404, "Not Found")
 	const download = assetResponse(bytes)
@@ -188,6 +197,24 @@ export async function GET(event: RequestEvent): Promise<Response> {
 		assetRegex.test(String(id)) || (await file.exists())
 			? await assetFind(id)
 			: undefined
+	// Models and scripts can also be requested directly, without the InsertService URL.
+	if (record && isInsertionRequest(record.type, url.searchParams)) {
+		if (record.visibility !== "Visible") error(404, "Not Found")
+		const rendering =
+			record.type === 10 && (await assetRenderAllowed(id, record, url))
+		if (
+			!rendering &&
+			!(await canInsertAsset(
+				f,
+				id,
+				record,
+				url.searchParams,
+				event.locals.moderated ? undefined : event.locals.user?.id,
+				async place => (await placeAccess(place))?.runtimeTicket
+			))
+		)
+			error(403, "Forbidden")
+	}
 	if (record?.type === 5 || record?.type === 10)
 		return loadCodeAsset(id, record)
 	if (record?.type === 3 || record?.type === 4)
@@ -199,7 +226,11 @@ export async function GET(event: RequestEvent): Promise<Response> {
 	if (privileged) return privileged
 
 	const asset = await loadUserAsset(id, file, record)
-	if (asset) return asset
+	if (asset) {
+		if (url.searchParams.has("insert"))
+			asset.headers.set("Cache-Control", "private, no-store")
+		return asset
+	}
 	// A Roblox asset with the same ID is unrelated, so it never stands in for a moderated or missing one.
 	if (record) error(404, "Not Found")
 

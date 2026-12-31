@@ -1,0 +1,123 @@
+import { expect, test } from "bun:test"
+import { OwnersOne } from "economy/economy"
+import { Items, ItemsOne } from "economy/items"
+import { PackageSource, UnlimitedAsset, User } from "economy/types"
+import {
+	canInsertAsset,
+	insertionTemplate,
+	isInsertionRequest,
+} from "./assetInsertion.ts"
+
+const id = 123456789
+const place = "987654321"
+const runtime = async (): Promise<string> => "current"
+const free = Object.freeze({ forSale: true, price: 0, type: 10 })
+const paid = Object.freeze({ ...free, price: 1 })
+const offsale = Object.freeze({ ...free, forSale: false })
+
+interface EconomyOptions {
+	available?: boolean
+	bundled?: boolean
+	owned?: boolean
+	placeOwner?: string
+}
+
+const economy = ({
+	available,
+	bundled,
+	owned,
+	placeOwner = "creator",
+}: EconomyOptions = {}): typeof fetch =>
+	(async (input: RequestInfo | URL): Promise<Response> => {
+		const route = String(input).split("/").at(-1)
+		if (route === "ownersOne") {
+			const owners = new OwnersOne()
+			if (available == null)
+				owners.Add(
+					bundled ? new PackageSource(42) : new User("creator")
+				)
+			return new Response(owners.Serialise().buf)
+		}
+		if (route === "limitedListings")
+			return Response.json([{ Available: available, ID: id }])
+		if (route === "placeOwners")
+			return Response.json({ [place]: placeOwner })
+		if (route === "assetCreators") return Response.json({ [id]: "creator" })
+		if (route !== "inventory") throw new Error("Unexpected request")
+		const items = new Items(
+			new ItemsOne([new UnlimitedAsset(owned ? id : id + 1)])
+		)
+		return new Response(items.Serialise().buf)
+	}) as typeof fetch
+
+test("models and scripts always use insertion checks while ordinary media downloads stay separate", () => {
+	const direct = new URLSearchParams()
+	const insert = new URLSearchParams("insert=1")
+	for (const type of [5, 10, 19, 13, 3, 4]) {
+		expect(isInsertionRequest(type, direct)).toBe(type === 5 || type === 10)
+		expect(isInsertionRequest(type, insert)).toBe(true)
+	}
+})
+
+const insert = (
+	asset: Parameters<typeof canInsertAsset>[2],
+	user?: string,
+	options?: EconomyOptions,
+	params = new URLSearchParams("insert=1")
+): Promise<boolean> =>
+	canInsertAsset(economy(options), id, asset, params, user, runtime)
+
+test("only a free listing allows anonymous insertion", async () => {
+	for (const type of [5, 10, 19, 13, 3, 4]) {
+		expect(await insert({ ...free, type })).toBe(true)
+		expect(await insert({ ...paid, type })).toBe(false)
+		expect(await insert({ ...offsale, type })).toBe(false)
+	}
+})
+
+test("a zero price does not make package contents or sold-out limiteds public", async () => {
+	const gear = { ...free, type: 19 }
+	expect(await insert(free, undefined, { bundled: true })).toBe(false)
+	expect(await insert(gear, undefined, { available: false })).toBe(false)
+	expect(await insert(gear, undefined, { available: true })).toBe(true)
+})
+
+test("paid and off-sale assets require the creator or a copy owner in Studio", async () => {
+	const spoofed = new URLSearchParams(
+		"place=987654321&userId=creator&price=0"
+	)
+	for (const asset of [paid, offsale]) {
+		expect(await insert(asset, "other", {}, spoofed)).toBe(false)
+		expect(await insert(asset, "creator")).toBe(true)
+		expect(await insert(asset, "buyer", { owned: true })).toBe(true)
+	}
+})
+
+test("only a current host ticket can use the place owner's assets", async () => {
+	const url = insertionTemplate("asset?id=%%d", place, "current")
+	expect(url).not.toContain("current")
+	const params = new URLSearchParams(url.split("?")[1])
+	const other = { placeOwner: "other" }
+	expect(await insert(paid, undefined, {}, params)).toBe(true)
+	expect(await insert(paid, "creator", other, params)).toBe(false)
+	expect(
+		await insert(paid, undefined, { ...other, owned: true }, params)
+	).toBe(true)
+	const stale = insertionTemplate("asset?id=%%d", place, "previous")
+	const expired = new URLSearchParams(stale.split("?")[1])
+	expect(await insert(paid, "creator", {}, expired)).toBe(false)
+	params.set("place", "111111111")
+	expect(await insert(paid, undefined, {}, params)).toBe(false)
+})
+
+for (const name of ["host", "host2016", "join", "studio", "visit"]) {
+	const file = Bun.file(`../data/server/loadscripts/${name}.lua`)
+	test.skipIf(!(await file.exists()))(
+		`${name} marks InsertService downloads`,
+		async () => {
+			expect(insertionTemplate(await file.text())).toMatch(
+				/asset\?id=%%?d&insert=1/
+			)
+		}
+	)
+}

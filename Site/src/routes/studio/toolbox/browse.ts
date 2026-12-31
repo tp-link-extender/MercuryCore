@@ -7,11 +7,7 @@ export interface ToolboxPage extends CatalogPage {
 	assets: (CatalogAsset & { owned: boolean; preview: string })[]
 }
 
-export function isFreeListing(
-	asset: Pick<CatalogAsset, "forSale" | "price">
-): boolean {
-	return asset.forSale && asset.price === 0
-}
+export { isFreeListing } from "#lib/assetPrice.ts"
 
 export interface Filters {
 	category: (typeof libraryTabs)[number]

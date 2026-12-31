@@ -1,1 +1,1 @@
-SELECT fileVersion, name, reviewToken, type, visibility FROM $asset;
+SELECT fileVersion, forSale, name, price, reviewToken, type, visibility FROM $asset;

@@ -262,56 +262,78 @@ test.skipIf(!surreal)(
 )
 
 test.skipIf(!surreal)(
-	"mesh render tickets are scoped to the asset, version, status and expiry",
+	"legacy model tickets only allow the unversioned model",
 	() => {
 		const results = runQueries(`
 		${thumbnailSchema()}
-		CREATE asset:123456789 SET fileVersion = "current", type = 4, visibility = "Pending";
-		LET $renderType = "Mesh";
+		LET $renderType = "Model";
 		LET $relativeId = 123456789;
-		LET $fileVersion = "current";
-		LET $downloadHash = "mesh-ticket";
+		LET $fileVersion = NULL;
+		LET $downloadHash = "legacy-ticket";
 		LET $automatic = false;
 		${sql("db/renders/create")}
 		LET $render = (SELECT VALUE id FROM ONLY render LIMIT 1);
 		LET $assetId = 123456789;
-		${sql("db/renders/meshDownload")}
-		LET $originalExpiry = $render.expires;
-		${sql("db/renders/rendering")}
-		${sql("db/renders/meshDownload")}
-		RETURN { expiryPreserved: $render.expires = $originalExpiry, status: $render.status };
-		LET $assetId = 123456788;
-		${sql("db/renders/meshDownload")}
-		LET $assetId = 123456789;
-		LET $fileVersion = "stale";
-		${sql("db/renders/meshDownload")}
-		LET $fileVersion = "current";
-		UPDATE $render SET expires = time::now() - 1s;
-		${sql("db/renders/meshDownload")}
-		UPDATE $render SET expires = time::now() + 1m;
-		${sql("db/renders/complete")}
-		${sql("db/renders/meshDownload")}
-		${sql("db/renders/task")}
-		`)
-		expect(
-			results.filter(
-				row => Array.isArray(row) && row[0] === "mesh-ticket"
-			)
-		).toEqual([["mesh-ticket"], ["mesh-ticket"]])
-		expect(results).toContainEqual({
-			expiryPreserved: true,
-			status: "Rendering",
-		})
-		expect(results.at(-1)).toMatchObject([
-			{
-				fileVersion: "current",
-				relativeId: 123456789,
-				status: "Completed",
-				type: "Mesh",
-			},
-		])
+		${sql("db/renders/assetDownload")}
+		LET $fileVersion = "new";
+		${sql("db/renders/assetDownload")}
+	`)
+		expect(results.slice(-3)).toEqual([["legacy-ticket"], null, []])
 	}
 )
+
+for (const type of ["Mesh", "Model"])
+	test.skipIf(!surreal)(
+		`${type} render tickets are scoped to the asset, version, status and expiry`,
+		() => {
+			const results = runQueries(`
+		${thumbnailSchema()}
+		CREATE asset:123456789 SET fileVersion = "current", type = ${type === "Mesh" ? 4 : 10}, visibility = "${type === "Mesh" ? "Pending" : "Visible"}";
+		LET $renderType = "${type}";
+		LET $relativeId = 123456789;
+		LET $fileVersion = "current";
+		LET $downloadHash = "asset-ticket";
+		LET $automatic = false;
+		${sql("db/renders/create")}
+		LET $render = (SELECT VALUE id FROM ONLY render LIMIT 1);
+		LET $assetId = 123456789;
+		${sql("db/renders/assetDownload")}
+		LET $originalExpiry = $render.expires;
+		${sql("db/renders/rendering")}
+		${sql("db/renders/assetDownload")}
+		RETURN { expiryPreserved: $render.expires = $originalExpiry, status: $render.status };
+		LET $assetId = 123456788;
+		${sql("db/renders/assetDownload")}
+		LET $assetId = 123456789;
+		LET $fileVersion = "stale";
+		${sql("db/renders/assetDownload")}
+		LET $fileVersion = "current";
+		UPDATE $render SET expires = time::now() - 1s;
+		${sql("db/renders/assetDownload")}
+		UPDATE $render SET expires = time::now() + 1m;
+		${sql("db/renders/complete")}
+		${sql("db/renders/assetDownload")}
+		${sql("db/renders/task")}
+		`)
+			expect(
+				results.filter(
+					row => Array.isArray(row) && row[0] === "asset-ticket"
+				)
+			).toEqual([["asset-ticket"], ["asset-ticket"]])
+			expect(results).toContainEqual({
+				expiryPreserved: true,
+				status: "Rendering",
+			})
+			expect(results.at(-1)).toMatchObject([
+				{
+					fileVersion: "current",
+					relativeId: 123456789,
+					status: "Completed",
+					type,
+				},
+			])
+		}
+	)
 
 test.skipIf(!surreal)(
 	"custom uploads block automatic jobs until a manual render succeeds",

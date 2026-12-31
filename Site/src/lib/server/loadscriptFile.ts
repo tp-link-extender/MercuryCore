@@ -3,6 +3,7 @@ import type {
 	LoadscriptName,
 	LoadscriptValuesByName,
 } from "#lib/server/loadscripts.gen.ts"
+import { insertionTemplate } from "./assetInsertion.ts"
 
 const directory = "../data/server/loadscripts"
 
@@ -12,8 +13,12 @@ const directory = "../data/server/loadscripts"
  */
 export async function buildNamedLoadscript<N extends LoadscriptName>(
 	name: N,
-	values: LoadscriptValuesByName[N]
+	values: LoadscriptValuesByName[N],
+	host?: { place: number; ticket: string }
 ): Promise<string> {
 	const template = await Bun.file(`${directory}/${name}.lua`).text()
-	return buildLoadscript(template, values)
+	return buildLoadscript(
+		insertionTemplate(template, host?.place.toString(), host?.ticket),
+		values
+	)
 }

@@ -2,6 +2,7 @@ import type { RenderType } from "#lib/renderTypes.ts"
 import { dbQuery, dbQueryOne, txValue } from "#lib/server/db/query.ts"
 import { Record } from "#lib/server/surreal.ts"
 import { hashToken } from "#lib/server/token.ts"
+import assetDownloadQuery from "./renders/assetDownload.surql"
 import avatarQuery from "./renders/avatar.surql"
 import completeQuery from "./renders/complete.surql"
 import countsQuery from "./renders/counts.surql"
@@ -9,7 +10,6 @@ import createQuery from "./renders/create.surql"
 import downloadQuery from "./renders/download.surql"
 import expireQuery from "./renders/expire.surql"
 import failQuery from "./renders/fail.surql"
-import meshDownloadQuery from "./renders/meshDownload.surql"
 import publishQuery from "./renders/publish.surql"
 import queueQuery from "./renders/queue.surql"
 import renderingQuery from "./renders/rendering.surql"
@@ -56,7 +56,9 @@ export async function createRender(
 	fileVersion?: string
 ): Promise<string | undefined> {
 	if (
-		(renderType === "Place" || (renderType === "Mesh" && fileVersion)) &&
+		(renderType === "Place" ||
+			renderType === "Model" ||
+			(renderType === "Mesh" && fileVersion)) &&
 		(!downloadTicket || !Number.isSafeInteger(relativeId))
 	)
 		throw new Error(
@@ -116,15 +118,17 @@ export const renderDownloadHash = (
 ): Promise<string | undefined> =>
 	dbQueryOne<string>(downloadQuery, { placeId, render: Record("render", id) })
 
-export const meshRenderDownloadHash = (
+export const assetRenderDownloadHash = (
 	id: string,
 	assetId: number,
-	fileVersion: string
+	renderType: "Model" | "Mesh",
+	fileVersion?: string
 ): Promise<string | undefined> =>
-	dbQueryOne<string>(meshDownloadQuery, {
+	dbQueryOne<string>(assetDownloadQuery, {
 		assetId,
-		fileVersion,
+		fileVersion: fileVersion ?? null,
 		render: Record("render", id),
+		renderType,
 	})
 
 export async function expirePlaceRenders(): Promise<void> {

@@ -71,7 +71,9 @@ async function startRender(
 	const place = renderType === "Place"
 	const mesh = renderType === "Mesh"
 	const downloadTicket =
-		place || (mesh && fileVersion) ? crypto.randomUUID() : undefined
+		place || renderType === "Model" || (mesh && fileVersion)
+			? crypto.randomUUID()
+			: undefined
 	const renderId = await createRender(
 		relativeId,
 		renderType,
@@ -120,7 +122,7 @@ async function startRender(
 						...(mesh ? { MESH_LOCATION: downloadLocation } : {}),
 						...(renderType === "Model"
 							? {
-									MODEL_LOCATION: `${assetLocation}&render=${renderId}`,
+									MODEL_LOCATION: downloadLocation,
 								}
 							: {}),
 					}),

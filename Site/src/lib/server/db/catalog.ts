@@ -153,15 +153,12 @@ export function assetForSale(id: number): Promise<AssetForSale | undefined> {
 	return dbQueryOne<AssetForSale>(buyQuery, { asset: Record("asset", id) })
 }
 
-export interface AssetFind {
+export interface AssetFind extends AssetForSale {
 	fileVersion?: string
-	name: string
 	reviewToken?: string
-	type: number
-	visibility: string
 }
 
-/** Finds the name, type and visibility of an asset, which rerendering needs. */
+/** Finds the current listing and file metadata for delivery and rendering. */
 export function assetFind(id: number): Promise<AssetFind | undefined> {
 	return dbQueryOne<AssetFind>(findQuery, { asset: Record("asset", id) })
 }
@@ -286,7 +283,7 @@ export async function restoreVersionedReupload(args: {
 	return txValue(results) === true
 }
 
-export interface AssetRow extends AssetFind {
+export interface AssetRow extends Omit<AssetFind, "forSale" | "price"> {
 	id: number
 }
 

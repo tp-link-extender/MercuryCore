@@ -1,0 +1,100 @@
+import { error } from "@sveltejs/kit"
+import {
+	assetCreators,
+	inventory,
+	limitedListings,
+	ownersOne,
+	placeOwners,
+} from "economy/api"
+import { PackageSource, UnlimitedSource, User } from "economy/types"
+import { isFreeListing } from "#lib/assetPrice.ts"
+import { supportsLimited } from "#lib/limited.ts"
+import { assetRegex } from "#lib/paramTests.ts"
+import constantTimeEqual from "./constantTimeEqual.ts"
+import type { AssetFind } from "./db/catalog.ts"
+import { ownedAssetsFromInventory } from "./ownedAssets.ts"
+import { hashToken } from "./token.ts"
+
+const insertionTicket = (place: string, ticket: string): string =>
+	hashToken(`insert:${place}:${ticket}`)
+
+/** Distinguish InsertService requests from ordinary avatar and media downloads. */
+export function insertionTemplate(
+	template: string,
+	place?: string,
+	ticket?: string
+): string {
+	const host =
+		place && ticket
+			? `&place=${place}&insertTicket=${insertionTicket(place, ticket)}`
+			: ""
+	return template.replace(
+		/asset\?id=%%?d/g,
+		match => `${match}&insert=1${host}`
+	)
+}
+
+export const isInsertionRequest = (
+	type: number,
+	params: URLSearchParams
+): boolean => type === 5 || type === 10 || params.has("insert")
+
+type Listing = Pick<AssetFind, "forSale" | "price" | "type">
+
+async function isPublicInsertion(
+	f: typeof fetch,
+	id: number,
+	asset: Listing
+): Promise<boolean> {
+	if (!isFreeListing(asset)) return false
+
+	// Some older package contents were listed separately at zero despite only being sold in a bundle.
+	const owners = await ownersOne(f, new UnlimitedSource(id))
+	if (!owners.ok) error(503)
+	for (const owner of owners.value.set)
+		if (owner instanceof PackageSource) return false
+	if (owners.value.set.size || !supportsLimited(asset.type)) return true
+
+	// Limiteds retain their original listing when the free stock runs out.
+	const listings = await limitedListings(f)
+	if (!listings.ok) error(503)
+	const sale = listings.value.find(item => item.ID === id)
+	return !sale || sale.Available
+}
+
+export async function canInsertAsset(
+	f: typeof fetch,
+	id: number,
+	asset: Listing,
+	params: URLSearchParams,
+	sessionUser: string | undefined,
+	runtimeTicket: (place: number) => Promise<string | undefined>
+): Promise<boolean> {
+	if (await isPublicInsertion(f, id, asset)) return true
+
+	let userId = sessionUser
+	const place = params.get("place")
+	if (params.has("insertTicket")) {
+		if (!place || !assetRegex.test(place)) return false
+		const ticket = await runtimeTicket(Number(place))
+		if (
+			!ticket ||
+			!constantTimeEqual(
+				params.get("insertTicket"),
+				insertionTicket(place, ticket)
+			)
+		)
+			return false
+		const owners = await placeOwners(f, [Number(place)])
+		if (!owners.ok) error(503)
+		userId = owners.value[Number(place)]
+	}
+	if (!userId) return false
+
+	const creators = await assetCreators(f, [id])
+	if (!creators.ok) error(503)
+	if (creators.value[id] === userId) return true
+	const items = await inventory(f, new User(userId))
+	if (!items.ok) error(503)
+	return ownedAssetsFromInventory(items.value).ids.has(id)
+}

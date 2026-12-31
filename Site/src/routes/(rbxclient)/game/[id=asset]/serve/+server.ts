@@ -32,19 +32,23 @@ export async function GET({ params, request }: RequestEvent) {
 	// TODO: move to url without param
 	const serverPresenceUrl = `https://${config.Domain}/game/serverpresence?ticket=${serverTicket}`
 
-	const script = await buildNamedLoadscript("host", {
-		BASE_URL: config.Domain,
-		MAP_LOCATION: studioMap
-			? `rbxasset://${studioMap}`
-			: `https://${config.Domain}/game/${id}?serverTicket=${encodeURIComponent(serverTicket)}`,
-		PERSISTENCE_URL: studioJob
-			? `http://127.0.0.1:64990/studio/${studioJob}/`
-			: "",
-		PLACE_ID: luaId(id),
-		SERVER_PORT: idToPort(id),
-		SERVER_PRESENCE_URL: serverPresenceUrl,
-		SERVER_TICKET: serverTicket,
-	})
+	const script = await buildNamedLoadscript(
+		"host",
+		{
+			BASE_URL: config.Domain,
+			MAP_LOCATION: studioMap
+				? `rbxasset://${studioMap}`
+				: `https://${config.Domain}/game/${id}?serverTicket=${encodeURIComponent(serverTicket)}`,
+			PERSISTENCE_URL: studioJob
+				? `http://127.0.0.1:64990/studio/${studioJob}/`
+				: "",
+			PLACE_ID: luaId(id),
+			SERVER_PORT: idToPort(id),
+			SERVER_PRESENCE_URL: serverPresenceUrl,
+			SERVER_TICKET: serverTicket,
+		},
+		{ place: id, ticket: serverTicket }
+	)
 
 	return new Response(await SignScript(script), {
 		headers: {
