@@ -75,7 +75,7 @@
 				- {comment.content[0].text}
 			</button>
 		{:else}
-			<div transition:slide class="min-w-full pe-10">
+			<div transition:slide class="flex-1 min-w-0">
 				<CommentMain
 					{likeForm}
 					{comment}

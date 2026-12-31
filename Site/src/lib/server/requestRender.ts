@@ -14,11 +14,9 @@ import { submitRender } from "#lib/server/orbiter.ts"
 import { waitForChange } from "#lib/server/waitForChange.ts"
 import avatarScript from "./renderAvatar.lua?raw"
 import { renderFileMatcher } from "./renderFileMatch.ts"
+import { renderTimeout, waitForRender } from "./waitForRender.ts"
 
 export type { RenderType, Status } from "#lib/server/db/renders.ts"
-
-// How long a caller waits for a render to finish
-const renderTimeout = 60_000
 
 /**
  * Requests a render from the Orbiter
@@ -130,19 +128,8 @@ async function startRender(
 		// Await this exact publication. An older render finishing or a partial file write cannot wake this request.
 		if (renderType === "Avatar") {
 			await submitRender(f, renderId, script)
-			if (!wait) return
-			const deadline = Date.now() + renderTimeout
-			for (
-				let delay = 100;
-				Date.now() < deadline;
-				delay = Math.min(delay * 2, 1000)
-			) {
-				const task = await renderTask(renderId)
-				if (task?.status === "Completed") return
-				if (!task || task.status === "Error") break
-				await Bun.sleep(delay)
-			}
-			throw new Error("Avatar render failed or was superseded")
+			if (wait) await waitForRender(renderId)
+			return
 		}
 		const waiter =
 			wait &&

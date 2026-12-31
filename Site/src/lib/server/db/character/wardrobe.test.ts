@@ -45,6 +45,22 @@ const save = `${current} ${sql("save")} LET $outfit=(SELECT VALUE id FROM outfit
 const worn = "SELECT VALUE record::id(out) FROM $user->wearing;"
 
 test.skipIf(!surreal)(
+	"preview reads the current colours and approved equipment without changing the avatar",
+	() => {
+		const values = runQueries(`${setup} ${put(1)} ${put(2)} ${current}
+		UPDATE asset:2 SET visibility = "Moderated";
+		${sql("preview")}
+		RETURN $user.avatarRender = $version AND $user.avatarTask = $render;
+		${worn}`)
+		expect(values.at(-3)).toMatchObject([
+			{ bodyColours: { Head: 18 }, worn: [{ id: 1, type: 8 }] },
+		])
+		expect(values.at(-2)).toBe(true)
+		expect(values.at(-1)).toEqual(expect.arrayContaining([1, 2]))
+	}
+)
+
+test.skipIf(!surreal)(
 	"each single-item slot keeps only the newest item",
 	() => {
 		const swaps = oneEquippable.map(

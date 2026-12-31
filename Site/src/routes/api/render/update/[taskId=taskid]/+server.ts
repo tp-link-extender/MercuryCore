@@ -6,6 +6,7 @@ import {
 } from "#lib/server/assetThumbnail.ts"
 import { avatarModel } from "#lib/server/avatarModel.ts"
 import { bearerMatches } from "#lib/server/bearer.ts"
+import { savePreview } from "#lib/server/catalogPreview.ts"
 import { assetFind } from "#lib/server/db/catalog.ts"
 import {
 	completeRender,
@@ -35,7 +36,11 @@ import type { RequestEvent } from "./$types"
 
 /** Place, mesh and model renders fail at once when their result can't be used, so that they can be requested again. */
 const failsWhenRefused = ({ type }: RenderTask): boolean =>
-	type === "Avatar" || type === "Place" || type === "Mesh" || type === "Model"
+	type === "Avatar" ||
+	type === "Preview" ||
+	type === "Place" ||
+	type === "Mesh" ||
+	type === "Model"
 
 /** Saves a render's result, failing the render if that isn't possible. */
 async function saveOrFail(
@@ -199,6 +204,11 @@ export async function POST({ params, request }: RequestEvent) {
 		return new Response()
 	}
 	if (update.status !== "Completed") return new Response()
+
+	if (task.type === "Preview") {
+		await saveOrFail(taskId, () => savePreview(taskId, update))
+		return new Response()
+	}
 
 	if (task.type === "Place") {
 		await saveOrFail(taskId, () =>

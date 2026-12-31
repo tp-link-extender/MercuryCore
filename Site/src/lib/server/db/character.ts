@@ -2,9 +2,11 @@ import { oneEquippable } from "#lib/character.ts"
 import { dbQuery, dbQueryOne, txValue } from "#lib/server/db/query.ts"
 import { withAssetIconVersions } from "#lib/server/images.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
+import type { BodyColours } from "./appearance.ts"
 import appearanceQuery from "./character/appearance.surql"
 import equipQuery from "./character/equip.surql"
 import equipDataQuery from "./character/equipData.surql"
+import previewQuery from "./character/preview.surql"
 import unequipQuery from "./character/unequip.surql"
 import unequipPackageQuery from "./character/unequipPackage.surql"
 import wardrobeQuery from "./character/wardrobe.surql"
@@ -41,6 +43,19 @@ export async function wardrobeOf(args: {
 	)
 	return withAssetIconVersions(rows)
 }
+
+export interface PreviewAppearance {
+	bodyColours: BodyColours
+	worn: (Pick<WardrobeAsset, "id" | "type" | "fileVersion"> & {
+		reviewToken?: string
+	})[]
+}
+
+/** Read only the current outfit, without resolving thumbnails, inventory, or equipment history. */
+export const previewAppearanceOf = (
+	id: string
+): Promise<PreviewAppearance | undefined> =>
+	dbQueryOne<PreviewAppearance>(previewQuery, { user: Record("user", id) })
 
 interface EquipTime {
 	asset: number

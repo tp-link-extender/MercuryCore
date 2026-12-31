@@ -20,22 +20,6 @@ import { Record } from "#lib/server/surreal.ts"
 import { couldMatch, encode } from "#lib/urlName.ts"
 import type { RequestEvent } from "./$types"
 
-// Functions, so each message is translated in the request's locale
-const noTexts = Object.freeze([
-	m.comment_cancel,
-	m.asset_no_thanks,
-	m.asset_reconsidered,
-	m.asset_not_really,
-	m.asset_nevermind,
-])
-const failTexts = Object.freeze([
-	m.asset_fail_bruh,
-	m.asset_fail_okay,
-	m.asset_fail_aight,
-	m.asset_fail_rip,
-	m.asset_fail_aw_man,
-])
-
 export async function load({ fetch: f, locals, params }: RequestEvent) {
 	const { user } = await authorise(locals)
 	const id = Number(params.id)
@@ -119,12 +103,10 @@ export async function load({ fetch: f, locals, params }: RequestEvent) {
 			isOwner,
 			items,
 			limited: stock.value.sale,
-			price: BigInt(offers[0]?.Price ?? asset.price),
+			price: BigInt(asset.price),
 			resale,
 			rtv: values?.ok ? values.value[0]?.RTV : undefined,
 		},
-		failText: failTexts[Math.floor(Math.random() * failTexts.length)](),
-		noText: noTexts[Math.floor(Math.random() * noTexts.length)](),
 		owned: stock.value.owned,
 		owner: owner?.banned ? null : owner,
 		purchaseId: crypto.randomUUID(),

@@ -34,7 +34,7 @@
 </script>
 
 <div class="w-full">
-	<div class="flex items-center pt-2">
+	<div class="flex items-center flex-wrap pt-2 gap-y-1">
 		<a
 			href="/user/{comment.author.username}"
 			class={[
@@ -86,7 +86,7 @@
 			<CommentActionsMenu {comment} {user} showLink />
 		{/if}
 	{:else}
-		<div class="card reply bg-darker p-4 pt-2 max-w-3/4">
+		<div class="card reply bg-darker p-4 pt-2 md:max-w-3/4">
 			<form
 				{...replyFormFor.enhance(async ({ element, submit }): Promise<void> => {
 					if (!(await submit()) || !element.isConnected) return
@@ -104,7 +104,7 @@
 						rows="4">
 					</textarea>
 					<FormIssues formData={replyFormFor} />
-					<div class="flex gap-3">
+					<div class="flex flex-wrap gap-3">
 						<button class="btn btn-secondary">
 							<fa fa-message class="pr-2"></fa>
 							{m.comment_reply()}

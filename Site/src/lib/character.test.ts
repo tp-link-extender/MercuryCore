@@ -4,6 +4,7 @@ import {
 	bodyParts,
 	isBodyPart,
 	oneEquippable,
+	packageLoadout,
 	packageWearable,
 } from "./character"
 
@@ -31,6 +32,20 @@ describe("character asset types", () => {
 	test("hats share the three-item limit across packages and individual items", () => {
 		expect(oneEquippable).not.toContain(8)
 		expect(packageWearable).toContain(8)
+	})
+
+	test("Character and Try On reject packages that would silently drop a part", () => {
+		const hat = { type: 8, visibility: "Visible" }
+		const shirt = { type: 11, visibility: "Visible" }
+		expect(packageLoadout([hat, hat, hat, shirt]).valid).toBe(true)
+		expect(packageLoadout([hat, hat, hat, hat]).valid).toBe(false)
+		expect(packageLoadout([shirt, shirt]).valid).toBe(false)
+		expect(
+			packageLoadout([{ ...shirt, visibility: "Pending" }]).valid
+		).toBe(false)
+		expect(packageLoadout([shirt, { ...shirt, type: 13 }]).parts).toEqual([
+			shirt,
+		])
 	})
 })
 

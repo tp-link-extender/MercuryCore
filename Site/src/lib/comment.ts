@@ -25,3 +25,13 @@ export interface Comment extends Scored {
 	type: string[]
 	visibility: string
 }
+
+export function visibleCommentCount(comments: readonly Comment[]): number {
+	let count = 0
+	for (const comment of comments) {
+		if (!comment.author) continue
+		if (comment.visibility === "Visible") count++
+		count += visibleCommentCount(comment.comments)
+	}
+	return count
+}

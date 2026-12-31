@@ -17,19 +17,36 @@ end
 
 post("Rendering")
 local generator = game:GetService("ThumbnailGenerator")
-local player = game:GetService("Players"):CreateLocalPlayer(0)
-player.CharacterAppearance = "http://" .. _BASE_URL .. "/asset/characterfetch/" .. _ASSET_ID
-player:LoadCharacter(false)
-local character = assert(player.Character, "Missing character for " .. _RENDER_TYPE .. " render")
-local backpack = player:FindFirstChild("Backpack")
-local gear = backpack and backpack:GetChildren()[1]
-local shoulder = character.Torso:FindFirstChild("Right Shoulder")
-if gear then
-	gear.Parent = character
-	if shoulder then shoulder.CurrentAngle = math.rad(90) end
+local character, gear, shoulder
+local standalone = _RENDER_TYPE == "Item"
+if standalone then
+	local objects = game:GetObjects(_ASSET_ID)
+	assert(#objects > 0, "Missing item")
+	for _, object in pairs(objects) do object.Parent = workspace end
+else
+	local player = game:GetService("Players"):CreateLocalPlayer(0)
+	player.CharacterAppearance = _RENDER_TYPE == "Preview" and _ASSET_ID or "http://" .. _BASE_URL .. "/asset/characterfetch/" .. _ASSET_ID
+	player:LoadCharacter(false)
+	character = assert(player.Character, "Missing character for " .. _RENDER_TYPE .. " render")
+	local backpack = player:FindFirstChild("Backpack")
+	gear = backpack and backpack:GetChildren()[1]
+	shoulder = character.Torso:FindFirstChild("Right Shoulder")
+	if gear then
+		gear.Parent = character
+		if shoulder then shoulder.CurrentAngle = math.rad(90) end
+	end
 end
-local body = generator:Click("PNG", 840, 840, true)
+local body = generator:Click("PNG", 840, 840, true, standalone)
 local ok, scene = pcall(function() return generator:Click("obj", 840, 840, true) end)
+if _RENDER_TYPE ~= "Avatar" then
+	-- The Orbiter expects a second PNG before an optional scene. Previews never publish a headshot.
+	local output = "Completed\n" .. body
+	if ok and type(scene) == "string" and #scene <= 12582912 and scene:sub(1, 1) == "{" then
+		output = output .. "\n" .. generator:Click("PNG", 16, 16, true) .. "\n" .. scene
+	end
+	post(output)
+	return
+end
 if gear and shoulder then shoulder.CurrentAngle = 0 end
 local target = character.Head.CFrame
 local position = target + CFrame.Angles(math.rad(180), math.pi, 0).lookVector.Unit * 2.75

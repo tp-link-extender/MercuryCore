@@ -4,62 +4,39 @@
 	import type { PageData } from "./$types"
 
 	type Offer = NonNullable<PageData["asset"]["resale"]>["offers"][number]
-	const { data, pending, buy, onownbest, onresell }: {
+	const { data, pending, buy, best, onresell }: {
 		data: PageData
 		pending: boolean
-		buy(offer: Offer): void
-		/** The cheapest copy is the user's own, so it can't be bought. */
-		onownbest(): void
+		buy(offer?: Offer): void
+		best?: Offer
 		onresell(): void
 	} = $props()
 
 	const market = $derived(data.asset.resale)
-	const itsFree = $derived(data.asset.price === 0n)
-	const best = $derived(market?.offers[0])
-	const bestToBuy = $derived(market?.offers.find(offer => !offer.mine && offer.price === best?.price))
-	const showResellLink = $derived(market && data.owned && !market.offers.some(offer => offer.mine))
+	const price = $derived(best ? BigInt(best.price) : data.asset.price)
+	const itsFree = $derived(price === 0n)
 </script>
 
-<div class={["card light-text p-4", { "min-w-52": best || !data.asset.forSale, "gap-2": best }]}>
-	{#if best}
-		<span class="flex justify-between gap-4">
-			<strong>{m.limited_best_price()}</strong>
-			<strong class="text-emerald-600">{#if itsFree}{m.toolbox_free()}{:else}{data.currencySymbol}{formatNumber(best.price)}{/if}</strong>
-		</span>
-		<button class="btn btn-success w-full text-xl font-bold" disabled={pending}
-			onclick={() => bestToBuy ? buy(bestToBuy) : onownbest()}>
-			{itsFree ? m.toolbox_get() : m.asset_buy_now()}
+<div class="purchase">
+	{#if best || (data.asset.forSale && !data.owned)}
+		<button class="btn btn-success" disabled={pending}
+			aria-label={itsFree ? m.toolbox_get() : `${m.asset_buy_now()} ${data.currencySymbol} ${formatNumber(price)}`}
+			onclick={() => buy(best)}>
+			{#if itsFree}
+				{m.toolbox_get()}
+			{:else}
+				<span>{data.currencySymbol}</span> {formatNumber(price)}
+			{/if}
 		</button>
-	{:else if data.asset.forSale}
-		{#if itsFree}
-			<b class="pb-2">{m.toolbox_free()}</b>
-		{:else}
-			<span class="text-emerald-600">
-				{data.currencySymbol}
-				{formatNumber(data.asset.price)}
-			</span>
-		{/if}
-		{#if !data.owned}
-			<button
-				popovertarget="buy"
-				class="btn btn-success">
-				<strong class="text-xl">
-					{itsFree ? m.toolbox_get() : m.asset_buy_now()}
-				</strong>
-			</button>
-		{:else}
-			<strong
-				class="btn btn-dark bg-a3 pointer-events-none text-xl">
-				{m.toolbox_owned()}
-			</strong>
-		{/if}
+	{:else if data.owned}
+		<button class="btn owned" disabled>
+			<fa fa-check aria-hidden="true"></fa>{m.toolbox_owned()}
+		</button>
 	{:else}
-		<button class="btn w-full disabled:bg-neutral-700 disabled:text-neutral-300 disabled:cursor-not-allowed" disabled>
-			<strong class="text-xl">{m.catalog_offsale()}</strong>
-		</button>
+		<button class="btn btn-dark" disabled>{m.catalog_offsale()}</button>
 	{/if}
-	{#if showResellLink}
-		<a class={["text-sm text-center no-underline", !best && "pt-2"]} href="?tab=Resellers#your-copies"
+	{#if market && data.owned}
+		<a href="?tab=Resellers#your-copies"
 			onclick={event => {
 				if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
 				event.preventDefault()
@@ -69,3 +46,25 @@
 		</a>
 	{/if}
 </div>
+
+<style>
+	.purchase { display: grid; gap: 6px; text-align: center; min-width: 0; }
+	button.btn {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 5px;
+		padding: 6px;
+		min-height: 47px;
+		font-weight: 650;
+		font-size: 18px;
+		overflow-wrap: anywhere;
+	}
+	button.owned { cursor: default; background: #28483f; color: #bee0d3; font-size: 15px; gap: 8px; }
+	a { font-size: 14px; font-weight: 540; text-decoration: none; color: #c6adff; }
+	a:hover { text-decoration: underline; }
+	@media (max-width: 767px) {
+		button.btn { min-height: 44px; font-size: 16px; }
+		a { font-size: 13px; }
+	}
+</style>

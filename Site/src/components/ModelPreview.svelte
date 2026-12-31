@@ -18,15 +18,16 @@
 	} = $props()
 	let canvas: HTMLCanvasElement
 	let viewer: ModelViewer | undefined
-	let pending: { source: typeof model; result: Promise<string | undefined> } | undefined
+	let pending: { source: typeof model; attempt: number; result: Promise<string | undefined> } | undefined
 	let visible = $state(false)
 	let lost = $state(false)
 	const hintId = $props.id()
 	let show3D = $state<boolean>()
 	let ready = $state(false)
 	let failed = $state(false)
+	let retry = $state(0)
 	const enabled = $derived(!!model && (show3D ?? initial3D))
-	const mode = $derived(enabled ? "2D" : "3D")
+	const mode = $derived(enabled && !failed ? "2D" : "3D")
 
 	onMount(() => {
 		const observer = new IntersectionObserver(entries => {
@@ -48,6 +49,7 @@
 
 	$effect(() => {
 		const source = model
+		const attempt = retry
 		ready = false
 		failed = lost
 		if (lost || !enabled || !source || !visible) return
@@ -65,7 +67,8 @@
 			let url: string | undefined
 			if (typeof input === "string") url = input
 			else {
-				if (pending?.source !== input) pending = { result: input(), source: input }
+				if (pending?.source !== input || pending.attempt !== attempt)
+					pending = { attempt, result: input(), source: input }
 				url = await pending.result
 			}
 			if (signal.aborted) return
@@ -77,7 +80,9 @@
 			if (!signal.aborted) ready = true
 		}
 		display(source).catch(() => {
-			if (!signal.aborted) failed = true
+			if (signal.aborted) return
+			pending = undefined
+			failed = true
 		})
 		return () => controller.abort()
 	})
@@ -89,7 +94,7 @@
 	{/if}
 	<canvas bind:this={canvas} class={{ ready }} aria-label={alt} aria-hidden={!ready}></canvas>
 	{#if ready}
-		<span class="hint">
+		<span class="hint rotate">
 			<svg
 				width="18"
 				height="16"
@@ -111,13 +116,16 @@
 	{:else if enabled}
 		<span class="sr-only" role="status">{m.character_loading()}</span>
 	{/if}
-	{#if model && !failed}
+	{#if model && !lost}
 		<span class="sr-only" id={hintId}>{m.character_controls()}</span>
 		<button
 			type="button"
 			aria-label={m.character_switch({ mode })}
 			aria-describedby={ready ? hintId : undefined}
-			onclick={() => (show3D = !enabled)}
+			onclick={() => {
+				if (failed) retry++
+				else show3D = !enabled
+			}}
 			onkeydown={event => {
 				if (
 					!ready ||
@@ -153,7 +161,8 @@
 		user-select: none;
 	}
 	img {
-		transform: translateY(var(--preview-offset, 3%));
+		transform: translateY(var(--preview-offset, 3%)) scale(var(--preview-scale, 1));
+		filter: var(--preview-filter, none);
 	}
 	canvas {
 		touch-action: pan-y;
@@ -170,7 +179,7 @@
 	}
 	.hint {
 		position: absolute;
-		inset: auto 60px 17px 15px;
+		inset: auto 60px var(--preview-hint-bottom, 17px) 15px;
 		display: flex;
 		align-items: center;
 		gap: 5px;
@@ -178,6 +187,7 @@
 		font-size: 12px;
 		pointer-events: none;
 	}
+	.rotate { display: var(--preview-rotate-hint, flex); }
 	button {
 		position: absolute;
 		bottom: 12px;

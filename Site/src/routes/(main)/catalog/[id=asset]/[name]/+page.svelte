@@ -5,13 +5,14 @@
 	import Comment from "#components/Comment.svelte"
 	import EllipsisMenu from "#components/EllipsisMenu.svelte"
 	import Head from "#components/Head.svelte"
-	import LimitedBadge from "#components/LimitedBadge.svelte"
-	import PostReply from "#components/PostReply.svelte"
+	import PostComposer from "#components/PostComposer.svelte"
 	import RTV from "#components/RTV.svelte"
 	import Tab from "#components/Tab.svelte"
 	import TabData from "#components/TabData.ts"
 	import TabNav from "#components/TabNav.svelte"
 	import User from "#components/User.svelte"
+	import { catalogTabTypes, libraryTabTypes } from "#lib/assetTypes.ts"
+	import { visibleCommentCount } from "#lib/comment.ts"
 	import { formatDateTime, formatNumber } from "#lib/i18n.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { canManageLimiteds } from "#lib/permissionLevels.ts"
@@ -21,37 +22,42 @@
 	import { invalidateAll } from "$app/navigation"
 	import { likeForm } from "../../../like.remote"
 	import type { PageData } from "./$types"
+	import AssetPreview from "./AssetPreview.svelte"
 	import BuyAsset from "./BuyAsset.svelte"
-	import ConfirmResale from "./ConfirmResale.svelte"
 	import { commentForm, rerenderForm } from "./comments.remote"
 	import PackageContents from "./PackageContents.svelte"
 	import PriceCard from "./PriceCard.svelte"
 	import Resellers from "./Resellers.svelte"
 	import { resaleAction } from "./resale.remote"
 
+	const { data }: { data: PageData } = $props()
+	const asset = $derived(data.asset)
+	const assetId = $derived(asset.id)
+	const library = $derived(Object.values(libraryTabTypes).includes(asset.type))
+	const section = $derived(library ? "/library" : "/catalog")
+	const category = $derived(Object.entries(library ? libraryTabTypes : catalogTabTypes)
+		.find(([, type]) => type === asset.type)?.[0])
+
+	const sale = $derived(asset.limited)
+	const market = $derived(asset.resale)
+	const best = $derived(market?.offers.find(offer => !offer.mine))
+	type Offer = NonNullable<PageData["asset"]["resale"]>["offers"][number]
+	let confirmation = $state<BuyAsset>()
+	// Navigation can reuse this page while a previous item's request is still in flight.
+	let feedback = $derived({ id: assetId, pending: false, message: "", failed: false })
 	let replyingTo = $state("")
 	let commentsCollapsed = $state({})
 
-	const { data } = $props()
-
-	const sale = $derived(data.asset.limited)
-	const market = $derived(data.asset.resale)
-	const best = $derived(market?.offers[0])
-	type Offer = NonNullable<PageData["asset"]["resale"]>["offers"][number]
-	let confirmation = $state<ConfirmResale>()
-	let pending = $state(false)
-	let message = $state("")
-	let failed = $state(false)
-
-	const buy = (offer: Offer): void => confirmation?.open(offer)
+	const buy = (offer?: Offer): void => confirmation?.open(offer)
 
 	async function submit(serial: number, change: ResaleAction): Promise<void> {
-		if (pending) return
-		pending = true
-		message = ""
-		failed = false
+		if (feedback.pending) return
+		const id = feedback.id
+		feedback = { id, pending: true, message: "", failed: false }
+		let message: string
+		let failed: boolean
 		try {
-			const result = await resaleAction({ change, id: data.asset.id, serial })
+			const result = await resaleAction({ change, id, serial })
 			failed = result !== "done"
 			if (result === "unknown") message = m.limited_resale_uncertain()
 			else if (result === "rejected") message = m.limited_changed()
@@ -62,10 +68,10 @@
 		} catch {
 			failed = true
 			message = m.limited_resale_uncertain()
-		} finally {
-			pending = false
-			await invalidateAll()
 		}
+		if (id !== asset.id) return
+		feedback = { id, pending: false, message, failed }
+		await invalidateAll()
 	}
 
 	$effect(() => {
@@ -78,7 +84,8 @@
 
 	let { user } = $derived(data)
 
-	let comments = $derived(data.asset.comments)
+	const comments = $derived(data.asset.comments)
+	const commentCount = $derived(visibleCommentCount(comments))
 
 	// SvelteKit submits the form key as the id field. All 3 schemas expect a string.
 	const formId = $derived(String(data.asset.id))
@@ -92,10 +99,11 @@
 
 {#snippet commentList()}
 	{#if data.asset.visibility === "Visible"}
-		<PostReply formData={commentFormFor} />
+		<PostComposer formData={commentFormFor} {user} name="content" comment
+			label={m.comment_post_comment()} placeholder={m.comment_post_comment()} />
 	{/if}
 	{#if comments.length > 0}
-		{#each comments as comment, num}
+		{#each comments as comment, num (comment.id)}
 			<Comment
 				{likeForm}
 				comment={comment}
@@ -105,103 +113,89 @@
 				{user} />
 		{/each}
 	{:else}
-		<h3 class="text-center pt-6">
+		<h3 class="text-center pt-6 text-base font-normal grey-text">
 			{m.asset_no_comments()}
 		</h3>
 	{/if}
 {/snippet}
 
-{#key data.asset.id}
-{let tabData = $state(untrack(() => TabData(data.url, [
-	"Comments",
-	...(data.asset.limited ? ["Resellers"] : []),
-	...(data.asset.items.length > 0 ? ["Package contents"] : []),
-])))}
-<div class="ctnr">
-	<div class="flex <sm:flex-col">
-		<div class="sm:pr-4 pb-4">
-			<div class="relative w-full sm:w-80vw max-w-100">
-				<img
-					class={[
-						"checkerboard block transition-opacity duration-300 aspect-1 w-full",
-						{ "opacity-50": rerenderFormFor.pending > 0 }
-					]}
-					src={rerenderFormFor.result?.icon ||
-						`/catalog/${data.asset.id}/${data.slug}/icon?v=${data.asset.iconVersion}`}
-					alt={data.asset.name} />
-				{#if data.asset.limited}<LimitedBadge large />{/if}
+{#key asset.id}
+	{let tabData = $state(untrack(() => TabData(data.url, [
+		"Comments",
+		...(market ? ["Resellers"] : []),
+		...(asset.items.length ? ["Package contents"] : []),
+	])))}
+	<div class="ctnr item">
+		<div class="path flex items-center gap-2">
+			<a href={section}>{library ? m.nav_library() : m.nav_catalog()}</a>
+			<fa fa-chevron-right aria-hidden="true" class="text-xs"></fa>
+			{#if category}
+				<a class="category" href="{section}?tab={encodeURIComponent(category)}">{tabLabel(category)}</a>
+			{:else}
+				{typeLabel(asset.type)}
+			{/if}
+			<div class="flex items-center ml-auto gap-1">
+				{#if asset.isOwner || user.permissionLevel >= 4 || (sale && canManageLimiteds(user.permissionLevel))}
+					<a aria-label={m.asset_settings_label()} href="/catalog/{asset.id}/{data.slug}/settings"
+						class="settings grid place-items-center size-9 text-base">
+						<fa fa-sliders></fa>
+					</a>
+				{/if}
+				{#if user.permissionLevel >= 5 && renderTypeOf(asset.type) && asset.visibility !== "Moderated" && (asset.type !== 10 || asset.visibility === "Visible")}
+					<EllipsisMenu pad={false}>
+						<form {...rerenderFormFor}>
+							<button class="btn accent-text text-start" disabled={!!rerenderFormFor.pending}>
+								<fa fa-arrows-rotate class="pr-2"></fa>
+								{m.place_thumbnail_rerender_button()}
+							</button>
+						</form>
+					</EllipsisMenu>
+				{/if}
 			</div>
 		</div>
-		<div class="light-text w-full">
-			<div class="flex justify-between">
-				<h1>{data.asset.name}</h1>
 
-				<div class="flex flex-col items-center">
-					{#if data.asset.isOwner || user.permissionLevel >= 4 || (data.asset.limited && canManageLimiteds(user.permissionLevel))}
-						<div>
-							<a
-								aria-label={m.asset_settings_label()}
-								href="/catalog/{data.asset
-									.id}/{data.slug}/settings"
-								class="btn btn-sm btn-secondary">
-								<fa fa-sliders></fa>
-							</a>
-						</div>
+		<div class="hero">
+			{#key `${user.id}-${asset.visibility}-${asset.fileVersion}-${asset.iconVersion}`}
+				<AssetPreview {asset} busy={!!rerenderFormFor.pending}
+					image={rerenderFormFor.result?.icon || `/catalog/${asset.id}/${data.slug}/icon?v=${asset.iconVersion}`} />
+			{/key}
+			<div class={["details", { limited: !!sale }]}>
+				<div>
+					<h1>{asset.name}</h1>
+					<div class="creator flex items-center gap-2">
+						{m.asset_by()}
+						{#if data.owner}
+							<User user={data.owner} size="1.6rem" full thin bg="accent" class="min-w-0 light-text font-semibold" />
+						{:else}
+							<i>{m.asset_unknown_owner()}</i>
+						{/if}
+					</div>
+				</div>
+				<PriceCard {data} {best} pending={feedback.pending} {buy}
+					onresell={async () => {
+						tabData.currentTab = "Resellers"
+						await tick()
+						document.getElementById("your-copies")?.focus()
+					}} />
+				<div class="description">
+					{#if asset.description}
+						<p class="whitespace-pre-wrap">{asset.description}</p>
+					{:else}
+						<em>{m.asset_no_description()}</em>
 					{/if}
-					{#if user.permissionLevel >= 5 && renderTypeOf(data.asset.type) && data.asset.visibility !== "Moderated" && (data.asset.type !== 10 || data.asset.visibility === "Visible")}
-						<EllipsisMenu class="pt-2" pad={false}>
-							<ul class="p-2 rounded-3">
-								<li class="rounded-2">
-									<form {...rerenderFormFor}>
-										<button
-											class="btn accent-text pl-4 pr-0 text-start">
-											<fa
-												fa-arrows-rotate
-												class="pr-2">
-											</fa>
-											<b>{m.place_thumbnail_rerender_button()}</b>
-										</button>
-									</form>
-								</li>
-							</ul>
-						</EllipsisMenu>
+					{#if asset.type === 3 && asset.visibility !== "Moderated"}
+						<AudioPlayer id={asset.id} name={asset.name} version={asset.fileVersion} />
 					{/if}
 				</div>
-			</div>
-			<div class="flex">
-				<strong class="pr-2">{m.asset_by()}</strong>
-
-				{#if data.owner}
-					<User
-						user={data.owner}
-						size="1.5rem"
-						full
-						thin
-						bg="accent" />
-				{:else}
-					<i>{m.asset_unknown_owner()}</i>
-				{/if}
-			</div>
-			<p class="pt-2">
-				{#if data.asset.description}
-					{data.asset.description}
-				{:else}
-					<em>{m.asset_no_description()}</em>
-				{/if}
-			</p>
-
-			{#if data.asset.type === 3 && data.asset.visibility !== "Moderated"}
-				<AudioPlayer id={data.asset.id} name={data.asset.name} />
-			{/if}
-
-			<hr />
-			<div class="flex flex-wrap pb-2">
-				<div class="w-full md:w-1/3">
-					<p class="pb-2">
-						<strong>{formatNumber(data.sold)}</strong>
-						{m.asset_sold()}
-					</p>
-					{#if sale && data.asset.forSale}
+				<div class="stats">
+					<div>{m.asset_type_heading()}<strong>{typeLabel(asset.type)}</strong></div>
+					<div>{m.asset_sold()}<strong>{formatNumber(data.sold)}</strong></div>
+					{#if sale && asset.rtv != null}
+						<RTV amount={asset.rtv} symbol={data.currencySymbol} profile />
+					{/if}
+				</div>
+				{#if sale && asset.forSale}
+					<div class="col-span-full">
 						<p>{m.limited_remaining({
 							remaining: formatNumber(sale.Remaining),
 							total: formatNumber(data.sold + BigInt(sale.Remaining))
@@ -209,64 +203,92 @@
 						{#if sale.Deadline}
 							<p>{m.limited_until({ time: formatDateTime(sale.Deadline, undefined, "UTC") })}</p>
 						{/if}
-					{:else if sale && !sale.Remaining && !best}
-						<strong>{m.limited_sold_out()}</strong>
-					{/if}
-					<p>
-						<strong>{m.asset_type_heading()}</strong>
-						{typeLabel(data.asset.type)}
-					</p>
-					{#if sale && data.asset.rtv != null}
-						<RTV amount={data.asset.rtv} symbol={data.currencySymbol} />
-					{/if}
-				</div>
-				<div class="w-full md:w-2/3 flex flex-row-reverse items-start">
-					<PriceCard {data} {pending} {buy}
-						onownbest={() => {
-							tabData.currentTab = "Resellers"
-							message = m.limited_own_best()
-							failed = false
-						}}
-						onresell={async () => {
-							tabData.currentTab = "Resellers"
-							await tick()
-							document.getElementById("your-copies")?.focus()
-						}} />
-				</div>
+					</div>
+				{:else if sale && !sale.Remaining && !market?.offers.length}
+					<strong class="col-span-full">{m.limited_sold_out()}</strong>
+				{/if}
 			</div>
 		</div>
-	</div>
 
-	{#if message}
-		<p role="status" class={["pb-4", failed ? "text-red-500" : "text-emerald-600"]}>{message}</p>
-	{/if}
-	{#if market || data.asset.items.length > 0}
-		<TabNav bind:tabData labelForTab={tabLabel} justify />
-
-		<Tab bind:tabData class={{ "pb-32": comments.length > 0 }}>
-			{@render commentList()}
-		</Tab>
-
-		<Tab bind:tabData>
-			{#if market}
-				<Resellers {market} {pending} {buy} {submit} assetName={data.asset.name} symbol={data.currencySymbol} />
+		{#if feedback.message}
+			<p role="status" class={["pb-4", feedback.failed ? "text-red-400" : "text-emerald-500"]}>{feedback.message}</p>
+		{/if}
+		<section class="pb-16">
+			{#if market || asset.items.length}
+				<TabNav bind:tabData labelForTab={tabLabel}>
+					{#snippet tabSuffix(tab: string)}
+						{#if tab === "Comments" || tab === "Resellers"}
+							<small>{formatNumber(tab === "Comments" ? commentCount : market?.offers.length ?? 0)}</small>
+						{/if}
+					{/snippet}
+				</TabNav>
+				<Tab bind:tabData>
+					{@render commentList()}
+				</Tab>
+				{#if market}
+					<Tab bind:tabData>
+						<Resellers {market} pending={feedback.pending} {buy} {submit} assetName={asset.name} symbol={data.currencySymbol} />
+					</Tab>
+				{/if}
+				{#if asset.items.length}
+					<Tab bind:tabData>
+						<PackageContents items={asset.items} />
+					</Tab>
+				{/if}
 			{:else}
-				<PackageContents items={data.asset.items} />
+				<h2 class="text-xl font-semibold pb-4">{m.asset_comments()} <small>{formatNumber(commentCount)}</small></h2>
+				{@render commentList()}
 			{/if}
-		</Tab>
-	{:else}
-		<section class={{ "pb-32": comments.length > 0 }}>
-			<h2 class="text-xl pb-4">{m.asset_comments()}</h2>
-			{@render commentList()}
 		</section>
+	</div>
+	{#if best || (asset.forSale && !data.owned)}
+		{#key `${asset.price}-${best?.id ?? ""}`}
+			<BuyAsset bind:this={confirmation} {data} {purchaseId}
+				onresale={offer => submit(offer.serial, { action: "buyResale", listing: offer.id, price: offer.price })} />
+		{/key}
 	{/if}
-</div>
-
-{#if market}
-	<ConfirmResale bind:this={confirmation} assetName={data.asset.name} balance={data.userBalance} symbol={data.currencySymbol}
-		{pending} onconfirm={offer => submit(offer.serial, { action: "buyResale", listing: offer.id, price: offer.price })} />
-{/if}
-{#if data.asset.forSale && !data.owned && !best}
-	<BuyAsset {data} {purchaseId} />
-{/if}
 {/key}
+
+<style>
+	.item { max-width: 70rem; --muted: #b6b3c1; }
+	.item :global(fa.text-neutral-600:not(:hover)), .item :global(.text-neutral-5:not(:hover)) { color: #9896a3; }
+	:global(main:has(> .ctnr.item)) { padding-top: 22px; }
+	.description p { padding-bottom: 0; }
+	.description :global(audio) { display: block; margin-top: 12px; }
+	.path { color: var(--muted); font-size: 14px; padding-bottom: 16px; min-height: 40px; }
+	.path a { color: #c6adff; text-decoration: none; }
+	.path .category, .path .settings { color: inherit; }
+	.path a:hover { color: white; }
+	.hero { display: grid; grid-template-columns: 39% minmax(0, 1fr); gap: 2rem; padding-bottom: 2.25rem; }
+	.details {
+		display: grid;
+		align-content: start;
+		align-items: start;
+		grid-template-columns: minmax(0, 1fr) minmax(10.5rem, max-content);
+		gap: 1.35rem 1.15rem;
+		padding-top: 1.1rem;
+		overflow-wrap: anywhere;
+	}
+	h1 { font-size: 1.84rem; font-weight: 710; line-height: 1.14; letter-spacing: -.046em; text-wrap: balance; }
+	.creator { padding-top: .6rem; color: var(--muted); font-size: 15px; }
+	.description {
+		grid-column: 1/-1;
+		min-width: 0;
+		color: #dedce5;
+		font-size: .96rem;
+		line-height: 1.52;
+		padding-bottom: 1.1rem;
+		border-bottom: 1px solid var(--accent2);
+	}
+	.stats { display: flex; grid-column: 1/-1; flex-wrap: wrap; gap: 1rem 3rem; }
+	.stats > :global(div) { display: grid; gap: 4px; color: var(--muted); font-size: 14px; font-weight: 450; }
+	.stats strong, .stats :global(h2) { color: var(--light-text); font-weight: 620; font-size: 1rem; }
+	small { color: var(--muted); font-size: .88rem; font-weight: 450; }
+	@media (max-width: 767px) {
+		.hero { grid-template-columns: minmax(0, 1fr); gap: 1.28rem; padding-bottom: 1.65rem; }
+		.details { grid-template-columns: minmax(0, 1fr) minmax(6.2rem, max-content); gap: 1.08rem .65rem; padding-top: 0; }
+		.details.limited { grid-template-columns: minmax(0, 1fr) minmax(8.6rem, max-content); }
+		h1 { font-size: 1.48rem; }
+		.stats { column-gap: 2.25rem; }
+	}
+</style>

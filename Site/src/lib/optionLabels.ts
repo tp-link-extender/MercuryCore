@@ -48,6 +48,7 @@ const renderTypes: { [_: string]: () => string } = Object.freeze({
 	Model: m.asset_type_model,
 	Package: m.asset_type_package,
 	Place: m.admin_render_type_place,
+	Preview: m.account_preview,
 	RightArm: m.asset_body_part_right_arm,
 	RightLeg: m.asset_body_part_right_leg,
 	Torso: m.asset_body_part_torso,

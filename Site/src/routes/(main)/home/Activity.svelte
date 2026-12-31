@@ -1,8 +1,6 @@
 <script lang="ts">
 	import { tick } from "svelte"
-	import Form from "#components/forms/Form.svelte"
-	import Input from "#components/forms/Input.svelte"
-	import User from "#components/User.svelte"
+	import PostComposer from "#components/PostComposer.svelte"
 	import { m } from "#lib/paraglide/messages.js"
 	import { goto } from "$app/navigation"
 	import type { PageData } from "./$types"
@@ -53,17 +51,8 @@
 			<fa class="fa-chevron-down" aria-hidden="true"></fa>
 		</label>
 	</header>
-	<div class="composer">
-		<Form {formData} inline submit="">
-			<User user={data.user} image size="var(--avatar)" />
-			<Input {formData} inline name="status" required maxlength={1000}
-				aria-label={m.account_status()} placeholder={m.account_status_placeholder()} />
-			<button class="btn btn-primary" disabled={!!formData.pending}>
-				<fa class="fa-paper-plane-top" aria-hidden="true"></fa>
-				{formData.pending ? m.common_working() : m.social_post()}
-			</button>
-		</Form>
-	</div>
+	<PostComposer {formData} user={data.user} name="status"
+		label={m.account_status()} placeholder={m.account_status_placeholder()} />
 	{#each activity.posts as status (status.id)}
 		<Status {status} />
 	{:else}
@@ -95,35 +84,13 @@
 		cursor: pointer;
 	}
 	label fa { position: absolute; right: 2px; top: 50%; translate: 0 -50%; pointer-events: none; font-size: 10px; }
-	.composer {
-		--avatar: 2.45rem;
-		padding: 15px 17px;
-		background: var(--accent);
-		border-radius: var(--rounding-md);
-	}
-	.composer :global(fieldset) { gap: 12px; align-items: center; }
-	.composer :global(fieldset > div) { min-width: 0; }
-	.composer :global(input) {
-		width: 100%;
-		padding: 10px 13px;
-		border-radius: var(--rounding);
-		border: 1px solid #302f35;
-		background: var(--background);
-		color: var(--light-text);
-		font-size: 15px;
-	}
-	.composer :global(input::placeholder) { color: var(--muted); }
-	.composer button.btn, .load {
+	.load {
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		gap: 8px;
 		font-weight: 550;
 		font-size: 14px;
-	}
-	.composer button.btn { background: #702be1; padding: 0 18px; min-height: 41px; border-radius: var(--rounding); }
-	.composer button.btn:hover { background: #803def; }
-	.load {
 		background: var(--accent);
 		color: var(--link);
 		border: 1px solid var(--accent2);
@@ -137,9 +104,5 @@
 	@media (max-width: 1023px) {
 		.activity { gap: 9px; }
 		select { font-size: 12px; }
-		.composer { --avatar: 2.1rem; padding: 10px; }
-		.composer :global(fieldset) { gap: 8px; }
-		.composer :global(input) { font-size: 16px; padding: 9px; }
-		.composer button.btn { min-height: 38px; padding-inline: 12px; font-size: 13px; }
 	}
 </style>

@@ -1,6 +1,7 @@
 export type RenderType =
 	| "Clothing"
 	| "Avatar"
+	| "Preview"
 	| "Place"
 	| "Model"
 	| "Mesh"

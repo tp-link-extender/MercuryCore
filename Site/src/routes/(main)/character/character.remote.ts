@@ -9,7 +9,12 @@ import {
 } from "economy/types"
 import sharp from "sharp"
 import { brickColours } from "#lib/brickColours.ts"
-import { allowedTypes, bodyParts, packageWearable } from "#lib/character.ts"
+import {
+	allowedTypes,
+	bodyParts,
+	packageLoadout,
+	packageWearable,
+} from "#lib/character.ts"
 import { m } from "#lib/paraglide/messages.js"
 import { assetRegex, idRegex } from "#lib/paramTests.ts"
 import { authorise } from "#lib/server/auth.ts"
@@ -99,15 +104,11 @@ export const equip = command(equipSchema, async ({ id }) => {
 			assetId,
 			user.id
 		)
-		children = items.filter(
-			item =>
-				item.owned &&
-				item.visibility === "Visible" &&
-				packageWearable.includes(item.type)
-		)
+		const loadout = packageLoadout(items.filter(item => item.owned))
+		children = loadout.parts
 		if (!children.length) error(400, m.asset_package_nothing_to_equip())
-		if (children.filter(item => item.type === 8).length > 3)
-			error(400, m.asset_hat_limit())
+		if (loadout.tooManyHats) error(400, m.asset_hat_limit())
+		if (!loadout.valid) error(400, m.asset_cannot_equip())
 	}
 	const equipped = await equipAsset({
 		asset: Record("asset", assetId),

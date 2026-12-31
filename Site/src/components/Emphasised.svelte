@@ -8,7 +8,9 @@
 		boldClass?: ClassValue
 	} = $props()
 
-	const [before, bold, after] = $derived(message.split(/<\/?b>/))
+	const parts = $derived(message.split(/<\/?b>/))
 </script>
 
-{before}<b class={boldClass}>{bold}</b>{after}
+{#each parts as part, index}
+	{#if index % 2}<b class={boldClass}>{part}</b>{:else}{part}{/if}
+{/each}

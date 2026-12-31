@@ -2,7 +2,7 @@
 // See https://svelte.dev/docs/kit/hooks for more info.
 
 import { type RequestEvent, redirect } from "@sveltejs/kit"
-import type { Handle, HandleServerError } from "@sveltejs/kit/hooks"
+import type { Handle, HandleServerError, ServerInit } from "@sveltejs/kit/hooks"
 import { stipend } from "economy/api"
 import { User as EconUser } from "economy/types"
 import { formatDateTime } from "#lib/i18n.ts"
@@ -25,8 +25,22 @@ import {
 	validateSession,
 } from "#lib/server/db/sessions.ts"
 import { isMediaRoute } from "#lib/server/mediaRoute.ts"
+import { sweepPreviews } from "#lib/server/previewCache.ts"
 import { readablePath, redactSearch } from "#lib/server/redact.ts"
 import { styleText } from "#lib/server/styleText.ts"
+import { building } from "$app/env"
+
+export const init: ServerInit = () => {
+	if (building) return
+	const clean = (): Promise<void> =>
+		sweepPreviews().catch(err =>
+			console.error("Preview cleanup failed", err)
+		)
+	clean()
+	const timer = setInterval(clean, 60_000)
+	timer.unref()
+	import.meta.hot?.dispose(() => clearInterval(timer))
+}
 
 const { magenta, red, yellow, green, blue, gray } = colours
 const methodColours: { [_: string]: string } = Object.freeze({

@@ -9,6 +9,24 @@ export const oneEquippable = Object.freeze([
 export const allowedTypes = Object.freeze(oneEquippable.concat([8, 19, 32]))
 // items inside a package that can be worn (which is everything except packages themselves)
 export const packageWearable = Object.freeze(allowedTypes.filter(t => t !== 32))
+
+/** Use the same approved parts and slot limits for Try On and Character. */
+export function packageLoadout<T extends { type: number; visibility: string }>(
+	items: readonly T[]
+): { parts: T[]; tooManyHats: boolean; valid: boolean } {
+	const parts = items.filter(
+		item =>
+			item.visibility === "Visible" && packageWearable.includes(item.type)
+	)
+	const slots = parts
+		.filter(item => oneEquippable.includes(item.type))
+		.map(item => item.type)
+	const tooManyHats = parts.filter(item => item.type === 8).length > 3
+	const valid =
+		parts.length > 0 && !tooManyHats && new Set(slots).size === slots.length
+	return { parts, tooManyHats, valid }
+}
+
 export const bodyParts = Object.freeze([
 	"Head",
 	"LeftArm",
