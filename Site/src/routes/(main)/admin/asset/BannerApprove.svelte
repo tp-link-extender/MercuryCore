@@ -2,16 +2,16 @@
 	import { onMount } from "svelte"
 	import User from "#components/User.svelte"
 	import { m } from "#lib/paraglide/messages.js"
-	import { invalidateAll } from "$app/navigation"
 	import type { PageData } from "./$types"
 	import { reviewProfileBanner } from "./actions.remote.ts"
+	import { review } from "./review.ts"
 
 	const { banner, onissue }: {
 		banner: PageData["banners"][number]
 		onissue(message?: string): void
 	} = $props()
 
-	const review = $derived(reviewProfileBanner.for(banner.version))
+	const decide = $derived(reviewProfileBanner.for(banner.version))
 	const preview = $derived(`/assets/profile-cover?pending&user=${encodeURIComponent(banner.id)}&version=${banner.version}`)
 	let image = $state<"loading" | "ready" | "failed">("loading")
 	let previewImage: HTMLImageElement
@@ -33,17 +33,12 @@
 			onload={() => image = "ready"} onerror={() => image = "failed"} />
 	</a>
 	{#if image === "failed"}<span role="alert" class="text-red-500">{m.profile_banner_unavailable()}</span>{/if}
-	<form {...review.enhance(async ({ fields, submit }) => {
-		onissue()
-		if (await submit()) return
-		onissue(fields.allIssues()?.[0]?.message)
-		await invalidateAll()
-	})} class="flex gap-2">
-		<input {...review.fields.owner.as("hidden", banner.id)} />
-		<button name={review.fields.decision.as("text").name} value="approve" class="btn btn-sm btn-secondary" disabled={!!review.pending || image !== "ready"}>
+	<form {...decide.enhance(review(onissue))} class="flex gap-2">
+		<input {...decide.fields.owner.as("hidden", banner.id)} />
+		<button name={decide.fields.decision.as("text").name} value="approve" class="btn btn-sm btn-secondary" disabled={!!decide.pending || image !== "ready"}>
 			{m.place_thumbnail_review_approve()}
 		</button>
-		<button name={review.fields.decision.as("text").name} value="deny" class="btn btn-sm btn-red-secondary" disabled={!!review.pending}>
+		<button name={decide.fields.decision.as("text").name} value="deny" class="btn btn-sm btn-red-secondary" disabled={!!decide.pending}>
 			{m.place_thumbnail_review_deny()}
 		</button>
 	</form>

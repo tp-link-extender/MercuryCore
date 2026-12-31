@@ -4,9 +4,9 @@
 	import fade from "#lib/fade.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { encode } from "#lib/urlName.ts"
-	import { invalidateAll } from "$app/navigation"
 	import AssetPreview from "./AssetPreview.svelte"
 	import { approveForm, denyForm } from "./actions.remote.js"
+	import { review } from "./review.ts"
 	import ScriptPreview from "./ScriptPreview.svelte"
 
 	const {
@@ -35,13 +35,6 @@
 	const pending = $derived(approveFormFor.pending + denyFormFor.pending > 0)
 	let scriptPreview = $state<ScriptPreview>()
 	const decisionDisabled = $derived(pending || (script && !scriptPreview?.loaded()))
-
-	const review: Parameters<typeof approveFormFor.enhance>[0] = async ({ fields, submit }) => {
-		onissue()
-		if (await submit()) return
-		onissue(fields.allIssues()?.[0]?.message)
-		await invalidateAll()
-	}
 </script>
 
 <div in:fade|global={{ num, total }} class={["card min-w-0 break-words flex flex-col justify-between", { "col-span-2": audio || script }]}>
@@ -88,11 +81,11 @@
 		</span>
 	</div>
 	<div class="flex flex-col gap-1 p-3">
-		<form {...approveFormFor.enhance(review)}>
+		<form {...approveFormFor.enhance(review(onissue))}>
 			<input {...approveFormFor.fields.token.as("hidden", token)} />
 			<button class="btn btn-sm btn-secondary w-full" disabled={decisionDisabled}>{m.place_thumbnail_review_approve()}</button>
 		</form>
-		<form {...denyFormFor.enhance(review)}>
+		<form {...denyFormFor.enhance(review(onissue))}>
 			<input {...denyFormFor.fields.token.as("hidden", token)} />
 			<button class="btn btn-sm btn-red-secondary w-full" disabled={asset.fileVersion ? decisionDisabled : pending}>{m.place_thumbnail_review_deny()}</button>
 		</form>
