@@ -1,6 +1,8 @@
 <script lang="ts" generics="T extends RemoteFormInput">
 	import type { Snippet } from "svelte"
 	import type { HTMLFormAttributes } from "svelte/elements"
+	import { prefersReducedMotion } from "svelte/motion"
+	import { fade, slide } from "svelte/transition"
 	import { m } from "#lib/paraglide/messages.js"
 	import {
 		type ClientForm,
@@ -68,9 +70,14 @@
 	<fieldset class={inline ? "input-group" : "pb-2 max-w-200"}>
 		{@render children()}
 		{#if cancel}
+			{let duration = $derived(prefersReducedMotion.current ? 0 : 180)}
 			<footer>
 				{#if changed}
-					<button class="btn btn-cancel btn-tertiary" type="reset" disabled={pending}>{cancel}</button>
+					<div class="flex pe-2.5" transition:slide={{ axis: "x", duration }}>
+						<button class="btn btn-cancel btn-tertiary shrink-0" type="reset" disabled={pending} transition:fade={{ duration }}>
+							{cancel}
+						</button>
+					</div>
 				{/if}
 				<button class="btn btn-primary" disabled={pending}>{pending ? working : submit}</button>
 			</footer>
