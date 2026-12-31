@@ -52,7 +52,7 @@
 <h1 class="ctnr">{m.nav_friends()}</h1>
 
 <nav aria-label={m.nav_friends()} class="ctnr pt-4" data-sveltekit-reset="false">
-	<TabNav bind:tabData hrefForTab={tabHref} labelForTab={tab => tabLabels[tab]()} compact justify class="<sm:[&>li]:min-w-1/2">
+	<TabNav bind:tabData hrefForTab={tabHref} labelForTab={tab => tabLabels[tab]()} compact justify>
 		{#snippet tabSuffix(tab)}
 			{#if tab === "Requests" && data.requestCount > 0}
 				<NotificationBadge count={data.requestCount} />
@@ -116,6 +116,12 @@
 {/snippet}
 
 <style>
+	@media (max-width: 767px) {
+		nav :global(ul.horizontal.justified) {
+			column-gap: 5px;
+		}
+	}
+
 	.request-list {
 		font-size: 0.9rem;
 	}
