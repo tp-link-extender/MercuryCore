@@ -10,6 +10,7 @@ SELECT
 	privateServer,
 	privateTicket,
 	clientVersion,
+	gearsEnabled,
 	mobileEnabled,
 	created,
 	updated,

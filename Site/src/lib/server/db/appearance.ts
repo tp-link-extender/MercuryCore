@@ -1,3 +1,4 @@
+import { typeToNumber } from "#lib/assetTypes.ts"
 import { dbQueryOne } from "#lib/server/db/query.ts"
 import { Record } from "#lib/server/surreal.ts"
 import bodyColoursQuery from "./appearance/bodyColours.surql"
@@ -54,13 +55,16 @@ export async function bodyColoursOf(
 }
 
 /**
- * Finds the ids of the assets a user is wearing.
+ * Finds the worn asset IDs for a play session or, without a ticket, for an avatar render.
  * @returns The asset ids, or undefined if there is no such user.
  */
 export async function wornAssetsOf(
-	username: string
+	username: string,
+	joinTicket: string | null
 ): Promise<number[] | undefined> {
 	const user = await dbQueryOne<{ wearing: number[] }>(wornAssetsQuery, {
+		gear: typeToNumber.Gear,
+		playing: joinTicket === null ? null : Record("playing", joinTicket),
 		username,
 	})
 	return user?.wearing

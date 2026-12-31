@@ -135,6 +135,7 @@
 	"place_server_warning": "Saving these settings closes the current server.",
 	"place_mobile_enabled": "Allow mobile players",
 	"place_mobile_unsupported": "The 2013 client does not support mobile play.",
+	"place_gears_enabled": "Allow gears",
 	"place_not_compatible": "Not compatible",
 	"place_access": "Who can play?",
 	"place_access_public": "Everyone",

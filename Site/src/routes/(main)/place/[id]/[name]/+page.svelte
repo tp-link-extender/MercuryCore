@@ -116,10 +116,12 @@
 			{/if}
 		</Tab>
 		<Tab bind:tabData>
-			<ServerList
-				{place} {canPlay} compatible={compatibleDevice(place, data.mobileDevice)}
-				bypassLimit={user.permissionLevel >= 4 || place.players.some(player => player.username === user.username)}
-				onJoin={() => play?.joinPlace()} />
+			{#key place.id}
+				<ServerList
+					{place} {canPlay} canClose={canEdit} compatible={compatibleDevice(place, data.mobileDevice)}
+					bypassLimit={user.permissionLevel >= 4 || place.players.some(player => player.username === user.username)}
+					onJoin={() => play?.joinPlace()} />
+			{/key}
 		</Tab>
 		<Tab bind:tabData><p class="empty">{m.place_no_passes()}</p></Tab>
 		<Tab bind:tabData><p class="empty">{m.place_no_badges()}</p></Tab>

@@ -8,6 +8,7 @@ SELECT
 	maxPlayers,
 	name,
 	clientVersion,
+	gearsEnabled,
 	mobileEnabled,
 	joinsDisabled ?? false AS joinsDisabled,
 	privateServer,

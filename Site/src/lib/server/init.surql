@@ -210,6 +210,8 @@ DEFINE TABLE OVERWRITE place SCHEMAFULL TYPE NORMAL;
 		MIGRATE EXISTING ROWS AS placeDescriptionText USING $value ?? "" FALLBACK "";
 	DEFINE FIELD OVERWRITE description.*.updated ON place TYPE datetime DEFAULT ALWAYS time::now()
 		MIGRATE EXISTING ROWS AS placeDescriptionUpdated USING <datetime> $value FALLBACK d'1970-01-01T00:00:00Z';
+	DEFINE FIELD OVERWRITE gearsEnabled ON place TYPE bool DEFAULT false
+		MIGRATE EXISTING ROWS AS placeGearsEnabled USING $value ?? false FALLBACK false;
 	DEFINE FIELD OVERWRITE iconVersion ON place TYPE option<string>;
 	# Written by everything that gives a player a slot, so that when 2 players take the last one at once, their transactions conflict
 	DEFINE FIELD OVERWRITE lastSlotTaken ON place TYPE option<datetime>;

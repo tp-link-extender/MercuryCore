@@ -3,9 +3,12 @@ import config from "#lib/server/config.ts"
 import { wornAssetsOf } from "#lib/server/db/appearance.ts"
 import type { RequestEvent } from "./$types"
 
-export async function GET({ params }: RequestEvent) {
+export async function GET({ params, url }: RequestEvent) {
 	const { username } = params
-	const wearing = await wornAssetsOf(username)
+	const wearing = await wornAssetsOf(
+		username,
+		url.searchParams.get("joinTicket")
+	)
 	if (!wearing) error(404, "User not found")
 
 	let charApp = `http://${config.DomainInsecure}/asset/bodycolors.ashx?username=${username}`

@@ -7,8 +7,9 @@
 	import { successOf } from "#lib/validate.ts"
 	import { closeForm } from "./play.remote"
 
-	const { place, canPlay = true, compatible = true, bypassLimit = false, onJoin, manage = false }: {
+	const { place, canPlay = false, compatible = true, bypassLimit = false, onJoin, manage = false, canClose = manage }: {
 		place: { id: string; maxPlayers: number; serverPing: number; players: { username: string }[] }
+		canClose?: boolean
 		canPlay?: boolean
 		compatible?: boolean
 		bypassLimit?: boolean
@@ -23,7 +24,7 @@
 	let expanded = $state(false)
 	const overflow = $derived(players.length > 12)
 	let confirm = $state<"one" | "all">()
-	const closed = $derived(manage && successOf(close.result))
+	const closed = $derived(canClose && successOf(close.result))
 	let closeOne = $state<HTMLButtonElement>()
 	let closeAll = $state<HTMLButtonElement>()
 	let cancel = $state<HTMLButtonElement>()
@@ -72,33 +73,39 @@
 			<strong>{m.place_server()} <span>#1</span></strong>
 			<span>{m.place_currently_playing({ count: formatNumber(players.length), max: place.maxPlayers ? formatNumber(place.maxPlayers) : "∞" })}</span>
 		</div>
-		{#if manage}
-			{#if confirm}
-				<form {...close}>
-					<input {...close.fields.id.as("hidden", place.id)} />
-					<div>
-						{confirm === "all" ? m.place_confirm_all() : m.place_confirm_close({ number: 1 })}
-						{m.place_disconnect({ count: players.length })}
-					</div>
-					<button class="btn btn-cancel btn-tertiary" type="button" disabled={!!close.pending} bind:this={cancel} onclick={dismiss}>{m.profile_cancel()}</button>
-					<button class="btn btn-danger" disabled={!!close.pending}>
-						{@render power()}{confirm === "all" ? m.place_close_all() : m.place_close_server()}
+		{#if canClose && confirm}
+			<form {...close}>
+				<input {...close.fields.id.as("hidden", place.id)} />
+				<div>
+					{confirm === "all" ? m.place_confirm_all() : m.place_confirm_close({ number: 1 })}
+					{m.place_disconnect({ count: players.length })}
+				</div>
+				<button class="btn btn-cancel btn-tertiary" type="button" disabled={!!close.pending} bind:this={cancel} onclick={dismiss}>{m.profile_cancel()}</button>
+				<button class="btn btn-danger" disabled={!!close.pending}>
+					{@render power()}{confirm === "all" ? m.place_close_all() : m.place_close_server()}
+				</button>
+				<FormIssues formData={close} />
+			</form>
+		{:else if canPlay || canClose}
+			<div class="actions">
+				{#if canPlay}
+					<button class="btn btn-secondary" disabled={!compatible || full} onclick={onJoin}>
+						{#if !compatible}
+							{m.place_not_compatible()}
+						{:else if full}
+							{m.place_server_full()}
+						{:else}
+							<fa fa-play aria-hidden="true"></fa>{m.place_join_server()}
+						{/if}
 					</button>
-					<FormIssues formData={close} />
-				</form>
-			{:else}
-				<button class="btn btn-red-secondary" bind:this={closeOne} onclick={() => ask("one")}>{@render power()}{m.place_close_server()}</button>
-			{/if}
-		{:else if canPlay}
-			<button class="btn btn-secondary" disabled={!compatible || full} onclick={onJoin}>
-				{#if !compatible}
-					{m.place_not_compatible()}
-				{:else if full}
-					{m.place_server_full()}
-				{:else}
-					<fa fa-play aria-hidden="true"></fa>{m.place_join_server()}
 				{/if}
-			</button>
+				{#if canClose}
+					<button class={["btn btn-red-secondary", { power: !manage }]} bind:this={closeOne} onclick={() => ask("one")}
+						aria-label={m.place_close_server()} {@attach manage ? undefined : tooltip}>
+						{@render power()}{#if manage}{m.place_close_server()}{/if}
+					</button>
+				{/if}
+			</div>
 		{/if}
 		{#if players.length}
 			<div class="roster">
@@ -129,7 +136,9 @@
 	.summary { display: grid; gap: .25em; font-size: .95em; }
 	.summary strong { font-size: 1.25em; font-weight: 660; }
 	.summary strong span { font: 500 .96em ui-monospace, Consolas, monospace; }
+	.actions { display: flex; gap: 8px; }
 	.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: 560; border-radius: var(--rounding); min-height: 44px; padding: 0 16px; }
+	.btn.power { width: 44px; padding: 0; color: #ff6978; }
 	.btn-red-secondary { background: #361a22; border-color: #92424e; color: #ff9eaa; }
 	.btn-red-secondary.all { background: #491c26; border-color: #ac4254; color: #ffadb7; }
 	.btn-red-secondary:hover { background: #54252e; }
@@ -153,6 +162,8 @@
 		form div { flex-basis: 100%; }
 	}
 	@media(max-width:362px) {
+		.actions { grid-column: 1/-1; }
+		.actions .btn-secondary { flex: 1; }
 		.all { width: 100%; }
 		form .btn { padding-inline: 9px; }
 	}

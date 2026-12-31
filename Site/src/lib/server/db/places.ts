@@ -63,6 +63,7 @@ export interface OwnedPlace {
 /** The editable fields and current server of a place. */
 export interface PlaceSettings extends PlaceFlags {
 	description: string | null
+	gearsEnabled: boolean
 	id: string
 	maxPlayers: number
 	name: string
@@ -236,6 +237,7 @@ export async function updatePlaceNetwork(
 	id: number,
 	network: {
 		clientVersion: number
+		gearsEnabled: boolean
 		maxPlayers: number
 		mobileEnabled?: boolean
 	}

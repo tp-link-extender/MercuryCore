@@ -14,7 +14,8 @@
 	const changed = $derived(
 		selected !== version ||
 		(network.fields.maxPlayers.dirty() && network.fields.maxPlayers.value() !== data.maxPlayers) ||
-		(supportsMobile && (network.fields.mobileEnabled.value() ?? data.mobileEnabled) !== data.mobileEnabled)
+		(supportsMobile && (network.fields.mobileEnabled.value() ?? data.mobileEnabled) !== data.mobileEnabled) ||
+		(network.fields.gearsEnabled.value() ?? data.gearsEnabled) !== data.gearsEnabled
 	)
 </script>
 
@@ -26,7 +27,7 @@
 		<Input formData={network} name="maxPlayers" type="number" label={m.place_server_limit()}
 			defaultValue={data.maxPlayers} min="1" max="100" required />
 	</div>
-	<label class="mobile">
+	<label>
 		{#if supportsMobile}
 			<input {...network.fields.mobileEnabled.as("checkbox", data.mobileEnabled)} />
 		{:else}
@@ -37,12 +38,16 @@
 	{#if !supportsMobile}
 		<p class="help">{m.place_mobile_unsupported()}</p>
 	{/if}
+	<label>
+		<input {...network.fields.gearsEnabled.as("checkbox", data.gearsEnabled)} />
+		{m.place_gears_enabled()}
+	</label>
 	<p class="help">{m.place_server_warning()}</p>
 </Form>
 
 <style>
 	.network { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-	.mobile { display: flex; width: fit-content; align-items: center; gap: 10px; font-weight: 550; cursor: pointer; }
-	.mobile:has(:disabled), .mobile input:disabled { cursor: not-allowed; color: var(--muted); }
+	label { display: flex; width: fit-content; align-items: center; gap: 10px; font-weight: 550; cursor: pointer; }
+	label:has(:disabled), input:disabled { cursor: not-allowed; color: var(--muted); }
 	@media(max-width:550px) { .network { grid-template-columns: minmax(0,1fr); } }
 </style>
