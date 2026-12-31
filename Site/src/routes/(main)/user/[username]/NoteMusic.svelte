@@ -1,19 +1,20 @@
 <script lang="ts">
-	import { type Snippet, tick } from "svelte"
+	import { tick } from "svelte"
 	import SearchInput from "#components/SearchInput.svelte"
 	import { m } from "#lib/paraglide/messages.js"
 	import type { NoteSong } from "#lib/server/appleMusic.ts"
 	import ExplicitBadge, { songLabel } from "./ExplicitBadge.svelte"
 	import MusicCredit from "./MusicCredit.svelte"
+	import NotePlayButton from "./NotePlayButton.svelte"
 	import { animateNoteEntry } from "./noteMotion.ts"
+	import type { NotePlayer } from "./notePlayer.svelte.ts"
 	import { searchNoteSongs } from "./profile.remote.ts"
 	import SongCover from "./SongCover.svelte"
 
-	let { song = $bindable(), searching = $bindable(), preview, stop }: {
+	let { song = $bindable(), searching = $bindable(), player }: {
 		song?: NoteSong
 		searching: boolean
-		preview: Snippet<[NoteSong]>
-		stop(): void
+		player: NotePlayer
 	} = $props()
 
 	let term = $state("")
@@ -27,7 +28,7 @@
 	})
 
 	async function choose(next?: NoteSong): Promise<void> {
-		stop()
+		player.stop()
 		song = next
 		term = ""
 		searching = false
@@ -70,7 +71,7 @@
 <div class="grid grid-cols-1 gap-2">
 	{#if song}
 		<div class="row" bind:this={selectedRow}>
-			{@render preview(song)}
+			<NotePlayButton {song} {player} />
 			<a class="details" href={song.url} target="_blank" rel="noreferrer" aria-label="{m.profile_music_apple()} · {songLabel(song)}">
 				{@render details(song)}
 			</a>
@@ -82,7 +83,7 @@
 	{#if searching}
 		<SearchInput bind:element={searchInput} type="text" class="bg-background" bind:value={term} maxlength={100}
 			label={m.profile_music_search()}
-			oninput={stop} onkeydown={event => {
+			oninput={() => player.stop()} onkeydown={event => {
 				if (event.key === "Enter" && !event.isComposing) event.preventDefault()
 			}} />
 		<div role="status">
@@ -98,7 +99,7 @@
 			<div class="results">
 				{#each results as item (item.id)}
 					<div class="row">
-						{@render preview(item)}
+						<NotePlayButton song={item} {player} />
 						<button class="details" type="button" aria-label={m.profile_music_select({ song: songLabel(item), artist: item.artist })} onclick={() => choose(item)}>
 							{@render details(item)}
 						</button>
