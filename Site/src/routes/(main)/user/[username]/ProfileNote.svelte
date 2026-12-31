@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onDestroy, tick, untrack } from "svelte"
 	import FormIssues from "#components/forms/FormIssues.svelte"
+	import Modal from "#components/Modal.svelte"
 	import User from "#components/User.svelte"
 	import { formatNumber } from "#lib/i18n.ts"
 	import { m } from "#lib/paraglide/messages.js"
@@ -21,9 +22,8 @@
 		compact?: boolean
 		onexpire?(): void
 	} = $props()
-	const titleId = $props.id()
 	let anchor: HTMLDivElement | undefined = $state()
-	let dialog: HTMLDialogElement | undefined = $state()
+	let modal: Modal | undefined = $state()
 	let input: HTMLTextAreaElement | undefined = $state()
 	let now = $state(Date.now())
 	const remaining = $derived((data.note?.expires.getTime() ?? 0) - now)
@@ -114,7 +114,7 @@
 
 	$effect(() => {
 		if (!note) {
-			if (mode === "read") dialog?.close()
+			if (mode === "read") modal?.close()
 			if (mode !== "edit" || !owner) stop()
 			if (data.note && onexpire) untrack(onexpire)
 			return
@@ -130,8 +130,8 @@
 		if (!note) return
 		stop()
 		mode = "read"
-		dialog?.showModal()
-		if (song && dialog?.open) toggle(song)
+		modal?.open()
+		if (song && modal?.isOpen()) toggle(song)
 	}
 
 	async function edit(): Promise<void> {
@@ -142,7 +142,7 @@
 		saveNote.fields.text.set(note?.text ?? "")
 		mode = "edit"
 		await tick()
-		if (!dialog?.open) dialog?.showModal()
+		modal?.open()
 		input?.focus()
 	}
 
@@ -192,87 +192,79 @@
 		{/if}
 	</div>
 
-	<dialog bind:this={dialog} closedby="any" aria-labelledby={titleId} class="light-text" onclose={() => {
+	<Modal bind:this={modal} title={mode === "edit" ? editTitle : m.profile_note()} style="--modal-width: 416px; --modal-background: var(--accent)" onclose={() => {
 		stop()
 		searching = false
 		mode = undefined
 	}}>
-		<div class="grid grid-cols-1 gap-4">
-			<header class="flex items-center justify-between">
-				<h2 id={titleId}>{mode === "edit" ? editTitle : m.profile_note()}</h2>
-				<button type="button" class="close" aria-label={m.common_close()} onclick={() => dialog?.close()}>
-					<fa fa-xmark aria-hidden="true"></fa>
-				</button>
-			</header>
-			<div class="flex items-center gap-2.5">
-				<User user={data} image size="38px" />
-				<strong class="truncate grow">{data.username}</strong>
-				<span class="duration shrink-0">
-					{#if !note}
-						{m.profile_note_duration()}
-					{:else if minutes > 60}
-						{m.profile_note_hours({ hours: formatNumber(Math.ceil(minutes / 60)) })}
-					{:else}
-						{m.profile_note_minutes({ minutes: formatNumber(minutes) })}
-					{/if}
-				</span>
-			</div>
-			{#if owner && mode === "edit"}
-				<form class="grid grid-cols-1 gap-4" inert={!!saveNote.pending} {...saveNote.enhance(async ({ element, submit }) => {
-					if (!await submit() || !element.isConnected) return
-					dialog?.close()
-					if (note) animateNoteEntry(anchor)
-				})}>
-					<div class="composer">
-						<textarea bind:this={input} {...saveNote.fields.text.as("text")} rows="3" maxlength="60"
-							aria-label={m.profile_note()} placeholder={m.profile_note_placeholder()}></textarea>
-						<div class="flex items-center justify-between pr-3">
-							<button type="button" class="add-music" aria-label={m.profile_music_add()} aria-expanded={searching}
-								{@attach tooltip} onclick={() => {
-									stop()
-									searching = !searching
-								}}>
-								<fa fa-music aria-hidden="true"></fa>
-							</button>
-							<output>{formatNumber(draft.length)} / {formatNumber(60)}</output>
-						</div>
-					</div>
-					<input {...saveNote.fields.track.as("hidden", selected ? String(selected.id) : "")} />
-					{#if searching || selected}
-						<NoteMusic bind:song={selected} bind:searching {preview} {stop} />
-					{/if}
-					<FormIssues formData={saveNote} />
-					<div class="flex items-center justify-end gap-2 pt-1">
-						{#if note}
-							<button {...saveNote.fields.remove.as("submit", "yes")} class="delete" disabled={!!saveNote.pending}>{m.profile_note_delete()}</button>
-							<div class="grow"></div>
-						{/if}
-						<button type="submit" class="btn btn-primary" disabled={!!saveNote.pending || (!draft.trim() && !selected) || draft.length > 60 || unchanged}>
-							{m.profile_note_share()}
-						</button>
-					</div>
-				</form>
-			{:else if mode === "read" && note}
-				{#if song}
-					<div class="reader-song">
-						<SongCover artwork={song.artwork} size={80} />
-						<div class="reader-track">
-							{@render preview(song)}
-							<a href={song.url} target="_blank" rel="noreferrer" aria-label="{m.profile_music_apple()} · {songLabel(song)} - {song.artist}">
-								<strong>{song.title}</strong>{#if song.explicit}&nbsp;<ExplicitBadge />{/if} - {song.artist}
-							</a>
-						</div>
-						<MusicCredit />
-					</div>
+		<div class="flex items-center gap-2.5">
+			<User user={data} image size="38px" />
+			<strong class="truncate grow">{data.username}</strong>
+			<span class="duration shrink-0">
+				{#if !note}
+					{m.profile_note_duration()}
+				{:else if minutes > 60}
+					{m.profile_note_hours({ hours: formatNumber(Math.ceil(minutes / 60)) })}
+				{:else}
+					{m.profile_note_minutes({ minutes: formatNumber(minutes) })}
 				{/if}
-				{#if note.text}<p class="text-center"><q>{note.text}</q></p>{/if}
-				{#if owner}
-					<button type="button" class="btn btn-primary justify-self-end" onclick={edit}>{m.profile_note_edit()}</button>
-				{/if}
-			{/if}
-			{#if failed}<span role="alert" class="text-red-500">{m.profile_music_unavailable()}</span>{/if}
+			</span>
 		</div>
-	</dialog>
+		{#if owner && mode === "edit"}
+			<form class="grid grid-cols-1 gap-4" inert={!!saveNote.pending} {...saveNote.enhance(async ({ element, submit }) => {
+				if (!await submit() || !element.isConnected) return
+				modal?.close()
+				if (note) animateNoteEntry(anchor)
+			})}>
+				<div class="composer">
+					<textarea bind:this={input} {...saveNote.fields.text.as("text")} rows="3" maxlength="60"
+						aria-label={m.profile_note()} placeholder={m.profile_note_placeholder()}></textarea>
+					<div class="flex items-center justify-between pr-3">
+						<button type="button" class="add-music" aria-label={m.profile_music_add()} aria-expanded={searching}
+							{@attach tooltip} onclick={() => {
+								stop()
+								searching = !searching
+							}}>
+							<fa fa-music aria-hidden="true"></fa>
+						</button>
+						<output>{formatNumber(draft.length)} / {formatNumber(60)}</output>
+					</div>
+				</div>
+				<input {...saveNote.fields.track.as("hidden", selected ? String(selected.id) : "")} />
+				{#if searching || selected}
+					<NoteMusic bind:song={selected} bind:searching {preview} {stop} />
+				{/if}
+				<FormIssues formData={saveNote} />
+				<div class="flex items-center justify-end gap-2 pt-1">
+					{#if note}
+						<button {...saveNote.fields.remove.as("submit", "yes")} class="delete" disabled={!!saveNote.pending}>{m.profile_note_delete()}</button>
+						<div class="grow"></div>
+					{/if}
+					<button type="submit" class="btn btn-primary" disabled={!!saveNote.pending || (!draft.trim() && !selected) || draft.length > 60 || unchanged}>
+						{m.profile_note_share()}
+					</button>
+				</div>
+			</form>
+		{:else if mode === "read" && note}
+			{#if song}
+				<div class="reader-song">
+					<SongCover artwork={song.artwork} size={80} />
+					<div class="reader-track">
+						{@render preview(song)}
+						<a href={song.url} target="_blank" rel="noreferrer" aria-label="{m.profile_music_apple()} · {songLabel(song)} - {song.artist}">
+							<strong>{song.title}</strong>{#if song.explicit}&nbsp;<ExplicitBadge />{/if} - {song.artist}
+						</a>
+					</div>
+					<MusicCredit />
+				</div>
+			{/if}
+			{#if note.text}<p class="text-center"><q>{note.text}</q></p>{/if}
+			{#if owner}
+				<button type="button" class="btn btn-primary justify-self-end" onclick={edit}>{m.profile_note_edit()}</button>
+			{/if}
+		{/if}
+		{#if failed}<span role="alert" class="text-red-500">{m.profile_music_unavailable()}</span>{/if}
+	</Modal>
 {/if}
 
 <style>
@@ -326,7 +318,7 @@
 	}
 	.reader-song { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 12px; }
 	.reader-track { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; font-size: 15px; line-height: 1.4; }
-	.reader-track a { color: var(--muted); text-decoration: none; }
+	.reader-track a { color: var(--muted); text-decoration: none; overflow-wrap: anywhere; }
 	.reader-track a:hover { text-decoration: underline; }
 	.reader-track strong { font-size: inherit; color: var(--light-text); }
 	.play { position: relative; display: grid; justify-self: center; flex: none; padding: 0; background: none; border: none; border-radius: 50%; color: white; cursor: pointer; }
@@ -344,7 +336,6 @@
 		text-wrap: balance;
 	}
 	.music .caption { line-clamp: 2; -webkit-line-clamp: 2; }
-	dialog a { overflow-wrap: anywhere; }
 	.bubble::before, .bubble::after {
 		content: "";
 		position: absolute;
@@ -366,20 +357,6 @@
 	.compact .caption { line-clamp: 2; -webkit-line-clamp: 2; }
 	.compact .bubble::before { left: calc(50% - 23px); }
 	.compact .bubble::after { left: calc(50% - 10px); }
-	dialog {
-		width: min(416px, 100% - 32px);
-		max-height: 90dvh;
-		overflow-y: auto;
-		padding: 18px 22px 22px;
-		border-radius: 16px;
-		background: var(--accent);
-		box-shadow: 0 8px 32px #0006;
-		border: 1px solid var(--accent2);
-	}
-	dialog::backdrop { background: #0009; }
-	h2 { font-size: 22px; font-weight: 650; }
-	.close, .delete { border: none; background: none; cursor: pointer; }
-	.close { height: 39px; width: 39px; color: var(--muted); font-size: 19px; }
 	strong { font-size: 15px; font-weight: 600; }
 	.duration { color: var(--muted); font-size: 13px; }
 	.composer {
@@ -400,7 +377,7 @@
 	.add-music:hover, .add-music[aria-expanded="true"] { color: var(--link); }
 	output { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 	p { padding: 0; font-size: 1rem; font-weight: 400; overflow-wrap: anywhere; white-space: pre-wrap; line-height: 1.5; }
-	.delete { color: #ff999d; font-size: 14px; min-height: 44px; }
+	.delete { border: none; background: none; cursor: pointer; color: #ff999d; font-size: 14px; min-height: 44px; }
 	.btn { min-height: 44px; }
 	@media (max-width: 1023px) {
 		.anchor { max-width: 160px; bottom: calc(100% - 6px); left: 59%; }
@@ -410,7 +387,5 @@
 		.add-music { height: 44px; }
 		.bubble::before { left: 13px; width: 12px; height: 12px; }
 		.bubble::after { left: 6px; width: 6px; height: 6px; }
-		dialog { padding: 14px 16px 20px; }
-		.close { width: 44px; height: 44px; }
 	}
 </style>
