@@ -20,6 +20,7 @@
 	import { canManageLimiteds } from "#lib/permissionLevels.ts"
 	import { plainIssues } from "#lib/validate.ts"
 	import { formData, searchUploaders } from "./create.remote.js"
+	import PackageChild, { type AssetEntry } from "./PackageChild.svelte"
 
 	const { data } = $props()
 
@@ -27,17 +28,6 @@
 		untrack(() =>
 			TabData(data.url, ["Asset creation"], ["fa-file-circle-plus"])
 		)
-	)
-
-	interface AssetEntry {
-		description: string
-		name: string
-		type: string
-	}
-
-	// a package can't contain another package, matching the server handler
-	const packageChildTypes = Object.freeze(
-		Object.values(types).filter(type => type !== "Package")
 	)
 
 	// for packages: uploads to include in the package
@@ -123,80 +113,11 @@
 					</small>
 
 					{#each assets as asset, num (asset)}
-						{const child = $derived(formData.fields.children[num])}
-						{const childUpload = $derived(assetUploadOptions(asset.type))}
-						<div class="package-asset card bg-a p-4 mb-6">
-							<div class="flex justify-between pb-2">
-								<h3>{m.admin_asset_number({ number: num + 1 })}</h3>
-								<button
-									type="button"
-									class="btn btn-sm no-underline text-red-500 my-0"
-									onclick={() => removeAsset(num)}
-									aria-label={m.admin_remove_asset_label({ number: num + 1 })}>
-									<fa fa-trash></fa>
-									{m.comment_remove()}
-								</button>
-							</div>
-							<!-- Bind the values to their row so removing another row does not change its contents. -->
-							<FormField
-								label={m.develop_asset_name()}
-								forId="childName-{num}"
-								issues={plainIssues(child.name.issues(), m.develop_asset_name())}
-								class="flex flex-wrap pb-4"
-								labelClass="w-full"
-								contentClass="w-full">
-								<input
-									name={child.name.as("text").name}
-									id="childName-{num}"
-									maxlength="50"
-									bind:value={asset.name} />
-							</FormField>
-							<FormField
-								label={m.develop_asset_description()}
-								forId="childDescription-{num}"
-								issues={plainIssues(child.description.issues(), m.develop_asset_description())}
-								class="flex flex-wrap pb-4"
-								labelClass="w-full"
-								contentClass="w-full">
-								<textarea
-									name={child.description.as("text").name}
-									id="childDescription-{num}"
-									maxlength="1000"
-									bind:value={asset.description}></textarea>
-							</FormField>
-							<FormField
-								label={m.develop_asset_type()}
-								forId="childType-{num}"
-								issues={plainIssues(child.type.issues(), m.develop_asset_type())}
-								class="flex flex-wrap pb-4"
-								labelClass="w-full"
-								contentClass="w-full">
-								<select
-									name={child.type.as("text").name}
-									id="childType-{num}"
-									bind:value={asset.type}>
-									{#each packageChildTypes as option}
-										<option value={option}>{assetTypeNameLabel(option)}</option>
-									{/each}
-								</select>
-							</FormField>
-							<FormField
-								label={m.develop_asset_file()}
-								forId="childAsset-{num}"
-								help={childUpload?.help ?? ""}
-								helpId="childAssetHelp-{num}"
-								issues={plainIssues(child.asset.issues(), m.develop_asset_file())}
-								class="flex flex-wrap"
-								labelClass="w-full"
-								contentClass="w-full">
-								<input
-									type="file"
-									name={child.asset.as("file").name}
-									id="childAsset-{num}"
-									accept={childUpload?.accept ?? ".png,.jpg,.bmp,.rbxm,.xml"}
-									aria-describedby={childUpload ? `childAssetHelp-${num}` : undefined} />
-							</FormField>
-						</div>
+						<!-- Read the row itself rather than its index, which may no longer exist while a removed row is being taken out. -->
+						<PackageChild
+							bind:asset={() => asset, value => assets[num] = value}
+							{num}
+							onremove={() => removeAsset(num)} />
 					{/each}
 
 					<div class="flex justify-center">
@@ -223,11 +144,6 @@
 </SidebarShell>
 
 <style lang="postcss">
-	.package-asset {
-		border: 1px solid var(--accent2);
-		border-radius: var(--rounding);
-	}
-
 	.add-asset {
 		@apply flex items-center justify-center size-10 no-underline mt-4;
 		border-radius: 50%;
