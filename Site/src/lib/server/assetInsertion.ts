@@ -13,6 +13,7 @@ import { assetRegex } from "#lib/paramTests.ts"
 import constantTimeEqual from "./constantTimeEqual.ts"
 import type { AssetFind } from "./db/catalog.ts"
 import { ownedAssetsFromInventory } from "./ownedAssets.ts"
+import { studioProofSlot } from "./studioInsertion.ts"
 import { hashToken } from "./token.ts"
 
 const insertionTicket = (place: string, ticket: string): string =>
@@ -22,15 +23,17 @@ const insertionTicket = (place: string, ticket: string): string =>
 export function insertionTemplate(
 	template: string,
 	place?: string,
-	ticket?: string
+	ticket?: string,
+	studio = false
 ): string {
-	const host =
+	const slot = studio ? `&studioProof=${studioProofSlot}` : ""
+	const credentials =
 		place && ticket
 			? `&place=${place}&insertTicket=${insertionTicket(place, ticket)}`
-			: ""
+			: slot
 	return template.replace(
 		/asset\?id=%%?d/g,
-		match => `${match}&insert=1${host}`
+		match => `${match}&insert=1${credentials}`
 	)
 }
 
@@ -68,9 +71,12 @@ export async function canInsertAsset(
 	asset: Listing,
 	params: URLSearchParams,
 	sessionUser: string | undefined,
-	runtimeTicket: (place: number) => Promise<string | undefined>
+	runtimeTicket: (place: number) => Promise<string | undefined>,
+	studioUser?: (proof: string) => Promise<string | undefined>
 ): Promise<boolean> {
 	if (await isPublicInsertion(f, id, asset)) return true
+	// A replicated request must never borrow the server's Studio session or place ticket.
+	if (params.get("clientinsert") === "1") return false
 
 	let userId = sessionUser
 	const place = params.get("place")
@@ -88,6 +94,12 @@ export async function canInsertAsset(
 		const owners = await placeOwners(f, [Number(place)])
 		if (!owners.ok) error(503)
 		userId = owners.value[Number(place)]
+	} else if (params.has("studioProof")) {
+		// Studio 2013 must never fall back to a different account in WinINet.
+		const proof = params.get("studioProof")
+		if (params.get("insert") !== "1" || !proof || proof === studioProofSlot)
+			return false
+		userId = await studioUser?.(proof)
 	}
 	if (!userId) return false
 

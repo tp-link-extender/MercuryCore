@@ -19,6 +19,7 @@ describe("redactSearch", () => {
 			"serverTicket",
 			"downloadTicket",
 			"insertTicket",
+			"studioProof",
 			"privateTicket",
 			"privateServer",
 		])

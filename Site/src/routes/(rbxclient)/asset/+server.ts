@@ -20,6 +20,7 @@ import constantTimeEqual from "#lib/server/constantTimeEqual.ts"
 import { type AssetFind, assetFind } from "#lib/server/db/catalog.ts"
 import { placeAccess } from "#lib/server/db/places.ts"
 import { assetRenderDownloadHash } from "#lib/server/db/renders.ts"
+import { studioInsertUser } from "#lib/server/db/sessions.ts"
 import { readModelFile } from "#lib/server/modelDelivery.ts"
 import { loadOpenCloudAsset } from "#lib/server/openCloudAsset.ts"
 import { authorisePlaceDownload } from "#lib/server/placeDownload.ts"
@@ -30,7 +31,9 @@ import {
 	scriptDeliveryAllowed,
 } from "#lib/server/scriptDelivery.ts"
 import { isPublishingAsset } from "#lib/server/stagedAssetFile.ts"
+import { studioInsertSession } from "#lib/server/studioInsertion.ts"
 import { hashToken } from "#lib/server/token.ts"
+import { ORBITER_KEY } from "$app/env/private"
 import type { RequestEvent } from "./$types"
 
 async function loadPrivilegedAsset(id: number) {
@@ -210,7 +213,16 @@ export async function GET(event: RequestEvent): Promise<Response> {
 				record,
 				url.searchParams,
 				event.locals.moderated ? undefined : event.locals.user?.id,
-				async place => (await placeAccess(place))?.runtimeTicket
+				async place => (await placeAccess(place))?.runtimeTicket,
+				async proof => {
+					if (event.locals.moderated) return
+					const sessionId = studioInsertSession(
+						id,
+						proof,
+						ORBITER_KEY
+					)
+					if (sessionId) return studioInsertUser(sessionId)
+				}
 			))
 		)
 			error(403, "Forbidden")

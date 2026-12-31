@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test"
 import manifest from "./loadscripts.manifest.json"
 import { localTemplate } from "./localTemplate.ts"
+import { studioProofSlot } from "./studioInsertion.ts"
 import { buildStudioHost, studioHostValues, studioTest } from "./studioTest.ts"
 
 const values = studioHostValues("example.com")
@@ -27,6 +28,11 @@ for (const template of ["host", "host2016"] as const) {
 		async () => {
 			const script = await buildStudioHost(template, "example.com")
 			expect(script).toContain("53640")
+			if (template === "host")
+				expect(script).toContain(
+					`asset?id=%%d&insert=1&studioProof=${studioProofSlot}`
+				)
+			else expect(script).not.toContain("studioProof")
 			expect(script).not.toContain("/game/serverpresence")
 			expect(script).not.toContain("_SERVER_TICKET")
 		}

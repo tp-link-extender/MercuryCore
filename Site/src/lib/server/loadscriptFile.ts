@@ -18,7 +18,12 @@ export async function buildNamedLoadscript<N extends LoadscriptName>(
 ): Promise<string> {
 	const template = await Bun.file(`${directory}/${name}.lua`).text()
 	return buildLoadscript(
-		insertionTemplate(template, host?.place.toString(), host?.ticket),
+		insertionTemplate(
+			template,
+			host?.place.toString(),
+			host?.ticket,
+			name === "studio" || name === "visit" || name === "host"
+		),
 		values
 	)
 }

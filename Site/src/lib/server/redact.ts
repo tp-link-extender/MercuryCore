@@ -1,6 +1,6 @@
 // Query parameters that act as credentials, so they mustn't end up in logs
 const secretParams =
-	/([?&])(ticket|joinTicket|serverTicket|privateTicket|privateServer|insertTicket|downloadTicket)=[^&#]*/gi
+	/([?&])(ticket|joinTicket|serverTicket|privateTicket|privateServer|insertTicket|studioProof|downloadTicket)=[^&#]*/gi
 
 // Control characters, including the C1 range and the Unicode line separators
 const unprintable = /[\p{Cc}\u2028\u2029]/u

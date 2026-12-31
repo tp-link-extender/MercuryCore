@@ -1,9 +1,10 @@
-import { dbQuery, txValue } from "#lib/server/db/query.ts"
+import { dbQuery, dbQueryOne, txValue } from "#lib/server/db/query.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
 import { createToken, hashToken } from "#lib/server/token.ts"
 import createQuery from "./sessions/create.surql"
 import deleteQuery from "./sessions/delete.surql"
 import deleteUserQuery from "./sessions/deleteUser.surql"
+import insertUserQuery from "./sessions/insertUser.surql"
 import moderatedQuery from "./sessions/moderated.surql"
 import seenQuery from "./sessions/seen.surql"
 import validateQuery from "./sessions/validate.surql"
@@ -52,6 +53,12 @@ export async function validateSession(
 	// The raw token is the cookie value; only its hash is stored
 	return { extended: res.extended, session: token, user: res.user }
 }
+
+/** Checks the session behind a verified insertion proof without renewing it. */
+export const studioInsertUser = (
+	sessionId: string
+): Promise<string | undefined> =>
+	dbQueryOne<string>(insertUserQuery, { sess: Record("session", sessionId) })
 
 export async function invalidateSession(token: string): Promise<void> {
 	await dbQuery(deleteQuery, {
