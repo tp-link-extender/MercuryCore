@@ -95,6 +95,14 @@ h1 {
 	}
 }
 
+/* The number of things below a title, such as followers or games */
+h1 .count {
+	font-size: 0.58em;
+	font-weight: 480;
+	color: var(--grey-text);
+	letter-spacing: normal;
+}
+
 *,
 *::before,
 *::after {

@@ -28,7 +28,7 @@
 
 <div class="ctnr flex flex-col gap-2">
 	<BackLink href="/user/{data.username}" label={m.account_back_to_profile({ username: data.username })} />
-	<h1>{title} <span class="grey-text">({formatNumber(data.count)})</span></h1>
+	<h1>{title} <span class="count">{formatNumber(data.count)}</span></h1>
 </div>
 
 <div class="ctnr users pt-12 grid">

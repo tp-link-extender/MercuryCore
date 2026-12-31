@@ -10,7 +10,7 @@
 <Head name={data.siteName} title={m.social_members_of({ name: data.name })} />
 
 <h1 class="ctnr">
-	{m.social_members_of({ name: data.name })} <span class="grey-text">({formatNumber(data.memberCount)})</span>
+	{m.social_members_of({ name: data.name })} <span class="count">{formatNumber(data.memberCount)}</span>
 </h1>
 
 <div class="ctnr users pt-12 grid">

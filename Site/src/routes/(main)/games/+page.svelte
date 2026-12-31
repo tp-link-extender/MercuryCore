@@ -17,7 +17,7 @@
 
 <div class="ctnr games">
 	<header>
-		<h1>{m.nav_games()} <span>{formatNumber(data.total)}</span></h1>
+		<h1>{m.nav_games()} <span class="count">{formatNumber(data.total)}</span></h1>
 		<form method="get" data-sveltekit-reset="false" onchange={event => event.currentTarget.requestSubmit()}>
 			<Dropdown align="start" class="platform-filter">
 				{#snippet trigger({ expanded, toggle })}

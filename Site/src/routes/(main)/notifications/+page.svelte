@@ -78,7 +78,7 @@
 <Head name={data.siteName} title={m.nav_notifications()} />
 
 <h1 class="ctnr">
-	{m.nav_notifications()} <span class="grey-text">({formatNumber(data.unreadNotificationCount)})</span>
+	{m.nav_notifications()} <span class="count">{formatNumber(data.unreadNotificationCount)}</span>
 </h1>
 
 <div class="notifications ctnr flex <md:flex-col gap-8 pt-6 <md:gap-3 <md:pt-3">
