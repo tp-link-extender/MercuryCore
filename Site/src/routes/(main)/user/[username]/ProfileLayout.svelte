@@ -203,7 +203,7 @@
 	[data-marker=left]::after { inset: 0 auto 0 -8px; width: 3px; }
 	[data-marker=right]::after { inset: 0 -8px 0 auto; width: 3px; }
 	.located {
-		border-radius: 4px;
+		border-radius: var(--rounding);
 		outline: 4px solid #b491ff;
 		outline-offset: 10px;
 		background-color: #9c6aff20;

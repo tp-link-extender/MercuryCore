@@ -163,8 +163,7 @@
 	.notifications :global(input[type="checkbox"]) {
 		width: 1rem;
 		height: 1rem;
-		/* the usual rounding would make one this small look like a radio button */
-		border-radius: 0.25rem;
+		border-radius: var(--rounding-sm);
 		/* unread rows share the usual checkbox colour, so these need their own to stand out */
 		background-color: var(--background);
 		border-color: color-mix(in srgb, var(--grey-text) 60%, transparent);

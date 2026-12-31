@@ -15,7 +15,7 @@
 		flex: none;
 		width: 14px;
 		height: 14px;
-		border-radius: 3px;
+		border-radius: var(--rounding-sm);
 		background: #c4c4cc;
 		color: #202025;
 		font-size: 10px;

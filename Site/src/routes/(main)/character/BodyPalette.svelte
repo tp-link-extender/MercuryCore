@@ -121,7 +121,7 @@
 	.figure button,
 	.swatches button {
 		padding: 0;
-		border-radius: 4px;
+		border-radius: var(--rounding);
 		border: 1px solid #fff1;
 		transition:
 			filter 0.15s,
@@ -140,7 +140,6 @@
 	}
 	.swatches button {
 		aspect-ratio: 1;
-		border-radius: var(--rounding);
 		width: 100%;
 		display: grid;
 		place-items: center;

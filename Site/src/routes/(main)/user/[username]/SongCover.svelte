@@ -12,6 +12,6 @@
 </span>
 
 <style>
-	.cover { position: relative; display: grid; place-items: center; border-radius: 10%; overflow: hidden; background: var(--accent2); color: var(--muted); }
+	.cover { position: relative; display: grid; place-items: center; border-radius: 7%; overflow: hidden; background: var(--accent2); color: var(--muted); }
 	img { position: absolute; inset: 0; object-fit: cover; background: var(--accent2); }
 </style>

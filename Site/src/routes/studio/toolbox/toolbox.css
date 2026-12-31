@@ -41,7 +41,7 @@ ul,
 .btn {
 	text-align: center;
 	text-decoration: none;
-	border-radius: 4px;
+	border-radius: 3px;
 }
 .tab {
 	display: block;
@@ -70,7 +70,7 @@ summary,
 	color: inherit;
 	background: #1e1d20;
 	border: 1px solid #353338;
-	border-radius: 4px;
+	border-radius: 3px;
 }
 .controls input,
 summary {
@@ -109,7 +109,7 @@ summary:after {
 	display: block;
 	padding: 4px;
 	text-decoration: none;
-	border-radius: 4px;
+	border-radius: 3px;
 }
 .options a[aria-current] {
 	color: #bb99ff;
@@ -127,7 +127,7 @@ summary:after {
 	text-align: center;
 	background: #1e1d20;
 	border: 1px solid #55525a;
-	border-radius: 4px;
+	border-radius: 3px;
 }
 .paid span:not(:empty) {
 	color: #fff;
@@ -183,7 +183,7 @@ summary:after {
 	padding: 12px;
 	background: #1e1d20;
 	border: 1px solid #353338;
-	border-radius: 8px;
+	border-radius: 5px;
 }
 .card img {
 	-webkit-user-drag: none;
@@ -218,7 +218,7 @@ summary:after {
 	cursor: pointer;
 	background: #6929ed;
 	border: none;
-	border-radius: 4px;
+	border-radius: 3px;
 }
 .acquire:before {
 	margin-right: 9px;
@@ -237,7 +237,7 @@ dialog {
 	overflow-wrap: anywhere;
 	background: #1e1d20;
 	border: 1px solid #353338;
-	border-radius: 6px;
+	border-radius: 4px;
 }
 dialog::backdrop {
 	background: #0009;
@@ -252,7 +252,7 @@ dialog button {
 	cursor: pointer;
 	background: #353338;
 	border: none;
-	border-radius: 4px;
+	border-radius: 3px;
 }
 dialog button[value="yes"] {
 	background: #6929ed;

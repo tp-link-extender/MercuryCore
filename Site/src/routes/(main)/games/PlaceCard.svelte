@@ -123,7 +123,7 @@
 		align-self: center;
 		width: clamp(38px, 10cqw, 72px);
 		aspect-ratio: 1;
-		border-radius: 10%;
+		border-radius: 7%;
 		background: var(--accent1);
 		box-shadow: 0 0 0 1px #ffffff26;
 	}
