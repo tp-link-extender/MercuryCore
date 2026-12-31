@@ -175,6 +175,44 @@ func testServer(t *testing.T) (*httptest.Server, *Economy) {
 	return httptest.NewServer(requireEconomyKey(testEconomyKey, loggingHandler(registerRoutesMux(l, e)))), e
 }
 
+func TestCheckedSaleRequest(t *testing.T) {
+	srv, e := testServer(t)
+	defer srv.Close()
+
+	src, err := e.CreateStaffLimited(User{Id: "creator"}, 1, LimitedSale{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	edit := func(expected uint32, key string, want int) {
+		t.Helper()
+		body := &bytes.Buffer{}
+		SerialiseItem(src, body)
+		putUint64(body, 2)
+		putUint32(body, 1)
+		putUint64(body, 0)
+		putUint64(body, 1)
+		putUint32(body, expected)
+		body.WriteString(key)
+		res := post(t, srv, "editLimitedChecked", body)
+		defer res.Body.Close()
+
+		if res.StatusCode != want {
+			t.Fatalf("expected %d, got %d", want, res.StatusCode)
+		}
+	}
+
+	const key = "00000000-0000-4000-8000-000000000001"
+	edit(0, "", http.StatusBadRequest)
+	edit(1, key, http.StatusBadRequest)
+	edit(0, key, http.StatusNoContent)
+	edit(0, key, http.StatusNoContent)
+	rows, err := e.LimitedListings()
+	if err != nil || len(rows) != 1 || !rows[0].Available || rows[0].Remaining != 3 || rows[0].LastEdit != "" {
+		t.Fatalf("retried edit: %v %v", rows, err)
+	}
+}
+
 // Every route the TS client can call has to actually be registered, or it 404s at runtime.
 // buyUnlimitedAsset and buyLimitedAsset shipped unregistered with fully written handlers.
 func TestAllRoutesRegistered(t *testing.T) {
@@ -199,7 +237,7 @@ func TestAllRoutesRegistered(t *testing.T) {
 		"prices",
 		"stipend",
 		"createStaffLimited",
-		"editLimited",
+		"editLimitedChecked",
 		"resellers",
 		"trades",
 		"closeTrades",

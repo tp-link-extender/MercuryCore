@@ -14,6 +14,7 @@ type (
 		Enabled bool
 		Deadline int64
 		Revision uint64
+		LastEdit string `json:",omitempty"`
 	}
 
 	LimitedListing struct {
@@ -119,6 +120,7 @@ func (e *Economy) LimitedListings() ([]LimitedListing, error) {
 			}
 
 			left := l.state.manyOf(src, src.Create())
+			sale.LastEdit = ""
 			listing := LimitedListing{
 				LimitedSale: sale,
 				ID: src.ID(),
@@ -209,7 +211,7 @@ func mintCopies(src LimitedSource, qty Quantity) Transfer {
 	}
 }
 
-func (e *Economy) EditLimited(src LimitedSource, add Quantity, sale LimitedSale) error {
+func (e *Economy) editLimited(src LimitedSource, add Quantity, sale LimitedSale, expectedAvailable *bool) error {
 	l := e.ledger
 
 	l.mu.Lock()
@@ -225,8 +227,22 @@ func (e *Economy) EditLimited(src LimitedSource, add Quantity, sale LimitedSale)
 		return err
 	}
 
+	// A retry after a lost reply must not mint another batch or clear new offers.
+	if sale.LastEdit != "" && old.LastEdit == sale.LastEdit && old.Revision == sale.Revision+1 {
+		return nil
+	}
+
 	if old.Revision != sale.Revision {
 		return ErrSaleChanged
+	}
+
+	// The last purchase and deadline expiry do not advance the settings revision.
+	// Check the previous supply while holding the purchase lock, before minting.
+	if expectedAvailable != nil {
+		available := old.Open(time.Now().UnixMilli()) && l.state.manyOf(src, src.Create()) > 0
+		if available != *expectedAvailable {
+			return ErrSaleChanged
+		}
 	}
 
 	if sale.Enabled && len(l.state.reserved(src.Id, "")) != 0 {
@@ -273,6 +289,10 @@ func (e *Economy) EditLimited(src LimitedSource, add Quantity, sale LimitedSale)
 	}
 
 	_, err = l.commitBatchLocked(func(tx *bolt.Tx) error {
+		if expectedAvailable != nil && *expectedAvailable && !old.Open(time.Now().UnixMilli()) {
+			return ErrSaleChanged
+		}
+
 		if sale.Enabled {
 			m, err := readMarket(tx, src)
 			if err != nil {
@@ -292,4 +312,16 @@ func (e *Economy) EditLimited(src LimitedSource, add Quantity, sale LimitedSale)
 	}, transfers...)
 
 	return err
+}
+
+func (e *Economy) EditLimited(src LimitedSource, add Quantity, sale LimitedSale) error {
+	return e.editLimited(src, add, sale, nil)
+}
+
+func (e *Economy) EditLimitedChecked(src LimitedSource, add Quantity, sale LimitedSale, expectedAvailable bool) error {
+	if sale.LastEdit == "" {
+		return ErrSaleChanged
+	}
+
+	return e.editLimited(src, add, sale, &expectedAvailable)
 }

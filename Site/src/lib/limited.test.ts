@@ -3,6 +3,7 @@ import {
 	inventoryCards,
 	ownedSerials,
 	saleDeadline,
+	saleVersion,
 	supportsLimited,
 } from "./limited.ts"
 
@@ -48,6 +49,12 @@ test("only Hats, Heads, Faces, and Gear support Limiteds", () => {
 	for (const id of [8, 17, 18, 19]) expect(supportsLimited(id)).toBe(true)
 	for (const id of [1, 2, 3, 4, 5, 10, 11, 12, 13, 32])
 		expect(supportsLimited(id)).toBe(false)
+})
+
+test("Limited edits become stale when the sale expires or sells out even without a new revision", () => {
+	const open = saleVersion({ Available: true, Revision: 5 })
+	expect(saleVersion({ Available: false, Revision: 5 })).not.toBe(open)
+	expect(saleVersion({ Available: true, Revision: 6 })).not.toBe(open)
 })
 
 test("deadlines must be real future UTC minutes", () => {

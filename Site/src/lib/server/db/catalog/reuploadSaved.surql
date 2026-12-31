@@ -8,5 +8,5 @@ IF $review {
 };
 # A render which started earlier shows the previous image, and would stop a new one from being requested
 UPDATE render SET status = "Error", downloadHash = NONE, expires = NONE
-	WHERE relativeId = record::id($asset) AND type = "Clothing" AND status IN ["Pending", "Rendering"];
+	WHERE relativeId = record::id($asset) AND type = $renderType AND status IN ["Pending", "Rendering"];
 COMMIT TRANSACTION;

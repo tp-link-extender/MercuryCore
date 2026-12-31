@@ -42,8 +42,50 @@ const update = (
 	LET $forSale = false;
 	LET $price = 5;
 	LET $review = ${review};
+	LET $editId = NULL;
 	${sql("update")}
 `
+
+test.skipIf(!surreal)(
+	"a pending Limited edit blocks conflicting writes and publishes only the confirmed details",
+	() => {
+		const results = runQueries(`
+		${schema}
+		${functions}
+		CREATE asset:1 SET name = "Face", type = 18, visibility = "Visible", price = 10;
+		LET $asset = asset:1;
+		LET $pending = { editId: "first", price: 21, enabled: true };
+		${sql("stageSale")}
+		LET $pending = { editId: "other", price: 99 };
+		${sql("stageSale")}
+		${update(1, "Unrelated", "", false)}
+		LET $before = (SELECT name, price, forSale, pendingSale.editId AS edit FROM ONLY asset:1);
+		LET $editId = "first";
+		${sql("cancelSale")}
+		LET $cancelled = (SELECT name, price, forSale FROM ONLY asset:1);
+		${sql("stageSale")}
+		${sql("cancelSale")}
+		LET $editId = "other";
+		LET $name = "New face";
+		LET $price = 99;
+		LET $forSale = NULL;
+		${sql("update")}
+		RETURN [$before, $cancelled, (SELECT name, price, originalPrice, forSale, pendingSale FROM ONLY asset:1)];
+	`)
+		expect(results.at(-1)).toEqual([
+			{ edit: "first", forSale: false, name: "Face", price: 10 },
+			{ forSale: true, name: "Face", price: 10 },
+			{
+				forSale: true,
+				name: "New face",
+				originalPrice: 10,
+				pendingSale: null,
+				price: 99,
+			},
+		])
+		expect(results).toContainEqual(["first"])
+	}
+)
 test.skipIf(!surreal)(
 	"RTV keeps the original price across edits, including legacy and free items",
 	() => {
@@ -102,7 +144,7 @@ for (const { name, change, type = 13, stale } of [
 	{ change: reupload(1), name: "the image", stale: true },
 	{ change: reupload(2), name: "the texture", stale: true },
 	{
-		change: `LET $asset = asset:1; LET $review = true; ${sql("reuploadSaved")}`,
+		change: `LET $asset = asset:1; LET $review = true; LET $renderType = NULL; ${sql("reuploadSaved")}`,
 		name: "the saved files",
 		stale: true,
 	},
@@ -153,27 +195,31 @@ for (const { name, change, type = 13, stale } of [
 			}
 		)
 
-test.skipIf(!surreal)(
-	"a saved reupload stops only its own unfinished clothing renders",
-	() => {
-		const results = runQueries(`
+for (const renderType of ["Clothing", "Model", "Head", "LeftArm"])
+	test.skipIf(!surreal)(
+		`a saved reupload stops only its own unfinished ${renderType} renders`,
+		() => {
+			const results = runQueries(`
 		${schema}
-		CREATE render:a SET relativeId = 1, type = "Clothing", status = "Rendering";
-		CREATE render:b SET relativeId = 1, type = "Clothing", status = "Completed";
-		CREATE render:c SET relativeId = 2, type = "Clothing", status = "Pending";
+		LET $renderType = "${renderType}";
+		CREATE render:a SET relativeId = 1, type = $renderType, status = "Rendering";
+		CREATE render:b SET relativeId = 1, type = $renderType, status = "Completed";
+		CREATE render:c SET relativeId = 2, type = $renderType, status = "Pending";
+		CREATE render:d SET relativeId = 1, type = "Place", status = "Pending";
 		CREATE asset:1 SET name = "Shirt", type = 11;
 		LET $asset = asset:1;
 		LET $review = true;
 		${sql("reuploadSaved")}
 		SELECT id, status FROM render ORDER BY id;
 	`)
-		expect(results.at(-1)).toMatchObject([
-			{ status: "Error" },
-			{ status: "Completed" },
-			{ status: "Pending" },
-		])
-	}
-)
+			expect(results.at(-1)).toMatchObject([
+				{ status: "Error" },
+				{ status: "Completed" },
+				{ status: "Pending" },
+				{ status: "Pending" },
+			])
+		}
+	)
 
 for (const { visibility, review, expected } of [
 	{ expected: "Pending", review: true, visibility: "Visible" },
@@ -190,6 +236,7 @@ for (const { visibility, review, expected } of [
 			RELATE asset:1->imageAsset->asset:2;
 			LET $asset = asset:1;
 			LET $review = ${review};
+			LET $renderType = NULL;
 			${sql("reuploadSaved")}
 			SELECT VALUE visibility FROM asset;
 		`)

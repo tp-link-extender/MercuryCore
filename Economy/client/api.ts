@@ -39,7 +39,7 @@ type Route =
 	| "prices"
 	| "stipend"
 	| "createStaffLimited"
-	| "editLimited"
+	| "editLimitedChecked"
 	| "resellers"
 	| "trades"
 	| "closeTrades"
@@ -714,14 +714,18 @@ export async function editLimited(
 	add: number,
 	enabled: boolean,
 	deadline: number,
-	revision: number
-): Promise<boolean> {
-	try {
-		const body = saleBody(source, add, enabled, deadline, revision)
-		return (await request(f, "editLimited", body, mutationTimeout)).status === 204
-	} catch {
-		return false
-	}
+	revision: number,
+	expectedAvailable: boolean,
+	editId: string
+): Promise<Outcome> {
+	const body = Buf.concat([
+		saleBody(source, add, enabled, deadline, revision),
+		SerialiseUint32(expectedAvailable ? 1 : 0),
+		new Buf(new TextEncoder().encode(editId)),
+	])
+	const { outcome, status } = await settle(f, "editLimitedChecked", body)
+	// Only a ledger refusal can release a pending update. A routing or authentication failure cannot disprove an earlier commit.
+	return outcome === "rejected" && status !== 400 ? "unknown" : outcome
 }
 
 export const limitedSources = (f: Fetch): ReturnValue<ItemsOne> =>

@@ -80,7 +80,7 @@ var (
 			h: (*EconomyServer).createStaffLimitedRoute,
 		},
 		{
-			path: "editLimited",
+			path: "editLimitedChecked",
 			h: (*EconomyServer).editLimitedRoute,
 		},
 		{
@@ -568,12 +568,19 @@ func (s *EconomyServer) editLimitedRoute(w http.ResponseWriter, b *body) {
 	src := readItem[LimitedSource](b)
 	qty := b.uint64("additional copies")
 	sale := readSale(b)
+	available := b.uint32("expected availability")
+	sale.LastEdit = b.purchaseKey()
 
 	if b.refused(w) {
 		return
 	}
 
-	acknowledge(w, "edit limited", s.EditLimited(src, Quantity(qty), sale))
+	if available > 1 {
+		fail(w, http.StatusBadRequest, "invalid expected availability")
+		return
+	}
+
+	acknowledge(w, "edit limited", s.EditLimitedChecked(src, Quantity(qty), sale, available == 1))
 }
 
 func (s *EconomyServer) listCopyRoute(w http.ResponseWriter, b *body) {

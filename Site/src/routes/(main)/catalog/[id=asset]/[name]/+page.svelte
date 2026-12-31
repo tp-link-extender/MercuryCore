@@ -15,7 +15,7 @@
 	import { formatDateTime, formatNumber } from "#lib/i18n.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { canManageLimiteds } from "#lib/permissionLevels.ts"
-	import { renderTypeOf } from "#lib/renderTypes.ts"
+	import { canRerenderAsset } from "#lib/renderTypes.ts"
 	import { tabLabel } from "#lib/tabLabel.ts"
 	import { typeLabel } from "#lib/typeLabel.ts"
 	import { tooltip } from "#lib/ui/tooltip.ts"
@@ -29,6 +29,7 @@
 	import PriceCard from "./PriceCard.svelte"
 	import Resellers from "./Resellers.svelte"
 	import { resaleAction } from "./resale.remote"
+	import "./itemLayout.css"
 
 	const { data }: { data: PageData } = $props()
 	const asset = $derived(data.asset)
@@ -80,8 +81,7 @@
 
 	let { user } = $derived(data)
 	const canEdit = $derived(asset.isOwner || user.permissionLevel >= 4 || (!!sale && canManageLimiteds(user.permissionLevel)))
-	const canRerender = $derived(user.permissionLevel >= 5 && renderTypeOf(asset.type)
-		&& asset.visibility !== "Moderated" && (asset.type !== 10 || asset.visibility === "Visible"))
+	const canRerender = $derived(canRerenderAsset(user.permissionLevel, asset))
 
 	const comments = $derived(data.asset.comments)
 	const commentCount = $derived(visibleCommentCount(comments))
@@ -124,8 +124,8 @@
 		...(market ? ["Resellers"] : []),
 		...(asset.items.length ? ["Package contents"] : []),
 	])))}
-	<div class="ctnr item">
-		<div class="hero">
+	<div class="ctnr catalog-item item">
+		<div class="hero item-columns">
 			<div class="relative self-start">
 				{#key `${user.id}-${asset.visibility}-${asset.fileVersion}-${asset.iconVersion}`}
 					<AssetPreview {asset} busy={!!rerenderFormFor.pending}
@@ -232,7 +232,7 @@
 {/key}
 
 <style>
-	.item { max-width: 62rem; --muted: #b6b3c1; }
+	.item { --muted: #b6b3c1; }
 	.item :global(fa.text-neutral-600:not(:hover)), .item :global(.text-neutral-5:not(:hover)) { color: #9896a3; }
 	.description p { padding-bottom: 0; }
 	.description :global(audio) { display: block; margin-top: 12px; }
@@ -240,10 +240,6 @@
 	.refresh:hover { color: var(--light-text); }
 	.refresh:disabled { cursor: wait; }
 	.hero {
-		display: grid;
-		/* Keep room for the item details and gap as the preview grows. */
-		grid-template-columns: clamp(39%, 100% - 33.75rem, 26.25rem) minmax(0, 1fr);
-		gap: 2rem;
 		padding-bottom: 2.25rem;
 	}
 	.details {
@@ -271,7 +267,7 @@
 	.stats strong, .stats :global(h2) { color: var(--light-text); font-weight: 620; font-size: 1rem; }
 	small { color: var(--muted); font-size: .88rem; font-weight: 450; }
 	@media (max-width: 767px) {
-		.hero { grid-template-columns: minmax(0, 1fr); gap: 1.28rem; padding-bottom: 1.65rem; }
+		.hero { padding-bottom: 1.65rem; }
 		.details { --purchase-width: 6.2rem; gap: 1.08rem .65rem; padding-top: 0; }
 		.details.limited { --purchase-width: 8.6rem; }
 		h1 { font-size: 1.48rem; }

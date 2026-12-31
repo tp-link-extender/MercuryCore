@@ -1,9 +1,11 @@
 import type { Comment } from "#lib/comment.ts"
+import type { RenderType } from "#lib/renderTypes.ts"
 import { dbQuery, dbQueryOne, txValue } from "#lib/server/db/query.ts"
 import { withAssetIconVersions } from "#lib/server/images.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
 import assetRowsQuery from "./catalog/assetRows.surql"
 import buyQuery from "./catalog/buy.surql"
+import cancelSaleQuery from "./catalog/cancelSale.surql"
 import checkQuery from "./catalog/check.surql"
 import createAssetQuery from "./catalog/createAsset.surql"
 import createPackageQuery from "./catalog/createPackage.surql"
@@ -25,6 +27,7 @@ import reuploadSavedQuery from "./catalog/reuploadSaved.surql"
 import reuploadVersionedAssetQuery from "./catalog/reuploadVersionedAsset.surql"
 import selectionPageQuery from "./catalog/selectionPage.surql"
 import settingsQuery from "./catalog/settings.surql"
+import stageSaleQuery from "./catalog/stageSale.surql"
 import updateQuery from "./catalog/update.surql"
 import setVisibilityQuery from "./catalog/visibility.surql"
 
@@ -176,10 +179,37 @@ export function assetIconOf(id: number): Promise<AssetIcon | undefined> {
 	return dbQueryOne<AssetIcon>(iconQuery, { asset: Record("asset", id) })
 }
 
+export interface PendingSale {
+	deadline: number
+	description: string
+	editId: string
+	enabled: boolean
+	name: string
+	price: number
+	revision: number
+}
+
+export async function stageSale(
+	id: number,
+	pending: PendingSale
+): Promise<boolean> {
+	return (
+		(await dbQueryOne<string>(stageSaleQuery, {
+			asset: Record("asset", id),
+			pending,
+		})) === pending.editId
+	)
+}
+
+export async function cancelSale(id: number, editId: string): Promise<void> {
+	await dbQuery(cancelSaleQuery, { asset: Record("asset", id), editId })
+}
+
 export interface AssetCheck {
 	fileVersion?: string
 	imageAssetId: number | null
 	name: string
+	pendingSale?: PendingSale
 	type: number
 	visibility: string
 }
@@ -200,18 +230,20 @@ export function assetSettingsOf(
 
 /**
  * Updates an asset's details, sending a changed name or description back to review unless staff made the change.
- * @returns Whether the name or description changed.
+ * @returns Whether the name or description changed, or "conflict" for an overlapping sale update.
  */
 export async function updateAsset(args: {
 	asset: RecordId<"asset">
 	description: string
+	editId?: string
 	forSale: boolean | null
 	name: string
 	price: number
 	review: boolean
-}): Promise<boolean> {
-	const results = await dbQuery(updateQuery, args)
-	return txValue(results) === true
+}): Promise<boolean | "conflict"> {
+	const results = await dbQuery(updateQuery, { editId: null, ...args })
+	const result = txValue(results)
+	return result === "conflict" ? result : result === true
 }
 
 /**
@@ -235,9 +267,14 @@ export async function recordReupload(args: {
  */
 export async function reuploadSaved(
 	asset: RecordId<"asset">,
-	review: boolean
+	review: boolean,
+	renderType: RenderType | undefined
 ): Promise<void> {
-	await dbQuery(reuploadSavedQuery, { asset, review })
+	await dbQuery(reuploadSavedQuery, {
+		asset,
+		renderType: renderType ?? null,
+		review,
+	})
 }
 
 /** Audio, meshes, scripts and models, whose files are identified by their hash. */

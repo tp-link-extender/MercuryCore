@@ -1,7 +1,7 @@
-main:has(> .game-settings) {
+main:has(> .settings-page) {
 	padding-top: 0;
 }
-.game-settings {
+.settings-page {
 	--muted: #b6b3c1;
 	--link: #c6abff;
 	max-width: 796px;
@@ -112,6 +112,19 @@ main:has(> .game-settings) {
 	.upload {
 		position: relative;
 	}
+	.file-upload {
+		place-items: center;
+		padding: 30px;
+		text-align: center;
+		overflow-wrap: anywhere;
+		background: #1e1d22;
+		border: 1px dashed #68538e;
+		border-radius: var(--rounding-md);
+	}
+	.file-upload fa {
+		font-size: 28px;
+		color: var(--link);
+	}
 	.upload:focus-within {
 		outline: 2px solid var(--link);
 		outline-offset: 3px;
@@ -160,15 +173,17 @@ main:has(> .game-settings) {
 		border-radius: var(--rounding);
 	}
 	@media (max-width: 550px) {
-		--tab-gap: 0;
-		.horizontal {
+		&.game-settings {
+			--tab-gap: 0;
+		}
+		&.game-settings .horizontal {
 			justify-content: space-between;
 			font-size: 14px;
 		}
-		.horizontal .item > .horizontal-link {
+		&.game-settings .horizontal .item > .horizontal-link {
 			padding-inline: 0;
 		}
-		& > header {
+		&.game-settings > header {
 			display: grid;
 			padding-block: 16px 9px;
 		}

@@ -9,6 +9,39 @@ import (
 	. "Economy/ledger"
 )
 
+func TestCheckedRestockAfterFinalPurchase(t *testing.T) {
+	l := openTestLedger(t, filepath.Join(t.TempDir(), "sales.db"))
+	defer l.Close()
+	e := usualEconomy(l)
+	src, err := e.CreateStaffLimited(User{"staff"}, 1, LimitedSale{Enabled: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.Purchase(User{"buyer"}, src, 0, 1, "last"); err != nil {
+		t.Fatal(err)
+	}
+
+	restock := LimitedSale{Enabled: true, Revision: 1, LastEdit: "stale"}
+	if err := e.EditLimitedChecked(src, 3, restock, true); !errors.Is(err, ErrSaleChanged) {
+		t.Fatalf("stale restock: %v", err)
+	}
+	restock.Enabled = false
+	restock.LastEdit = "restock"
+	for range 2 {
+		if err := e.EditLimitedChecked(src, 3, restock, false); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rows, err := e.LimitedListings()
+	if err != nil || len(rows) != 1 || rows[0].Available || rows[0].Remaining != 3 || rows[0].Revision != 2 {
+		t.Fatalf("closed restock after retry: %v %v", rows, err)
+	}
+	restock.LastEdit = "different"
+	if err := e.EditLimitedChecked(src, 3, restock, false); !errors.Is(err, ErrSaleChanged) {
+		t.Fatalf("stale edit with different ID: %v", err)
+	}
+}
+
 func TestLimitedSaleEdits(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "sales.db")
 	l := openTestLedger(t, path)

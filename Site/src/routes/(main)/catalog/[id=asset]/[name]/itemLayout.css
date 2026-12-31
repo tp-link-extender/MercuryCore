@@ -1,0 +1,31 @@
+.ctnr.catalog-item {
+	max-width: 62rem;
+	--preview-ratio: 1;
+	--preview-scale: 0.86;
+	--preview-filter: drop-shadow(0 9px 11px #0003);
+}
+.catalog-item .item-columns {
+	display: grid;
+	/* Keep room for the item details and gap as the preview grows. */
+	grid-template-columns: clamp(39%, 100% - 33.75rem, 26.25rem) minmax(0, 1fr);
+	gap: 2rem;
+}
+.catalog-item .item-art {
+	position: relative;
+	isolation: isolate;
+	width: 100%;
+	aspect-ratio: var(--preview-ratio);
+	background: var(--accent);
+	border-radius: var(--rounding-lg);
+	overflow: hidden;
+}
+@media (max-width: 767px) {
+	.ctnr.catalog-item {
+		--preview-ratio: 1.12;
+		--preview-scale: 1;
+	}
+	.catalog-item .item-columns {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1.28rem;
+	}
+}

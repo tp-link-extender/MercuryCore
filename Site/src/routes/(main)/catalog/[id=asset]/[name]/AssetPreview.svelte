@@ -129,7 +129,7 @@
 <svelte:window onfocus={checkOutfit} />
 <svelte:document onvisibilitychange={checkOutfit} />
 
-<div class={["art", { wearing }]}>
+<div class={["item-art art", { wearing }]}>
 	{#if wearable}
 		<ModelPreview image={view.fitted || image} {model} item={!wearing} alt={wearing ? m.asset_your_character() : asset.name} busy={busy || loading} />
 		<div class="controls">
@@ -160,21 +160,11 @@
 
 <style>
 	.art {
-		--preview-ratio: 1;
 		--preview-bg: var(--accent);
 		--preview-offset: 0%;
-		--preview-filter: drop-shadow(0 9px 11px #0003);
-		--preview-scale: .86;
 		--preview-rotate-hint: none;
 		--preview-hint-bottom: 110px;
-		position: relative;
 		align-self: start;
-		isolation: isolate;
-		width: 100%;
-		aspect-ratio: var(--preview-ratio);
-		background: var(--preview-bg);
-		border-radius: var(--rounding-lg);
-		overflow: hidden;
 	}
 	img { display: block; width: 100%; height: 100%; object-fit: contain; position: absolute; }
 	.busy { opacity: .5; }
@@ -205,7 +195,6 @@
 	svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
 	p { position: absolute; top: 48px; inset-inline: 12px; background: var(--background); padding: 8px; border-radius: var(--rounding); }
 	@media (max-width: 767px) {
-		.art { --preview-ratio: 1.12; --preview-scale: 1; }
 		button { min-height: 42px; }
 		.hats { width: 42px; }
 	}

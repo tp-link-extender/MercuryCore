@@ -38,3 +38,12 @@ export const renderTypeOf = (
 	packages = true
 ): RenderType | undefined =>
 	type === 32 && packages ? "Package" : assetRenderTypes[type]
+
+export const canRerenderAsset = (
+	level: number,
+	asset: { type: number; visibility: string }
+): boolean =>
+	level >= 5 &&
+	!!renderTypeOf(asset.type) &&
+	asset.visibility !== "Moderated" &&
+	(asset.type !== 10 || asset.visibility === "Visible")

@@ -1,143 +1,189 @@
 <script lang="ts">
 	import { untrack } from "svelte"
 	import Form from "#components/forms/Form.svelte"
+	import FormField from "#components/forms/FormField.svelte"
+	import FormIssues from "#components/forms/FormIssues.svelte"
 	import Input from "#components/forms/Input.svelte"
+	import SubInput from "#components/forms/SubInput.svelte"
 	import Textarea from "#components/forms/Textarea.svelte"
 	import Head from "#components/Head.svelte"
+	import LimitedBadge from "#components/LimitedBadge.svelte"
+	import Tab from "#components/Tab.svelte"
 	import TabData from "#components/TabData.ts"
 	import TabNav from "#components/TabNav.svelte"
 	import { maxAssetPrice } from "#lib/assetPrice.ts"
-	import types from "#lib/assetTypes.ts"
-	import { assetUploadOptions } from "#lib/assetUpload.ts"
+	import { reuploadOptions } from "#lib/assetUpload.ts"
+	import { allowedTypes } from "#lib/character.ts"
 	import { formatNumber } from "#lib/i18n.ts"
+	import { saleVersion } from "#lib/limited.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { autoApproveAssets } from "#lib/permissionLevels.ts"
+	import { canRerenderAsset } from "#lib/renderTypes.ts"
 	import { tabLabel } from "#lib/tabLabel.ts"
-	import { reuploadForm, saleForm, settingsForm } from "./settings.remote.js"
+	import { plainIssues } from "#lib/validate.ts"
+	import { rerenderForm } from "../comments.remote"
+	import type { PageData } from "./$types"
+	import { reuploadForm, saleForm, settingsForm } from "./settings.remote"
+	import "#components/forms/settings.css"
+	import "../itemLayout.css"
 
-	const { data } = $props()
+	const { data }: { data: PageData } = $props()
+	const id = $derived(String(data.id))
+	const href = $derived(`/catalog/${id}/${data.slug}`)
+	const level = $derived(data.user.permissionLevel)
+	const details = $derived(settingsForm.for(id))
+	const stock = $derived(saleForm.for(id))
+	const upload = $derived(reuploadForm.for(id))
+	const rerender = $derived(rerenderForm.for(id))
+	const description = $derived(details.fields.description.value() ?? data.description ?? "")
+	const icon = $derived(rerender.result?.icon ?? `${href}/icon`)
+	const formats = $derived(reuploadOptions(data))
 
-	let { user } = $derived(data)
-	const upload = $derived(assetUploadOptions(types[data.type]))
+	// Retain existing settings links while showing the same labels as game settings.
+	const labelForTab = (tab: string): string =>
+		tab === "View" ? m.place_details() : tab === "Data" ? m.asset_item_file() : tabLabel(tab)
 </script>
 
 <Head name={data.siteName} title={m.asset_settings_title({ name: data.name })} />
 
-<div class="ctnr light-text">
-	<div class="pb-4">
-		<h1>{m.asset_configure({ name: data.name })}</h1>
-		<a href="/catalog/{data.id}/{data.slug}" class="no-underline">
-			<fa fa-caret-left></fa>
-			{m.asset_back()}
-		</a>
-	</div>
+<div class="ctnr catalog-item settings-page light-text">
+	<a class="back" {href}><fa fa-chevron-left aria-hidden="true"></fa>{m.asset_back()}</a>
+	<header>
+		<h1>{m.asset_settings_label()}</h1>
+		<span>{data.name}</span>
+	</header>
 
-	{#if data.type === 1 && user.permissionLevel < 3}
-		<p class="grey-text">{m.catalog_settings_texture()}</p>
+	{#if data.type === 1 && level < 3}
+		<p class="help">{m.catalog_settings_texture()}</p>
 	{:else}
-		{#key `${data.id}:${data.sale != null}`}
-			{let tabData = $state(untrack(() => TabData(
-				data.url,
-				data.sale ? ["View", "Limited", "Data"] : ["View", "Data"],
-				data.sale ? ["fa-eye", "fa-tag", "fa-database"] : ["fa-eye", "fa-database"]
-			)))}
-			<TabNav bind:tabData labelForTab={tabLabel} syncUrl />
-
-			<!-- Keep each form mounted so changing tabs preserves edits and file selections. -->
-			<div hidden={tabData.currentTab !== "View"} role="tabpanel">
-				<Form
-					formData={settingsForm}
-					enctype="multipart/form-data"
-					submit=" <fa fa-save></fa> {m.asset_save_changes()}">
-					<input {...settingsForm.fields.id.as("hidden", String(data.id))} />
-					<Input
-						formData={settingsForm}
-						name="name"
-						label={m.asset_name()}
-						defaultValue={data.name}
-						placeholder={m.develop_asset_name_placeholder()} />
-					<Textarea
-						formData={settingsForm}
-						name="description"
-						label={m.studio_description()}
-						defaultValue={data.description ?? undefined}
-						placeholder={m.develop_asset_description_placeholder({ maxLength: formatNumber(1000) })} />
-					<Input
-						formData={settingsForm}
-						type="number"
-						name="price"
-						min={0}
-						max={maxAssetPrice}
-						label={m.asset_price()}
-						defaultValue={data.price.toString()} />
-					{#if !data.limited}
-						<Input
-							formData={settingsForm}
-							type="checkbox"
-							name="forSale"
-							label={m.develop_asset_for_sale()}
-							defaultValue={data.forSale} />
-					{/if}
-				</Form>
-			</div>
-
+		{#key `${id}:${!!data.sale}:${data.canEdit}`}
+			{let tabData = $state(untrack(() => TabData(data.url, [
+				"View",
+				...(data.sale ? ["Limited"] : []),
+				...(data.canEdit ? ["Data"] : []),
+			])))}
+			<TabNav bind:tabData compact {labelForTab} syncUrl />
+			<Tab bind:tabData keepMounted>
+				<div class="item-columns">
+					<div class="preview">
+						<div class="item-art">
+							<img src="{icon}{icon.includes("?") ? "&" : "?"}v={data.iconVersion}" alt={data.name}
+								class={{ busy: rerender.pending > 0, wearable: data.visibility === "Visible" && allowedTypes.includes(data.type) }} />
+							{#if data.sale}<LimitedBadge preview />{/if}
+						</div>
+						{#if canRerenderAsset(level, data)}
+							<form {...rerender}>
+								<button class="btn btn-secondary w-full" disabled={!!rerender.pending}>
+									<fa fa-arrows-rotate aria-hidden="true" class={{ "animate-spin": !!rerender.pending }}></fa>
+									{m.place_thumbnail_rerender_button()}
+								</button>
+							</form>
+							<FormIssues formData={rerender} />
+						{/if}
+					</div>
+					<div>
+						<Form class="settings-form details" formData={details} cancel={m.profile_cancel()} submit={m.asset_save_changes()}>
+							<Input formData={details} name="name" label={m.asset_name()} defaultValue={data.name}
+								minlength={3} maxlength={50} required readonly={!data.canEdit} />
+							<Textarea formData={details} name="description" label={m.studio_description()} rows={4}
+								defaultValue={data.description ?? ""} placeholder={m.asset_description_placeholder()}
+								maxlength={1000} readonly={!data.canEdit}>
+								{#snippet labelSuffix()}<small>{formatNumber(description.length)} / 1000</small>{/snippet}
+							</Textarea>
+							<FormField forId="price" label={m.asset_price()} issues={plainIssues(details.fields.price.issues(), m.asset_price())}>
+								<div class="price">
+									<span aria-hidden="true">{data.currencySymbol}</span>
+									<SubInput formData={details} name="price" type="number" min={0} max={maxAssetPrice}
+										defaultValue={data.price} required disabled={false} readonly={!data.canEdit} />
+								</div>
+							</FormField>
+							{#if data.sale}
+								<input {...details.fields.revision.as("hidden", saleVersion(data.sale))} />
+							{/if}
+							{#if !data.limited || data.sale}
+								<label class="for-sale">
+									<input {...details.fields.forSale.as("checkbox", data.sale?.Available ?? data.forSale)} />
+									{m.develop_asset_for_sale()}
+								</label>
+								{#each plainIssues(details.fields.forSale.issues()) as issue}
+									<small class="text-red-500">{issue.message}</small>
+								{/each}
+								{#if data.sale?.BestPrice != null && details.fields.forSale.value()}
+									<p class="help">{m.limited_reopen_help()}</p>
+								{/if}
+							{/if}
+						</Form>
+					</div>
+				</div>
+			</Tab>
 			{#if data.sale}
-				<div hidden={tabData.currentTab !== "Limited"} role="tabpanel">
-					<Form formData={saleForm} submit={m.limited_save()}>
-						<input {...saleForm.fields.id.as("hidden", String(data.id))} />
-						<input {...saleForm.fields.revision.as("hidden", String(data.sale.Revision))} />
-						<Input formData={saleForm} name="add" type="number" min="0" defaultValue="0" label={m.limited_add()} />
-						<Input
-							formData={saleForm}
-							type="datetime-local"
-							name="deadline"
-							label={m.limited_deadline()}
-							defaultValue={data.sale.Deadline > Date.now() ? new Date(data.sale.Deadline).toISOString().slice(0, 16) : ""} />
-						{#if data.sale.BestPrice != null}
-							<p class="pb-3">{m.limited_reopen_help()}</p>
-						{/if}
-						<Input formData={saleForm} name="forSale" type="checkbox" label={m.develop_asset_for_sale()} defaultValue={data.sale.Available} />
+				<Tab bind:tabData keepMounted>
+					<Form class="settings-form" formData={stock} cancel={m.profile_cancel()} submit={m.asset_save_changes()}>
+						<input {...stock.fields.revision.as("hidden", saleVersion(data.sale))} />
+						<div class="stock">
+							<Input formData={stock} name="add" type="number" min={0} defaultValue={0} required label={m.limited_add()} />
+							<Input formData={stock} name="deadline" type="datetime-local" label={m.limited_deadline()}
+								defaultValue={data.sale.Deadline > Date.now() ? new Date(data.sale.Deadline).toISOString().slice(0, 16) : ""} />
+						</div>
 					</Form>
-				</div>
+				</Tab>
 			{/if}
-
-			<div hidden={tabData.currentTab !== "Data"} role="tabpanel">
-				<div class="pb-4">
-					<h2 class="text-xl">{m.asset_reupload_heading()}</h2>
-					<p class="grey-text">
-						{m.asset_reupload_description()}
-						{#if data.visibility === "Moderated" && user.permissionLevel < 4}
-							{m.catalog_reupload_moderated()}
-						{:else if autoApproveAssets(user.permissionLevel)}
-							{m.catalog_reupload_automatic()}
-						{:else if data.visibility === "Pending"}
-							{m.catalog_reupload_pending()}
-						{:else}
-							{m.catalog_reupload_review()}
-						{/if}
-					</p>
-				</div>
-
-				{#if data.type !== 32}
-					<Form
-						formData={reuploadForm}
-						enctype="multipart/form-data"
-						submit=" <fa fa-upload></fa> {m.asset_upload_file()}">
-						<input {...reuploadForm.fields.id.as("hidden", String(data.id))} />
-						<Input
-							formData={reuploadForm}
-							type="file"
-							name="asset"
-							label={m.asset_new_file()}
-							accept={upload?.accept}
-							help={upload?.help ?? (data.imageAssetId
-								? m.develop_image_upload_help({ maxMB: formatNumber(20) })
-								: m.asset_max_file_size({ maxMB: formatNumber(20) }))} />
-					</Form>
-				{:else}
-					<p class="grey-text">{m.asset_package_reupload_unavailable()}</p>
-				{/if}
-			</div>
+			{#if data.canEdit}
+				<Tab bind:tabData keepMounted>
+					{#if data.type === 32}
+						<p class="help pt-5">{m.asset_package_reupload_unavailable()}</p>
+					{:else if data.visibility === "Moderated" && level < 4}
+						<p class="help pt-5">{m.catalog_reupload_moderated()}</p>
+					{:else}
+						<Form class="settings-form" formData={upload} enctype="multipart/form-data" cancel={m.profile_cancel()} submit={m.asset_upload_file()}>
+							<div class="upload fieldline file-upload">
+								<fa fa-upload aria-hidden="true"></fa>
+								{upload.fields.asset.value()?.name || m.asset_upload()}
+								<small>{formats.help}</small>
+								<Input formData={upload} name="asset" type="file" aria-label={m.asset_upload()} accept={formats.accept} required />
+							</div>
+							{#if !autoApproveAssets(level)}
+								<p class="help">{data.visibility === "Pending" ? m.catalog_reupload_pending() : m.catalog_reupload_review()}</p>
+							{/if}
+						</Form>
+					{/if}
+				</Tab>
+			{/if}
 		{/key}
 	{/if}
 </div>
+
+<style>
+	.settings-page > header { flex-wrap: nowrap; gap: 12px; padding-block: 20px 13px; }
+	h1 { flex: none; }
+	header span { text-align: end; min-width: 0; }
+	.item-columns { padding-block: 25px; align-items: start; }
+	.preview { display: grid; gap: 10px; min-width: 0; }
+	.preview img { width: 100%; height: 100%; object-fit: contain; position: absolute; }
+	.preview .wearable { transform: scale(var(--preview-scale)); filter: var(--preview-filter); }
+	.busy { opacity: .5; }
+	.preview button { min-height: 44px; gap: 8px; }
+	.item-columns :global(.details > fieldset) { padding: 0; gap: 18px; }
+	.price { position: relative; --number-input-width: initial; }
+	.price span { position: absolute; inset-inline-start: 10px; top: 50%; transform: translateY(-50%); color: var(--green, #38d9a4); font-size: 18px; pointer-events: none; }
+	.settings-page .price :global(input[type="number"]) {
+		padding: .7rem 6px .7rem 34px;
+		font-size: 14px;
+		line-height: normal;
+	}
+	.for-sale { display: flex; align-items: center; gap: 9px; font-weight: 500; width: fit-content; cursor: pointer; }
+	.stock { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 23px; }
+	.stock :global(input[type="datetime-local"]) { max-width: none; }
+	.settings-page .file-upload { color: var(--link); background: #19181d; }
+	.settings-page .file-upload:hover { background: #211d2b; }
+	.settings-page .file-upload fa { font-size: 23px; }
+	@media(max-width:767px) {
+		.settings-page > header { padding-block: 16px; }
+		header span { font-size: 13px; }
+		.item-columns { padding-top: 18px; }
+		.item-columns :global(.details > fieldset) { gap: 14px; }
+		.settings-page :global(ul.horizontal > .item) { flex: none; }
+		.settings-page :global(ul.horizontal > .item > .horizontal-link) { padding-inline: 13px; font-size: 14px; }
+		.stock { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+	}
+</style>

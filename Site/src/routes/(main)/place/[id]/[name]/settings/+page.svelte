@@ -13,7 +13,7 @@
 	import PrivacyForm from "./Privacy.svelte"
 	import SavedData from "./SavedData.svelte"
 	import ViewForm from "./View.svelte"
-	import "./settings.css"
+	import "#components/forms/settings.css"
 
 	const { data }: { data: PageData } = $props()
 	let tabData = $state(untrack(() => TabData(data.url, ["Details", "Servers", "Privacy", "Place file"])))
@@ -21,7 +21,7 @@
 
 <Head name={data.siteName} title={m.place_settings_title({ name: data.name })} />
 
-<div class="game-settings light-text">
+<div class="game-settings settings-page light-text">
 	<a class="back" href="/place/{data.id}/{data.slug}"><fa fa-chevron-left aria-hidden="true"></fa>{m.place_back()}</a>
 	<header>
 		<h1>{m.place_settings()}</h1>

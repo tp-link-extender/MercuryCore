@@ -1,27 +1,28 @@
 import fs from "node:fs"
-import { error, invalid, redirect } from "@sveltejs/kit"
+import { error, invalid } from "@sveltejs/kit"
 import { type } from "arktype"
-import { editLimited } from "economy/api"
+import { editLimited, type LimitedListing } from "economy/api"
 import { LimitedSource } from "economy/types"
 import { assetPriceSchema } from "#lib/assetPrice.ts"
-import { typeToNumber } from "#lib/assetTypes.ts"
-import { saleDeadline, supportsLimited } from "#lib/limited.ts"
+import { modelFileTypes } from "#lib/assetUpload.ts"
+import { saleDeadline, saleVersion } from "#lib/limited.ts"
 import { m } from "#lib/paraglide/messages.js"
-import { autoApproveAssets, canManageLimiteds } from "#lib/permissionLevels.ts"
+import { autoApproveAssets } from "#lib/permissionLevels.ts"
 import { renderTypeOf } from "#lib/renderTypes.ts"
-import { authorise } from "#lib/server/auth.ts"
 import {
 	type AssetCheck,
 	recordReupload,
 	reuploadSaved,
+	stageSale,
 	updateAsset,
 } from "#lib/server/db/catalog.ts"
-import { assetListing, economyConnFailedMessage } from "#lib/server/economy.ts"
+import { limitedSale } from "#lib/server/economy.ts"
 import { isImage, isMesh, isRobloxModel } from "#lib/server/fileType.ts"
 import filter from "#lib/server/filter.ts"
 import { formFile } from "#lib/server/formFile.ts"
 import { itemImages } from "#lib/server/imageAsset.ts"
 import { assetThumbnailPath } from "#lib/server/images.ts"
+import { finishLimitedEdit } from "#lib/server/limitedSettings.ts"
 import { editableAsset } from "#lib/server/ownership.ts"
 import { ratelimitRemote } from "#lib/server/ratelimit.ts"
 import requestRender from "#lib/server/requestRender.ts"
@@ -41,52 +42,48 @@ const schema = type({
 	"description?": "0 <= string <= 1000",
 	"forSale?": "boolean",
 	id: "string",
-	// This is how I show my love
-	// I made it in my mind because
-	// I blame it on my ADD, baby
 	name: "3 <= string <= 50",
 	price: assetPriceSchema,
+	"revision?": "string",
 })
 
 const saleSchema = type({
 	add: "number.integer",
 	"deadline?": "string",
-	"forSale?": "boolean",
 	id: "string",
 	revision: "string",
 })
 
+async function currentSale(
+	id: number,
+	revision: string
+): Promise<LimitedListing> {
+	const sale = await limitedSale(getRequestEvent().fetch, id)
+	if (!sale || saleVersion(sale) !== revision) invalid(m.limited_failed())
+	return sale
+}
+
 export const saleForm: ClientForm<typeof saleSchema.infer> = form(
 	saleSchema,
-	async ({ id, revision, forSale, add, deadline }, issues) => {
-		const { fetch: f, locals } = getRequestEvent()
-		const { user } = await authorise(locals, 3)
-		if (!canManageLimiteds(user.permissionLevel))
-			error(403, m.asset_edit_forbidden())
-		const { assetId, asset } = await editableAsset(id, {
-			forbidden: m.asset_edit_forbidden(),
-			minLevel: 3,
-		})
+	async ({ id, revision, add, deadline }, issues) => {
+		const { assetId } = await editableAsset(id, "sale")
 		const end = saleDeadline(deadline)
-		if (
-			!supportsLimited(asset.type) ||
-			end == null ||
-			add < 0 ||
-			!Number.isSafeInteger(add) ||
-			!Number.isSafeInteger(Number(revision)) ||
-			Number(revision) < 0
-		)
+		if (end == null || add < 0 || !Number.isSafeInteger(add))
 			invalid(issues(m.limited_invalid()))
+		// Restocking a closed sale must not reopen it and cancel resale listings.
+		const sale = await currentSale(assetId, revision)
 		const saved = await editLimited(
-			f,
+			getRequestEvent().fetch,
 			new LimitedSource(assetId),
 			add,
-			Boolean(forSale),
+			sale.Available,
 			end,
-			Number(revision)
+			sale.Revision,
+			sale.Available,
+			crypto.randomUUID()
 		)
-		if (!saved) invalid(issues(m.limited_failed()))
-		redirect(303, `/catalog/${assetId}`)
+		if (saved !== "done") invalid(issues(m.limited_failed()))
+		return { success: m.asset_updated() }
 	}
 )
 
@@ -94,11 +91,6 @@ const reuploadSchema = type({
 	asset: formFile,
 	id: "string",
 })
-
-// Hats, gear, animations, heads and limbs
-const modelTypes = Object.freeze(
-	new Set([8, 17, 19, 24, 25, 26, 27, 28, 29, 30, 31, 42])
-)
 
 /** Checks that a reuploaded file is the right kind for the asset's type. Returns why it isn't, or nothing if it is. */
 async function reuploadProblem(
@@ -111,7 +103,7 @@ async function reuploadProblem(
 	if (asset.imageAssetId || asset.type === 1)
 		return (await isImage(file)) ? undefined : m.asset_file_not_image()
 	// natively rich formats: only accept files whose magic bytes match the asset type
-	if (modelTypes.has(asset.type))
+	if (modelFileTypes.has(asset.type))
 		return isRobloxModel(buf) || isMesh(buf)
 			? undefined
 			: m.asset_file_not_model()
@@ -121,35 +113,84 @@ async function reuploadProblem(
 
 export const settingsForm: ClientForm<typeof schema.infer> = form(
 	schema,
-	async ({ id, description, forSale, name, price }, issues) => {
-		const { asset, assetId, user } = await editableAsset(id, {
-			forbidden: m.asset_edit_forbidden(),
-			minLevel: 4,
-		})
+	async ({ id, description, forSale, name, price, revision }, issues) => {
+		const {
+			asset,
+			assetId,
+			user,
+			canEdit,
+			canManageSale,
+			limited,
+			inPackage,
+		} = await editableAsset(id, "details")
+		if (
+			!canManageSale &&
+			(revision != null || (limited && forSale != null))
+		)
+			error(403, m.asset_edit_forbidden())
 
 		// A texture is reviewed as part of its item and is not in the review queue itself, so editing it directly would leave it Pending for good
 		if (asset.type === 1 && user.permissionLevel < 3)
 			invalid(issues(m.catalog_settings_texture()))
 
-		let saleFlag: boolean | null = Boolean(forSale)
-		if (forSale || supportsLimited(asset.type)) {
-			const { fetch: f } = getRequestEvent()
-			const listing = await assetListing(f, assetId, asset.type)
-			if (!listing.ok) error(500, economyConnFailedMessage())
-			if (listing.value.source instanceof LimitedSource) saleFlag = null
-			if (forSale && listing.value.inPackage)
-				invalid(issues.forSale(m.catalog_package_item_for_sale()))
-		}
+		if (forSale && inPackage)
+			invalid(issues.forSale(m.catalog_package_item_for_sale()))
 
+		const sale = canManageSale
+			? await currentSale(assetId, revision ?? "")
+			: undefined
+		if (sale && forSale && !sale.Remaining)
+			invalid(issues.forSale(m.limited_no_stock()))
+		const enabled = Boolean(forSale)
 		const review = !autoApproveAssets(user.permissionLevel)
-		const changed = await updateAsset({
-			asset: Record("asset", assetId),
+		const fields = {
 			description: filter(description || ""),
-			forSale: saleFlag,
 			name: filter(name),
 			price,
-			review,
-		})
+		}
+		if (sale && sale.Available !== enabled) {
+			const editId = crypto.randomUUID()
+			const deadline = sale.Deadline > Date.now() ? sale.Deadline : 0
+			const { fetch: f } = getRequestEvent()
+			if (canEdit) {
+				const edit = {
+					...fields,
+					deadline,
+					editId,
+					enabled,
+					revision: sale.Revision,
+				}
+				if (!(await stageSale(assetId, edit)))
+					invalid(issues(m.limited_failed()))
+				const outcome = await finishLimitedEdit(f, assetId, edit)
+				if (outcome === "unknown")
+					invalid(issues(m.limited_save_pending()))
+				if (outcome === "rejected") invalid(issues(m.limited_failed()))
+			} else {
+				const outcome = await editLimited(
+					f,
+					new LimitedSource(assetId),
+					0,
+					enabled,
+					deadline,
+					sale.Revision,
+					sale.Available,
+					editId
+				)
+				if (outcome !== "done") invalid(issues(m.limited_failed()))
+			}
+			return { success: m.asset_updated() }
+		}
+
+		const changed =
+			canEdit &&
+			(await updateAsset({
+				asset: Record("asset", assetId),
+				...fields,
+				forSale: limited ? null : enabled,
+				review,
+			}))
+		if (changed === "conflict") invalid(issues(m.limited_save_pending()))
 
 		return {
 			success:
@@ -166,10 +207,7 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 		const { fetch: f, getClientAddress } = getRequestEvent()
 
 		if (file.size === 0) invalid(issues.asset(m.catalog_upload_required()))
-		const { asset, assetId, user } = await editableAsset(id, {
-			forbidden: m.asset_edit_forbidden(),
-			minLevel: 4,
-		})
+		const { asset, assetId, user } = await editableAsset(id, "file")
 		const sizeProblem = uploadSizeProblem(asset.type, file.size)
 		if (sizeProblem) invalid(issues.asset(sizeProblem))
 
@@ -281,7 +319,8 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 		}
 
 		// A failed save can still have replaced one of the files
-		await reuploadSaved(upload.asset, !autoApprove)
+		const renderType = renderTypeOf(assetType, false)
+		await reuploadSaved(upload.asset, !autoApprove, renderType)
 		if (!saved) invalid(issues.asset(m.catalog_upload_failed()))
 
 		// A failed replacement must never approve the previous file.
@@ -295,20 +334,23 @@ export const reuploadForm: ClientForm<typeof reuploadSchema.infer> = form(
 		)
 			invalid(issues.asset(m.catalog_reupload_moderated()))
 
-		const renderType = renderTypeOf(assetType)
-		if (
-			renderType === "Clothing" ||
-			(assetType === typeToNumber.Gear && renderType === "Model")
-		)
+		if (renderType)
 			try {
 				// The previous image must not stand in for the new one while it renders, or if that fails
 				await fs.promises.rm(assetThumbnailPath(assetId), {
 					force: true,
 				})
-				await requestRender(f, renderType, assetId)
+				await requestRender(
+					f,
+					renderType,
+					assetId,
+					assetId,
+					autoApprove
+				)
 			} catch (e) {
-				console.log("Render request failed!")
-				console.error(e)
+				console.error("Reupload render failed", e)
+				if (autoApprove)
+					invalid(issues(m.asset_reupload_render_failed()))
 			}
 
 		return {

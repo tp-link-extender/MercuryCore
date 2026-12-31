@@ -3,5 +3,6 @@ SELECT
 	type,
 	name,
 	fileVersion,
+	pendingSale,
 	visibility
 FROM $asset;

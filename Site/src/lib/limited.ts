@@ -1,4 +1,10 @@
+import type { LimitedListing } from "economy/api"
 import { typeToNumber } from "./assetTypes.ts"
+
+// Selling out and reaching the deadline can both close a sale without changing its revision.
+export const saleVersion = (
+	sale: Pick<LimitedListing, "Revision" | "Available">
+): string => `${sale.Revision}:${sale.Available}`
 
 export const supportsLimited = (type: number): boolean =>
 	type === typeToNumber.Face ||
