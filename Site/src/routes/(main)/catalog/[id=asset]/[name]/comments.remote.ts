@@ -103,33 +103,36 @@ const rerenderSchema = type({
 	id: "string",
 })
 
-export const rerenderForm = form(rerenderSchema, async ({ id: assetId }) => {
-	const { fetch: f, locals } = getRequestEvent()
-	await authorise(locals, 5)
+export const rerenderForm = form(
+	rerenderSchema,
+	async ({ id: assetId }, issues) => {
+		const { fetch: f, locals } = getRequestEvent()
+		await authorise(locals, 5)
 
-	const id = Number(assetId)
-	const asset = await assetFind(id)
-	if (!asset) error(404, m.asset_not_found())
-	if (asset.visibility === "Moderated")
-		error(400, m.asset_rerender_moderated())
-	if (asset.type === 10 && asset.visibility !== "Visible")
-		error(400, m.model_rerender_pending())
+		const id = Number(assetId)
+		const asset = await assetFind(id)
+		if (!asset) error(404, m.asset_not_found())
+		if (asset.visibility === "Moderated")
+			error(400, m.asset_rerender_moderated())
+		if (asset.type === 10 && asset.visibility !== "Visible")
+			error(400, m.model_rerender_pending())
 
-	if (asset.type === 4) {
-		const bytes = await readMeshFile(id)
-		if (isPublishingAsset(id) || !meshRerenderAllowed(asset, bytes))
-			error(409, m.mesh_rerender_unavailable())
-	}
-	const renderType = renderTypeOf(asset.type)
-	if (!renderType) error(400, m.asset_rerender_type())
-
-	try {
-		await requestRender(f, renderType, id)
-		return {
-			icon: `/catalog/${id}/${encode(asset.name)}/icon?r=${Math.random()}`,
+		if (asset.type === 4) {
+			const bytes = await readMeshFile(id)
+			if (isPublishingAsset(id) || !meshRerenderAllowed(asset, bytes))
+				error(409, m.mesh_rerender_unavailable())
 		}
-	} catch (e) {
-		console.error(e)
-		error(500, m.asset_render_failed())
+		const renderType = renderTypeOf(asset.type)
+		if (!renderType) error(400, m.asset_rerender_type())
+
+		try {
+			await requestRender(f, renderType, id, id, true)
+			return {
+				icon: `/catalog/${id}/${encode(asset.name)}/icon?r=${Math.random()}`,
+			}
+		} catch (e) {
+			console.error(e)
+			invalid(issues(m.asset_render_failed()))
+		}
 	}
-})
+)

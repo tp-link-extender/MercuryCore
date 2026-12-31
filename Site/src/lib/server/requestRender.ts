@@ -3,7 +3,7 @@ import { resolve } from "node:path"
 import config from "#lib/server/config.ts"
 import { assetFind } from "#lib/server/db/catalog.ts"
 import {
-	activeRenderStatus,
+	activeRenderId,
 	createRender,
 	failRender,
 	type RenderType,
@@ -11,10 +11,8 @@ import {
 } from "#lib/server/db/renders.ts"
 import { buildLoadscript } from "#lib/server/loadscript.ts"
 import { submitRender } from "#lib/server/orbiter.ts"
-import { waitForChange } from "#lib/server/waitForChange.ts"
 import avatarScript from "./renderAvatar.lua?raw"
-import { renderFileMatcher } from "./renderFileMatch.ts"
-import { renderTimeout, waitForRender } from "./waitForRender.ts"
+import { waitForRender } from "./waitForRender.ts"
 
 export type { RenderType, Status } from "#lib/server/db/renders.ts"
 
@@ -32,11 +30,13 @@ export default async function requestRender(
 	relativeName = relativeId,
 	wait = false
 ): Promise<void> {
-	const status =
-		renderType === "Avatar"
-			? undefined
-			: await activeRenderStatus(relativeId, renderType)
-	if (status && status !== "Error") return
+	if (renderType !== "Avatar") {
+		const active = await activeRenderId(relativeId, renderType)
+		if (active) {
+			if (wait) await waitForRender(active)
+			return
+		}
+	}
 	const asset =
 		renderType === "Mesh" || renderType === "Model"
 			? await assetFind(Number(relativeId))
@@ -125,22 +125,9 @@ async function startRender(
 							: {}),
 					}),
 		})
-		// Await this exact publication. An older render finishing or a partial file write cannot wake this request.
-		if (renderType === "Avatar") {
-			await submitRender(f, renderId, script)
-			if (wait) await waitForRender(renderId)
-			return
-		}
-		const waiter =
-			wait &&
-			waitForChange(
-				path,
-				renderTimeout,
-				(mesh || renderType === "Model") && fileVersion
-					? filename => filename === `${relativeId}-${fileVersion}`
-					: renderFileMatcher(renderType, relativeId)
-			)
-		await Promise.all([waiter, submitRender(f, renderId, script)])
+		await submitRender(f, renderId, script)
+		// Only refresh the image once this specific render has finished writing it.
+		if (wait) await waitForRender(renderId)
 	} catch (e) {
 		await failRender(renderId)
 		throw e

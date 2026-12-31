@@ -10,6 +10,6 @@ IF $render AND (
 ) {
 	UPDATE $render.id SET status = "Error", downloadHash = NONE, expires = NONE
 };
-# need the updated one. Only the status is read back
-SELECT status FROM ONLY $render.id;
+# Read back the task after expiring stale work.
+SELECT record::id(id) AS id, status FROM ONLY $render.id;
 COMMIT TRANSACTION;

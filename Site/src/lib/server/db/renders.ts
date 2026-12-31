@@ -27,21 +27,24 @@ export interface RenderTask {
 }
 
 /**
- * Finds the status of a render of this asset or avatar that is pending or rendering, if there is one.
+ * Finds the active render for this asset or avatar.
  * @param relativeId The id of the asset, or the user for an avatar.
  * @param renderType The kind of render.
- * @returns The status, or undefined if there is no such render.
+ * @returns The task ID, or undefined if there is no active render.
  */
-export async function activeRenderStatus(
+export async function activeRenderId(
 	relativeId: string | number,
 	renderType: RenderType
-): Promise<Status | undefined> {
+): Promise<string | undefined> {
 	// oxlint-disable-next-line unicorn/no-unreadable-array-destructuring -- query returns [begin, let, if, select]
-	const [, , , render] = await dbQuery<{ status: Status }[]>(statusQuery, {
-		relativeId,
-		renderType,
-	})
-	return render?.status
+	const [, , , render] = await dbQuery<{ id: string; status: Status }[]>(
+		statusQuery,
+		{
+			relativeId,
+			renderType,
+		}
+	)
+	return render?.status === "Error" ? undefined : render?.id
 }
 
 /**

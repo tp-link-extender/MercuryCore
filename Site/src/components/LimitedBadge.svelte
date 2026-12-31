@@ -7,7 +7,7 @@
 
 <span class={[
 	"absolute flex max-w-full flex-wrap justify-end gap-1 font-bold leading-tight pointer-events-none",
-	detail ? "left-3 top-3 text-12px" : wardrobe ? "left-1.75 bottom-1.75 text-10px" : large ? "bottom-2.5 right-2.5 text-base" : "bottom-0 right-0 text-11px"
+	detail ? "left-3 top-3 text-sm" : wardrobe ? "left-1.75 bottom-1.75 text-10px" : large ? "bottom-2.5 right-2.5 text-base" : "bottom-0 right-0 text-11px"
 ]}>
 	{#if serial != null}
 		<SerialBadge {serial} />

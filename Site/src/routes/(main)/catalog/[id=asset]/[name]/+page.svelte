@@ -3,7 +3,7 @@
 	import { tick, untrack } from "svelte"
 	import AudioPlayer from "#components/AudioPlayer.svelte"
 	import Comment from "#components/Comment.svelte"
-	import EllipsisMenu from "#components/EllipsisMenu.svelte"
+	import FormIssues from "#components/forms/FormIssues.svelte"
 	import Head from "#components/Head.svelte"
 	import PostComposer from "#components/PostComposer.svelte"
 	import RTV from "#components/RTV.svelte"
@@ -11,7 +11,6 @@
 	import TabData from "#components/TabData.ts"
 	import TabNav from "#components/TabNav.svelte"
 	import User from "#components/User.svelte"
-	import { catalogTabTypes, libraryTabTypes } from "#lib/assetTypes.ts"
 	import { visibleCommentCount } from "#lib/comment.ts"
 	import { formatDateTime, formatNumber } from "#lib/i18n.ts"
 	import { m } from "#lib/paraglide/messages.js"
@@ -19,6 +18,7 @@
 	import { renderTypeOf } from "#lib/renderTypes.ts"
 	import { tabLabel } from "#lib/tabLabel.ts"
 	import { typeLabel } from "#lib/typeLabel.ts"
+	import { tooltip } from "#lib/ui/tooltip.ts"
 	import { invalidateAll } from "$app/navigation"
 	import { likeForm } from "../../../like.remote"
 	import type { PageData } from "./$types"
@@ -33,10 +33,6 @@
 	const { data }: { data: PageData } = $props()
 	const asset = $derived(data.asset)
 	const assetId = $derived(asset.id)
-	const library = $derived(Object.values(libraryTabTypes).includes(asset.type))
-	const section = $derived(library ? "/library" : "/catalog")
-	const category = $derived(Object.entries(library ? libraryTabTypes : catalogTabTypes)
-		.find(([, type]) => type === asset.type)?.[0])
 
 	const sale = $derived(asset.limited)
 	const market = $derived(asset.resale)
@@ -83,6 +79,9 @@
 	})
 
 	let { user } = $derived(data)
+	const canEdit = $derived(asset.isOwner || user.permissionLevel >= 4 || (!!sale && canManageLimiteds(user.permissionLevel)))
+	const canRerender = $derived(user.permissionLevel >= 5 && renderTypeOf(asset.type)
+		&& asset.visibility !== "Moderated" && (asset.type !== 10 || asset.visibility === "Visible"))
 
 	const comments = $derived(data.asset.comments)
 	const commentCount = $derived(visibleCommentCount(comments))
@@ -126,40 +125,23 @@
 		...(asset.items.length ? ["Package contents"] : []),
 	])))}
 	<div class="ctnr item">
-		<div class="path flex items-center gap-2">
-			<a href={section}>{library ? m.nav_library() : m.nav_catalog()}</a>
-			<fa fa-chevron-right aria-hidden="true" class="text-xs"></fa>
-			{#if category}
-				<a class="category" href="{section}?tab={encodeURIComponent(category)}">{tabLabel(category)}</a>
-			{:else}
-				{typeLabel(asset.type)}
-			{/if}
-			<div class="flex items-center ml-auto gap-1">
-				{#if asset.isOwner || user.permissionLevel >= 4 || (sale && canManageLimiteds(user.permissionLevel))}
-					<a aria-label={m.asset_settings_label()} href="/catalog/{asset.id}/{data.slug}/settings"
-						class="settings grid place-items-center size-9 text-base">
-						<fa fa-sliders></fa>
-					</a>
-				{/if}
-				{#if user.permissionLevel >= 5 && renderTypeOf(asset.type) && asset.visibility !== "Moderated" && (asset.type !== 10 || asset.visibility === "Visible")}
-					<EllipsisMenu pad={false}>
-						<form {...rerenderFormFor}>
-							<button class="btn accent-text text-start" disabled={!!rerenderFormFor.pending}>
-								<fa fa-arrows-rotate class="pr-2"></fa>
-								{m.place_thumbnail_rerender_button()}
-							</button>
-						</form>
-					</EllipsisMenu>
+		<div class="hero">
+			<div class="relative self-start">
+				{#key `${user.id}-${asset.visibility}-${asset.fileVersion}-${asset.iconVersion}`}
+					<AssetPreview {asset} busy={!!rerenderFormFor.pending}
+						image={rerenderFormFor.result?.icon || `/catalog/${asset.id}/${data.slug}/icon?v=${asset.iconVersion}`} />
+				{/key}
+				{#if canRerender}
+					<form {...rerenderFormFor} class="absolute top-2 right-2">
+						<button type="submit" class="refresh size-10" aria-label={m.place_thumbnail_rerender_button()}
+							{@attach tooltip} disabled={!!rerenderFormFor.pending}>
+							<fa fa-arrows-rotate aria-hidden="true" class={{ "animate-spin": !!rerenderFormFor.pending }}></fa>
+						</button>
+					</form>
+					<FormIssues formData={rerenderFormFor} class="pt-2" />
 				{/if}
 			</div>
-		</div>
-
-		<div class="hero">
-			{#key `${user.id}-${asset.visibility}-${asset.fileVersion}-${asset.iconVersion}`}
-				<AssetPreview {asset} busy={!!rerenderFormFor.pending}
-					image={rerenderFormFor.result?.icon || `/catalog/${asset.id}/${data.slug}/icon?v=${asset.iconVersion}`} />
-			{/key}
-			<div class={["details", { limited: !!sale }]}>
+			<div class={["details", { limited: !!sale, editable: canEdit }]}>
 				<div>
 					<h1>{asset.name}</h1>
 					<div class="creator flex items-center gap-2">
@@ -171,7 +153,7 @@
 						{/if}
 					</div>
 				</div>
-				<PriceCard {data} {best} pending={feedback.pending} {buy}
+				<PriceCard {data} {best} {canEdit} pending={feedback.pending} {buy}
 					onresell={async () => {
 						tabData.currentTab = "Resellers"
 						await tick()
@@ -255,16 +237,15 @@
 	:global(main:has(> .ctnr.item)) { padding-top: 22px; }
 	.description p { padding-bottom: 0; }
 	.description :global(audio) { display: block; margin-top: 12px; }
-	.path { color: var(--muted); font-size: 14px; padding-bottom: 16px; min-height: 40px; }
-	.path a { color: #c6adff; text-decoration: none; }
-	.path .category, .path .settings { color: inherit; }
-	.path a:hover { color: white; }
+	.refresh { color: #c6adff; cursor: pointer; border: 0; background: transparent; }
+	.refresh:hover { color: var(--light-text); }
+	.refresh:disabled { cursor: wait; }
 	.hero { display: grid; grid-template-columns: 39% minmax(0, 1fr); gap: 2rem; padding-bottom: 2.25rem; }
 	.details {
 		display: grid;
 		align-content: start;
 		align-items: start;
-		grid-template-columns: minmax(0, 1fr) minmax(10.5rem, max-content);
+		grid-template-columns: minmax(0, 1fr) auto;
 		gap: 1.35rem 1.15rem;
 		padding-top: 1.1rem;
 		overflow-wrap: anywhere;
@@ -286,9 +267,12 @@
 	small { color: var(--muted); font-size: .88rem; font-weight: 450; }
 	@media (max-width: 767px) {
 		.hero { grid-template-columns: minmax(0, 1fr); gap: 1.28rem; padding-bottom: 1.65rem; }
-		.details { grid-template-columns: minmax(0, 1fr) minmax(6.2rem, max-content); gap: 1.08rem .65rem; padding-top: 0; }
-		.details.limited { grid-template-columns: minmax(0, 1fr) minmax(8.6rem, max-content); }
+		.details { --purchase-width: 6.2rem; gap: 1.08rem .65rem; padding-top: 0; }
+		.details.limited { --purchase-width: 8.6rem; }
 		h1 { font-size: 1.48rem; }
 		.stats { column-gap: 2.25rem; }
+	}
+	@media (max-width: 374px) {
+		.details.editable { grid-template-columns: minmax(0, 1fr); }
 	}
 </style>
