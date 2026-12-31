@@ -1,20 +1,23 @@
 import {
+	Box2,
 	Box3,
 	type BufferGeometry,
 	type Group,
 	LoadingManager,
-	Matrix4,
 	Mesh,
 	type MeshStandardMaterial,
 	PerspectiveCamera,
 	ShaderMaterial,
 	type Texture,
+	Vector2,
 	Vector3,
 	WebGLRenderer,
+	WebGLRenderTarget,
 } from "three"
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"
 
 interface Model {
+	baseZoom: number
 	dispose(): void
 	extent: number
 	item: boolean
@@ -134,6 +137,7 @@ async function readModel(
 		throw new Error("Invalid model dimensions")
 	}
 	return {
+		baseZoom: 1.05,
 		dispose,
 		extent,
 		item,
@@ -142,28 +146,44 @@ async function readModel(
 	}
 }
 
-// An asymmetric item such as a cap can sit well below its bounding box centre in the initial view.
-// Fit its orbit pivot once so that dragging and zooming never need to rescan the mesh.
-function centreItem({ scene, target }: Model, camera: PerspectiveCamera): void {
-	camera.updateMatrixWorld()
-	const screen = new Box3()
-	const point = new Vector3()
-	const projection = new Matrix4().multiplyMatrices(
-		camera.projectionMatrix,
-		camera.matrixWorldInverse
-	)
-	const transform = new Matrix4()
-	scene.traverse(object => {
-		if (!(object instanceof Mesh)) return
-		const vertices = object.geometry.getAttribute("position")
-		transform.multiplyMatrices(projection, object.matrixWorld)
-		for (let i = 0; i < vertices.count; i++) {
-			point.fromBufferAttribute(vertices, i).applyMatrix4(transform)
-			screen.expandByPoint(point)
-		}
-	})
-	const depth = point.copy(target).project(camera).z
-	screen.getCenter(target).setZ(depth).unproject(camera)
+// Measure the visible silhouette once on load. Unused vertices and transparent parts can skew the exported bounds.
+function fitItem(
+	model: Model,
+	camera: PerspectiveCamera,
+	renderer: WebGLRenderer
+): void {
+	const size = 160
+	const probe = new WebGLRenderTarget(size, size)
+	const pixels = new Uint8Array(size * size * 4)
+	camera.zoom = 1.5
+	camera.setViewOffset(size, size, 0, 0, size, size)
+	try {
+		renderer.setRenderTarget(probe)
+		renderer.render(model.scene, camera)
+		renderer.readRenderTargetPixels(probe, 0, 0, size, size, pixels)
+	} finally {
+		renderer.setRenderTarget(null)
+		probe.dispose()
+	}
+	const bounds = new Box2()
+	const point = new Vector2()
+	for (let i = 0; i < size * size; i++) {
+		if (!pixels[i * 4 + 3]) continue
+		bounds.expandByPoint(point.set(i % size, Math.floor(i / size)))
+	}
+	if (bounds.isEmpty()) return
+	// Leave room around the longest side for rotation and the preview controls.
+	const span = bounds.getSize(point)
+	model.baseZoom =
+		(camera.zoom * size * 0.64) / (Math.max(span.x, span.y) + 1)
+	// Map the centre of the occupied pixels back to the orbit plane.
+	const centre = bounds
+		.getCenter(point)
+		.addScalar(0.5)
+		.multiplyScalar(2 / size)
+		.subScalar(1)
+	const depth = model.target.project(camera).z
+	model.target.set(centre.x, centre.y, depth).unproject(camera)
 }
 
 export function createModelViewer(canvas: HTMLCanvasElement): ModelViewer {
@@ -198,8 +218,7 @@ export function createModelViewer(canvas: HTMLCanvasElement): ModelViewer {
 		const { clientWidth: w, clientHeight: h } = canvas
 		if (!w || !h || !model || signal.aborted) return
 		const { scene, item } = model
-		// Use a longer lens for standalone items and reserve the vertical offset for avatars.
-		camera.zoom = zoom * (item ? 2.4 : 1.05) * Math.min(1, w / h)
+		camera.zoom = zoom * model.baseZoom * Math.min(1, w / h)
 		camera.setViewOffset(w, h, 0, item ? 0 : -h * 0.046, w, h)
 		positionCamera(model)
 		renderer.render(scene, camera)
@@ -326,7 +345,8 @@ export function createModelViewer(canvas: HTMLCanvasElement): ModelViewer {
 		},
 		async load(url, request, item = false): Promise<void> {
 			if (url === source && model?.item === item) {
-				schedule()
+				if (item) reset()
+				else schedule()
 				return
 			}
 			const next = await readModel(url, request, item)
@@ -341,9 +361,8 @@ export function createModelViewer(canvas: HTMLCanvasElement): ModelViewer {
 			camera.far = model.extent * 12
 			reset()
 			if (item) {
-				camera.clearViewOffset()
 				positionCamera(model)
-				centreItem(model, camera)
+				fitItem(model, camera, renderer)
 			}
 		},
 	}
