@@ -2,15 +2,14 @@
 	import Carousel from "#components/Carousel.svelte"
 	import Friend from "#components/Friend.svelte"
 	import Head from "#components/Head.svelte"
-	import Play from "#components/Play.svelte"
-	import Time from "#components/Time.svelte"
 	import User from "#components/User.svelte"
 	import { formatNumber } from "#lib/i18n.ts"
 	import { m } from "#lib/paraglide/messages.js"
-	import { encode } from "#lib/urlName.ts"
 	import ProfileNote from "../user/[username]/ProfileNote.svelte"
 	import type { PageProps } from "./$types"
 	import Activity from "./Activity.svelte"
+	import GameTile from "./GameTile.svelte"
+	import Topic from "./Topic.svelte"
 
 	const { data }: PageProps = $props()
 	const user = $derived(data.user)
@@ -62,18 +61,7 @@
 		<Carousel title={m.account_resume_playing()}
 			href={data.places.length ? "/games" : undefined} action={m.account_browse_games()}>
 			{#each data.places as place, index (place.id)}
-				{const url = $derived(`/place/${place.id}/${encode(place.name)}`)}
-				<div class={["game", { latest: !index }]}>
-					<img src="{url}/icon?v={place.iconVersion}" alt="" loading={index ? "lazy" : "eager"} />
-					<a href={url}>
-						{#if !index}
-							<span><fa class="fa-clock" aria-hidden="true"></fa> {m.home_last_played()}</span>
-						{/if}
-						<strong>{place.name}</strong>
-						{#if index}<small><Time date={place.lastPlayed} /></small>{/if}
-					</a>
-					{#if !index}<Play {data} {place} owner={data.latestOwner} />{/if}
-				</div>
+				<GameTile {place} latest={!index} {data} />
 			{:else}
 				<div class="empty">
 					<p>{m.account_no_games_played()}</p>
@@ -104,16 +92,7 @@
 		<aside>
 			<Carousel title={m.home_forum()} href="/forum" action={m.account_see_all()} forum>
 				{#each data.topics as topic (topic.id)}
-					<a class="topic" href="/comment/{topic.id}">
-						<span>{topic.category}</span>
-						<strong>{topic.currentContent}</strong>
-						<div class="by">
-							<User user={topic.author} image size="1.5rem" />
-							<span>{topic.author.username}</span>
-							<fa class="fa-messages" aria-label={m.home_replies()}></fa>
-							{formatNumber(topic.replies)}
-						</div>
-					</a>
+					<Topic {topic} />
 				{:else}
 					<p class="empty">{m.social_no_posts()}</p>
 				{/each}
@@ -155,7 +134,7 @@
 		max-width: 68rem;
 	}
 	a { text-decoration: none; }
-	.banner, .identity, .profile, .shortcuts a, .by, .discussion {
+	.banner, .identity, .profile, .shortcuts a, .discussion {
 		display: flex;
 		align-items: center;
 	}
@@ -181,31 +160,6 @@
 	.home .shortcuts a:hover { background: #392c51; color: white; }
 	.home .identity:hover { color: #dfceff; }
 	.games { grid-area: games; container-type: inline-size; }
-	.game {
-		position: relative;
-		isolation: isolate;
-		display: flex;
-		align-items: end;
-		gap: 10px;
-		padding: 16px;
-		height: clamp(205px, 32cqi, 260px);
-		width: 29%;
-		border-radius: 12px;
-		overflow: hidden;
-		background: var(--panel);
-	}
-	.game img, .game::before, .game a::after { position: absolute; inset: 0; width: 100%; height: 100%; }
-	.game img { z-index: -2; object-fit: cover; }
-	.game::before { content: ""; z-index: -1; background: linear-gradient(0deg,#0b0912fa,transparent 88%); }
-	.game a::after { content: ""; }
-	.game a { display: grid; gap: 6px; min-width: 0; color: white; text-shadow: 0 1px 4px #000; }
-	.game strong { overflow-wrap: anywhere; font-size: 17px; line-height: 1.2; }
-	.game small { color: #e1dfe8; font-size: 13px; }
-	.latest { width: 63%; padding: 21px; justify-content: space-between; }
-	.latest:only-child { width: 100%; }
-	.latest span { font-size: 14px; }
-	.latest strong { font-size: 29px; letter-spacing: -.8px; }
-	.game strong, .topic strong { display: -webkit-box; line-clamp: 2; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 	.empty { width: 100%; display: grid; justify-items: center; gap: 10px; text-align: center; padding: 8px 0; color: #d1ceda; }
 	.empty p { padding: 0; }
 	.empty a { color: var(--link); font-size: 14px; }
@@ -222,13 +176,6 @@
 	.friend:has(> :global([data-profile-note])) { min-width: 132px; }
 	.home :global(.pfp img) { clip-path: circle(50%); }
 	aside { grid-area: forum; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
-	.topic { display: grid; gap: 7px; padding: 16px; color: var(--light-text); }
-	.topic + .topic { border-top: 1px solid #302f38; }
-	.topic > span { font-size: 13px; color: var(--link); }
-	.topic strong { font-size: 16px; font-weight: 570; line-height: 1.35; overflow-wrap: anywhere; }
-	.topic > span, .by span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-	.by { gap: 8px; padding-top: 4px; color: var(--muted); font-size: 13px; }
-	.by span { flex: 1; }
 	.discussion {
 		justify-content: center;
 		gap: 10px;
@@ -237,15 +184,12 @@
 		font-size: 14px;
 		border-radius: 9px;
 	}
-	.home .topic:hover { background: #282331; color: white; }
 	@media (min-width: 1024px) and (max-width: 1180px) {
 		.home {
 			grid-template-columns: 155px minmax(0, 1fr) 252px;
 			column-gap: 22px;
 			--headshot: max(72px, calc((100cqi - 155px - 252px - 44px) / 8));
 		}
-		.latest { padding: 14px; }
-		.latest strong { font-size: 24px; }
 	}
 	@media (min-width: 1024px) {
 		.home.without-forum { --headshot: 96px; }
@@ -270,21 +214,7 @@
 		.profile { font-size: 12px; padding: 7px 9px; gap: 6px; }
 		.shortcuts { display: none; }
 		.games, aside { --track-gap: 9px; --fade: 18%; }
-		.game { width: 46%; padding: 13px; height: 159px; }
-		.game strong { font-size: 15px; }
-		.game small, .latest span { font-size: 12px; }
-		.latest { width: 79%; padding: 15px; }
-		.latest strong { font-size: 23px; }
 		aside { gap: 10px; }
-		.topic, .topic + .topic {
-			width: 79%;
-			min-height: 140px;
-			grid-template-rows: auto 1fr auto;
-			border: 1px solid #2b2931;
-			border-radius: 11px;
-			background: var(--panel);
-		}
-		.topic:only-child { width: 100%; }
 	}
 	@media (max-width: 380px) {
 		.banner, .identity { gap: 7px; }
@@ -293,7 +223,5 @@
 	@media (max-width: 360px) {
 		.profile { padding-inline: 6px; }
 		h1 { font-size: 17px; }
-		.latest { width: 82%; padding: 11px; }
-		.latest strong { font-size: 21px; }
 	}
 </style>
