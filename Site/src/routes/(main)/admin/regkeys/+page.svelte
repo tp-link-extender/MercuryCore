@@ -1,5 +1,4 @@
 <script lang="ts">
-	
 	import { untrack } from "svelte"
 	import AdminHeading from "#components/AdminHeading.svelte"
 	import Form from "#components/forms/Form.svelte"
@@ -8,7 +7,7 @@
 	import SidebarShell from "#components/SidebarShell.svelte"
 	import Tab from "#components/Tab.svelte"
 	import TabData from "#components/TabData.ts"
-import Time from "#components/Time.svelte"
+	import Time from "#components/Time.svelte"
 	import User from "#components/User.svelte"
 	import fade from "#lib/fade.ts"
 	import { m } from "#lib/paraglide/messages.js"

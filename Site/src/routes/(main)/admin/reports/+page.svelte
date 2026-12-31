@@ -1,10 +1,9 @@
 <script lang="ts">
-	
 	import { untrack } from "svelte"
 	import AdminHeading from "#components/AdminHeading.svelte"
 	import SidebarShell from "#components/SidebarShell.svelte"
 	import TabData from "#components/TabData.ts"
-import Time from "#components/Time.svelte"
+	import Time from "#components/Time.svelte"
 	import User from "#components/User.svelte"
 	import { reportCategoryLabel } from "#lib/optionLabels.ts"
 	import { m } from "#lib/paraglide/messages.js"

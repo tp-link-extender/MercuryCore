@@ -1,5 +1,4 @@
 <script lang="ts">
-	
 	import type { TradeSide, TradeStock } from "economy/api"
 	import CurrencyAmount from "#components/CurrencyAmount.svelte"
 	import LimitedBadge from "#components/LimitedBadge.svelte"
@@ -8,7 +7,7 @@
 	import { formatNumber } from "#lib/i18n.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { copyKey, itemValue, type TradeAsset } from "#lib/trades.ts"
-import { tooltip } from "#lib/ui/tooltip.ts"
+	import { tooltip } from "#lib/ui/tooltip.ts"
 	import { encode } from "#lib/urlName.ts"
 	import TradeInventory from "./TradeInventory.svelte"
 

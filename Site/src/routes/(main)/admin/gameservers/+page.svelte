@@ -1,10 +1,9 @@
 <script lang="ts">
-	
 	import { untrack } from "svelte"
 	import AdminHeading from "#components/AdminHeading.svelte"
 	import SidebarShell from "#components/SidebarShell.svelte"
 	import TabData from "#components/TabData.ts"
-import Time from "#components/Time.svelte"
+	import Time from "#components/Time.svelte"
 	import { m } from "#lib/paraglide/messages.js"
 
 	const { data } = $props()
