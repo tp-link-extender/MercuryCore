@@ -34,6 +34,7 @@ const (
 	freeSingleCopyRTV = 10
 	halfLife = 90 * 24 * time.Hour
 	maxSamples = 30
+	rtvOffsaleCooldown = 7 * 24 * time.Hour
 )
 
 var resaleHistoryBucket = []byte("limitedResaleHistory")
@@ -96,6 +97,40 @@ func realisticTradeValue(original, supply Quantity, sales []resaleSample, now ui
 	return max(floor, Quantity(math.Round(sum/weights)))
 }
 
+// Unsold stock counts until the original sale has been closed continuously for 7 days.
+// Only the valuation changes. Reopening immediately counts all issued copies again.
+func (l *Ledger) tradeValueSupply(tx *bolt.Tx, src LimitedSource, now int64) (Quantity, error) {
+	owners := l.state.itemOwnersMany[src.Create()]
+	if owners == nil {
+		return 0, nil
+	}
+
+	var total Quantity
+	for _, qty := range *owners {
+		total += qty
+	}
+
+	unsold := (*owners)[src]
+	if unsold == 0 {
+		return total, nil
+	}
+
+	sale, err := loadSale(tx, src)
+	if err != nil {
+		return 0, err
+	}
+
+	closed, err := l.closedAt(src, sale, now)
+	if err != nil {
+		return 0, err
+	}
+	if closed > 0 && now-closed >= rtvOffsaleCooldown.Milliseconds() {
+		return total - unsold, nil
+	}
+
+	return total, nil
+}
+
 func (e *Economy) TradeValues(items []TradeValueRequest) ([]TradeValue, error) {
 	l := e.ledger
 
@@ -103,7 +138,7 @@ func (e *Economy) TradeValues(items []TradeValueRequest) ([]TradeValue, error) {
 
 	defer l.mu.RUnlock()
 
-	now := uint64(time.Now().UnixNano())
+	now := time.Now()
 	values := make([]TradeValue, 0, len(items))
 	err := l.db.View(func(tx *bolt.Tx) error {
 		for _, item := range items {
@@ -114,12 +149,9 @@ func (e *Economy) TradeValues(items []TradeValueRequest) ([]TradeValue, error) {
 				continue
 			}
 
-			var total Quantity
-
-			if owners := l.state.itemOwnersMany[src.Create()]; owners != nil {
-				for _, qty := range *owners {
-					total += qty
-				}
+			supply, err := l.tradeValueSupply(tx, src, now.UnixMilli())
+			if err != nil {
+				return err
 			}
 
 			sales, err := readSamples(tx, src)
@@ -129,7 +161,7 @@ func (e *Economy) TradeValues(items []TradeValueRequest) ([]TradeValue, error) {
 
 			values = append(values, {
 				ID: item.ID,
-				RTV: realisticTradeValue(item.OriginalPrice, total, sales, now),
+				RTV: realisticTradeValue(item.OriginalPrice, supply, sales, uint64(now.UnixNano())),
 			})
 		}
 
