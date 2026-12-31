@@ -83,7 +83,7 @@
 			</div>
 		</div>
 		{#if data.users.length > 0}
-			<div class="pt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 justify-items-start">
+			<div class="pt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 md:gap-4 justify-items-start">
 				{#each data.users as user, num (user.username)}
 					{#snippet requestActions()}
 						<form {...acceptForm.for(user.username)} class="flex flex-1">
@@ -98,6 +98,7 @@
 						</form>
 					{/snippet}
 					<UserCard
+						compactMobile
 						{user}
 						{num}
 						total={data.users.length}
@@ -119,6 +120,10 @@
 	@media (max-width: 767px) {
 		nav :global(ul.horizontal.justified) {
 			column-gap: 5px;
+		}
+
+		.request-accept, .request-decline {
+			min-height: 44px;
 		}
 	}
 
