@@ -78,7 +78,7 @@
 		overflow-y: auto;
 		background: var(--modal-background, var(--background));
 		border: 1px solid var(--accent2);
-		border-radius: 16px;
+		border-radius: var(--rounding-xl);
 		box-shadow: 0 8px 32px #0006;
 	}
 	dialog::backdrop { background: rgb(0 0 0 / 65%); }
@@ -109,7 +109,7 @@
 		height: 40px;
 		padding: 0;
 		border: 0;
-		border-radius: 9px;
+		border-radius: var(--rounding);
 		background: none;
 		color: var(--muted, var(--grey-text));
 		font-size: 20px;

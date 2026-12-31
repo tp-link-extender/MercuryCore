@@ -27,5 +27,15 @@ export default defineConfig({
 					: "",
 		],
 	],
+	theme: {
+		borderRadius: {
+			1: "var(--rounding-sm)",
+			2: "var(--rounding-md)",
+			3: "var(--rounding-lg)",
+			4: "var(--rounding-xl)",
+			DEFAULT: "var(--rounding-sm)",
+			xl: "var(--rounding-lg)",
+		},
+	},
 	transformers: [transformerDirectives(), transformerVariantGroup()],
 })

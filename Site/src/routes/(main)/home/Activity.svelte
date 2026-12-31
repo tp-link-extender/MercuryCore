@@ -99,14 +99,14 @@
 		--avatar: 2.45rem;
 		padding: 15px 17px;
 		background: var(--accent);
-		border-radius: 10px;
+		border-radius: var(--rounding-md);
 	}
 	.composer :global(fieldset) { gap: 12px; align-items: center; }
 	.composer :global(fieldset > div) { min-width: 0; }
 	.composer :global(input) {
 		width: 100%;
 		padding: 10px 13px;
-		border-radius: 7px;
+		border-radius: var(--rounding);
 		border: 1px solid #302f35;
 		background: var(--background);
 		color: var(--light-text);
@@ -121,13 +121,13 @@
 		font-weight: 550;
 		font-size: 14px;
 	}
-	.composer button.btn { background: #702be1; padding: 0 18px; min-height: 41px; border-radius: 7px; }
+	.composer button.btn { background: #702be1; padding: 0 18px; min-height: 41px; border-radius: var(--rounding); }
 	.composer button.btn:hover { background: #803def; }
 	.load {
 		background: var(--accent);
 		color: var(--link);
 		border: 1px solid var(--accent2);
-		border-radius: 9px;
+		border-radius: var(--rounding);
 		min-height: 44px;
 		cursor: pointer;
 		overflow-anchor: none;

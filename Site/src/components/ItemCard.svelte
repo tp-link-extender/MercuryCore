@@ -48,7 +48,7 @@
 		place-items: center;
 		aspect-ratio: 1;
 		width: 100%;
-		border-radius: 11px;
+		border-radius: var(--rounding-lg);
 		overflow: hidden;
 		background: #1e1d21;
 		transition: box-shadow 0.16s;

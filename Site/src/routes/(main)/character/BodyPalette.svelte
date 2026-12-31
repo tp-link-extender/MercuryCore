@@ -105,7 +105,7 @@
 	.stage {
 		display: grid;
 		place-items: center;
-		border-radius: 13px;
+		border-radius: var(--rounding-lg);
 		background: #1e1d21;
 		padding: 22px 0;
 	}
@@ -140,7 +140,7 @@
 	}
 	.swatches button {
 		aspect-ratio: 1;
-		border-radius: 7px;
+		border-radius: var(--rounding);
 		width: 100%;
 		display: grid;
 		place-items: center;

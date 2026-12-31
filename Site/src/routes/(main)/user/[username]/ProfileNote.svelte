@@ -133,7 +133,7 @@
 		min-height: 44px;
 		padding: 11px 16px;
 		border: none;
-		border-radius: 20px;
+		border-radius: 16px;
 		background: var(--bubble);
 		box-shadow: inset 0 0 0 1px #ffffff10, 0 4px 14px #0004;
 		color: #fafafd;
@@ -193,7 +193,7 @@
 		padding-top: 3px;
 		margin-bottom: -5px;
 	}
-	.compact .bubble { padding: 8px 10px; font-size: 14px; border-radius: 16px; }
+	.compact .bubble { padding: 8px 10px; font-size: 14px; border-radius: 12px; }
 	.compact .caption { line-clamp: 2; -webkit-line-clamp: 2; }
 	.compact .bubble::before { left: calc(50% - 23px); }
 	.compact .bubble::after { left: calc(50% - 10px); }

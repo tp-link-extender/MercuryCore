@@ -62,7 +62,7 @@
 <style>
 	.composer {
 		border: 1px solid var(--accent3);
-		border-radius: 12px;
+		border-radius: var(--rounding-lg);
 		background: var(--background);
 	}
 	.composer:has(textarea:focus) { outline: 2px solid var(--link); outline-offset: 2px; }
@@ -74,7 +74,7 @@
 		box-shadow: none;
 		background: transparent;
 	}
-	.add-music { display: grid; place-items: center; width: 44px; height: 38px; border: none; background: none; color: var(--muted); cursor: pointer; border-radius: 10px; }
+	.add-music { display: grid; place-items: center; width: 44px; height: 38px; border: none; background: none; color: var(--muted); cursor: pointer; border-radius: var(--rounding); }
 	.add-music:hover, .add-music[aria-expanded="true"] { color: var(--link); }
 	output { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 	.delete { border: none; background: none; cursor: pointer; color: #ff999d; font-size: 14px; min-height: 44px; }

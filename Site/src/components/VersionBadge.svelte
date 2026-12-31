@@ -42,7 +42,7 @@
 		font-variant-numeric: tabular-nums;
 		line-height: 1.3;
 		padding: .2em .5em;
-		border-radius: .44em;
+		border-radius: var(--rounding-sm);
 	}
 	.discovery[data-version="2013"] { background: #a64611; }
 	.discovery[data-version="2016"] { background: #315ecd; }

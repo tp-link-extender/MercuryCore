@@ -40,14 +40,14 @@
 <style>
 	.insights, .insights > div, .faces { display: flex; align-items: center; }
 	.insights { gap: 8px; padding-bottom: 1em; }
-	.insights > div { gap: 9px; background: var(--panel); font-weight: 550; border-radius: 8px; padding: 8px 12px; min-height: 40px; font-size: .92em; }
+	.insights > div { gap: 9px; background: var(--panel); font-weight: 550; border-radius: var(--rounding-md); padding: 8px 12px; min-height: 40px; font-size: .92em; }
 	.insights fa { color: var(--idle); }
 	.faces { flex: none; }
 	.faces > * { width: 24px; height: 24px; background: var(--accent1); border-radius: 50%; box-shadow: 0 0 0 1px var(--panel); }
 	.faces > * + * { margin-left: -4px; }
 	.faces.over > img + img { margin-left: -9px; }
 	.faces b { display: grid; place-content: center; font-size: 10px; width: auto; min-width: 24px; padding-inline: 3px; background: #393743; }
-	.description { background: var(--panel); border-radius: 12px; padding: 1.2em; }
+	.description { background: var(--panel); border-radius: var(--rounding-lg); padding: 1.2em; }
 	.description p { padding: .65em 0 0; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 	dl { margin: 0; display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); text-align: center; padding: 1.65em 0 2em; gap: 1.3em 0; }
 	dt { color: var(--muted); font-size: .92em; }

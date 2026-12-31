@@ -214,7 +214,7 @@
 		background: var(--background);
 		height: 2.5rem;
 		padding: 0 2.5rem 0 2.25rem;
-		border-radius: 0.5rem;
+		border-radius: var(--rounding);
 		font-size: 1rem;
 	}
 	.field :global(input:focus) {
@@ -225,7 +225,7 @@
 		background: var(--accent1);
 		color: #d4d0df;
 		border: 1px solid #45434c;
-		border-radius: 5px;
+		border-radius: var(--rounding-sm);
 		padding: 1px 6px;
 		font: 560 11px/18px Inter, sans-serif;
 		word-spacing: 2px;
@@ -235,7 +235,7 @@
 		inset: 3.625rem 0.5rem auto;
 		max-height: calc(100dvh - 4.25rem - var(--bottom-nav-height, 0px));
 		padding: 6px;
-		border-radius: 10px;
+		border-radius: var(--rounding-md);
 		border: 1px solid #403e47;
 		background: #1d1c21;
 		box-shadow: 0 12px 28px #0008;
@@ -244,7 +244,7 @@
 		background: transparent;
 		color: #cac7d2;
 		border: 0;
-		border-radius: 7px;
+		border-radius: var(--rounding);
 		font-size: 0.9375rem;
 		line-height: 1.4;
 		font-weight: 450;

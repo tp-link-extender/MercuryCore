@@ -41,7 +41,7 @@ ul,
 .btn {
 	text-align: center;
 	text-decoration: none;
-	border-radius: 8px;
+	border-radius: 4px;
 }
 .tab {
 	display: block;
@@ -70,7 +70,7 @@ summary,
 	color: inherit;
 	background: #1e1d20;
 	border: 1px solid #353338;
-	border-radius: 6px;
+	border-radius: 4px;
 }
 .controls input,
 summary {
@@ -183,7 +183,7 @@ summary:after {
 	padding: 12px;
 	background: #1e1d20;
 	border: 1px solid #353338;
-	border-radius: 12px;
+	border-radius: 8px;
 }
 .card img {
 	-webkit-user-drag: none;
@@ -237,7 +237,7 @@ dialog {
 	overflow-wrap: anywhere;
 	background: #1e1d20;
 	border: 1px solid #353338;
-	border-radius: 10px;
+	border-radius: 6px;
 }
 dialog::backdrop {
 	background: #0009;

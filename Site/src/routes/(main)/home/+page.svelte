@@ -151,11 +151,11 @@
 		gap: 8px;
 		font-size: 14px;
 		font-weight: 500;
-		border-radius: 7px;
+		border-radius: var(--rounding);
 		flex: none;
 	}
 	.shortcuts { grid-area: nav; display: grid; gap: 4px; }
-	.shortcuts a { gap: 14px; padding: 13px 16px; color: #d1d0da; border-radius: 8px; font-weight: 450; }
+	.shortcuts a { gap: 14px; padding: 13px 16px; color: #d1d0da; border-radius: var(--rounding-md); font-weight: 450; }
 	.shortcuts fa { width: 20px; text-align: center; font-size: 17px; }
 	.home .shortcuts a:hover { background: #392c51; color: white; }
 	.home .identity:hover { color: #dfceff; }
@@ -182,7 +182,7 @@
 		padding: 12px;
 		font-weight: 550;
 		font-size: 14px;
-		border-radius: 9px;
+		border-radius: var(--rounding);
 	}
 	@media (min-width: 1024px) and (max-width: 1180px) {
 		.home {

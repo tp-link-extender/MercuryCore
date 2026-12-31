@@ -70,7 +70,7 @@
 		align-items: center;
 		justify-content: center;
 		gap: 8px;
-		border-radius: 8px;
+		border-radius: var(--rounding);
 		width: 100%;
 		min-height: 45px;
 		margin-top: 12px;

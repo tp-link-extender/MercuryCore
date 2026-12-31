@@ -143,16 +143,16 @@
 		grid-template-areas: "cover cover" "identity launch" "content content";
 		gap: 1.15em 1.4em;
 	}
-	.cover { grid-area: cover; width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 14px; }
+	.cover { grid-area: cover; width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: var(--rounding-lg); }
 	.identity { grid-area: identity; display: flex; align-items: start; padding-left: 1em; gap: 1.1em; }
-	.icon { width: 7.45em; aspect-ratio: 1; flex: none; border-radius: 1em; margin-top: -3.35em; position: relative; box-shadow: 0 0 0 4px var(--background); }
+	.icon { width: 7.45em; aspect-ratio: 1; flex: none; border-radius: var(--rounding-xl); margin-top: -3.35em; position: relative; box-shadow: 0 0 0 4px var(--background); }
 	h1 { font-size: clamp(21px, 2.62vw, 28px); font-weight: 700; letter-spacing: -.035em; line-height: 1.25; overflow-wrap: anywhere; }
 	.featured-star { display: inline-flex; vertical-align: .1em; font-size: .68em; color: #ac81ff; cursor: help; }
 	.author { display: inline-flex; align-items: center; gap: .55em; color: var(--light-text); padding-top: .55em; text-decoration: none; overflow-wrap: anywhere; }
 	.author:hover { color: var(--link); }
 	.launch { grid-area: launch; display: grid; grid-template-columns: 1fr 46px; align-content: start; gap: .65em; }
-	.options :global(.dropdown-trigger) { width: 46px; height: 46px; border-radius: 8px; background: var(--accent1); }
-	.menu { width: 210px; padding: 6px; background: var(--accent1); border-radius: 10px; box-shadow: 0 6px 22px #0007; }
+	.options :global(.dropdown-trigger) { width: 46px; height: 46px; border-radius: var(--rounding); background: var(--accent1); }
+	.menu { width: 210px; padding: 6px; background: var(--accent1); border-radius: var(--rounding-md); box-shadow: 0 6px 22px #0007; }
 	.menu :global(.btn) { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; padding: 11px; font-weight: 550; }
 	.menu :global(fa) { width: 18px; padding: 0; }
 	.menu :global(.btn:hover), .options :global(.dropdown-trigger:hover) { background: #282331; }
@@ -176,7 +176,7 @@
 		.game { width: 92%; grid-template-columns: minmax(0,1fr); grid-template-areas: "cover" "identity" "launch" "content"; padding-top: 16px; }
 		.identity { padding: 0 48px 0 .4em; gap: .85em; }
 		h1 { font-size: clamp(20px,5.4vw,24px); }
-		.icon { width: 4.95em; margin-top: -2.15em; border-radius: .85em; }
+		.icon { width: 4.95em; margin-top: -2.15em; border-radius: var(--rounding-lg); }
 		.launch { display: flex; gap: .9em; align-items: center; flex-wrap: wrap; }
 		.options { position: absolute; grid-area: identity; top: 0; right: 0; }
 		.options :global(.dropdown-trigger) { background: transparent; height: 44px; width: 44px; }

@@ -69,12 +69,12 @@
 <style>
 	.move { position: relative; }
 	button { border: 0; padding: 0; background: none; color: var(--light-text); cursor: pointer; }
-	.handle { display: grid; place-items: center; position: relative; width: 29px; height: 34px; flex: none; background: #251e35; color: #c7adff; border-radius: 7px; touch-action: none; user-select: none; cursor: grab; }
+	.handle { display: grid; place-items: center; position: relative; width: 29px; height: 34px; flex: none; background: #251e35; color: #c7adff; border-radius: var(--rounding); touch-action: none; user-select: none; cursor: grab; }
 	.handle:is(:hover, :focus-visible, [aria-expanded=true]) { background: #422c6a; color: white; }
 	.handle:active { cursor: grabbing; }
 	.handle::after { content: ""; position: absolute; inset: -5px -4px; }
-	.choices { z-index: 10; position: absolute; top: calc(100% + 6px); display: grid; gap: 2px; background: #222126; padding: 5px; border: 1px solid #44414d; border-radius: 10px; width: max-content; min-width: 185px; max-height: min(360px, 55vh); overflow: auto; scrollbar-width: thin; box-shadow: 0 9px 25px #0008; }
-	.choices button { display: flex; align-items: center; gap: 10px; height: 44px; width: 100%; padding: 0 11px; border-radius: 6px; font-size: 14px; }
+	.choices { z-index: 10; position: absolute; top: calc(100% + 6px); display: grid; gap: 2px; background: #222126; padding: 5px; border: 1px solid #44414d; border-radius: var(--rounding-md); width: max-content; min-width: 185px; max-height: min(360px, 55vh); overflow: auto; scrollbar-width: thin; box-shadow: 0 9px 25px #0008; }
+	.choices button { display: flex; align-items: center; gap: 10px; height: 44px; width: 100%; padding: 0 11px; border-radius: var(--rounding); font-size: 14px; }
 	.choices button:disabled { opacity: .4; }
 	.choices button:enabled:hover { background: #35303e; }
 	@media (max-width: 767px) {

@@ -38,7 +38,7 @@
 		padding: 16px;
 		height: clamp(205px, 32cqi, 260px);
 		width: 29%;
-		border-radius: 12px;
+		border-radius: var(--rounding-lg);
 		overflow: hidden;
 		background: var(--panel);
 	}

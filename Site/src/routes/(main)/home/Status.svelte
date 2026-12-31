@@ -30,7 +30,7 @@
 		grid-template-columns: minmax(0, 1fr);
 		gap: 9px;
 		border: 1px solid #29282f;
-		border-radius: 10px;
+		border-radius: var(--rounding-md);
 		background: var(--panel);
 		padding: 16px 18px;
 	}

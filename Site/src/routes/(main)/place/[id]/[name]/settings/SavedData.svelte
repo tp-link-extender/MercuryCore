@@ -60,7 +60,7 @@
 	h2 { font-size: 21px; line-height: 1.3; font-weight: 680; letter-spacing: -.025em; }
 	p { color: var(--muted); padding: 0; }
 	p[role="status"] { flex-basis: 100%; color: var(--link); }
-	.btn-red-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 8px; font-size: 14px; font-weight: 600; color: #ff9eaa; background: #361a22; border-color: #92424e; }
+	.btn-red-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: var(--rounding); font-size: 14px; font-weight: 600; color: #ff9eaa; background: #361a22; border-color: #92424e; }
 	.btn-red-secondary:hover { background: #54252e; }
 	form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; overflow-wrap: anywhere; }
 	.warning { color: #ffb5bc; font-size: 14px; }

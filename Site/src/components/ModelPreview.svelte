@@ -139,7 +139,7 @@
 		overflow: hidden;
 		aspect-ratio: var(--preview-ratio, 382/410);
 		height: var(--preview-height, auto);
-		border-radius: var(--preview-radius, 14px);
+		border-radius: var(--preview-radius, var(--rounding-lg));
 		background: var(--preview-bg, #222126);
 		width: 100%;
 	}
@@ -189,7 +189,7 @@
 		font-size: 15px;
 		font-weight: 650;
 		border: none;
-		border-radius: 6px;
+		border-radius: var(--rounding);
 		padding: 0;
 		transition: background 0.16s;
 	}

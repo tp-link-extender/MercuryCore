@@ -182,7 +182,7 @@
 		position: relative;
 		width: 100%;
 		aspect-ratio: 1;
-		border-radius: 11px;
+		border-radius: var(--rounding-lg);
 		border: 0;
 		padding: 0;
 		background: #1e1d21;
@@ -223,7 +223,7 @@
 		place-items: center;
 		width: 31px;
 		height: 31px;
-		border-radius: 7px;
+		border-radius: var(--rounding);
 		color: #bbb8c6;
 		border: 0;
 		background: none;
@@ -231,7 +231,7 @@
 	.manage {
 		display: grid;
 		border: 1px solid #353339;
-		border-radius: 12px;
+		border-radius: var(--rounding-lg);
 		background: #232227;
 		padding: 5px;
 		min-width: 165px;
@@ -242,7 +242,7 @@
 		align-items: center;
 		gap: 8px;
 		padding: 11px 10px;
-		border-radius: 7px;
+		border-radius: var(--rounding);
 		font-size: 14px;
 		font-weight: 500;
 		background: none;
@@ -263,7 +263,7 @@
 		width: 180px;
 		aspect-ratio: 1;
 		background: #242328;
-		border-radius: 11px;
+		border-radius: var(--rounding-lg);
 	}
 	label {
 		display: grid;
@@ -275,7 +275,7 @@
 		font-size: 16px;
 		font-weight: 400;
 		padding: 10px 12px;
-		border-radius: 8px;
+		border-radius: var(--rounding);
 		border: 1px solid #45424e;
 		background: #0f0e11;
 		width: 100%;

@@ -148,7 +148,7 @@
 		content: "";
 		position: absolute;
 		block-size: 1.5rem;
-		border-radius: 0 0 0.5rem 0.5rem;
+		border-radius: 0 0 var(--rounding-md) var(--rounding-md);
 		pointer-events: none;
 	}
 	.has-more::before {

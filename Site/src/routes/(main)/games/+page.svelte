@@ -82,14 +82,14 @@
 	h1 span { font-size: .58em; color: var(--muted); font-weight: 480; letter-spacing: normal; }
 	form :global(.platform-filter) { width: 10em; }
 	form :global([data-dropdown-content]) { width: 100%; }
-	fieldset { padding: .35em; border-radius: .55em; background: var(--darker); }
+	fieldset { padding: .35em; border-radius: var(--rounding-md); background: var(--darker); }
 	label, select, .fakeselect {
 		font-size: .98em;
 		font-weight: 540;
 		background-color: var(--accent1);
 		color: #d4d1de;
 		border: 0;
-		border-radius: .55em;
+		border-radius: var(--rounding);
 		min-height: 40px;
 	}
 	select { width: auto; }
@@ -105,7 +105,7 @@
 	label input {
 		width: 1.1em;
 		height: 1.1em;
-		border-radius: .3em;
+		border-radius: var(--rounding-sm);
 		border-color: var(--muted);
 	}
 	label input:checked { background-color: hsl(var(--hue) 85 55); border-color: transparent; }

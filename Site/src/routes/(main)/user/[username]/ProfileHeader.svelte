@@ -95,7 +95,7 @@
 </header>
 
 <style>
-	.cover { position: relative; background: var(--accent) url("/profile-cover.png") center / cover; aspect-ratio: 6; min-height: 142px; border-radius: 14px; }
+	.cover { position: relative; background: var(--accent) url("/profile-cover.png") center / cover; aspect-ratio: 6; min-height: 142px; border-radius: var(--rounding-lg); }
 	.place-link {
 		position: absolute;
 		right: 14px;
@@ -105,7 +105,7 @@
 		gap: 8px;
 		max-width: 55%;
 		padding: 9px 13px;
-		border-radius: 8px;
+		border-radius: var(--rounding);
 		color: white;
 		font-size: 14px;
 		font-weight: 550;

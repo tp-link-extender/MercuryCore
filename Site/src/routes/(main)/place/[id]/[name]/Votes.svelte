@@ -45,7 +45,7 @@
 
 <style>
 	.votes { flex-wrap: wrap; grid-column: 1/-1; display: flex; align-items: center; gap: .55em; font-size: .93em; }
-	.votes button { display: inline-flex; align-items: center; justify-content: center; min-width: 4em; height: 2.45em; padding: 0 .5em; gap: .5em; background: var(--accent1); color: var(--idle); border: 0; border-radius: 7px; cursor: pointer; font-weight: 600; transition: color 150ms ease-out, background-color 150ms ease-out; }
+	.votes button { display: inline-flex; align-items: center; justify-content: center; min-width: 4em; height: 2.45em; padding: 0 .5em; gap: .5em; background: var(--accent1); color: var(--idle); border: 0; border-radius: var(--rounding); cursor: pointer; font-weight: 600; transition: color 150ms ease-out, background-color 150ms ease-out; }
 	.votes button:hover { background: #312940; }
 	.votes button[aria-pressed=true] { background: #302241; color: #46d7a7; }
 	.votes button:last-child[aria-pressed=true] { color: #ff7983; }

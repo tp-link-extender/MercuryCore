@@ -91,7 +91,7 @@
 		}
 	}
 	.wide { width: max(154px, calc((100% - 36px) / 3.55)); min-width: 0; }
-	.wide .place-preview { aspect-ratio: 16 / 9; border-radius: 11px; }
+	.wide .place-preview { aspect-ratio: 16 / 9; border-radius: var(--rounding-lg); }
 	.wide img { object-fit: cover; }
 	.wide:hover p { color: var(--link); }
 	.wide span { color: var(--muted); font-size: 13px; }

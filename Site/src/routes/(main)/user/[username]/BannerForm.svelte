@@ -92,8 +92,8 @@
 
 <style>
 	.banner-tools { position: absolute; top: 12px; right: 12px; max-width: calc(100% - 24px); display: flex; align-items: center; gap: 8px; }
-	.banner-tools span { background: #100f16e6; color: white; border-radius: 9px; padding: 7px 10px; font-size: 13px; }
-	.pen { display: grid; place-items: center; flex: none; width: 42px; height: 42px; padding: 0; border-radius: 9px; font-size: 1rem; }
+	.banner-tools span { background: #100f16e6; color: white; border-radius: var(--rounding); padding: 7px 10px; font-size: 13px; }
+	.pen { display: grid; place-items: center; flex: none; width: 42px; height: 42px; padding: 0; border-radius: var(--rounding); font-size: 1rem; }
 	h3, label { font-size: 16px; font-weight: 600; }
 	section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; border-top: 1px solid var(--accent2); padding-top: 18px; }
 	form { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }

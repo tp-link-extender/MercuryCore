@@ -21,6 +21,6 @@
 </Form>
 
 <style>
-	.upload { place-items: center; padding: 30px; text-align: center; overflow-wrap: anywhere; background: #1e1d22; border: 1px dashed #68538e; border-radius: 10px; }
+	.upload { place-items: center; padding: 30px; text-align: center; overflow-wrap: anywhere; background: #1e1d22; border: 1px dashed #68538e; border-radius: var(--rounding-md); }
 	.upload fa { font-size: 28px; color: var(--link); }
 </style>

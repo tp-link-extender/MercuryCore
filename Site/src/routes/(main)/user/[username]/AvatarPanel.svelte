@@ -47,7 +47,6 @@
 		--preview-ratio: auto;
 		--preview-bg: var(--accent);
 		--preview-offset: 0%;
-		--preview-radius: 12px;
 		position: relative;
 		height: 396px;
 		margin-top: 14px;

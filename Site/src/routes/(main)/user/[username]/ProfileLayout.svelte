@@ -218,7 +218,7 @@
 	.heading { min-height: 32px; }
 	h2 { font-size: 20px; font-weight: 650; letter-spacing: -.45px; }
 	.count { color: var(--muted); font-size: 15px; }
-	.ghost { display: flex; align-items: center; gap: 9px; position: fixed; z-index: 1200; pointer-events: none; padding: 10px 16px; background: #31244c; color: white; border: 1px solid #a981ff; border-radius: 9px; box-shadow: 0 4px 15px #0005; }
+	.ghost { display: flex; align-items: center; gap: 9px; position: fixed; z-index: 1200; pointer-events: none; padding: 10px 16px; background: #31244c; color: white; border: 1px solid #a981ff; border-radius: var(--rounding-md); box-shadow: 0 4px 15px #0005; }
 	@media (max-width: 767px) {
 		.rows { gap: 22px; padding-top: 20px; }
 		h2 { font-size: 18px; }

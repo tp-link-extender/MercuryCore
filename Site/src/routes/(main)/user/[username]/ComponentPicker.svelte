@@ -71,10 +71,10 @@
 </Modal>
 
 <style>
-	.add { display: grid; place-items: center; width: 100%; height: 96px; border: 1px dashed #8668be; border-radius: 10px; background: #211a30; color: var(--link); font-size: 19px; cursor: pointer; }
+	.add { display: grid; place-items: center; width: 100%; height: 96px; border: 1px dashed #8668be; border-radius: var(--rounding-md); background: #211a30; color: var(--link); font-size: 19px; cursor: pointer; }
 	.add:enabled:hover { background: #352459; color: white; }
 	.list { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; padding: 10px 0; }
-	.choice { display: flex; flex-direction: column; align-items: center; gap: 13px; padding: 4px 8px; border: 0; border-radius: 12px; background: none; cursor: pointer; font-size: 17px; font-weight: 620; color: inherit; }
+	.choice { display: flex; flex-direction: column; align-items: center; gap: 13px; padding: 4px 8px; border: 0; border-radius: var(--rounding-lg); background: none; cursor: pointer; font-size: 17px; font-weight: 620; color: inherit; }
 	.circle.btn { display: grid; place-items: center; padding: 0; width: 98px; aspect-ratio: 1; border-radius: 50%; font-size: 43px; }
 	form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 	h3 { display: flex; align-items: center; gap: 9px; font-size: 17px; font-weight: 600; }

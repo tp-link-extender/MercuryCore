@@ -119,7 +119,7 @@
 <style>
 	button, a { background: none; border: none; color: inherit; cursor: pointer; text-decoration: none; }
 	.results { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; max-height: min(232px, 32dvh); overflow-y: auto; overscroll-behavior: contain; }
-	.row { display: grid; align-items: center; grid-template-columns: 44px minmax(0, 1fr) 44px; background: var(--background); border-radius: 9px; }
+	.row { display: grid; align-items: center; grid-template-columns: 44px minmax(0, 1fr) 44px; background: var(--background); border-radius: var(--rounding-md); }
 	.icon { display: grid; place-items: center; width: 44px; height: 44px; }
 	.details { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; gap: 10px; text-align: left; padding: 7px 0; font-size: 14px; }
 	.artist, [role="status"] { color: var(--muted); font-size: 13px; }

@@ -71,10 +71,10 @@
 	.art { display: grid; grid-template-columns: minmax(0,1.77778fr) minmax(0,1fr); gap: 24px; max-width: 554px; width: 100%; justify-self: center; }
 	.art > div { display: flex; flex-direction: column; gap: 9px; }
 	.art .line { min-height: 23px; font-weight: 590; }
-	.upload { aspect-ratio: 1; background: #19191d; border-radius: 10px; }
+	.upload { aspect-ratio: 1; background: #19191d; border-radius: var(--rounding-md); }
 	.thumbnail { aspect-ratio: 16/9; }
 	.upload img { position: absolute; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
-	.pen { display: grid; place-items: center; position: absolute; top: 9px; right: 9px; width: 34px; height: 34px; background: #21133d; border: 1px solid #7843db; border-radius: 8px; }
+	.pen { display: grid; place-items: center; position: absolute; top: 9px; right: 9px; width: 34px; height: 34px; background: #21133d; border: 1px solid #7843db; border-radius: var(--rounding); }
 	.upload:hover .pen { background: #492880; }
 	@media(max-width:550px) {
 		.art { gap: 14px; }

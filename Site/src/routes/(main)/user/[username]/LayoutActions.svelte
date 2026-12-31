@@ -48,7 +48,7 @@
 <style>
 	form { display: flex; align-items: center; gap: 9px; width: 100%; }
 	.btn { white-space: nowrap; }
-	.reset { display: grid; place-items: center; width: 42px; height: 42px; flex: none; color: var(--link); background: none; border: 0; border-radius: 8px; cursor: pointer; }
+	.reset { display: grid; place-items: center; width: 42px; height: 42px; flex: none; color: var(--link); background: none; border: 0; border-radius: var(--rounding); cursor: pointer; }
 	.reset:enabled:hover { background: #262033; }
 	.reset:disabled { opacity: .45; cursor: default; }
 	@media (max-width: 1023px) {

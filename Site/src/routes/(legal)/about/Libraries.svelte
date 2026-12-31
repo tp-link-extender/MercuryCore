@@ -35,7 +35,7 @@
 	}
 
 	img {
-		border-radius: 1rem;
+		border-radius: var(--rounding-xl);
 		border: 5px solid var(--darker);
 		box-shadow: 4px 4px 15px #000;
 		animation-timing-function: ease-in-out;

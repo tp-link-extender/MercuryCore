@@ -158,7 +158,7 @@
 	.track :global(:focus-visible) { outline-offset: -3px; }
 	.track:global(.dragging) { scroll-snap-type: none; user-select: none; cursor: grabbing; }
 	@media (min-width: 1024px) {
-		.forum .track { display: grid; gap: 0; background: var(--panel); border-radius: 11px; }
+		.forum .track { display: grid; gap: 0; background: var(--panel); border-radius: var(--rounding-lg); }
 	}
 	@media (max-width: 1023px) {
 		.carousel { gap: 10px; }

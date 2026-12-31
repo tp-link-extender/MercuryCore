@@ -97,7 +97,7 @@ main:has(> .game-settings) {
 		color: var(--light-text);
 		background-color: #1e1d22;
 		border: 1px solid #36343d;
-		border-radius: 7px;
+		border-radius: var(--rounding);
 	}
 	.settings-form .fakeselect {
 		padding-right: 32px;
@@ -157,7 +157,7 @@ main:has(> .game-settings) {
 		padding: 0 19px;
 		font-size: 14px;
 		font-weight: 560;
-		border-radius: 7px;
+		border-radius: var(--rounding);
 	}
 	@media (max-width: 550px) {
 		--tab-gap: 0;

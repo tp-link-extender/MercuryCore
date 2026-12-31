@@ -234,6 +234,12 @@ img[src^="/api/avatar"] {
 }
 
 :root {
+	--rounding-sm: 0.1875rem;
+	--rounding: 0.25rem;
+	--rounding-md: 0.375rem;
+	--rounding-lg: 0.5rem;
+	--rounding-xl: 0.625rem;
+
 	color: var(--light-text);
 	@media (prefers-reduced-motion: no-preference) {
 		scroll-behavior: smooth;
@@ -255,7 +261,7 @@ img[src^="/api/avatar"] {
 	padding: 0.25rem 0.5rem;
 	font-size: 0.8rem;
 	font-weight: 400;
-	border-radius: 0.25rem;
+	border-radius: var(--rounding-sm);
 }
 
 .btn-primary {

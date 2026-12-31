@@ -32,7 +32,7 @@
 			min-height: 140px;
 			grid-template-rows: auto 1fr auto;
 			border: 1px solid #2b2931;
-			border-radius: 11px;
+			border-radius: var(--rounding-lg);
 			background: var(--panel);
 		}
 		.topic:only-child { width: 100%; }

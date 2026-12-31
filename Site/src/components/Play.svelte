@@ -99,7 +99,7 @@
 		gap: 9px;
 		min-height: 46px;
 		padding: 0 12px;
-		border-radius: 8px;
+		border-radius: var(--rounding);
 		font-size: 17px;
 		font-weight: 650;
 	}
@@ -117,7 +117,7 @@
 		font-size: var(--play-size, 15px);
 		font-weight: 550;
 		background: #702be1;
-		border-radius: 7px;
+		border-radius: var(--rounding);
 	}
 	button.quick:hover:enabled { background: #803def; }
 	button:disabled {

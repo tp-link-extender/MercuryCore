@@ -28,7 +28,7 @@ li a {
 	overflow: hidden;
 	color: #f4f2f7;
 	text-decoration: none;
-	border-radius: 12px;
+	border-radius: 8px;
 }
 li img {
 	position: absolute;
@@ -37,7 +37,7 @@ li img {
 	display: block;
 	width: 100%;
 	height: 100%;
-	border-radius: 12px;
+	border-radius: 8px;
 }
 /* NavbarShell's Site utilities expressed as table cells for Qt 4 WebKit. */
 nav {
@@ -175,7 +175,7 @@ li a:focus img {
 	position: relative;
 	height: 0;
 	padding-bottom: 56.25%;
-	border-radius: 12px;
+	border-radius: 8px;
 }
 li p {
 	padding: 14px 16px;
@@ -214,7 +214,7 @@ li p {
 		top left,
 		top right;
 	background-size: 7px 7px;
-	border-radius: 12px;
+	border-radius: 8px;
 }
 .new.disabled {
 	color: #88858d;
@@ -314,7 +314,7 @@ li p {
 	color: inherit;
 	background: #1e1d20;
 	border: 1px solid #353338;
-	border-radius: 6px;
+	border-radius: 4px;
 }
 .create-game textarea {
 	resize: vertical;
