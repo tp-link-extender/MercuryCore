@@ -88,7 +88,7 @@ async function loadCodeAsset(id: number, asset: AssetFind): Promise<Response> {
 		)
 			error(404, "Not Found")
 	}
-	const download = assetResponse(
+	const download = await assetResponse(
 		asset.type === 10 &&
 			(await readPlaceFileFormat(new Blob([bytes]))) === "xml"
 			? rewriteAssetUrls(new TextDecoder().decode(bytes))
@@ -139,7 +139,7 @@ async function loadMediaAsset(
 		(!current.fileVersion || !(await assetRenderAllowed(id, current, url)))
 	)
 		error(404, "Not Found")
-	const download = assetResponse(bytes)
+	const download = await assetResponse(bytes)
 	download.headers.set("Cache-Control", "private, no-store")
 	console.log(audio ? "Serving audio" : "Serving mesh", id)
 	return download
@@ -172,7 +172,7 @@ async function loadPlaceAsset(
 	const format = await readPlaceFileFormat(file)
 	let download: Response
 	if (format === "xml")
-		download = assetResponse(rewriteAssetUrls(await file.text()))
+		download = await assetResponse(rewriteAssetUrls(await file.text()))
 	else {
 		// Keep the content-based filename without buffering a potentially large binary place.
 		const hash = createHash("md5")
