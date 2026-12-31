@@ -2,17 +2,12 @@
 	import AudioPlayer from "#components/AudioPlayer.svelte"
 	import User from "#components/User.svelte"
 	import fade from "#lib/fade.ts"
-	import { formatNumber } from "#lib/i18n.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { encode } from "#lib/urlName.ts"
 	import { invalidateAll } from "$app/navigation"
-	import {
-		approveForm,
-		denyForm,
-		purgeForm,
-		rerenderForm,
-	} from "./actions.remote.js"
-	import { scriptPreviewPages } from "./scriptPreview.ts"
+	import AssetPreview from "./AssetPreview.svelte"
+	import { approveForm, denyForm } from "./actions.remote.js"
+	import ScriptPreview from "./ScriptPreview.svelte"
 
 	const {
 		asset,
@@ -28,46 +23,18 @@
 
 	const approveFormFor = $derived(approveForm.for(asset.id))
 	const denyFormFor = $derived(denyForm.for(asset.id))
-	const rerenderFormFor = $derived(rerenderForm.for(asset.id))
-	const purgeFormFor = $derived(purgeForm.for(asset.id))
 	const audio = $derived(asset.type === 3)
 	const script = $derived(asset.type === 5)
-	const mesh = $derived(asset.type === 4)
 	const model = $derived(asset.type === 10)
 	const version = $derived(asset.fileVersion ?? "legacy")
 	const token = $derived(asset.reviewToken ?? "none")
 	// The token is in the image URLs so that a refreshed queue shows the images its tokens stand for
 	const iconUrl = $derived(`/catalog/${asset.id}/${encode(asset.name)}/icon?review=1&version=${version}&token=${token}`)
 	const hasPreview = $derived(!audio && !model && !script)
-	const canPurge = $derived(Boolean(asset.imageAsset) || mesh)
+	const previewId = $derived(`modal${asset.id}`)
 	const pending = $derived(approveFormFor.pending + denyFormFor.pending > 0)
-	let scriptPages = $state.raw<string[]>([])
-	let scriptPage = $state(0)
-	let scriptLoading = $state(false)
-	let scriptFailed = $state(false)
-	const decisionDisabled = $derived(pending || (script && scriptPages.length === 0))
-
-	async function loadScriptSource(): Promise<void> {
-		if (scriptLoading || !asset.fileVersion) return
-		scriptPages = []
-		scriptPage = 0
-		scriptLoading = true
-		scriptFailed = false
-		try {
-			const response = await fetch(`/admin/asset/script?id=${asset.id}&version=${asset.fileVersion}`, {
-				cache: "no-store",
-				redirect: "error",
-			})
-			if (!response.ok) throw new Error(`Script source request failed with status ${response.status}`)
-			const source: unknown = await response.json()
-			if (typeof source !== "string") throw new TypeError("Script source is not a string")
-			scriptPages = scriptPreviewPages(source)
-		} catch {
-			scriptFailed = true
-		} finally {
-			scriptLoading = false
-		}
-	}
+	let scriptPreview = $state<ScriptPreview>()
+	const decisionDisabled = $derived(pending || (script && !scriptPreview?.loaded()))
 
 	const review: Parameters<typeof approveFormFor.enhance>[0] = async ({ fields, submit }) => {
 		onissue()
@@ -91,53 +58,12 @@
 		{:else if script}
 			<div class="flex flex-col gap-2">
 				<span class="break-words">{asset.name}</span>
-				{#if scriptPages.length}
-					{#key scriptPage}
-						<textarea
-							readonly
-							spellcheck={false}
-							wrap="off"
-							rows={12}
-							class="w-full box-border resize-y overflow-auto p-2 bg-[var(--darker)] text-left text-sm font-mono rounded-1"
-							aria-label={m.script_review_source()}
-							value={scriptPages[scriptPage]}></textarea>
-					{/key}
-					{#if scriptPages.length > 1}
-						<nav class="flex justify-center items-center gap-2" aria-label={m.pagination_label()}>
-							<button
-								type="button"
-								class="btn btn-sm btn-secondary"
-								aria-label={m.pagination_previous()}
-								onclick={() => scriptPage--}
-								disabled={scriptPage === 0}>
-								<fa fa-arrow-left></fa>
-							</button>
-							<span aria-live="polite">{formatNumber(scriptPage + 1)} / {formatNumber(scriptPages.length)}</span>
-							<button
-								type="button"
-								class="btn btn-sm btn-secondary"
-								aria-label={m.pagination_next()}
-								onclick={() => scriptPage++}
-								disabled={scriptPage === scriptPages.length - 1}>
-								<fa fa-arrow-right></fa>
-							</button>
-						</nav>
-					{/if}
-				{:else}
-					{#if scriptFailed || !asset.fileVersion}
-						<span role="alert" class="text-red-500">{m.script_review_unavailable()}</span>
-					{/if}
-					{#if asset.fileVersion}
-						<button type="button" class="btn btn-sm btn-primary" onclick={loadScriptSource} disabled={scriptLoading}>
-							{scriptLoading ? m.script_review_loading() : m.script_review_source()}
-						</button>
-					{/if}
-				{/if}
+				<ScriptPreview bind:this={scriptPreview} id={asset.id} version={asset.fileVersion} />
 			</div>
 		{:else}
 			<button
 				class="text-center bg-transparent duration-300 border-0 cursor-pointer pb-2 rounded-1"
-				popovertarget="modal{asset.id}">
+				popovertarget={previewId}>
 				<img
 					src={iconUrl}
 					loading="lazy"
@@ -174,75 +100,7 @@
 </div>
 
 {#if hasPreview}
-	<div
-		id="modal{asset.id}"
-		class="light-text p-4 text-center w-100 max-w-90vw"
-		popover="auto">
-		<h2 class="text-base">{m.admin_asset_heading({ name: asset.name })}</h2>
-		{#if mesh}
-			<div class="text-center pb-3">
-				<img
-					class="checkerboard aspect-1 md:w-80 w-60"
-					src={iconUrl}
-					loading="lazy"
-					alt={asset.name} />
-			</div>
-		{/if}
-		{#if asset.imageAsset}
-			<div class="text-center pb-3">
-				<h3 class="text-xs pb-3">{m.admin_image_asset()}</h3>
-				<img
-					class="checkerboard aspect-1 md:w-80 w-60"
-					src="/catalog/{asset.imageAsset.id}/{encode(asset.imageAsset.name)}/icon?review=1&token={token}"
-					loading="lazy"
-					alt={asset.imageAsset.name} />
-			</div>
-		{/if}
-		{#if mesh || (asset.imageAsset && [11, 12].includes(asset.type))}
-			<form {...rerenderFormFor} class="w-full pb-3">
-				<button class="btn btn-lg btn-primary w-full">
-					<fa fa-arrows-rotate class="pr-1"></fa>
-					{m.place_thumbnail_rerender_button()}
-				</button>
-			</form>
-		{/if}
-		{#if canPurge}
-			<button
-				popovertarget="purge{asset.id}"
-				class="btn btn-lg btn-red-tertiary w-full">
-				<fa fa-trash-xmark class="pr-1"></fa>
-				{m.admin_purge()}
-			</button>
-		{/if}
-	</div>
-
-	{#if canPurge}
-		<div id="purge{asset.id}" class="light-text p-4 w-120 max-w-90vw" popover="auto">
-			<h2 class="text-base">{m.admin_purge_heading({ name: asset.name })}</h2>
-
-			<p>{m.admin_purge_confirm()}</p>
-			<p>
-				<strong>
-					{m.admin_purge_warning()}
-				</strong>
-				{m.admin_purge_last_resort()}
-			</p>
-
-			<div class="flex flex-wrap gap-3">
-				<form {...purgeFormFor}>
-					<button class="btn btn-danger bg-red-900 border-red-900">
-						{m.admin_purge_yes()}
-					</button>
-				</form>
-				<button
-					class="btn btn-dark"
-					popovertarget="purge{asset.id}"
-					popovertargetaction="hide">
-					{m.admin_purge_misinput()}
-				</button>
-			</div>
-		</div>
-	{/if}
+	<AssetPreview {asset} {iconUrl} popoverId={previewId} {token} />
 {/if}
 
 <style>
@@ -252,5 +110,4 @@
 			background: var(--darker);
 		}
 	}
-
 </style>
