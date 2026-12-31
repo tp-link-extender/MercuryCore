@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ModelPreview from "#components/ModelPreview.svelte"
+	import RegenerateButton from "#components/RegenerateButton.svelte"
 	import { m } from "#lib/paraglide/messages.js"
 	import AvatarItem from "./AvatarItem.svelte"
 	import type { Asset } from "./wardrobe.ts"
@@ -19,11 +20,9 @@
 
 <section aria-label={m.asset_your_character()}>
 	<ModelPreview {image} {model} alt={m.asset_your_character()} {busy} />
-	<button class="regenerate" disabled={busy} onclick={onregenerate}>
-		<fa fa-rotate class={[{ "animate-spin": busy }]}></fa>{busy
-			? m.asset_regenerating()
-			: m.asset_regenerate()}
-	</button>
+	<div class="pt-2.5 md:pt-3">
+		<RegenerateButton {busy} onclick={onregenerate} />
+	</div>
 	{#if message}<p class="error" role="alert">{message}</p>{/if}
 	<div class="flex justify-between items-center pt-5.5 pb-3">
 		<h2>{m.character_wearing()}<span>{wearing.length}</span></h2>
@@ -56,32 +55,13 @@
 		font-weight: 500;
 		padding-inline-start: 6px;
 	}
-	.regenerate,
 	.clear {
 		color: #c6adff;
 		font-weight: 550;
-		font-size: 15px;
+		font-size: 14px;
 		border: none;
 		background: none;
 		padding: 0;
-	}
-	.regenerate {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: 8px;
-		border-radius: var(--rounding);
-		width: 100%;
-		min-height: 45px;
-		margin-top: 12px;
-		background: #242328;
-		transition: background 0.16s;
-	}
-	.regenerate:enabled:hover {
-		background: #39373f;
-	}
-	.clear {
-		font-size: 14px;
 	}
 	.clear:hover {
 		text-decoration: underline;
@@ -117,11 +97,6 @@
 		}
 	}
 	@media (max-width: 767px) {
-		.regenerate {
-			margin-top: 10px;
-			min-height: 44px;
-			font-size: 14px;
-		}
 		.thumbs {
 			grid-template-columns: repeat(6, minmax(0, 1fr));
 			gap: 8px;

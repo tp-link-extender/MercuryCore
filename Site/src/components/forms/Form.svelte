@@ -13,6 +13,7 @@
 		working = m.common_working(),
 		submit = m.common_submit(),
 		cancel,
+		changed = true,
 		inline = false,
 		nopad = false, // Don't pad the icon on the submit button
 		// method = "post",
@@ -23,6 +24,7 @@
 		working?: string
 		submit?: string
 		cancel?: string
+		changed?: boolean
 		inline?: boolean
 		nopad?: boolean // Don't pad the icon on the submit button
 		// method?: HTMLFormAttributes["method"]
@@ -67,7 +69,9 @@
 		{@render children()}
 		{#if cancel}
 			<footer>
-				<button class="btn btn-cancel btn-tertiary" type="reset" disabled={pending}>{cancel}</button>
+				{#if changed}
+					<button class="btn btn-cancel btn-tertiary" type="reset" disabled={pending}>{cancel}</button>
+				{/if}
 				<button class="btn btn-primary" disabled={pending}>{pending ? working : submit}</button>
 			</footer>
 		{:else if submit}

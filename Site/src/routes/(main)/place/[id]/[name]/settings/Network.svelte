@@ -9,10 +9,16 @@
 	const { data }: { data: PageData } = $props()
 	const network = $derived(networkForm.for(data.id))
 	const version = $derived(data.clientVersions.find(year => Number(year) === data.clientVersion))
-	const supportsMobile = $derived((network.fields.clientVersion.value() ?? version) === "2016")
+	const selected = $derived(network.fields.clientVersion.value() ?? version)
+	const supportsMobile = $derived(selected === "2016")
+	const changed = $derived(
+		selected !== version ||
+		(network.fields.maxPlayers.dirty() && network.fields.maxPlayers.value() !== data.maxPlayers) ||
+		(supportsMobile && (network.fields.mobileEnabled.value() ?? data.mobileEnabled) !== data.mobileEnabled)
+	)
 </script>
 
-<Form class="settings-form" formData={network} cancel={m.profile_cancel()} submit={m.place_save_changes()}>
+<Form class="settings-form" formData={network} {changed} cancel={m.profile_cancel()} submit={m.place_save_changes()}>
 	<input {...network.fields.id.as("hidden", data.id)} />
 	<div class="network">
 		<Select formData={network} name="clientVersion" label={m.place_client_version()}

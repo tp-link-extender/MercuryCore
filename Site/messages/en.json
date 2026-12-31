@@ -943,7 +943,7 @@
 	"asset_rerender_moderated": "Can't rerender a moderated asset",
 	"asset_rerender_type": "Can't rerender this type of asset",
 	"asset_render_failed": "Failed to request render",
-	"asset_reupload_render_failed": "The file was saved, but its preview could not be refreshed. Try Rerender in Details or contact an administrator.",
+	"asset_reupload_render_failed": "The file was saved, but its preview could not be refreshed. Select Regenerate in Details or contact an administrator.",
 	"asset_no_comments": "No comments yet. Be the first to post one!",
 	"asset_settings_label": "Item settings",
 	"asset_by": "by",

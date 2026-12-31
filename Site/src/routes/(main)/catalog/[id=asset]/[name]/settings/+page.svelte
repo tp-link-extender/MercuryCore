@@ -8,6 +8,7 @@
 	import Textarea from "#components/forms/Textarea.svelte"
 	import Head from "#components/Head.svelte"
 	import LimitedBadge from "#components/LimitedBadge.svelte"
+	import RegenerateButton from "#components/RegenerateButton.svelte"
 	import Tab from "#components/Tab.svelte"
 	import TabData from "#components/TabData.ts"
 	import TabNav from "#components/TabNav.svelte"
@@ -36,6 +37,18 @@
 	const upload = $derived(reuploadForm.for(id))
 	const rerender = $derived(rerenderForm.for(id))
 	const description = $derived(details.fields.description.value() ?? data.description ?? "")
+	const forSale = $derived(data.sale?.Available ?? data.forSale)
+	const detailsChanged = $derived(
+		(details.fields.name.value() ?? data.name) !== data.name ||
+		description !== (data.description ?? "") ||
+		(details.fields.price.dirty() && details.fields.price.value() !== data.price) ||
+		(details.fields.forSale.value() ?? forSale) !== forSale
+	)
+	const deadline = $derived(data.sale && data.sale.Deadline > Date.now() ? new Date(data.sale.Deadline).toISOString().slice(0, 16) : "")
+	const stockChanged = $derived(
+		(stock.fields.add.dirty() && stock.fields.add.value() !== 0) ||
+		(stock.fields.deadline.value() ?? deadline) !== deadline
+	)
 	const icon = $derived(rerender.result?.icon ?? `${href}/icon`)
 	const formats = $derived(reuploadOptions(data))
 
@@ -73,16 +86,13 @@
 						</div>
 						{#if canRerenderAsset(level, data)}
 							<form {...rerender}>
-								<button class="btn btn-secondary w-full" disabled={!!rerender.pending}>
-									<fa fa-arrows-rotate aria-hidden="true" class={{ "animate-spin": !!rerender.pending }}></fa>
-									{m.place_thumbnail_rerender_button()}
-								</button>
+								<RegenerateButton busy={rerender.pending > 0} />
 							</form>
 							<FormIssues formData={rerender} />
 						{/if}
 					</div>
 					<div>
-						<Form class="settings-form details" formData={details} cancel={m.profile_cancel()} submit={m.asset_save_changes()}>
+						<Form class="settings-form details" formData={details} changed={detailsChanged} cancel={m.profile_cancel()} submit={m.asset_save_changes()}>
 							<Input formData={details} name="name" label={m.asset_name()} defaultValue={data.name}
 								minlength={3} maxlength={50} required readonly={!data.canEdit} />
 							<Textarea formData={details} name="description" label={m.studio_description()} rows={4}
@@ -102,7 +112,7 @@
 							{/if}
 							{#if !data.limited || data.sale}
 								<label class="for-sale">
-									<input {...details.fields.forSale.as("checkbox", data.sale?.Available ?? data.forSale)} />
+									<input {...details.fields.forSale.as("checkbox", forSale)} />
 									{m.develop_asset_for_sale()}
 								</label>
 								{#each plainIssues(details.fields.forSale.issues()) as issue}
@@ -118,12 +128,12 @@
 			</Tab>
 			{#if data.sale}
 				<Tab bind:tabData keepMounted>
-					<Form class="settings-form" formData={stock} cancel={m.profile_cancel()} submit={m.asset_save_changes()}>
+					<Form class="settings-form" formData={stock} changed={stockChanged} cancel={m.profile_cancel()} submit={m.asset_save_changes()}>
 						<input {...stock.fields.revision.as("hidden", saleVersion(data.sale))} />
 						<div class="stock">
 							<Input formData={stock} name="add" type="number" min={0} defaultValue={0} required label={m.limited_add()} />
 							<Input formData={stock} name="deadline" type="datetime-local" label={m.limited_deadline()}
-								defaultValue={data.sale.Deadline > Date.now() ? new Date(data.sale.Deadline).toISOString().slice(0, 16) : ""} />
+								defaultValue={deadline} />
 						</div>
 					</Form>
 				</Tab>
@@ -135,7 +145,8 @@
 					{:else if data.visibility === "Moderated" && level < 4}
 						<p class="help pt-5">{m.catalog_reupload_moderated()}</p>
 					{:else}
-						<Form class="settings-form" formData={upload} enctype="multipart/form-data" cancel={m.profile_cancel()} submit={m.asset_upload_file()}>
+						<Form class="settings-form" formData={upload} enctype="multipart/form-data" changed={!!upload.fields.asset.value()?.name}
+							cancel={m.profile_cancel()} submit={m.asset_upload_file()}>
 							<div class="upload fieldline file-upload">
 								<fa fa-upload aria-hidden="true"></fa>
 								{upload.fields.asset.value()?.name || m.asset_upload()}
@@ -158,11 +169,10 @@
 	h1 { flex: none; }
 	header span { text-align: end; min-width: 0; }
 	.item-columns { padding-block: 25px; align-items: start; }
-	.preview { display: grid; gap: 10px; min-width: 0; }
+	.preview { display: grid; gap: 12px; min-width: 0; }
 	.preview img { width: 100%; height: 100%; object-fit: contain; position: absolute; }
 	.preview .wearable { transform: scale(var(--preview-scale)); filter: var(--preview-filter); }
 	.busy { opacity: .5; }
-	.preview button { min-height: 44px; gap: 8px; }
 	.item-columns :global(.details > fieldset) { padding: 0; gap: 18px; }
 	.price { position: relative; --number-input-width: initial; }
 	.price span { position: absolute; inset-inline-start: 10px; top: 50%; transform: translateY(-50%); color: var(--green, #38d9a4); font-size: 18px; pointer-events: none; }
@@ -178,6 +188,7 @@
 	.settings-page .file-upload:hover { background: #211d2b; }
 	.settings-page .file-upload fa { font-size: 23px; }
 	@media(max-width:767px) {
+		.preview { gap: 10px; }
 		.settings-page > header { padding-block: 16px; }
 		header span { font-size: 13px; }
 		.item-columns { padding-top: 18px; }

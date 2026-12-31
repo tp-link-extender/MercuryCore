@@ -16,6 +16,12 @@
 	const rerender = $derived(thumbnailForm.for(data.id))
 	const href = $derived(`/place/${data.id}/${data.slug}`)
 	const description = $derived(view.fields.description.value() ?? data.description ?? "")
+	const changed = $derived(
+		(view.fields.name.value() ?? data.name) !== data.name ||
+		description !== (data.description ?? "") ||
+		!!view.fields.thumbnail.value()?.name ||
+		!!view.fields.icon.value()?.name
+	)
 	const artwork = $derived([
 		{ height: 720, key: "thumbnail", label: m.place_thumbnail(), size: 20, url: `${href}/thumbnail/${data.thumbnail}?v=${data.thumbnailVersion ?? ""}`, width: 1280 },
 		{ height: 270, key: "icon", label: m.place_icon_label(), size: 1, url: `${href}/icon?v=${data.iconVersion ?? ""}`, width: 270 },
@@ -34,7 +40,7 @@
 	<input {...rerender.fields.id.as("hidden", data.id)} />
 </form>
 
-<Form class="settings-form" formData={view} enctype="multipart/form-data" cancel={m.profile_cancel()} submit={m.place_save_changes()}>
+<Form class="settings-form" formData={view} enctype="multipart/form-data" {changed} cancel={m.profile_cancel()} submit={m.place_save_changes()}>
 	<input {...view.fields.id.as("hidden", data.id)} />
 	<div class="art">
 		{#each artwork as item (item.key)}

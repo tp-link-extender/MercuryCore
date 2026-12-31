@@ -16,7 +16,7 @@
 <form id="new-link" {...link}>
 	<input {...link.fields.id.as("hidden", data.id)} />
 </form>
-<Form class="settings-form" formData={privacy} cancel={m.profile_cancel()} submit={m.place_save_changes()}>
+<Form class="settings-form" formData={privacy} changed={selected !== saved} cancel={m.profile_cancel()} submit={m.place_save_changes()}>
 	<input {...privacy.fields.id.as("hidden", data.id)} />
 	<Select formData={privacy} name="access" label={m.place_access()} selected={saved}
 		options={["everyone", "link", "closed"]}

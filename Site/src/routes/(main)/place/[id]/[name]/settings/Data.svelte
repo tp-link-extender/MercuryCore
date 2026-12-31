@@ -9,7 +9,8 @@
 	const upload = $derived(dataForm.for(data.id))
 </script>
 
-<Form class="settings-form" formData={upload} enctype="multipart/form-data" cancel={m.profile_cancel()} submit={m.place_replace()}>
+<Form class="settings-form" formData={upload} enctype="multipart/form-data" changed={!!upload.fields.file.value()?.name}
+	cancel={m.profile_cancel()} submit={m.place_replace()}>
 	<input {...upload.fields.id.as("hidden", data.id)} />
 	<div class="upload fieldline file-upload">
 		<fa fa-file-arrow-up aria-hidden="true"></fa>
