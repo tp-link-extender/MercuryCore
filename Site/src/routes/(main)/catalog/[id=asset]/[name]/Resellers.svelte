@@ -133,7 +133,7 @@
 		display: grid;
 		align-items: center;
 		gap: 12px;
-		grid-template-columns: minmax(0, 1fr) 19% minmax(max-content, 24%) 8.1em;
+		grid-template-columns: minmax(0, 1fr) 19% minmax(max-content, 10em) 8.1em;
 		padding: 10px;
 		font-size: 15px;
 		border-bottom: 1px solid #2b2a30;
@@ -141,6 +141,9 @@
 	.seller:last-child { border: none; }
 	.seller:hover { background: #282331; }
 	.seller.mine { background: #211b2c; }
+	@media (min-width: 768px) {
+		.seller .serial { justify-self: end; }
+	}
 	.seller strong { justify-self: end; padding-right: 12px; }
 	.seller .btn { padding: 6px; min-height: 36px; font-size: 14px; }
 	.identity { font-weight: 570; overflow-wrap: anywhere; }

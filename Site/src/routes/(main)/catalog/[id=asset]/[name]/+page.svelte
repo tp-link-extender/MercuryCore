@@ -250,7 +250,7 @@
 {/key}
 
 <style>
-	.item { max-width: 70rem; --muted: #b6b3c1; }
+	.item { max-width: 58rem; --muted: #b6b3c1; }
 	.item :global(fa.text-neutral-600:not(:hover)), .item :global(.text-neutral-5:not(:hover)) { color: #9896a3; }
 	:global(main:has(> .ctnr.item)) { padding-top: 22px; }
 	.description p { padding-bottom: 0; }
