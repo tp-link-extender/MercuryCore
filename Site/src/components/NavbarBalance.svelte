@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tooltip } from "#lib/ui/tooltip.ts"
+	
 	import { onMount } from "svelte"
 	import CurrencyAmount from "#components/CurrencyAmount.svelte"
 	import {
@@ -10,6 +10,7 @@
 		stipendParts
 	} from "#lib/balance.ts"
 	import { m } from "#lib/paraglide/messages.js"
+import { tooltip } from "#lib/ui/tooltip.ts"
 	import { invalidate } from "$app/navigation"
 
 	interface Props {

@@ -1,6 +1,8 @@
 <script lang="ts">
-	import { tooltip } from "#lib/ui/tooltip.ts"
+	
 	import { tick, untrack } from "svelte"
+import { tooltip } from "#lib/ui/tooltip.ts"
+
 	const {
 		name, label, help, username = "", options = [], search, compact = false,
 	}: {

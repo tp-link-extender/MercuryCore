@@ -17,8 +17,8 @@
 	const href = $derived(`/place/${data.id}/${data.slug}`)
 	const description = $derived(view.fields.description.value() ?? data.description ?? "")
 	const artwork = $derived([
-		{ key: "thumbnail", label: m.place_thumbnail(), url: `${href}/thumbnail/${data.thumbnail}?v=${data.thumbnailVersion ?? ""}`, width: 1280, height: 720, size: 20 },
-		{ key: "icon", label: m.place_icon_label(), url: `${href}/icon?v=${data.iconVersion ?? ""}`, width: 270, height: 270, size: 1 },
+		{ height: 720, key: "thumbnail", label: m.place_thumbnail(), size: 20, url: `${href}/thumbnail/${data.thumbnail}?v=${data.thumbnailVersion ?? ""}`, width: 1280 },
+		{ height: 270, key: "icon", label: m.place_icon_label(), size: 1, url: `${href}/icon?v=${data.iconVersion ?? ""}`, width: 270 },
 	] as const)
 
 	function preview(image: HTMLImageElement, src: string, file: File | undefined, limit: number): () => void {

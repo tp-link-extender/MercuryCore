@@ -1,7 +1,5 @@
 <script lang="ts">
 	import { isHttpError } from "@sveltejs/kit"
-	import { invalidate } from "$app/navigation"
-	import { page } from "$app/state"
 	import Head from "#components/Head.svelte"
 	import ModelPreview from "#components/ModelPreview.svelte"
 	import Pagination from "#components/Pagination.svelte"
@@ -11,13 +9,15 @@
 	import { pageNumber } from "#lib/pageNumber.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { tabLabel } from "#lib/tabLabel.ts"
+	import { invalidate } from "$app/navigation"
+	import { page } from "$app/state"
 	import type { PageData } from "./$types"
-	import type { Asset } from "./wardrobe.ts"
 	import AvatarItem from "./AvatarItem.svelte"
 	import BodyPalette from "./BodyPalette.svelte"
-	import Outfits from "./Outfits.svelte"
 	import { changeOutfit, equip, paint, regenerate, unequip } from "./character.remote"
 	import { emptyMessage } from "./emptyMessage.ts"
+	import Outfits from "./Outfits.svelte"
+	import type { Asset } from "./wardrobe.ts"
 	import { equippedItems, groups, itemsIn, wornItems } from "./wardrobe.ts"
 
 	const { data }: { data: PageData } = $props()

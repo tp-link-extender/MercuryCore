@@ -66,7 +66,7 @@
 			next.animate([
 				{ transform: `translateX(${previous.left - bounds.left}px) scaleX(${previous.width / bounds.width})` },
 				{ transform: "none" },
-			], { pseudoElement: "::after", duration: 240, easing: "cubic-bezier(.22,.8,.25,1)" })
+			], { duration: 240, easing: "cubic-bezier(.22,.8,.25,1)", pseudoElement: "::after" })
 		})
 	})
 

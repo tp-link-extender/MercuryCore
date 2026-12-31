@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { untrack } from "svelte"
 	import { brickNames, brickToHex } from "#lib/brickColours.ts"
-	import { bodyParts, type BodyPart } from "#lib/character.ts"
+	import { type BodyPart, bodyParts } from "#lib/character.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import type { BodyColours } from "#lib/server/db/appearance.ts"
 	import { tooltip } from "#lib/ui/tooltip.ts"
@@ -14,11 +14,11 @@
 		$props()
 	const labels = {
 		Head: m.asset_body_part_head,
-		Torso: m.asset_body_part_torso,
 		LeftArm: m.character_left_arm,
-		RightArm: m.character_right_arm,
 		LeftLeg: m.character_left_leg,
+		RightArm: m.character_right_arm,
 		RightLeg: m.character_right_leg,
+		Torso: m.asset_body_part_torso,
 	}
 	const palette = [
 		1001, 1, 208, 1002, 194, 199, 26, 1003, 1029, 226, 5, 1030, 125, 18, 217, 192, 1025, 101,

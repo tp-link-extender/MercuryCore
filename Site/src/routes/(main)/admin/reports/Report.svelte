@@ -1,11 +1,12 @@
 <script lang="ts">
-	import { tooltip } from "#lib/ui/tooltip.ts"
+	
 	import Time from "#components/Time.svelte"
 	
 	import User from "#components/User.svelte"
 	import { reportCategoryLabel } from "#lib/optionLabels.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { reportPath } from "#lib/reportUrl.ts"
+import { tooltip } from "#lib/ui/tooltip.ts"
 
 	const {
 		report

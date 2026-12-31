@@ -27,11 +27,11 @@
 	const term = $derived(search.trim())
 	const expanded = $derived(focused && !!term)
 	const options = $derived([
-		...users.map(user => ({ user, href: `/user/${encodeURIComponent(user.username)}` })),
+		...users.map(user => ({ href: `/user/${encodeURIComponent(user.username)}`, user })),
 		...categories.map(([key, icon]) => ({
+			href: `/search?q=${encodeURIComponent(term)}&c=${key}`,
 			icon,
-			label: searchCategoryLabels[key],
-			href: `/search?q=${encodeURIComponent(term)}&c=${key}`
+			label: searchCategoryLabels[key]
 		}))
 	])
 	// Keep a chosen category selected when suggestions arrive above it.

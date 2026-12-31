@@ -1,10 +1,11 @@
 <script lang="ts">
-	import { tooltip } from "#lib/ui/tooltip.ts"
+	
 	import Head from "#components/Head.svelte"
 	import NavbarShell from "#components/NavbarShell.svelte"
 	import Place from "#components/Place.svelte"
 	import User from "#components/User.svelte"
 	import { m } from "#lib/paraglide/messages.js"
+import { tooltip } from "#lib/ui/tooltip.ts"
 	import CreateGame from "../publish/CreateGame.svelte"
 
 	const { name, places, placeCount, limit, creationIssue, user, avatar, icon, mode, price, currency, legacy, model, page, pages, publicationId, account }: {

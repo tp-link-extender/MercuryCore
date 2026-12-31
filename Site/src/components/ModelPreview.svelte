@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from "svelte"
-	import type { ModelViewer } from "#lib/ui/modelPreview.ts"
 	import { m } from "#lib/paraglide/messages.js"
+	import type { ModelViewer } from "#lib/ui/modelPreview.ts"
 
 	const {
 		image,
@@ -65,7 +65,7 @@
 			let url: string | undefined
 			if (typeof input === "string") url = input
 			else {
-				if (pending?.source !== input) pending = { source: input, result: input() }
+				if (pending?.source !== input) pending = { result: input(), source: input }
 				url = await pending.result
 			}
 			if (signal.aborted) return

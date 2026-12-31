@@ -28,10 +28,10 @@
 	} = $props()
 
 	const headings = {
-		save: m.character_save,
+		delete: m.character_delete,
 		rename: m.character_rename_title,
 		replace: m.character_replace,
-		delete: m.character_delete,
+		save: m.character_save,
 	}
 	let dialog: HTMLDialogElement
 	let input = $state<HTMLInputElement>()

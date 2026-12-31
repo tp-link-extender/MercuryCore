@@ -7,6 +7,7 @@
 	import SearchInput from "#components/SearchInput.svelte"
 	import { linkedTabData } from "#components/TabData.ts"
 	import TabNav from "#components/TabNav.svelte"
+	import UsernamePicker from "#components/UsernamePicker.svelte"
 	import { formatDateTime } from "#lib/i18n.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { resultRange } from "#lib/resultRange.ts"
@@ -17,7 +18,6 @@
 	import Editor from "./Editor.svelte"
 	import Side from "./Side.svelte"
 	import { tradeAction } from "./trade.remote"
-	import UsernamePicker from "#components/UsernamePicker.svelte"
 
 	const { data }: { data: PageData } = $props()
 	let tabData = $derived(linkedTabData(data.url, tradeTabs, data.tab))

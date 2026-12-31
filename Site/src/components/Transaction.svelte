@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tooltip } from "#lib/ui/tooltip.ts"
+	
 	
 	import type { TransferWithID } from "economy/economy"
 	import type { Items } from "economy/items"
@@ -13,6 +13,7 @@ import Time from "#components/Time.svelte"
 		orientTransfer,
 	} from "#lib/economy.ts"
 	import { m } from "#lib/paraglide/messages.js"
+import { tooltip } from "#lib/ui/tooltip.ts"
 
 	const {
 		transfer: transaction,

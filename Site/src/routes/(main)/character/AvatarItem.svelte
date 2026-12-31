@@ -1,7 +1,8 @@
 <script lang="ts">
-	import WearingMark from "./WearingMark.svelte"
+	
 	import ItemCard from "#components/ItemCard.svelte"
 	import { m } from "#lib/paraglide/messages.js"
+import WearingMark from "./WearingMark.svelte"
 	import type { Asset } from "./wardrobe.ts"
 
 	const {

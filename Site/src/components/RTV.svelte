@@ -1,7 +1,8 @@
 <script lang="ts">
-	import { tooltip } from "#lib/ui/tooltip.ts"
+	
 	import CurrencyAmount from "#components/CurrencyAmount.svelte"
 	import { m } from "#lib/paraglide/messages.js"
+import { tooltip } from "#lib/ui/tooltip.ts"
 
 	const { amount, symbol, profile = false }: {
 		amount: number | bigint
