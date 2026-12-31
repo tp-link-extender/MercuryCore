@@ -72,7 +72,6 @@
 	.games {
 		--muted: #b6b3c1;
 		--link: #c6abff;
-		max-width: 70rem;
 		color: var(--light-text);
 		font-size: 15px;
 	}

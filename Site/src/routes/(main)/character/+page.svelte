@@ -85,7 +85,7 @@
 
 <Head name={data.siteName} title={m.nav_character()} />
 
-<div class="character light-text">
+<div class="ctnr character light-text">
 	<h1>{m.nav_character()}</h1>
 	<div class="workspace">
 		<Preview {image} {model} {wearing} {busy} {message} {select}
@@ -151,9 +151,6 @@
 <style>
 	.character {
 		width: 100%;
-		max-width: 1068px;
-		margin-inline: auto;
-		padding-inline: 16px;
 		--character-purple: #6b2cef;
 		--tab-active: #c6abff;
 		--muted: #bbb8c6;
