@@ -135,9 +135,9 @@
 		{#each data.rows as trade (trade.ID)}
 			{@render offer(trade)}
 		{:else}
-			<div class="grey-text text-center py-8">
+			<h2 class="pt-12 text-center">
 				{data.search ? m.account_no_results({ query: data.search }) : m.trade_empty()}
-			</div>
+			</h2>
 		{/each}
 		{#if data.pages > 1}
 			<Pagination totalPages={data.pages} />
