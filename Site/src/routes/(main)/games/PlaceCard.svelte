@@ -2,6 +2,7 @@
 	import VersionBadge from "#components/VersionBadge.svelte"
 	import { formatNumber } from "#lib/i18n.ts"
 	import { m } from "#lib/paraglide/messages.js"
+	import { placeTitle } from "#lib/placeTitle.ts"
 	import { encode } from "#lib/urlName.ts"
 	import type { PageData } from "./$types"
 
@@ -16,8 +17,7 @@
 	} = $props()
 
 	const href = $derived(`/place/${place.id}/${encode(place.name)}`)
-	const prefix = $derived(`[${place.clientVersion}] `)
-	const title = $derived(place.name.startsWith(prefix) ? place.name.slice(prefix.length) || place.name : place.name)
+	const title = $derived(placeTitle(place.name, place.clientVersion))
 	const side = $derived(position === "left" || position === "right")
 
 	function fallback(image: Element): void {

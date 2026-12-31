@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from "svelte"
+	import { prefersReducedMotion } from "svelte/motion"
 	import Carousel from "#components/Carousel.svelte"
 	import EllipsisMenu from "#components/EllipsisMenu.svelte"
 	import FormIssues from "#components/forms/FormIssues.svelte"
@@ -15,6 +16,7 @@
 	import { compatibleDevice } from "#lib/launcher.ts"
 	import { type Likeable, likePercentage, vote } from "#lib/like2.ts"
 	import { m } from "#lib/paraglide/messages.js"
+	import { placeTitle } from "#lib/placeTitle.ts"
 	import { tabLabel } from "#lib/tabLabel.ts"
 	import { tooltip } from "#lib/ui/tooltip.ts"
 	import { afterNavigate } from "$app/navigation"
@@ -27,8 +29,7 @@
 
 	const { data }: { data: PageData } = $props()
 	const { place, user, activity } = $derived(data)
-	const prefix = $derived(`[${place.clientVersion}] `)
-	const title = $derived(place.name.startsWith(prefix) ? place.name.slice(prefix.length) || place.name : place.name)
+	const title = $derived(placeTitle(place.name, place.clientVersion))
 	const href = $derived(`/place/${place.id}/${data.slug}`)
 	const ticket = $derived(place.privateServer && place.privateTicket ? `privateServer=${encodeURIComponent(place.privateTicket)}&` : "")
 	const canEdit = $derived(place.ownerUser?.id === user.id || user.permissionLevel >= 4)
@@ -48,7 +49,7 @@
 	})
 
 	function pulse(event: MouseEvent): void {
-		if (!(event.currentTarget instanceof HTMLElement) || matchMedia("(prefers-reduced-motion: reduce)").matches) return
+		if (!(event.currentTarget instanceof HTMLElement) || prefersReducedMotion.current) return
 		event.currentTarget.animate([
 			{ boxShadow: "0 0 0 1px #ac81ff00" },
 			{ boxShadow: "0 0 0 1px #ac81ff", offset: .32 },
