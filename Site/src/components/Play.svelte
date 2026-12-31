@@ -6,11 +6,12 @@
 	import { goto } from "$app/navigation"
 	import { PlaceLauncher } from "../routes/(main)/place/[id]/[name]/launcher.svelte"
 
-	const { data, place, owner, gamePage = false }: {
+	const { data, place, owner, gamePage = false, variant = "primary" }: {
 		data: { launcher: LauncherPlatform; mobileDevice: boolean; orbiterURL: string; scheme: string; siteName: string; domain: string }
 		place: { id: number | string; name: string; clientVersion: number | string; mobileEnabled: boolean; privateTicket?: string }
 		owner?: string | Promise<string | undefined>
 		gamePage?: boolean
+		variant?: "primary" | "success"
 	} = $props()
 	const id = $props.id()
 	const compatible = $derived(compatibleDevice(place, data.mobileDevice))
@@ -53,7 +54,7 @@
 	})
 </script>
 
-<button type="button" disabled={!compatible} onclick={play} class={["btn btn-primary", gamePage ? "launch" : "quick"]} popovertarget={id} popovertargetaction="show">
+<button type="button" disabled={!compatible} onclick={play} class={["btn", variant === "success" ? "btn-success" : "btn-primary", gamePage ? "launch" : "quick"]} popovertarget={id} popovertargetaction="show">
 	{#if compatible}
 		<fa class="fa-play" aria-hidden="true"></fa>
 		{m.home_play()}
@@ -116,10 +117,10 @@
 		padding: 0 24px;
 		font-size: var(--play-size, 15px);
 		font-weight: 550;
-		background: #702be1;
 		border-radius: var(--rounding);
 	}
-	button.quick:hover:enabled { background: #803def; }
+	button.quick.btn-primary:enabled { background: #702be1; }
+	button.quick.btn-primary:hover:enabled { background: #803def; }
 	button:disabled {
 		background: #39383e;
 		border-color: #39383e;

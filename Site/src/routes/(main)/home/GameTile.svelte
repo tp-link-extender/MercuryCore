@@ -25,7 +25,7 @@
 		<strong>{place.name}</strong>
 		{#if !latest}<small><Time date={place.lastPlayed} /></small>{/if}
 	</a>
-	{#if latest}<Play {data} {place} owner={data.latestOwner} />{/if}
+	{#if latest}<Play {data} {place} owner={data.latestOwner} variant="success" />{/if}
 </div>
 
 <style>

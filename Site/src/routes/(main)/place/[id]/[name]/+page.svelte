@@ -72,7 +72,7 @@
 	<div class="launch">
 		{#if canPlay}
 			{#key place.id}
-				<Play bind:this={play} {data} {place} owner={place.ownerUser?.username} gamePage />
+				<Play bind:this={play} {data} {place} owner={place.ownerUser?.username} gamePage variant="success" />
 			{/key}
 		{:else}
 			<button class="btn btn-secondary" disabled>{m.place_unavailable()}</button>
