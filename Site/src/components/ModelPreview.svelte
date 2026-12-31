@@ -7,12 +7,14 @@
 		image,
 		model,
 		alt,
+		item = false,
 		initial3D = false,
 		busy = false,
 	}: {
 		image: string
 		model?: string | (() => Promise<string | undefined>)
 		alt: string
+		item?: boolean
 		initial3D?: boolean
 		busy?: boolean
 	} = $props()
@@ -49,6 +51,7 @@
 
 	$effect(() => {
 		const source = model
+		const standalone = item
 		const attempt = retry
 		ready = false
 		failed = lost
@@ -76,7 +79,7 @@
 				failed = true
 				return
 			}
-			await viewer.load(url, signal)
+			await viewer.load(url, signal, standalone)
 			if (!signal.aborted) ready = true
 		}
 		display(source).catch(() => {

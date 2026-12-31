@@ -3,6 +3,7 @@ import {
 	type BufferGeometry,
 	type Group,
 	LoadingManager,
+	Matrix4,
 	Mesh,
 	type MeshStandardMaterial,
 	PerspectiveCamera,
@@ -16,13 +17,14 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"
 interface Model {
 	dispose(): void
 	extent: number
+	item: boolean
 	scene: Group
 	target: Vector3
 }
 
 export interface ModelViewer {
 	dispose(): void
-	load(url: string, signal: AbortSignal): Promise<void>
+	load(url: string, signal: AbortSignal, item?: boolean): Promise<void>
 }
 
 // The 2016 thumbnail renderer shades display RGB with neutral ambient light, a 14:00 sun, and a weaker fill from the opposite direction.
@@ -76,7 +78,11 @@ function previewMaterial(source: MeshStandardMaterial): ShaderMaterial {
 }
 
 // The preview only accepts a self-contained GLB published by the Site.
-async function readModel(url: string, signal: AbortSignal): Promise<Model> {
+async function readModel(
+	url: string,
+	signal: AbortSignal,
+	item: boolean
+): Promise<Model> {
 	const response = await fetch(url, { signal })
 	if (!response.ok) throw new Error("Model unavailable")
 	const bytes = await response.arrayBuffer()
@@ -127,7 +133,37 @@ async function readModel(url: string, signal: AbortSignal): Promise<Model> {
 		signal.throwIfAborted()
 		throw new Error("Invalid model dimensions")
 	}
-	return { dispose, extent, scene, target: bounds.getCenter(new Vector3()) }
+	return {
+		dispose,
+		extent,
+		item,
+		scene,
+		target: bounds.getCenter(new Vector3()),
+	}
+}
+
+// An asymmetric item such as a cap can sit well below its bounding box centre in the initial view.
+// Fit its orbit pivot once so that dragging and zooming never need to rescan the mesh.
+function centreItem({ scene, target }: Model, camera: PerspectiveCamera): void {
+	camera.updateMatrixWorld()
+	const screen = new Box3()
+	const point = new Vector3()
+	const projection = new Matrix4().multiplyMatrices(
+		camera.projectionMatrix,
+		camera.matrixWorldInverse
+	)
+	const transform = new Matrix4()
+	scene.traverse(object => {
+		if (!(object instanceof Mesh)) return
+		const vertices = object.geometry.getAttribute("position")
+		transform.multiplyMatrices(projection, object.matrixWorld)
+		for (let i = 0; i < vertices.count; i++) {
+			point.fromBufferAttribute(vertices, i).applyMatrix4(transform)
+			screen.expandByPoint(point)
+		}
+	})
+	const depth = point.copy(target).project(camera).z
+	screen.getCenter(target).setZ(depth).unproject(camera)
 }
 
 export function createModelViewer(canvas: HTMLCanvasElement): ModelViewer {
@@ -150,18 +186,22 @@ export function createModelViewer(canvas: HTMLCanvasElement): ModelViewer {
 	let yaw = 0
 	let pitch = 0
 	let zoom = 1
+	function positionCamera({ target, extent, item }: Model): void {
+		const distance = extent * (item ? 2.1 : 0.99)
+		camera.position
+			.setFromSphericalCoords(distance, Math.PI / 2 - pitch, yaw)
+			.add(target)
+		camera.lookAt(target)
+	}
 	function draw(): void {
 		frame = 0
 		const { clientWidth: w, clientHeight: h } = canvas
 		if (!w || !h || !model || signal.aborted) return
-		const { scene, extent, target } = model
-		// Match the full-body render framing while leaving space for the controls.
-		camera.zoom = zoom * 1.05 * Math.min(1, w / h)
-		camera.setViewOffset(w, h, 0, -h * 0.046, w, h)
-		camera.position
-			.setFromSphericalCoords(extent * 0.99, Math.PI / 2 - pitch, yaw)
-			.add(target)
-		camera.lookAt(target)
+		const { scene, item } = model
+		// Use a longer lens for standalone items and reserve the vertical offset for avatars.
+		camera.zoom = zoom * (item ? 2.4 : 1.05) * Math.min(1, w / h)
+		camera.setViewOffset(w, h, 0, item ? 0 : -h * 0.046, w, h)
+		positionCamera(model)
 		renderer.render(scene, camera)
 	}
 	function schedule(): void {
@@ -284,12 +324,12 @@ export function createModelViewer(canvas: HTMLCanvasElement): ModelViewer {
 			renderer.dispose()
 			renderer.forceContextLoss()
 		},
-		async load(url, request): Promise<void> {
-			if (url === source) {
+		async load(url, request, item = false): Promise<void> {
+			if (url === source && model?.item === item) {
 				schedule()
 				return
 			}
-			const next = await readModel(url, request)
+			const next = await readModel(url, request, item)
 			if (request.aborted || signal.aborted) {
 				next.dispose()
 				return
@@ -300,6 +340,11 @@ export function createModelViewer(canvas: HTMLCanvasElement): ModelViewer {
 			camera.near = model.extent * 0.01
 			camera.far = model.extent * 12
 			reset()
+			if (item) {
+				camera.clearViewOffset()
+				positionCamera(model)
+				centreItem(model, camera)
+			}
 		},
 	}
 }

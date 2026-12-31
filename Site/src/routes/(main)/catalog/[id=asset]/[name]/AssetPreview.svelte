@@ -131,7 +131,7 @@
 
 <div class={["art", { wearing }]}>
 	{#if wearable}
-		<ModelPreview image={view.fitted || image} {model} alt={wearing ? m.asset_your_character() : asset.name} busy={busy || loading} />
+		<ModelPreview image={view.fitted || image} {model} item={!wearing} alt={wearing ? m.asset_your_character() : asset.name} busy={busy || loading} />
 		<div class="controls">
 			{#if wearing}
 				<button type="button" class="hats" aria-label={m.asset_other_accessories()} aria-pressed={!solo}
