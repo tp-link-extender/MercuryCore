@@ -4,6 +4,7 @@ import {
 	downloadOrder,
 	isMobileRequest,
 	launcherPlatform,
+	launcherUrl,
 	quickPlayPath,
 } from "./launcher.ts"
 
@@ -15,6 +16,8 @@ const macSafari =
 	"Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15"
 const androidChrome =
 	"Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36"
+const iphoneSafari =
+	"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1"
 const chromeOs =
 	"Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 
@@ -62,6 +65,15 @@ test("only the Android Client needs the place URL before quick play", () => {
 })
 
 describe("launcherPlatform", () => {
+	test("identifies iOS devices even when the agent mentions Mac OS X", () => {
+		for (const agent of [
+			iphoneSafari,
+			"Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X)",
+			"Mozilla/5.0 (iPod touch; CPU OS 15_0 like Mac OS X)",
+		])
+			expect(launcherPlatform(agent)).toBe("ios")
+	})
+
 	test("finds Windows", () => {
 		expect(launcherPlatform(windowsChrome)).toBe("windows")
 	})
@@ -90,8 +102,15 @@ describe("launcherPlatform", () => {
 })
 
 test("offers each platform once with the matching download first", () => {
+	expect(downloadOrder[launcherPlatform(iphoneSafari)]).toEqual([
+		"ios",
+		"android",
+		"windows",
+		"linux",
+	])
 	expect(downloadOrder[launcherPlatform(androidChrome)]).toEqual([
 		"android",
+		"ios",
 		"windows",
 		"linux",
 	])
@@ -99,11 +118,23 @@ test("offers each platform once with the matching download first", () => {
 		"linux",
 		"windows",
 		"android",
+		"ios",
 	])
 	for (const agent of [windowsChrome, macSafari, chromeOs, null])
 		expect(downloadOrder[launcherPlatform(agent)]).toEqual([
 			"windows",
 			"linux",
 			"android",
+			"ios",
 		])
+})
+
+test("only the iOS download needs a version lookup", () => {
+	expect(launcherUrl("example.test", "ios")).toBe("/download/ios")
+	expect(launcherUrl("example.test", "android")).toBe(
+		"https://setup.example.test/android/Mercury.apk"
+	)
+	expect(launcherUrl("example.test", "other")).toBe(
+		launcherUrl("example.test", "windows")
+	)
 })

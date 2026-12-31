@@ -2,12 +2,12 @@
 	import { Canvas, T } from "@threlte/core"
 	import { GLTF, OrbitControls } from "@threlte/extras"
 	import Head from "#components/Head.svelte"
-	import { downloadOrder, launcherFiles } from "#lib/launcher.ts"
+	import { downloadOrder, launcherUrl } from "#lib/launcher.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import Horizon from "./Horizon.svelte"
 
 	const { data } = $props()
-	const names = Object.freeze({ android: "Android (ARM64)", linux: "Linux", windows: "Windows (x64)" })
+	const names = Object.freeze({ android: "Android (ARM64)", ios: "iOS (ARM64)", linux: "Linux", windows: "Windows (x64)" })
 	const [primary, ...alternates] = $derived(downloadOrder[data.platform])
 </script>
 
@@ -36,16 +36,16 @@
 		</div>
 		<a
 			class="btn btn-secondary py-4 text-center text-lg"
-			href="https://setup.{data.domain}/{launcherFiles[primary]}">
+			href={launcherUrl(data.domain, primary)}>
 			<b>{m.download_for_platform({ platform: names[primary] })}</b>
 		</a>
-		<div class="alternate flex items-center justify-center gap-3 text-sm">
+		<div class="alternate flex flex-wrap items-center justify-center gap-x-2 text-sm">
 			{#each alternates as platform, index (platform)}
 				{#if index > 0}<span aria-hidden="true">·</span>{/if}
 				<a
-					class="alternate py-2 no-underline hover:underline"
+					class="alternate whitespace-nowrap py-2 no-underline hover:underline"
 					aria-label={m.download_for_platform({ platform: names[platform] })}
-					href="https://setup.{data.domain}/{launcherFiles[platform]}">
+					href={launcherUrl(data.domain, platform)}>
 					{names[platform]}
 				</a>
 			{/each}
