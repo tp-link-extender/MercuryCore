@@ -9,12 +9,7 @@ import {
 } from "economy/types"
 import sharp from "sharp"
 import { brickColours } from "#lib/brickColours.ts"
-import {
-	allowedTypes,
-	bodyParts,
-	oneEquippable,
-	packageWearable,
-} from "#lib/character.ts"
+import { allowedTypes, bodyParts, packageWearable } from "#lib/character.ts"
 import { m } from "#lib/paraglide/messages.js"
 import { assetRegex, idRegex } from "#lib/paramTests.ts"
 import { authorise } from "#lib/server/auth.ts"
@@ -114,14 +109,12 @@ export const equip = command(equipSchema, async ({ id }) => {
 		if (children.filter(item => item.type === 8).length > 3)
 			error(400, m.asset_hat_limit())
 	}
-	await equipAsset({
+	const equipped = await equipAsset({
 		asset: Record("asset", assetId),
 		children: children.map(child => Record("asset", child.id)),
-		conflicting: children
-			.map(child => child.type)
-			.filter(type => oneEquippable.includes(type)),
 		user: Record("user", user.id),
 	})
+	if (!equipped) error(400, m.asset_cannot_equip())
 	return rerender(user)
 })
 

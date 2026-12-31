@@ -9,13 +9,16 @@ import {
 
 describe("character asset types", () => {
 	test("lists each one-per-slot type once", () => {
+		expect(oneEquippable).toEqual(
+			expect.arrayContaining([
+				2, 11, 12, 17, 18, 25, 26, 27, 28, 29, 30, 31,
+			])
+		)
 		expect(new Set(oneEquippable).size).toBe(oneEquippable.length)
 	})
 
 	test("only allows one-per-slot types and the accumulating types", () => {
-		expect(new Set(allowedTypes)).toEqual(
-			new Set([...oneEquippable, 8, 17, 19, 32])
-		)
+		expect(allowedTypes).toEqual([...oneEquippable, 8, 19, 32])
 	})
 
 	test("package contents can be everything except a package", () => {

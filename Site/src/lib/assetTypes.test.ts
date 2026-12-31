@@ -3,6 +3,7 @@ import types, {
 	bodyPartTabTypes,
 	catalogTabTypes,
 	characterTabTypes,
+	inventoryTabs,
 	inventoryTabTypes,
 	libraryTabs,
 	libraryTabTypes,
@@ -27,8 +28,11 @@ describe("assetTypes", () => {
 				expect(characterTabTypes[label]).toBe(type)
 	})
 
-	test("inventory keeps Decals first and includes every Catalog and Library type", () => {
-		expect(Object.keys(inventoryTabTypes)[0]).toBe("Decals")
+	test("inventory opens on Hats and includes each Catalog and Library type once", () => {
+		expect(inventoryTabs[0]).toBe("Hats")
+		expect(Object.keys(inventoryTabTypes).sort()).toEqual(
+			[...inventoryTabs].sort()
+		)
 		expect(inventoryTabTypes).toEqual({
 			...catalogTabTypes,
 			...libraryTabTypes,

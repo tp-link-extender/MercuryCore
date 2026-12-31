@@ -63,6 +63,23 @@ export const libraryTabTypes: { [_: string]: number } = Object.freeze({
 	Scripts: 5,
 })
 
+/** Inventory and profile tabs in display order, with the default first. */
+export const inventoryTabs = Object.freeze([
+	"Hats",
+	"Faces",
+	"Heads",
+	"Packages",
+	"Shirts",
+	"Pants",
+	"T-Shirts",
+	"Gear",
+	"Decals",
+	"Audio",
+	"Models",
+	"Meshes",
+	"Scripts",
+] as const)
+
 export const inventoryTabTypes: { [_: string]: number } = Object.freeze({
 	Decals: libraryTabTypes.Decals,
 	...catalogTabTypes,

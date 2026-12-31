@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test"
+import { oneEquippable, packageWearable } from "../../../character.ts"
 import { runQueries, sqlIn, surreal } from "../testDatabase.ts"
 
 const sql = sqlIn(import.meta.dir)
@@ -18,10 +19,10 @@ CREATE user:tester SET bodyColours={Head:18},usernameLower="tester";
 CREATE user:other;
 LET $inventory=[asset:1,asset:2,asset:3,asset:4];
 FOR $item IN $inventory { CREATE $item SET type=8,visibility="Visible" };
-LET $conflicting=[];
+LET $oneEquippable=${JSON.stringify(oneEquippable)};
 LET $username="tester";
 LET $owned=[1,2,3,4];
-LET $wearable=[8];
+LET $wearable=${JSON.stringify(packageWearable)};
 LET $outfit=NONE;
 LET $name="Fit";
 LET $image="png";
@@ -42,6 +43,54 @@ LET $model=true;
 const current = `${render} ${sql("../renders/avatar")}`
 const save = `${current} ${sql("save")} LET $outfit=(SELECT VALUE id FROM outfit)[0];`
 const worn = "SELECT VALUE record::id(out) FROM $user->wearing;"
+
+test.skipIf(!surreal)(
+	"each single-item slot keeps only the newest item",
+	() => {
+		const swaps = oneEquippable.map(
+			type => `
+		UPDATE asset:1,asset:2 SET type=${type};
+		${put(1)} ${put(2)}
+		RETURN { slot: ${type}, items: (SELECT VALUE record::id(out) FROM $user->wearing) };
+	`
+		)
+		const result = runQueries(`${setup} ${swaps.join(" ")}`)
+		expect(
+			result.filter(
+				row => row && typeof row === "object" && "slot" in row
+			)
+		).toEqual(oneEquippable.map(slot => ({ items: [2], slot })))
+	}
+)
+
+test.skipIf(!surreal)(
+	"packages replace matching slots and preserve other clothing",
+	() => {
+		const result = runQueries(`${setup}
+		UPDATE asset:1,asset:2 SET type=17;
+		UPDATE asset:3 SET type=11;
+		UPDATE asset:4 SET type=2;
+		${put(1)} ${put(4)}
+		CREATE asset:9 SET type=32; LET $asset=asset:9;
+		LET $children=[asset:2,asset:3]; ${sql("equip")} ${worn}`)
+		expect((result.at(-1) as number[]).sort()).toEqual([2, 3, 4])
+	}
+)
+
+test.skipIf(!surreal)(
+	"duplicate heads in a package or outfit leave the current appearance intact",
+	() => {
+		const result = runQueries(`${setup}
+		UPDATE asset:1,asset:2 SET type=17;
+		${put(3)} ${save}
+		CREATE asset:9 SET type=32; LET $asset=asset:9;
+		LET $children=[asset:1,asset:2]; ${sql("equip")} ${worn}
+		UPDATE $outfit SET items=[1,2] RETURN NONE;
+		${sql("wear")} ${worn}`)
+		expect(result.filter(row => row === false)).toHaveLength(2)
+		expect(result.at(-1)).toEqual([3])
+	}
+)
 
 test.skipIf(!surreal)(
 	"a fourth hat replaces the oldest and recent history includes removed items",

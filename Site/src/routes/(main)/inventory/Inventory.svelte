@@ -3,7 +3,7 @@
 	import ItemCard from "#components/ItemCard.svelte"
 	import TabData from "#components/TabData.ts"
 	import TabNav from "#components/TabNav.svelte"
-	import { catalogTabTypes, inventoryTabTypes } from "#lib/assetTypes.ts"
+	import { catalogTabTypes, inventoryTabs } from "#lib/assetTypes.ts"
 	import fade from "#lib/fade.ts"
 	import { formatNumber } from "#lib/i18n.ts"
 	import { inventoryCards } from "#lib/limited.ts"
@@ -18,7 +18,7 @@
 		username?: string
 	} = $props()
 
-	let tabData = $state(untrack(() => TabData(url, Object.keys(inventoryTabTypes))))
+	let tabData = $state(untrack(() => TabData(url, [...inventoryTabs])))
 
 	const assets = $derived(await getAsset({ tab: tabData.currentTab, username }))
 	const batchSize = 100

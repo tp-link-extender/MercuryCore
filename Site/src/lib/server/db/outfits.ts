@@ -1,4 +1,4 @@
-import { packageWearable } from "#lib/character.ts"
+import { oneEquippable, packageWearable } from "#lib/character.ts"
 import { Record } from "#lib/server/surreal.ts"
 import type { BodyColours } from "./appearance.ts"
 import edit from "./character/edit.surql"
@@ -57,6 +57,7 @@ export const wearOutfit = async (
 	txValue(
 		await dbQuery<boolean[]>(wear, {
 			...records(user, id),
+			oneEquippable,
 			owned,
 			wearable: packageWearable,
 		})

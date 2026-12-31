@@ -1,4 +1,5 @@
-import { dbQuery, dbQueryOne } from "#lib/server/db/query.ts"
+import { oneEquippable } from "#lib/character.ts"
+import { dbQuery, dbQueryOne, txValue } from "#lib/server/db/query.ts"
 import { withAssetIconVersions } from "#lib/server/images.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
 import appearanceQuery from "./character/appearance.surql"
@@ -79,14 +80,14 @@ export function equipDataOf(id: number): Promise<EquipData | undefined> {
 }
 
 /** A package and an individual item use the same slot limits and history. */
-export async function equipAsset(args: {
+export const equipAsset = async (args: {
 	asset: RecordId<"asset">
 	children: RecordId<"asset">[]
-	conflicting: number[]
 	user: RecordId<"user">
-}): Promise<void> {
-	await dbQuery(equipQuery, args)
-}
+}): Promise<boolean> =>
+	txValue(
+		await dbQuery<boolean[]>(equipQuery, { ...args, oneEquippable })
+	) === true
 
 export async function unequipAsset(
 	asset: RecordId<"asset">,
