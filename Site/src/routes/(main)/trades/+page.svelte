@@ -115,7 +115,7 @@
 		{/key}
 	{:else}
 		<nav aria-label={m.trade_title()} data-sveltekit-reset="false">
-			<TabNav bind:tabData hrefForTab={href} labelForTab={tab => labels[tab]()} compact justify class="<sm:[&>li]:min-w-1/2">
+			<TabNav bind:tabData hrefForTab={href} labelForTab={tab => labels[tab]()} compact class="<sm:[&>li]:min-w-1/2">
 				{#snippet tabSuffix(tab)}
 					{#if tab === "received"}<NotificationBadge count={data.received} />{/if}
 				{/snippet}
