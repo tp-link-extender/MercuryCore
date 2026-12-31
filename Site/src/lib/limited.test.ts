@@ -30,7 +30,6 @@ test("inventory keeps each serial with its own asset, including gaps and matchin
 	expect(hasMore).toBe(false)
 	const batch = inventoryCards(assets, 2)
 	expect(batch.cards.map(card => card.serial)).toEqual([3, 4, 3, undefined])
-	expect(batch.cards.map(card => card.quantity)).toEqual([3, 3, 1, undefined])
 	expect(batch.hasMore).toBe(true)
 })
 

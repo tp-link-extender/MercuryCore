@@ -22,7 +22,6 @@ export function ownedSerials(
 
 interface InventoryCard<T> {
 	asset: T
-	quantity?: number
 	serial?: number
 }
 
@@ -40,14 +39,9 @@ export function inventoryCards<
 			continue
 		}
 		const serials = ownedSerials(asset.copies, perItem + 1)
-		// Count every owned copy, including those outside the displayed batch.
-		const quantity = asset.copies.reduce(
-			(sum, { First, Last }) => sum + (Last - First + 1),
-			0
-		)
 		if (serials.length > perItem) hasMore = true
 		for (const serial of serials.slice(0, perItem))
-			cards.push({ asset, quantity, serial })
+			cards.push({ asset, serial })
 	}
 	return { cards, hasMore }
 }
