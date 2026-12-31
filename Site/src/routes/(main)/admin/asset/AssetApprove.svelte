@@ -182,7 +182,7 @@
 		{#if mesh}
 			<div class="text-center pb-3">
 				<img
-					class="image aspect-1 md:w-80 w-60"
+					class="checkerboard aspect-1 md:w-80 w-60"
 					src={iconUrl}
 					loading="lazy"
 					alt={asset.name} />
@@ -192,7 +192,7 @@
 			<div class="text-center pb-3">
 				<h3 class="text-xs pb-3">{m.admin_image_asset()}</h3>
 				<img
-					class="image aspect-1 md:w-80 w-60"
+					class="checkerboard aspect-1 md:w-80 w-60"
 					src="/catalog/{asset.imageAsset.id}/{encode(asset.imageAsset.name)}/icon?review=1&token={token}"
 					loading="lazy"
 					alt={asset.imageAsset.name} />
@@ -253,25 +253,4 @@
 		}
 	}
 
-	.image {
-		background: var(--accent);
-		background-image: linear-gradient(
-				45deg,
-				var(--darker) 25%,
-				transparent 25%,
-				transparent 75%,
-				var(--darker) 75%
-			),
-			linear-gradient(
-				45deg,
-				var(--darker) 25%,
-				transparent 25%,
-				transparent 75%,
-				var(--darker) 75%
-			);
-		background-size: 20px 20px;
-		background-position:
-			0 0,
-			10px 10px;
-	}
 </style>

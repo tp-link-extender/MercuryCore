@@ -136,7 +136,7 @@
 			<div class="relative w-full sm:w-80vw max-w-100">
 				<img
 					class={[
-						"image block transition-opacity duration-300 aspect-1 w-full",
+						"checkerboard block transition-opacity duration-300 aspect-1 w-full",
 						{ "opacity-50": rerenderFormFor.pending > 0 }
 					]}
 					src={rerenderFormFor.result?.icon ||
@@ -432,27 +432,6 @@
 {/key}
 
 <style>
-	.image {
-		background: var(--accent1);
-		background-image: linear-gradient(
-				45deg,
-				var(--darker) 25%,
-				transparent 25%,
-				transparent 75%,
-				var(--darker) 75%
-			),
-			linear-gradient(
-				45deg,
-				var(--darker) 25%,
-				transparent 25%,
-				transparent 75%,
-				var(--darker) 75%
-			);
-		background-size: 20px 20px;
-		background-position:
-			0 0,
-			10px 10px;
-	}
 
 	.contents-item {
 		border: 1px solid var(--accent2);

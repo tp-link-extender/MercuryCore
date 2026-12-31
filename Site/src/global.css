@@ -653,6 +653,18 @@ input[type="datetime-local"] {
 	}
 }
 
+/* Shows which parts of an image are transparent */
+.checkerboard {
+	background:
+		conic-gradient(
+			var(--darker) 25%,
+			var(--accent1) 0 50%,
+			var(--darker) 0 75%,
+			var(--accent1) 0
+		)
+		0 0 / 20px 20px;
+}
+
 .alert {
 	border-style: solid;
 	border-width: 1px;
