@@ -10,6 +10,7 @@
 	import { renderStatusLabel, renderTypeLabel } from "#lib/optionLabels.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { tabLabel } from "#lib/tabLabel.ts"
+	import StatusCount from "../StatusCount.svelte"
 
 	const { data } = $props()
 
@@ -30,13 +31,6 @@
 	)
 </script>
 
-{#snippet renderCount(icon: string, message: string)}
-	<div>
-		<fa class="{icon} pr-1"></fa>
-		<Emphasised {message} />
-	</div>
-{/snippet}
-
 <AdminHeading siteName={data.siteName} title={m.admin_render_queue()} />
 
 <SidebarShell bind:tabData labelForTab={tabLabel}>
@@ -52,24 +46,9 @@
 						boldClass={data.active ? "text-emerald-600" : "text-red-500"} />
 				</small>
 
-				{@render renderCount(
-					"fa-image text-emerald-600",
-					data.counts.completed === 1
-						? m.admin_renders_completed_one({ count: data.counts.completed })
-						: m.admin_renders_completed_many({ count: data.counts.completed })
-				)}
-				{@render renderCount(
-					"fa-bars-progress text-yellow-500",
-					data.counts.pending === 1
-						? m.admin_renders_pending_one({ count: data.counts.pending })
-						: m.admin_renders_pending_many({ count: data.counts.pending })
-				)}
-				{@render renderCount(
-					"fa-image-slash text-red-500",
-					data.counts.failed === 1
-						? m.admin_renders_failed_one({ count: data.counts.failed })
-						: m.admin_renders_failed_many({ count: data.counts.failed })
-				)}
+				<StatusCount icon="fa-image text-emerald-600 pr-1" count={data.counts.completed} one={m.admin_renders_completed_one} many={m.admin_renders_completed_many} />
+				<StatusCount icon="fa-bars-progress text-yellow-500 pr-1" count={data.counts.pending} one={m.admin_renders_pending_one} many={m.admin_renders_pending_many} />
+				<StatusCount icon="fa-image-slash text-red-500 pr-1" count={data.counts.failed} one={m.admin_renders_failed_one} many={m.admin_renders_failed_many} />
 			</div>
 			<div class="card light-text p-4">
 				<h2 class="text-xl">{m.admin_currently_rendering()}</h2>

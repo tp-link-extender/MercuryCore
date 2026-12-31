@@ -10,6 +10,7 @@
 	import { m } from "#lib/paraglide/messages.js"
 	import permissionLevels from "#lib/permissionLevels.ts"
 	import { tabLabel } from "#lib/tabLabel.ts"
+	import StatusCount from "./StatusCount.svelte"
 
 	const { data } = $props()
 
@@ -103,13 +104,6 @@
 	let gbTotal = $derived(totalmem / 1e3 ** 3)
 </script>
 
-{#snippet assetCount(icon: string, message: string)}
-	<div>
-		<fa class="{icon} pr-2"></fa>
-		<Emphasised {message} />
-	</div>
-{/snippet}
-
 <Head name={data.siteName} title={m.nav_admin()} />
 
 <div class="ctnr">
@@ -183,10 +177,10 @@
 						<fa fa-file class="pr-2"></fa>
 						{m.admin_assets()}
 					</h3>
-					{@render assetCount("fa-file-circle-minus text-yellow-500", assets.pending === 1 ? m.admin_assets_pending_one({ count: assets.pending }) : m.admin_assets_pending_many({ count: assets.pending }))}
-					{@render assetCount("fa-file-circle-check text-emerald-600", assets.approved === 1 ? m.admin_assets_approved_one({ count: assets.approved }) : m.admin_assets_approved_many({ count: assets.approved }))}
-					{@render assetCount("fa-file-circle-xmark text-red-500", assets.denied === 1 ? m.admin_assets_denied_one({ count: assets.denied }) : m.admin_assets_denied_many({ count: assets.denied }))}
-					{@render assetCount("fa-folder-closed text-cyan-500", assets.total === 1 ? m.admin_assets_total_one({ count: assets.total }) : m.admin_assets_total_many({ count: assets.total }))}
+					<StatusCount icon="fa-file-circle-minus text-yellow-500 pr-2" count={assets.pending} one={m.admin_assets_pending_one} many={m.admin_assets_pending_many} />
+					<StatusCount icon="fa-file-circle-check text-emerald-600 pr-2" count={assets.approved} one={m.admin_assets_approved_one} many={m.admin_assets_approved_many} />
+					<StatusCount icon="fa-file-circle-xmark text-red-500 pr-2" count={assets.denied} one={m.admin_assets_denied_one} many={m.admin_assets_denied_many} />
+					<StatusCount icon="fa-folder-closed text-cyan-500 pr-2" count={assets.total} one={m.admin_assets_total_one} many={m.admin_assets_total_many} />
 				</div>
 			</div>
 		</div>
