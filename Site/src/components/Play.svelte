@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onDestroy } from "svelte"
 	import fade from "#lib/fade.ts"
-	import { compatibleDevice, type LauncherPlatform, launcherUrl, quickPlayPath } from "#lib/launcher.ts"
+	import { compatibleDevice, type LauncherPlatform, launcherFiles, quickPlayPath } from "#lib/launcher.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { goto } from "$app/navigation"
 	import { PlaceLauncher } from "../routes/(main)/place/[id]/[name]/launcher.svelte"
@@ -39,6 +39,7 @@
 		goto(path, { state: { joinPlaceId: String(place.id) } })
 	}
 
+	const download = $derived(launcherFiles[data.launcher === "other" ? "windows" : data.launcher])
 	const message = $derived.by((): string => {
 		const { name } = place
 		switch (launcher.current) {
@@ -83,7 +84,7 @@
 			{/if}
 		</span>
 		{#if launcher.current === "not installed"}
-			<a class="btn btn-primary" href={launcherUrl(data.domain, data.launcher)}>
+			<a class="btn btn-primary" href="https://setup.{data.domain}/{download}">
 				<fa fa-download class="pr-2"></fa>
 				{m.place_download_launcher()}
 			</a>

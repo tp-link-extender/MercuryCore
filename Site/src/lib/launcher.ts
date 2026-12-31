@@ -24,20 +24,12 @@ export const quickPlayPath = (
 export type LauncherPlatform = "android" | "ios" | "linux" | "windows" | "other"
 
 /** The launcher file for each platform that has one, served from the setup domain. */
-const launcherFiles = Object.freeze({
+export const launcherFiles = Object.freeze({
 	android: "android/Mercury.apk",
+	ios: "ios/Mercury.ipa",
 	linux: "MercuryLauncher_linux-x64",
 	windows: "MercuryLauncher_win-x64.exe",
 })
-
-/** The Site resolves the versioned IPA when the download is requested. */
-export const launcherUrl = (
-	domain: string,
-	platform: LauncherPlatform
-): string =>
-	platform === "ios"
-		? "/download/ios"
-		: `https://setup.${domain}/${launcherFiles[platform === "other" ? "windows" : platform]}`
 
 /**
  * Works out the launcher platform from a User-Agent header. Android and Chrome OS also say "Linux", so they're checked first, and anything else, such as macOS, is "other".

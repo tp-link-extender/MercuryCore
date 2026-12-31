@@ -2,7 +2,7 @@
 	import { Canvas, T } from "@threlte/core"
 	import { GLTF, OrbitControls } from "@threlte/extras"
 	import Head from "#components/Head.svelte"
-	import { downloadOrder, launcherUrl } from "#lib/launcher.ts"
+	import { downloadOrder, launcherFiles } from "#lib/launcher.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import Horizon from "./Horizon.svelte"
 
@@ -36,7 +36,7 @@
 		</div>
 		<a
 			class="btn btn-secondary py-4 text-center text-lg"
-			href={launcherUrl(data.domain, primary)}>
+			href="https://setup.{data.domain}/{launcherFiles[primary]}">
 			<b>{m.download_for_platform({ platform: names[primary] })}</b>
 		</a>
 		<div class="alternate flex flex-wrap items-center justify-center gap-x-2 text-sm">
@@ -45,7 +45,7 @@
 				<a
 					class="alternate whitespace-nowrap py-2 no-underline hover:underline"
 					aria-label={m.download_for_platform({ platform: names[platform] })}
-					href={launcherUrl(data.domain, platform)}>
+					href="https://setup.{data.domain}/{launcherFiles[platform]}">
 					{names[platform]}
 				</a>
 			{/each}

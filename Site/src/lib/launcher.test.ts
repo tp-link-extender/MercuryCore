@@ -3,8 +3,8 @@ import {
 	compatibleDevice,
 	downloadOrder,
 	isMobileRequest,
+	launcherFiles,
 	launcherPlatform,
-	launcherUrl,
 	quickPlayPath,
 } from "./launcher.ts"
 
@@ -129,12 +129,7 @@ test("offers each platform once with the matching download first", () => {
 		])
 })
 
-test("only the iOS download needs a version lookup", () => {
-	expect(launcherUrl("example.test", "ios")).toBe("/download/ios")
-	expect(launcherUrl("example.test", "android")).toBe(
-		"https://setup.example.test/android/Mercury.apk"
-	)
-	expect(launcherUrl("example.test", "other")).toBe(
-		launcherUrl("example.test", "windows")
-	)
+test("mobile downloads use fixed setup filenames", () => {
+	expect(launcherFiles.ios).toBe("ios/Mercury.ipa")
+	expect(launcherFiles.android).toBe("android/Mercury.apk")
 })
