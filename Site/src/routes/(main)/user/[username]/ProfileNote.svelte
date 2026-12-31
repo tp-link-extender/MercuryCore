@@ -72,9 +72,9 @@
 </script>
 
 {#if owner || note}
-	<div class="anchor" class:compact data-profile-note bind:this={anchor}>
+	<div class={["anchor", { compact }]} data-profile-note bind:this={anchor}>
 		{const label = $derived([m.profile_note_read(), compact && data.username, song && songLabel(song), song?.artist, note?.text].filter(Boolean).join(" · "))}
-		<button type="button" class="bubble" class:music={!!song} aria-haspopup="dialog"
+		<button type="button" class={["bubble", { music: song }]} aria-haspopup="dialog"
 			aria-label={note ? label : editTitle} onclick={note ? read : edit}>
 			{#if song}
 				<SongTitle title="{song.title} - {song.artist}" explicit={song.explicit} playing={active} />

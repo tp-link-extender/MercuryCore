@@ -7,10 +7,10 @@
 	const scroll = $derived(available > 0 && width > available)
 </script>
 
-<span class="track" class:playing aria-hidden="true">
+<span class={["track", { playing }]} aria-hidden="true">
 	<span class="wave"><i></i><i></i><i></i></span>
 	<span class="window" bind:clientWidth={available}>
-		<span class="belt" class:scroll style:animation-duration="{(width + 26) / 32}s" bind:offsetWidth={width}>
+		<span class={["belt", { scroll }]} style:animation-duration="{(width + 26) / 32}s" bind:offsetWidth={width}>
 			{title}
 			{#if scroll}<span class="copy">{title}</span>{/if}
 		</span>

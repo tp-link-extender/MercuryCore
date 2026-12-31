@@ -149,7 +149,7 @@
 			{/if}
 		</div>
 	{/snippet}
-	<section class:half class:dim={hidden} class:moving class:located={highlight && key === "featuredGame"}
+	<section class={{ dim: hidden, half, located: highlight && key === "featuredGame", moving }}
 		bind:offsetHeight={heights[key]}
 		data-section={key} data-marker={moving && changed && drag.drop ? marker(drag.drop) : undefined}>
 		{@render children(key, controls, !!draft, layout.featuredGame)}
@@ -173,10 +173,10 @@
 <div class="rows" bind:this={root} style:--desktop-gap="{desktopGap}px">
 	{#each rows as row (row.flat()[0])}
 		{const half = $derived(!mobile && usesColumns(row))}
-		<div class="row" class:split={half}>
+		<div class={["row", { split: half }]}>
 			{#each row as column, side}
 				{#if column.length}
-					<div class="stack" class:right={half && side === 1}>
+					<div class={["stack", { right: half && side === 1 }]}>
 						{#each column as key (key)}{@render section(key, half)}{/each}
 					</div>
 				{/if}
