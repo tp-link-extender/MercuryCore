@@ -1,14 +1,12 @@
 <script lang="ts">
 	import { untrack } from "svelte"
-	import ItemCard from "#components/ItemCard.svelte"
+	import ItemLink from "#components/ItemLink.svelte"
 	import TabData from "#components/TabData.ts"
 	import TabNav from "#components/TabNav.svelte"
 	import { catalogTabTypes, inventoryTabs } from "#lib/assetTypes.ts"
-	import fade from "#lib/fade.ts"
 	import { inventoryCards } from "#lib/limited.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { tabLabel } from "#lib/tabLabel.ts"
-	import { encode } from "#lib/urlName.ts"
 	import { emptyMessage } from "../character/emptyMessage.ts"
 	import { getAsset } from "./inventory.remote"
 
@@ -31,16 +29,7 @@
 		{#if cards.length > 0}
 			<div class="grid gap-x-4 gap-y-5 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
 				{#each cards as { asset, serial }, num (`${asset.id}:${serial ?? 0}`)}
-					<a
-						class="inventory-item"
-						href="/catalog/{asset.id}/{encode(asset.name)}"
-						in:fade|global={{ num: Math.min(num, 5), total: cards.length }}
-					>
-						<ItemCard {asset} {serial} />
-						<span class="grey-text truncate text-sm">
-							{asset.creator ? m.games_creator({ username: asset.creator }) : m.asset_unknown_owner()}
-						</span>
-					</a>
+					<ItemLink {asset} {serial} {num} total={cards.length} creator={asset.creator} />
 				{/each}
 			</div>
 			{#if hasMore}
@@ -66,17 +55,3 @@
 		{/if}
 	</div>
 </div>
-
-<style>
-	.inventory-item {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 3px;
-		min-width: 0;
-		text-decoration: none;
-	}
-	a.inventory-item,
-	a.inventory-item:hover {
-		color: var(--light-text);
-	}
-</style>

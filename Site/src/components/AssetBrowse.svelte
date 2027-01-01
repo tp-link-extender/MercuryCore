@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { untrack } from "svelte"
-	import Asset from "#components/Asset.svelte"
 	import Head from "#components/Head.svelte"
+	import ItemLink from "#components/ItemLink.svelte"
 	import Pagination from "#components/Pagination.svelte"
 	import SearchInput from "#components/SearchInput.svelte"
 	import { linkedTabData } from "#components/TabData.ts"
@@ -181,9 +181,15 @@
 				{resultRange(data.offset, data.assets.length, data.resultCount)}
 			</div>
 			{#if data.assets.length}
-				<div class="grid gap-x-4 gap-y-2.5 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
+				<div class="grid gap-x-4 gap-y-5 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
 					{#each data.assets as asset, num (asset.id)}
-						<Asset catalog {asset} {num} total={data.assets.length} symbol={data.currencySymbol} />
+						<ItemLink {asset} {num} total={data.assets.length} creator={data.creators.get(asset.id)}>
+							{#if asset.forSale}
+								<span class="text-emerald-600 text-sm">{data.currencySymbol}{formatNumber(asset.price)}</span>
+							{:else}
+								<span class="grey-text text-sm">{m.catalog_offsale()}</span>
+							{/if}
+						</ItemLink>
 					{/each}
 				</div>
 				<Pagination totalPages={data.pages} />

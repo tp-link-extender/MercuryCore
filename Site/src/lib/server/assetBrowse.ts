@@ -13,12 +13,16 @@ import {
 	type CatalogPage,
 	catalogPage,
 } from "#lib/server/db/catalog.ts"
-import { economyConnFailedMessage } from "#lib/server/economy.ts"
+import {
+	assetCreatorNames,
+	economyConnFailedMessage,
+} from "#lib/server/economy.ts"
 import { packageItemIds } from "#lib/server/packageItems.ts"
 import pageQuery from "#lib/server/pageQuery.ts"
 import { ratelimited, tooManyRequestsMessage } from "#lib/server/ratelimit.ts"
 
 export interface AssetBrowsePage extends CatalogPage {
+	creators: Map<number, string>
 	filters: {
 		from: number
 		limited: boolean
@@ -88,5 +92,9 @@ export async function browseAssets(
 		asset.forSale =
 			sale.BestPrice != null || (asset.forSale && sale.Available)
 	}
-	return { ...results, filters, tab }
+	const creators = await assetCreatorNames(
+		fetch,
+		results.assets.map(asset => asset.id)
+	)
+	return { ...results, creators, filters, tab }
 }
