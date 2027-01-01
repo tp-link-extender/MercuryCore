@@ -246,14 +246,13 @@ img[src^="/api/avatar"] {
 }
 
 :root {
-	/* Keeps centred pages from shifting sideways between short pages and ones which scroll. scrollbar-gutter is ignored alongside the custom scrollbar styles */
-	overflow-y: scroll;
-
 	--rounding-sm: 0.125rem;
 	--rounding: 0.1875rem;
 	--rounding-md: 0.25rem;
 	--rounding-lg: 0.3125rem;
 	--rounding-xl: 0.375rem;
+	/* Keeps centred pages from shifting sideways between short pages and ones which scroll. scrollbar-gutter is ignored alongside the custom scrollbar styles */
+	overflow-y: scroll;
 
 	color: var(--light-text);
 	@media (prefers-reduced-motion: no-preference) {
