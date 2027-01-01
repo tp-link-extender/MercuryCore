@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Asset from "#components/Asset.svelte"
+	import AssetGrid from "#components/AssetGrid.svelte"
 	import Group from "#components/Group.svelte"
 	import Head from "#components/Head.svelte"
 	import Place from "#components/Place.svelte"
@@ -53,17 +53,7 @@
 			{/each}
 		</div>
 	{:else if data.assets}
-		<div class="grid">
-			{#each data.assets as asset, num}
-				<div class="pb-4">
-					<Asset
-						{asset}
-						{num}
-						total={data.assets.length}
-						symbol={data.currencySymbol} />
-				</div>
-			{/each}
-		</div>
+		<AssetGrid assets={data.assets} creators={data.creators} symbol={data.currencySymbol} />
 	{:else if data.category === "groups" && data.groups}
 		<div class="grid">
 			{#each data.groups as group, num}

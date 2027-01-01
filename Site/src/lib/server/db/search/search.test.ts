@@ -115,6 +115,7 @@ test.skipIf(!surreal)(
 		CREATE asset:9 SET name = "Demo", visibility = "Visible", type = 4, forSale = true;
 		CREATE asset:11 SET name = "Demo", visibility = "Pending", type = 10, forSale = true;
 		CREATE asset:12 SET name = "Demo", visibility = "Visible", type = 10, forSale = false, price = 25;
+		CREATE asset:14 SET name = "Demo", visibility = "Visible", type = 8, forSale = false, price = 25;
 		LET $library = true;
 		LET $types = ${JSON.stringify(Object.values(libraryTabTypes))};
 		${sql("assets")}
@@ -125,9 +126,20 @@ test.skipIf(!surreal)(
 		expect(results.at(-4)).toHaveLength(5)
 		expect(results.at(-4)).toEqual(
 			expect.arrayContaining(
-				[3, 4, 5, 10, 13].map(id => ({ id, name: "Demo", price: 0 }))
+				[3, 4, 5, 10, 13].map(id => ({
+					forSale: true,
+					id,
+					name: "Demo",
+					price: 0,
+				}))
 			)
 		)
-		expect(results.at(-1)).toEqual([{ id: 8, name: "Demo", price: 0 }])
+		expect(results.at(-1)).toHaveLength(2)
+		expect(results.at(-1)).toEqual(
+			expect.arrayContaining([
+				{ forSale: true, id: 8, name: "Demo", price: 0 },
+				{ forSale: false, id: 14, name: "Demo", price: 25 },
+			])
+		)
 	}
 )
