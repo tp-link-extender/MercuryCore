@@ -95,7 +95,7 @@
 
 <Head name={data.siteName} title={m.trade_title()} />
 
-<div class="ctnr light-text flex flex-col gap-5">
+<div class="ctnr light-text flex flex-col gap-4">
 	<div class="flex flex-wrap items-center justify-between gap-3">
 		<h1>{m.trade_title()}</h1>
 		<form action="/trades" class="flex w-full items-center gap-2 sm:w-auto">
