@@ -46,7 +46,7 @@
 			icon: "fa-diamond-half-stroke",
 			links: [
 				{ icon: "fa-bullhorn", level: 5, name: m.admin_banners(), slug: "banners" },
-				{ icon: "fa-user", level: 5, name: m.admin_accounts(), slug: "accounts" },
+				{ icon: "fa-user", level: 4, name: m.admin_accounts(), slug: "accounts" },
 				{ icon: "fa-book", level: 5, name: m.admin_audit_logs(), slug: "audit" },
 				{ icon: "fa-key", level: 5, name: m.admin_regkeys(), slug: "regkeys" },
 				{ icon: "fa-server", level: 5, name: m.admin_gameservers(), slug: "gameservers" },

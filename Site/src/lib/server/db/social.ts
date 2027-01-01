@@ -77,14 +77,17 @@ const requestListQuery = `${requestsQuery}\n${requestCountQuery}`
 
 /**
  * Finds the record of the user with this username.
- * @param includeModerated Whether to include moderated users in the lookup.
+ * @param includeModerated Whether to include warnings in the lookup.
+ * @param accountsViewer The authenticated moderator who is viewing an inventory through Accounts.
  * @returns The user, or undefined if there is no such user.
  */
 export async function userRecordOf(
 	username: string,
-	includeModerated: boolean
+	includeModerated: boolean,
+	accountsViewer?: RecordId<"user">
 ): Promise<RecordId<"user"> | undefined> {
 	const user = await dbQueryOne<{ id: string }>(findUserQuery, {
+		accountsViewer,
 		includeModerated,
 		username,
 	})
@@ -98,9 +101,11 @@ export async function userRecordOf(
 export function userPageOf(
 	username: string,
 	viewer: RecordId<"user">,
-	includeModerated: boolean
+	includeModerated: boolean,
+	accounts: boolean
 ): Promise<UserPage | undefined> {
 	return dbQueryOne<UserPage>(userPageQuery, {
+		accounts,
 		includeModerated,
 		user: viewer,
 		username,

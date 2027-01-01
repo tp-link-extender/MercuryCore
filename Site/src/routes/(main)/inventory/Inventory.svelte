@@ -10,14 +10,15 @@
 	import { emptyMessage } from "../character/emptyMessage.ts"
 	import { getAsset } from "./inventory.remote"
 
-	const { url, username }: {
+	const { url, username, accounts = false }: {
+		accounts?: boolean
 		url: string
 		username?: string
 	} = $props()
 
 	let tabData = $state(untrack(() => TabData(url, [...inventoryTabs])))
 
-	const assets = $derived(await getAsset({ tab: tabData.currentTab, username }))
+	const assets = $derived(await getAsset({ accounts, tab: tabData.currentTab, username }))
 	const batchSize = 100
 	let perItem = $state(batchSize)
 	const { cards, hasMore } = $derived(inventoryCards(assets, perItem))

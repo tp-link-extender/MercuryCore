@@ -55,7 +55,7 @@
 					</Carousel>
 				{:else if key === "friends"}
 					<div class="friends">
-						<Carousel title={titles.friends} {controls} href={friendsUrl(data.username, owner)} action={m.account_see_all()}>
+						<Carousel title={titles.friends} {controls} href={data.restricted ? undefined : friendsUrl(data.username, owner)} action={m.account_see_all()}>
 							{#each data.friendPreview as friend (friend.username)}
 								<Friend {friend} profile />
 							{:else}
@@ -94,7 +94,7 @@
 						<p class="empty badges">{m.profile_empty_badges()}</p>
 					{:else if key === "inventory"}
 						<div class="pt-4">
-							<Inventory url={data.url} username={owner ? undefined : data.username} />
+							<Inventory accounts={data.restricted} url={data.url} username={owner ? undefined : data.username} />
 						</div>
 					{/if}
 				{/if}

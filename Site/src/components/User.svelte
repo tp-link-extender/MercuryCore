@@ -23,6 +23,7 @@
 		user,
 		full = false,
 		thin = false,
+		href,
 		image = false,
 		bottom = false,
 		strikeThrough = false,
@@ -34,6 +35,7 @@
 		user: BasicUser | string | null
 		full?: boolean
 		thin?: boolean
+		href?: string
 		image?: boolean
 		bottom?: boolean
 		strikeThrough?: boolean
@@ -96,7 +98,7 @@
 	</div>
 {:else}
 	<a
-		href="/user/{user.username}"
+		href={href ?? `/user/${user.username}`}
 		class={[
 			"flex no-underline",
 			class_,

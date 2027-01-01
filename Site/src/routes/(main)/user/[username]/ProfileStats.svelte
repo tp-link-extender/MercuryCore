@@ -19,7 +19,7 @@
 
 <div class="stats">
 	{#each stats as stat}
-		<a href={stat.href}>{stat.label}<strong>{formatNumber(stat.count)}</strong></a>
+		<a href={data.restricted ? undefined : stat.href}>{stat.label}<strong>{formatNumber(stat.count)}</strong></a>
 	{/each}
 	<RTV amount={data.rtv} symbol={data.currencySymbol} profile />
 </div>
@@ -28,7 +28,7 @@
 	.stats { display: flex; align-items: center; gap: 22px; font-size: 13px; text-align: center; }
 	.stats a, .stats :global(.tooltip) { color: var(--muted); text-decoration: none; }
 	.stats strong, .stats :global(h2) { display: block; padding-top: 3px; color: var(--light-text); font-size: 21px; line-height: 1.2; font-weight: 650; }
-	.stats a:hover strong { color: var(--link); }
+	.stats a[href]:hover strong { color: var(--link); }
 	@media (max-width: 1023px) {
 		.stats { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
 	}

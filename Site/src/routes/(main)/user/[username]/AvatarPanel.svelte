@@ -12,6 +12,7 @@
 		rerender: ReturnType<typeof rerenderForm.for>
 	} = $props()
 	const model = $derived.by(() => {
+		if (data.restricted) return undefined
 		const username = data.username
 		const version = rerender.result ? rerender.result.modelVersion : data.avatarModel && data.avatarRender
 		if (version) return avatarModelUrl(username, version)
@@ -31,7 +32,7 @@
 			busy={!!rerender.pending}
 		/>
 	{/key}
-	{#if data.user.permissionLevel >= 5}
+	{#if !data.restricted && data.user.permissionLevel >= 5}
 		<form {...rerender} class="absolute end-3 top-3">
 			<button class="btn btn-sm btn-tertiary" aria-label={m.place_thumbnail_rerender_button()} {@attach tooltip} disabled={!!rerender.pending}>
 				<fa fa-arrows-rotate></fa>

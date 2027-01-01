@@ -78,7 +78,7 @@
 				<fa fa-pencil class="pr-2"></fa>{m.profile_edit()}
 			</button>
 			<a class="btn btn-secondary" href="/character"><fa fa-user class="pr-2"></fa>{m.profile_edit_avatar()}</a>
-		{:else}
+		{:else if !data.restricted}
 			<Interactions {data} />
 			<EllipsisMenu pad={false} iconClass="text-xl p-2">
 				<ul class="p-2 rounded-3">

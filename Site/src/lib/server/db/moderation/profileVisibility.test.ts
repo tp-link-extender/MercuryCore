@@ -16,26 +16,27 @@ const clampPages = /DEFINE FUNCTION OVERWRITE fn::clampPages\(.+?\n\};/s.exec(
 	init
 )?.[0]
 
-for (const { active, permissionLevel, visible } of [
-	{ active: true, permissionLevel: 1, visible: false },
-	{ active: true, permissionLevel: 2, visible: false },
-	{ active: true, permissionLevel: 3, visible: false },
-	{ active: true, permissionLevel: 4, visible: false },
-	{ active: true, permissionLevel: 5, visible: false },
-	{ active: false, permissionLevel: 1, visible: true },
-	{ active: false, permissionLevel: 5, visible: true },
-])
-	test.skipIf(!surreal)(
-		`profile visibility with active moderation ${active} and permission level ${permissionLevel}`,
-		() => {
-			const results = runQueries(`
+for (const type of ["Ban", "Termination"])
+	for (const { active, permissionLevel, visible } of [
+		{ active: true, permissionLevel: 1, visible: false },
+		{ active: true, permissionLevel: 2, visible: false },
+		{ active: true, permissionLevel: 3, visible: false },
+		{ active: true, permissionLevel: 4, visible: false },
+		{ active: true, permissionLevel: 5, visible: false },
+		{ active: false, permissionLevel: 1, visible: true },
+		{ active: false, permissionLevel: 5, visible: true },
+	])
+		test.skipIf(!surreal)(
+			`profile visibility with ${type} active ${active} and permission level ${permissionLevel}`,
+			() => {
+				const results = runQueries(`
 				${userVisibility}
 				${search}
 				${currentContent}
 				DEFINE TABLE profileNote;
 				CREATE user:viewer SET username="Viewer", permissionLevel=${permissionLevel};
 				CREATE user:target SET username="Moderated", usernameLower="moderated", description=[], status="Offline";
-				RELATE user:viewer->moderation->user:target SET active=${active}, note="Rule violation", type="Ban", time=d'2029-12-31T00:00:00Z', timeEnds=d'2030-01-01T00:00:00Z';
+				RELATE user:viewer->moderation->user:target SET active=${active}, note="Rule violation", type="${type}", time=d'2029-12-31T00:00:00Z', timeEnds=d'2030-01-01T00:00:00Z';
 				RELATE user:viewer->friends->user:target;
 				LET $user = user:viewer;
 				LET $id = $user;
@@ -45,6 +46,12 @@ for (const { active, permissionLevel, visible } of [
 				LET $search = $query;
 				LET $pageSize = 50;
 				LET $offset = 0;
+				LET $accountsViewer = $user;
+				${sql("../social/findUser")}
+				LET $accountsViewer = NONE;
+				LET $accounts = true;
+				${sql("../social/userPage")}
+				LET $accounts = false;
 				${sql("../appearance/model")}
 				${sql("../search/users")}
 				${sql("../social/userPage")}
@@ -52,38 +59,58 @@ for (const { active, permissionLevel, visible } of [
 				${sql("../social/friends")}
 				${sql("../accounts/adminUsers")}
 			`)
-			const user = { status: "Offline", username: "Moderated" }
-			const userWithModeration = { ...user, moderated: active }
-			expect(results.at(-7)).toMatchObject(
-				visible ? [{ account: "target" }] : []
-			)
-			expect(results.slice(-6, -1)).toMatchObject(
-				visible
-					? [
-							[userWithModeration],
-							[{ id: "target", ...userWithModeration }],
-							[{ id: "target" }],
-							[userWithModeration],
-							1,
-						]
-					: [[], [], [], [], 0]
-			)
-			if (visible)
-				expect(results.at(-5)).toMatchObject([{ moderation: null }])
-			expect(results.at(-1)).toEqual(
-				expect.arrayContaining([
-					expect.objectContaining({
-						...userWithModeration,
-						banned: active,
-					}),
-					expect.objectContaining({
-						moderated: false,
-						username: "Viewer",
-					}),
-				])
-			)
-		}
-	)
+				const user = { status: "Offline", username: "Moderated" }
+				const userWithModeration = { ...user, moderated: active }
+				const inventoryOwner = results.at(-12)
+				expect(inventoryOwner).toEqual(
+					active && permissionLevel < 4 ? [] : [{ id: "target" }]
+				)
+				const accountProfile = results.at(-9)
+				if (active && permissionLevel < 4)
+					expect(accountProfile).toEqual([])
+				else
+					expect(accountProfile).toMatchObject([
+						{
+							...userWithModeration,
+							moderation: active
+								? {
+										moderator: "Viewer",
+										note: "Rule violation",
+										type,
+									}
+								: null,
+						},
+					])
+				expect(results.at(-7)).toMatchObject(
+					visible ? [{ account: "target" }] : []
+				)
+				expect(results.slice(-6, -1)).toMatchObject(
+					visible
+						? [
+								[userWithModeration],
+								[{ id: "target", ...userWithModeration }],
+								[{ id: "target" }],
+								[userWithModeration],
+								1,
+							]
+						: [[], [], [], [], 0]
+				)
+				if (visible)
+					expect(results.at(-5)).toMatchObject([{ moderation: null }])
+				expect(results.at(-1)).toEqual(
+					expect.arrayContaining([
+						expect.objectContaining({
+							...userWithModeration,
+							banned: active,
+						}),
+						expect.objectContaining({
+							moderated: false,
+							username: "Viewer",
+						}),
+					])
+				)
+			}
+		)
 
 test.skipIf(!surreal)(
 	"Admin records retain their history without listing banned profiles outside Accounts",
@@ -146,7 +173,7 @@ test.skipIf(!surreal)(
 	}
 )
 
-for (const permissionLevel of [2, 3, 5]) {
+for (const permissionLevel of [2, 3, 4, 5]) {
 	const includeModerated = permissionLevel >= 3
 	const alice = { moderated: true, username: "Alice" }
 	const bob = { moderated: false, username: "Bob" }

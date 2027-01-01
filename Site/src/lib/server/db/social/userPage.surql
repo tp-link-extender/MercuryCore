@@ -53,4 +53,4 @@ SELECT
 		count(array::distinct(<-member<-user[WHERE fn::userVisible(id, $includeModerated)])) AS memberCount
 	FROM $parent->member->group) AS groups
 FROM user WHERE usernameLower = string::lowercase($username)
-AND fn::userVisible(id, $includeModerated);
+AND (fn::userVisible(id, $includeModerated) OR ($accounts = true AND $user.permissionLevel >= 4));
