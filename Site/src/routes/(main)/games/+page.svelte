@@ -75,9 +75,8 @@
 		color: var(--light-text);
 		font-size: 15px;
 	}
-	header, h1, form { display: flex; align-items: center; gap: .65em; }
+	header, form { display: flex; align-items: center; gap: .65em; }
 	header { justify-content: space-between; flex-wrap: wrap; padding-bottom: 24px; }
-	h1 { gap: .4em; align-items: baseline; }
 	form :global(.platform-filter) { width: 10em; }
 	form :global([data-dropdown-content]) { width: 100%; }
 	fieldset { padding: .35em; border-radius: var(--rounding-md); background: var(--darker); }

@@ -87,8 +87,7 @@ h6 {
 
 h1 {
 	font-size: 1.875rem;
-	font-weight: 700;
-	letter-spacing: -0.03em;
+	font-weight: 300;
 
 	@media (max-width: 767px) {
 		font-size: 1.5rem;
@@ -97,10 +96,9 @@ h1 {
 
 /* The number of things below a title, such as followers or games */
 h1 .count {
+	padding-left: 0.5em;
 	font-size: 0.58em;
-	font-weight: 480;
 	color: var(--grey-text);
-	letter-spacing: normal;
 }
 
 *,
