@@ -19,7 +19,7 @@
 
 <h1 class="ctnr">{m.footer_statistics()}</h1>
 
-<div class="ctnr pt-8 text-xl text-white">
+<div class="ctnr pt-6 text-xl text-white">
 	<h2 class="pb-2">{m.public_statistics_total()}</h2>
 	<table>
 		<tbody>

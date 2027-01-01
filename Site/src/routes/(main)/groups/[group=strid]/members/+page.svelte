@@ -13,7 +13,7 @@
 	{m.social_members_of({ name: data.name })} <span class="count">{formatNumber(data.memberCount)}</span>
 </h1>
 
-<div class="ctnr users pt-12 grid">
+<div class="ctnr users pt-6 grid">
 	{#each data.members as user, num}
 		<UserCard {user} {num} total={data.members.length} />
 	{/each}

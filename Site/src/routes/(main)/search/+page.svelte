@@ -28,7 +28,7 @@
 	{/if}
 </h1>
 
-<div class="ctnr pt-12">
+<div class="ctnr pt-6">
 	{#if data.query && results.length === 0}
 		<h2 class="text-center">{m.account_no_results({ query: data.query })}</h2>
 	{:else if data.category === "users" && data.users}

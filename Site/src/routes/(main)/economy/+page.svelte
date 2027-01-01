@@ -12,7 +12,7 @@
 
 <h1 class="ctnr">{m.nav_economy()}</h1>
 
-<div class="ctnr pt-12 flex flex-col gap-4">
+<div class="ctnr pt-6 flex flex-col gap-4">
 	<!-- Top section -->
 	<div class="grid lg:grid-cols-[1fr_1fr] gap-4">
 		<!-- Current balance card -->

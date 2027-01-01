@@ -34,7 +34,7 @@
 	nopad
 	enctype="multipart/form-data"
 	submit="<fa fa-plus></fa> {fee ? m.develop_create_paid({ price: `${data.currencySymbol}${formatNumber(fee)}` }) : m.develop_create_submit()}"
-	class="ctnr pt-8 light-text">
+	class="ctnr pt-6 light-text">
 	<Select
 		formData={formData}
 		options={data.assetTypes}

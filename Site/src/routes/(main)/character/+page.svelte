@@ -167,7 +167,7 @@
 	}
 	h1 {
 		line-height: 1.4;
-		padding-bottom: 20px;
+		padding-bottom: 24px;
 	}
 	.character :global(h2) {
 		font-size: 21px;

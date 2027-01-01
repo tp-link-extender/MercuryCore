@@ -16,7 +16,7 @@
 	<h1>{m.social_create_post_in({ name: data.categoryName })}</h1>
 </div>
 
-<div class="ctnr pt-12 light-text">
+<div class="ctnr pt-6 light-text">
 	<Form {formData} submit="<fa fa-paper-plane-top></fa> {m.social_post_submit()}">
 		<!-- <Input
 			{formData}

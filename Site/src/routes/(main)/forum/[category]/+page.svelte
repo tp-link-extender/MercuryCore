@@ -25,7 +25,7 @@
 	<div class="ctnr">
 		<Breadcrumbs path={[[m.nav_forum(), "/forum"]]} final={name} />
 
-		<h1 class="pb-8">
+		<h1 class="pb-6">
 			{m.social_category_heading({ name })}
 			<span class="pl-6">
 				<a

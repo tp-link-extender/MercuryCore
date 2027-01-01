@@ -12,7 +12,7 @@
 <Head name={data.siteName} title={m.nav_forum()} />
 
 <div class="ctnr light-text flex flex-col gap-4">
-	<h1 class="pb-6">{m.nav_forum()}</h1>
+	<h1 class="pb-2">{m.nav_forum()}</h1>
 	{#if data.categories.length > 0}
 		{#each data.categories as category, num}
 			<div

@@ -31,7 +31,7 @@
 
 <Head name={data.siteName} title={m.nav_create()} />
 
-<h1 class="ctnr pb-8">{m.nav_create()}</h1>
+<h1 class="ctnr pb-6">{m.nav_create()}</h1>
 
 <SidebarShell bind:tabData labelForTab={tabLabel} syncUrl>
 	<Tab bind:tabData class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 min-w-0">

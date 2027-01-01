@@ -12,7 +12,7 @@
 
 <h1 class="ctnr">{m.social_create_category_title()}</h1>
 
-<div class="ctnr pt-12 light-text">
+<div class="ctnr pt-6 light-text">
 	<Form {formData} submit="<fa fa-plus></fa> {m.nav_create()}">
 		<Input
 			{formData}

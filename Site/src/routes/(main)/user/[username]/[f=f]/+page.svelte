@@ -31,7 +31,7 @@
 	<h1>{title} <span class="count">{formatNumber(data.count)}</span></h1>
 </div>
 
-<div class="ctnr users pt-12 grid">
+<div class="ctnr users pt-6 grid">
 	{#each data.users as user, num}
 		<UserCard {user} {num} total={data.users.length} />
 	{/each}

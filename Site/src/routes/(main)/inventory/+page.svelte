@@ -9,6 +9,6 @@
 <Head name={data.siteName} title={m.nav_inventory()} />
 
 <div class="ctnr">
-	<h1 class="pb-8">{m.nav_inventory()}</h1>
+	<h1 class="pb-6">{m.nav_inventory()}</h1>
 	<Inventory url={data.url} />
 </div>

@@ -15,7 +15,7 @@
 <Form
 	{formData}
 	nopad
-	class="ctnr pt-12 light-text"
+	class="ctnr pt-6 light-text"
 	submit="<fa fa-plus></fa> {m.social_create_group_submit({
 		price: `${data.currencySymbol}${data.price}`,
 	})}">

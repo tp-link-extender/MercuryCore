@@ -22,7 +22,7 @@
 
 <h1 class="ctnr">{m.public_report_heading()}</h1>
 
-<div class="ctnr pt-12 light-text">
+<div class="ctnr pt-6 light-text">
 	<h2 class="text-xl pb-6">
 		{isPlace
 			? m.public_report_intro_place()
