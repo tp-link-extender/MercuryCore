@@ -248,6 +248,9 @@ img[src^="/api/avatar"] {
 }
 
 :root {
+	/* Keeps centred pages from shifting sideways between short pages and ones which scroll */
+	scrollbar-gutter: stable;
+
 	--rounding-sm: 0.125rem;
 	--rounding: 0.1875rem;
 	--rounding-md: 0.25rem;
