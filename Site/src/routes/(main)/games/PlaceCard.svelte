@@ -51,7 +51,12 @@
 		<span class="meta">
 			<span>
 				<fa fa-thumbs-up aria-hidden="true"></fa>
-				{place.rating == null ? m.games_no_ratings() : `${formatNumber(Math.floor(place.rating))}%`}
+				{#if place.rating == null}
+					<span aria-hidden="true">--%</span>
+					<span class="sr-only">{m.games_no_ratings()}</span>
+				{:else}
+					{formatNumber(Math.floor(place.rating))}%
+				{/if}
 			</span>
 			<span>
 				<fa fa-user aria-hidden="true"></fa>
