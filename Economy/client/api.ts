@@ -58,6 +58,7 @@ type Route =
 	| "createUnlimitedSourceFree"
 	| "createModelSource"
 	| "createPlace"
+	| "createStarterPlace"
 	| "createPlaceAt"
 	| "createPlaceAtUnlimited"
 	| "createGroup"
@@ -429,6 +430,12 @@ async function createAt(
 	if (!owned.ok) return { outcome: "unknown" }
 	return owned.value ? { outcome: "done" } : result
 }
+
+export const createStarterPlace = async (
+	f: Fetch,
+	u: User,
+	p: Place
+): Promise<Outcome> => (await createAt(f, "createStarterPlace", u, p)).outcome
 
 export async function createPlaceAt(
 	f: Fetch,

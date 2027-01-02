@@ -1,6 +1,12 @@
 import { randomInt } from "node:crypto"
 import { constants, copyFile, mkdir, rename, rm } from "node:fs/promises"
 import { resolve } from "node:path"
+import {
+	AlreadyExistsError,
+	QueryError,
+	ThrownError,
+	ValidationError,
+} from "surrealdb"
 
 const binarySignature = Buffer.from(
 	"<roblox!\u0089\u00FF\r\n\u001A\n",
@@ -84,16 +90,24 @@ export async function savePlaceUpload(
 	}
 }
 
-/** Reserve the file without overwriting another place, then prepare its metadata before charging. */
-export async function provisionBaseplate(
+export class InvalidPlaceUploadError extends Error {
+	override name = "InvalidPlaceUploadError"
+}
+
+const reservationRejected = (error: unknown): boolean =>
+	error instanceof AlreadyExistsError ||
+	error instanceof ThrownError ||
+	error instanceof ValidationError ||
+	(error instanceof QueryError &&
+		(error.isTransactionConflict || error.isNotExecuted))
+
+/** A lost reply can leave a committed reservation. Only remove the copy after a definite refusal. */
+export async function reserveBaseplate<T>(
 	version: "2013" | "2016",
-	createRecord: (id: number) => Promise<void>,
-	purchase: (
-		id: number
-	) => Promise<"created" | "rejected" | "unknown" | "limit" | "funds">,
-	discardRecord: (id: number) => Promise<void>,
-	root = "../data"
-): Promise<number> {
+	createRecord: (id: number) => Promise<T | undefined>,
+	root = "../data",
+	upload?: PlaceUpload
+): Promise<T | undefined> {
 	const directory = resolve(root, "places")
 	await mkdir(directory, { recursive: true })
 	const template = `${root}/server/templates/${version}/baseplate.rbxl`
@@ -112,29 +126,59 @@ export async function provisionBaseplate(
 			throw error
 		}
 
+		let recording = false
 		try {
 			if (!(await readPlaceFileFormat(Bun.file(path))))
 				throw new Error("Invalid baseplate template")
-			await createRecord(id)
+			if (upload && !(await savePlaceUpload(id, upload, root)))
+				throw new InvalidPlaceUploadError()
+			recording = true
+			const result = await createRecord(id)
+			if (result !== undefined) return result
 		} catch (error) {
-			await rm(path, { force: true })
+			if (!recording || reservationRejected(error))
+				await rm(path, { force: true })
+			else
+				console.error("Unconfirmed place reservation, keeping file", id)
 			throw error
 		}
-
-		const result = await purchase(id)
-		if (result === "created") return id
-		if (result === "unknown")
-			throw new Error(
-				`Check Economy ownership before removing place ${id}`
-			)
-
-		await discardRecord(id)
 		await rm(path, { force: true })
-		if (result === "limit") throw new PlaceLimitReachedError()
-		if (result === "funds") throw new InsufficientPlaceFundsError()
-		throw new Error("Economy rejected place creation")
+		return
 	}
 	throw new Error("Could not reserve an unused place ID")
+}
+
+/** Reserve the file without overwriting another place, then prepare its metadata before charging. */
+export async function provisionBaseplate(
+	version: "2013" | "2016",
+	createRecord: (id: number) => Promise<void>,
+	purchase: (
+		id: number
+	) => Promise<"created" | "rejected" | "unknown" | "limit" | "funds">,
+	discardRecord: (id: number) => Promise<void>,
+	root = "../data",
+	upload?: PlaceUpload
+): Promise<number> {
+	const id = await reserveBaseplate(
+		version,
+		async placeId => {
+			await createRecord(placeId)
+			return placeId
+		},
+		root,
+		upload
+	)
+	if (id === undefined) throw new Error("Failed to create place record")
+	const result = await purchase(id)
+	if (result === "created") return id
+	if (result === "unknown")
+		throw new Error(`Check Economy ownership before removing place ${id}`)
+
+	await discardRecord(id)
+	await rm(resolve(root, "places", String(id)), { force: true })
+	if (result === "limit") throw new PlaceLimitReachedError()
+	if (result === "funds") throw new InsufficientPlaceFundsError()
+	throw new Error("Economy rejected place creation")
 }
 
 export class PlaceLimitReachedError extends Error {

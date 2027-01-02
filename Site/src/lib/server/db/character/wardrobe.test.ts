@@ -248,3 +248,22 @@ test.skipIf(!surreal)(
 		expect(result.slice(-2)).toEqual([[], true])
 	}
 )
+
+test.skipIf(!surreal)(
+	"headshots wait only for an active render and use its version after publication",
+	() => {
+		const avatar = sql("../appearance/userId")
+		const rows = runQueries(`${setup} ${render} ${avatar}
+			${sql("../renders/avatar")} ${avatar}`)
+		const published = rows.at(-1) as { version: string }[]
+		expect(published[0].version).toBeString()
+		expect(published[0]).toMatchObject({ current: true, pending: null })
+		expect(rows).toContainEqual([
+			expect.objectContaining({
+				account: "tester",
+				current: false,
+				pending: published[0].version,
+			}),
+		])
+	}
+)

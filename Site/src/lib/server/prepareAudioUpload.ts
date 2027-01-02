@@ -10,6 +10,7 @@ import {
 	validateAudioUpload,
 } from "#lib/server/audioUpload.ts"
 import { readLimited, TooLargeError } from "#lib/server/readLimited.ts"
+import { inspectMidiUpload } from "./midiUpload.ts"
 
 export type AudioUploadPreparation =
 	| { ok: true; bytes: ArrayBuffer }
@@ -126,7 +127,7 @@ function inputFormat(bytes: Uint8Array): InputFormat | undefined {
 async function runAudioTool(
 	executable: string,
 	args: string[],
-	buffer: ArrayBuffer | undefined,
+	buffer: ArrayBuffer | ReadableStream<Uint8Array> | undefined,
 	maxOutput: number,
 	timeout: number
 ): Promise<Uint8Array<ArrayBuffer> | ToolFailure> {
@@ -135,7 +136,10 @@ async function runAudioTool(
 		child = Bun.spawn([executable, ...args], {
 			killSignal: "SIGKILL",
 			stderr: "ignore",
-			stdin: buffer ? new Uint8Array(buffer) : "ignore",
+			stdin:
+				buffer instanceof ArrayBuffer
+					? new Uint8Array(buffer)
+					: (buffer ?? "ignore"),
 			stdout: "pipe",
 			timeout,
 		})
@@ -203,16 +207,146 @@ function probeChannels(
 	return stream.channels
 }
 
+async function encodeVorbis(
+	ffmpeg: string,
+	input: string[],
+	inputBytes: ArrayBuffer | ReadableStream<Uint8Array> | undefined,
+	channels: number,
+	expectedDuration?: number,
+	maxDuration = expectedDuration
+): Promise<AudioUploadPreparation> {
+	const converted = await runAudioTool(
+		ffmpeg,
+		[
+			"-hide_banner",
+			"-loglevel",
+			"error",
+			"-nostdin",
+			"-xerror",
+			"-max_alloc",
+			"67108864",
+			"-threads",
+			"1",
+			"-err_detect",
+			"explode",
+			...input,
+			"-map",
+			"0:a:0",
+			"-vn",
+			"-sn",
+			"-dn",
+			"-map_metadata",
+			"-1",
+			"-map_chapters",
+			"-1",
+			"-filter_threads",
+			"1",
+			"-af",
+			`aresample=${outputSampleRate},asetpts=N/SR/TB`,
+			"-threads",
+			"1",
+			"-c:a",
+			"libvorbis",
+			"-b:a",
+			"128k",
+			"-t",
+			String(audioUploadMaxSeconds + 1),
+			"-f",
+			"ogg",
+			"pipe:1",
+		],
+		inputBytes,
+		audioUploadMaxBytes,
+		conversionTimeout
+	)
+	if (typeof converted === "string") return { ok: false, reason: converted }
+	const output = converted.buffer
+	const result = await validateAudioUpload(output)
+	if (!result.ok) return result
+	if (
+		converted[39] !== channels ||
+		(expectedDuration !== undefined &&
+			result.durationSeconds < expectedDuration - 1 / outputSampleRate) ||
+		(maxDuration !== undefined &&
+			result.durationSeconds > maxDuration + 1 / outputSampleRate)
+	)
+		return invalid
+	return { bytes: output, ok: true }
+}
+
+async function convertMidi(
+	buffer: ArrayBuffer
+): Promise<AudioUploadPreparation> {
+	const midi = inspectMidiUpload(buffer)
+	if (!midi.ok) return midi
+	const frames = Math.round(midi.durationSeconds * outputSampleRate)
+	if (!frames) return invalid
+	// Leave up to 2 seconds for the final note and reverb, without extending the upload limit.
+	const maxFrames = Math.min(
+		frames + 2 * outputSampleRate,
+		audioUploadMaxSeconds * outputSampleRate
+	)
+	const ffmpeg = audioTool("ffmpeg")
+	if (!ffmpeg) return { ok: false, reason: "unavailable" }
+	const renderer = Bun.spawn(
+		[
+			process.execPath,
+			"--no-install",
+			"scripts/render-midi.ts",
+			String(outputSampleRate),
+			String(frames),
+			String(maxFrames),
+		],
+		{
+			killSignal: "SIGKILL",
+			stderr: "ignore",
+			stdin: midi.bytes,
+			stdout: "pipe",
+			timeout: conversionTimeout,
+		}
+	)
+	try {
+		const result = await encodeVorbis(
+			ffmpeg,
+			[
+				"-protocol_whitelist",
+				"pipe",
+				"-f",
+				"f32le",
+				"-ar",
+				String(outputSampleRate),
+				"-ac",
+				"2",
+				"-i",
+				"pipe:0",
+			],
+			renderer.stdout,
+			2,
+			frames / outputSampleRate,
+			maxFrames / outputSampleRate
+		)
+		if (!result.ok) return result
+		if (await renderer.exited)
+			return { ok: false, reason: "conversionFailed" }
+		return result
+	} finally {
+		if (renderer.exitCode === null && !renderer.signalCode)
+			renderer.kill("SIGKILL")
+		await renderer.exited
+	}
+}
+
 /**
- * Retain compatible Vorbis byte-for-byte; convert actual MP3, WAV, FLAC and Ogg Opus audio into Vorbis.
- * The extra second of the duration guard is intentional: a file longer than six minutes must fail, never be clipped to six minutes.
+ * Retain compatible Vorbis byte-for-byte and convert MIDI, MP3, WAV, FLAC, and Ogg Opus to Vorbis.
+ * The extra second of the duration guard ensures that overlong recordings are rejected before publication.
  */
 export async function prepareAudioUpload(
 	buffer: ArrayBuffer
 ): Promise<AudioUploadPreparation> {
 	if (buffer.byteLength > audioUploadMaxBytes)
 		return { ok: false, reason: "tooLarge" }
-	const format = inputFormat(new Uint8Array(buffer))
+	const bytes = new Uint8Array(buffer)
+	const format = matchesAscii(bytes, 0, "MThd") ? "midi" : inputFormat(bytes)
 	if (!format) return invalid
 	if (format === "vorbis") {
 		const result = await validateAudioUpload(buffer)
@@ -230,14 +364,15 @@ export async function prepareAudioUpload(
 		if (typeof duration === "string") return { ok: false, reason: duration }
 		expectedDuration = duration
 	}
-	const ffprobe = audioTool("ffprobe")
-	const ffmpeg = audioTool("ffmpeg")
-	if (!ffprobe || !ffmpeg) return { ok: false, reason: "unavailable" }
 	if (conversions >= maxConversions)
 		return { ok: false, reason: "conversionFailed" }
 	conversions++
 	let tempDir: string | undefined
 	try {
+		if (format === "midi") return await convertMidi(buffer)
+		const ffprobe = audioTool("ffprobe")
+		const ffmpeg = audioTool("ffmpeg")
+		if (!ffprobe || !ffmpeg) return { ok: false, reason: "unavailable" }
 		const demuxer = format === "opus" ? "ogg" : format
 		let inputPath = "pipe:0"
 		let inputBytes: ArrayBuffer | undefined = buffer
@@ -288,63 +423,13 @@ export async function prepareAudioUpload(
 			}
 		const channels = probeChannels(probe, format)
 		if (!channels) return invalid
-		const converted = await runAudioTool(
+		return await encodeVorbis(
 			ffmpeg,
-			[
-				"-hide_banner",
-				"-loglevel",
-				"error",
-				"-nostdin",
-				"-xerror",
-				"-max_alloc",
-				"67108864",
-				"-threads",
-				"1",
-				"-err_detect",
-				"explode",
-				...input,
-				"-map",
-				"0:a:0",
-				"-vn",
-				"-sn",
-				"-dn",
-				"-map_metadata",
-				"-1",
-				"-map_chapters",
-				"-1",
-				"-filter_threads",
-				"1",
-				"-af",
-				`aresample=${outputSampleRate},asetpts=N/SR/TB`,
-				"-threads",
-				"1",
-				"-c:a",
-				"libvorbis",
-				"-b:a",
-				"128k",
-				"-t",
-				String(audioUploadMaxSeconds + 1),
-				"-f",
-				"ogg",
-				"pipe:1",
-			],
+			input,
 			inputBytes,
-			audioUploadMaxBytes,
-			conversionTimeout
+			channels,
+			expectedDuration
 		)
-		if (typeof converted === "string")
-			return { ok: false, reason: converted }
-		const output = converted.buffer
-		const result = await validateAudioUpload(output)
-		if (!result.ok) return result
-		if (
-			converted[39] !== channels ||
-			(expectedDuration !== undefined &&
-				Math.abs(result.durationSeconds - expectedDuration) >
-					1 / outputSampleRate)
-		)
-			return invalid
-		return { bytes: output, ok: true }
 	} catch {
 		return invalid
 	} finally {

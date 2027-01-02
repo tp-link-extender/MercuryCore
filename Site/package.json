@@ -39,6 +39,8 @@
 		"codec-parser": "2.5.0",
 		"d3-interpolate": "^3.0.2",
 		"economy": "file:../Economy/client",
+		"generaluser": "1.47.1",
+		"js-synthesizer": "1.13.0",
 		"nodemailer": "^10.6.11",
 		"nprogress": "^0.2.0",
 		"saxes": "6.0.0",

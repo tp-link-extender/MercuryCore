@@ -17,6 +17,7 @@ LET $u = IF $key AND array::len($keyUpdate) = 0 {
 		hashedPassword: $hashedPassword,
 		locale: $locale,
 		permissionLevel: $permissionLevel,
+		pendingStarterPlace: $starterPlace,
 		username: $username,
 	} RETURN VALUE id
 };
@@ -25,6 +26,9 @@ IF $u AND $key {
 	RELATE $u->used->$key;
 };
 
+IF $u {
+	CREATE $starterPlace CONTENT $settings RETURN NONE;
+};
 $u;
 
 COMMIT TRANSACTION;

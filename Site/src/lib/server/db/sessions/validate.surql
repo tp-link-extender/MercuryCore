@@ -21,6 +21,7 @@ LET $u = (SELECT
 	record::id(id) AS id,
 	css,
 	locale,
+	IF pendingStarterPlace { record::id(pendingStarterPlace) } AS pendingStarterPlace,
 	permissionLevel,
 	status,
 	theme,

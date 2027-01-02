@@ -1,5 +1,5 @@
 import fs from "node:fs"
-import { error, invalid } from "@sveltejs/kit"
+import { error, invalid, redirect } from "@sveltejs/kit"
 import { type } from "arktype"
 import { Place as EconPlace } from "economy/types"
 import { compatibleDevice, isMobileRequest } from "#lib/launcher.ts"
@@ -72,6 +72,7 @@ export const join = command(playSchema, async ({ id, privateTicket }) => {
 		place.privateServer ? place.privateTicket : null,
 		mobile
 	)
+	if (!ticket) redirect(302, "/moderation")
 
 	return { full: false, ticket }
 })

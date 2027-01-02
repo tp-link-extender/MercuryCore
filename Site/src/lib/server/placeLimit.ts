@@ -2,6 +2,8 @@ import { placeInventory } from "economy/api"
 import { User } from "economy/types"
 import { m } from "#lib/paraglide/messages.js"
 
+import { ensureStarterPlace } from "./starterPlace.ts"
+
 export const hasUnlimitedPlaces = (user: SessionUser): boolean =>
 	user.permissionLevel >= 5
 
@@ -16,6 +18,9 @@ export async function placeAvailability(
 	user: SessionUser,
 	includePlaces = false
 ): Promise<PlaceAvailability> {
+	if (!(await ensureStarterPlace(f, user)))
+		return { issue: m.place_limit_unavailable() }
+
 	const unlimited = hasUnlimitedPlaces(user)
 	if (unlimited && !includePlaces) return {}
 

@@ -20,11 +20,11 @@ ${table("friends")}
 ${table("request")}
 ${table("notification")}
 ${table("moderation")}
-CREATE place:1 SET deleted=false,runtimeTicket="run";
+CREATE place:1 SET deleted=false,runtimeTicket="run",storeLaunch="launch";
 CREATE user:a SET username="Alice";
 CREATE user:b SET username="Bob";
-RELATE user:a->playing:alice->place:1 SET valid=false,claimed=time::now(),joined=time::now();
-RELATE user:b->playing:bob->place:1 SET valid=false,claimed=time::now(),joined=time::now();
+RELATE user:a->playing:alice->place:1 SET valid=false,claimed=time::now(),joined=time::now(),profileLaunch=crypto::sha256("launch");
+RELATE user:b->playing:bob->place:1 SET valid=false,claimed=time::now(),joined=time::now(),profileLaunch=crypto::sha256("launch");
 LET $place=place:1;
 LET $serverTicket="run";
 LET $actor=playing:alice;
@@ -48,7 +48,8 @@ test.skipIf(!surreal)(
 	CREATE user:c SET username="Cee";
 	RELATE user:c->playing->place:1 SET claimed=time::now();
 	${sql("friendPlayers")}`)
-		const snapshot = rows.at(-1) as unknown[]
+		const snapshot = rows.at(-1)
+		if (!Array.isArray(snapshot)) throw new Error("Missing player snapshot")
 		expect(snapshot[0]).toHaveLength(2)
 		expect(snapshot[2]).toEqual([
 			{ account: "b", state: "incoming", version: "pending" },

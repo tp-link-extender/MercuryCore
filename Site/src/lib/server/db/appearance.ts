@@ -20,6 +20,7 @@ export interface AvatarRender {
 	account: string
 	current: boolean
 	model?: boolean
+	pending?: string
 	version?: string
 }
 

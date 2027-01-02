@@ -1,10 +1,13 @@
 import { dbQuery, dbQueryOne, txValue } from "#lib/server/db/query.ts"
+import { deliverRevocations } from "#lib/server/db/revocations.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
 import claimQuery from "./playing/claim.surql"
+import closeQuery from "./playing/close.surql"
+import configQuery from "./playing/config.surql"
 import joinConsumeQuery from "./playing/joinConsume.surql"
 import joinedUsersQuery from "./playing/joinedUsers.surql"
 import joinInfoQuery from "./playing/joinInfo.surql"
-import pingQuery from "./playing/ping.surql"
+import leaseQuery from "./playing/lease.surql"
 import startQuery from "./playing/start.surql"
 import toRemoveQuery from "./playing/toRemove.surql"
 
@@ -22,6 +25,7 @@ export interface PlayingSession {
 	place: {
 		id: number
 	}
+	session: string
 	user: {
 		id: string
 		permissionLevel: number
@@ -31,7 +35,7 @@ export interface PlayingSession {
 
 /**
  * Starts a play session for a user, which deletes their other unclaimed tickets and tidies up the place's finished sessions.
- * @returns The ticket the client joins with.
+ * @returns The launch code, or undefined if the account has an active moderation.
  */
 export async function startPlaying(
 	place: RecordId<"place">,
@@ -50,14 +54,23 @@ export async function startPlaying(
  * @returns The session the ticket was made for, "full" if the server has no slot for the user, or null if it's invalid, used or expired.
  */
 export async function claimPlayingSession(
-	ticket: string,
-	mobile: boolean
+	code: string,
+	year: number,
+	connection: string,
+	clientPort: number,
+	mobile = false
 ): Promise<PlayingSession | "full" | null> {
 	const results = await inTurn(() =>
 		dbQuery<(PlayingSession | "full" | null)[]>(claimQuery, {
+			clientPort,
+			code,
+			connection,
 			mobile,
-			playing: Record("playing", ticket),
+			year,
 		})
+	)
+	deliverRevocations().catch(() =>
+		console.warn("Could not deliver player removals")
 	)
 	return txValue(results) ?? null
 }
@@ -81,32 +94,66 @@ export function joinSessionOf(
 	})
 }
 
-/** Marks a join ticket as used by a gameserver. Returns whether this call consumed it, which it doesn't if the server is full. */
+export interface Channel {
+	connection: string
+	launch: string
+	placeId: number
+	session: string
+}
+
+export interface Admission extends Channel {
+	account: string
+	username: string
+	year: number
+}
+
+const channelBindings = (channel: Channel) => ({
+	connection: channel.connection,
+	launch: channel.launch,
+	place: Record("place", channel.placeId),
+	playing: Record("playing", channel.session),
+})
+
 export async function consumeJoinSession(
-	ticket: string,
-	serverTicket: string | null,
-	rccLaunch: string | null
+	admission: Admission
 ): Promise<boolean> {
 	const results = await inTurn(() =>
 		dbQuery<unknown[][]>(joinConsumeQuery, {
-			playing: Record("playing", ticket),
-			rccLaunch,
-			serverTicket,
+			...channelBindings(admission),
+			account: Record("user", admission.account),
+			username: admission.username,
+			year: admission.year,
 		})
 	)
-	return (txValue(results)?.length ?? 0) > 0
+	return txValue(results)?.length === 1
 }
 
-/**
- * Records that the client with this ticket is still playing, unless the session has ended or its slot has been taken.
- * @returns Whether there is or was such a session.
- */
-export async function pingClient(ticket: string): Promise<boolean> {
-	const results = await dbQuery<boolean[]>(pingQuery, {
-		ended: Record("playHistory", ticket),
-		playing: Record("playing", ticket),
+export async function renewChannel(
+	channel: Channel,
+	action: "renew" | "confirm"
+): Promise<boolean> {
+	const results = await dbQuery<unknown[][]>(leaseQuery, {
+		...channelBindings(channel),
+		confirm: action === "confirm",
 	})
-	return txValue(results) ?? false
+	return txValue(results)?.length === 1
+}
+
+export async function closeChannel(channel: Channel): Promise<void> {
+	await dbQuery(closeQuery, channelBindings(channel))
+}
+
+export async function issueConfig(
+	session: string,
+	year: number
+): Promise<(PlayingSession & { clientPort: number }) | null> {
+	const results = await dbQuery<
+		((PlayingSession & { clientPort: number }) | null)[]
+	>(configQuery, {
+		playing: Record("playing", session),
+		year,
+	})
+	return txValue(results) ?? null
 }
 
 /** Finds which of the tickets a gameserver has admitted players with are of players it should now remove. */

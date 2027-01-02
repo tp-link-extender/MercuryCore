@@ -149,6 +149,10 @@ var (
 			h: (*EconomyServer).createPlaceRoute,
 		},
 		{
+			path: "createStarterPlace",
+			h: (*EconomyServer).createStarterPlaceRoute,
+		},
+		{
 			path: "createPlaceAt",
 			h: (*EconomyServer).createPlaceAtRoute,
 		},
@@ -554,6 +558,10 @@ func (s *EconomyServer) createPlaceAtImpl(w http.ResponseWriter, b *body, create
 	_, err := create(u, p)
 
 	s.acknowledgeCreated(w, u, p, err)
+}
+
+func (s *EconomyServer) createStarterPlaceRoute(w http.ResponseWriter, b *body) {
+	s.createPlaceAtImpl(w, b, s.CreateStarterPlace)
 }
 
 func (s *EconomyServer) createPlaceAtRoute(w http.ResponseWriter, b *body) {

@@ -280,14 +280,21 @@ DEFINE TABLE OVERWRITE playing SCHEMAFULL TYPE RELATION FROM user TO place ENFOR
 	DEFINE FIELD OVERWRITE ping ON playing TYPE datetime DEFAULT ALWAYS time::now();
 	DEFINE FIELD OVERWRITE valid ON playing TYPE bool DEFAULT true;
 	DEFINE FIELD OVERWRITE mobile ON playing TYPE option<bool>;
-	# Set when the join script claims the ticket; only claimed sessions can ping and be counted as playing
+	# The Orbiter claims a single-use launch code before the signed configuration is issued.
 	DEFINE FIELD OVERWRITE claimed ON playing TYPE option<datetime>;
-	# Set when a gameserver accepts the ticket during join, so a join ticket works only once
+	# Relay admission reserves a slot. Only the host's receipt starts a visit.
+	DEFINE FIELD OVERWRITE admitted ON playing TYPE option<datetime>;
 	DEFINE FIELD OVERWRITE joined ON playing TYPE option<datetime>;
+	DEFINE FIELD OVERWRITE codeHash ON playing TYPE option<string>;
+	DEFINE INDEX IF NOT EXISTS playingCode ON playing FIELDS codeHash;
+	DEFINE FIELD OVERWRITE connection ON playing TYPE option<string>;
+	DEFINE FIELD OVERWRITE engine ON playing TYPE option<int>;
+	DEFINE FIELD OVERWRITE clientPort ON playing TYPE option<int>;
+	DEFINE FIELD OVERWRITE configured ON playing TYPE option<datetime>;
 	DEFINE FIELD OVERWRITE profileLaunch ON playing TYPE option<string>;
 	# Bind private admissions to the link authorised when the play ticket was requested.
 	DEFINE FIELD OVERWRITE accessHash ON playing TYPE option<string>;
-	# Whether the session counts as playing: it has been claimed, isn't past its maximum lifetime and hasn't missed its pings
+	# A live slot includes connections that are still loading. Presence also requires a confirmed join.
 	DEFINE FIELD OVERWRITE active ON playing TYPE bool COMPUTED
 		claimed IS NOT NONE AND created > time::now() - 1d AND ping > time::now() - 35s;
 
@@ -316,6 +323,19 @@ DEFINE TABLE OVERWRITE playHistory SCHEMAFULL TYPE NORMAL;
 	DEFINE FIELD OVERWRITE user ON playHistory TYPE record<user>;
 	DEFINE INDEX IF NOT EXISTS playHistoryUser ON playHistory FIELDS user;
 	DEFINE INDEX IF NOT EXISTS playHistoryPlace ON playHistory FIELDS place, user;
+
+# Deletion and the request to close the exact relay connection commit together.
+DEFINE TABLE OVERWRITE playRevocation SCHEMAFULL TYPE NORMAL;
+	DEFINE FIELD OVERWRITE placeId ON playRevocation TYPE int;
+	DEFINE FIELD OVERWRITE connection ON playRevocation TYPE string;
+	DEFINE FIELD OVERWRITE launchHash ON playRevocation TYPE string;
+	DEFINE FIELD OVERWRITE created ON playRevocation TYPE datetime DEFAULT time::now();
+DEFINE EVENT OVERWRITE revokePlay ON TABLE playing
+	WHEN $event = "DELETE" AND $before.connection != NONE AND $before.profileLaunch != NONE
+	THEN {
+		UPSERT type::record("playRevocation", record::id($before.id)) SET
+			placeId = record::id($before.out), connection = $before.connection, launchHash = $before.profileLaunch RETURN NONE;
+	};
 
 DEFINE FUNCTION OVERWRITE fn::endSessions($sessions: array<record<playing>>, $replaced: bool) {
 	INSERT INTO playHistory (
@@ -435,6 +455,7 @@ DEFINE TABLE OVERWRITE outfit SCHEMAFULL TYPE NORMAL;
 
 DEFINE TABLE OVERWRITE user SCHEMAFULL TYPE NORMAL;
 	DEFINE FIELD OVERWRITE appearanceChanged ON user TYPE option<datetime>;
+	DEFINE FIELD OVERWRITE pendingStarterPlace ON user TYPE option<record<place>>;
 	DEFINE FIELD OVERWRITE avatarTask ON user TYPE option<record<render>>;
 	DEFINE FIELD OVERWRITE avatarRender ON user TYPE option<string>;
 	DEFINE FIELD OVERWRITE avatarModel ON user TYPE option<bool>;
@@ -458,13 +479,14 @@ DEFINE TABLE OVERWRITE user SCHEMAFULL TYPE NORMAL;
 	DEFINE FIELD OVERWRITE lastOnline ON user TYPE datetime DEFAULT ALWAYS time::now();
 	DEFINE FIELD OVERWRITE locale ON user TYPE option<string>;
 	DEFINE FIELD OVERWRITE permissionLevel ON user TYPE int;
+	DEFINE FIELD OVERWRITE playRevision ON user TYPE option<int>;
 	DEFINE FIELD OVERWRITE bannerPlace ON user TYPE option<record<place>>;
 	DEFINE FIELD OVERWRITE profileBanner ON user TYPE option<string>;
 	DEFINE FIELD OVERWRITE pendingBanner ON user TYPE option<string>;
 	DEFINE FIELD OVERWRITE bannerSubmitted ON user TYPE option<datetime>;
 	DEFINE FIELD OVERWRITE profileLayout ON user TYPE option<string>;
 	DEFINE FIELD OVERWRITE status ON user TYPE string COMPUTED
-		IF ->playing[WHERE active] {
+		IF ->playing[WHERE active AND joined IS NOT NONE] {
 			"Playing"
 		} ELSE IF lastOnline > time::now() - 35s {
 			"Online"

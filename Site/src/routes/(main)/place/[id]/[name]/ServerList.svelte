@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { headshotUrl } from "#lib/headshots.ts"
 	import { tick } from "svelte"
 	import FormIssues from "#components/forms/FormIssues.svelte"
 	import { formatNumber } from "#lib/i18n.ts"
@@ -111,7 +112,7 @@
 			<div class="roster">
 				{#each overflow && !expanded ? players.slice(0, 11) : players as player (player.username)}
 					<a href="/user/{player.username}" {@attach tooltip} data-tooltip={player.username}>
-						<img src="/api/avatar/{player.username}" alt={player.username} loading="lazy" />
+						<img src={headshotUrl(player.username)} alt={player.username} loading="lazy" />
 					</a>
 				{/each}
 				{#if overflow}

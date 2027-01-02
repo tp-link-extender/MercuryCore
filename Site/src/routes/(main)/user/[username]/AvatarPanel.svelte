@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { refreshHeadshots } from "#lib/headshots.ts"
 	import FormIssues from "#components/forms/FormIssues.svelte"
 	import ModelPreview from "#components/ModelPreview.svelte"
 	import { avatarModelUrl } from "#lib/character.ts"
@@ -18,7 +19,9 @@
 		if (version) return avatarModelUrl(username, version)
 		return async (): Promise<string | undefined> => {
 			const next = await prepareAvatar({ id: username })
-			return next ? avatarModelUrl(username, next) : undefined
+			if (!next?.version) return
+			refreshHeadshots(username, next.version)
+			return next.model ? avatarModelUrl(username, next.version) : undefined
 		}
 	})
 </script>

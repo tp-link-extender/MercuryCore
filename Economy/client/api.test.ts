@@ -16,6 +16,7 @@ import {
 	createPackageSource,
 	createGroupAt,
 	createPlaceAt,
+	createStarterPlace,
 	createUnlimitedSourceAt,
 	createUnlimitedSourceFree,
 	editLimited,
@@ -193,6 +194,12 @@ describe("createPlaceAt", () => {
 		const outage = stub(() => new Response(null, { status: 503 }))
 		expect(await createPlaceAt(outage.fetchFn, user, place)).toBe("unknown")
 		expect(outage.calls.at(-1)?.route).toBe("ownsOne")
+	})
+
+	test("uses the starter grant route without falling back to a purchase", async () => {
+		const { calls, fetchFn } = stub(() => new Response(null, { status: 409 }))
+		expect(await createStarterPlace(fetchFn, user, place)).toBe("rejected")
+		expect(calls.map(call => call.route)).toEqual(["createStarterPlace"])
 	})
 
 	test("reports the limit and uses the administrator route for unlimited creation", async () => {

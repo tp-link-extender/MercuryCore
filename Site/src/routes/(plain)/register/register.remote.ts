@@ -8,6 +8,7 @@ import {
 	accountRegistered,
 	createInitialAccount,
 	createUser,
+	type Registration,
 	regKeyUsesLeft,
 } from "#lib/server/db/accounts.ts"
 import { findWhere } from "#lib/server/db/records.ts"
@@ -16,6 +17,7 @@ import { hashPassword } from "#lib/server/password.ts"
 import { ratelimitRemote } from "#lib/server/ratelimit.ts"
 import { toRawId } from "#lib/server/recordId.ts"
 import requestRender from "#lib/server/requestRender.ts"
+import { grantStarterPlace } from "#lib/server/starterPlace.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
 import { usernameTest } from "#lib/typeTests.ts"
 import type { ClientForm } from "#lib/validate.ts"
@@ -49,10 +51,11 @@ const prefix = config.Registration.Keys.Prefix
 /** Requests the new user's avatar render, then starts their session and sends them home. */
 async function finishSignUp(
 	f: typeof globalThis.fetch,
-	user: RecordId<"user">,
+	{ user, place }: Registration,
 	username: string,
 	hashedPassword: string
 ): Promise<void> {
+	await grantStarterPlace(f, user, place)
 	try {
 		await requestRender(f, "Avatar", toRawId(user.id), username)
 	} catch {}
@@ -121,9 +124,9 @@ export const register: ClientForm<typeof schema.infer> = form(
 
 		// I still love scrypt, though argon2 is better supported
 		const hashedPassword = await hashPassword(_password)
-		let user: RecordId<"user"> | undefined
+		let registration: Registration | undefined
 		try {
-			user = await createUser({
+			registration = await createUser({
 				bodyColours: config.DefaultBodyColors,
 				email,
 				hashedPassword,
@@ -143,12 +146,12 @@ export const register: ClientForm<typeof schema.infer> = form(
 				invalid(issues.email(emailProblem()))
 			throw err
 		}
-		if (!user) {
+		if (!registration) {
 			if (key) invalid(issues.regkey(m.register_regkey_expired()))
 			throw new Error("Failed to create user")
 		}
 
-		await finishSignUp(f, user, username, hashedPassword)
+		await finishSignUp(f, registration, username, hashedPassword)
 	}
 )
 // This is the initial account creation, which is only allowed if there are no existing users.
@@ -174,9 +177,9 @@ export const initialAccount: ClientForm<typeof schemaInitial.infer> = form(
 		// This is the kind of stuff that always breaks due to never getting tested
 		// Remember: untested === unworking
 		const hashedPassword = await hashPassword(_password)
-		let user: RecordId<"user"> | undefined
+		let registration: Registration | undefined
 		try {
-			user = await createInitialAccount({
+			registration = await createInitialAccount({
 				bodyColours: config.DefaultBodyColors,
 				hashedPassword,
 				locale: getLocale(),
@@ -188,8 +191,8 @@ export const initialAccount: ClientForm<typeof schemaInitial.infer> = form(
 				invalid(m.register_already_registered())
 			throw err
 		}
-		if (!user) throw new Error("Failed to create initial account")
+		if (!registration) throw new Error("Failed to create initial account")
 
-		await finishSignUp(f, user, username, hashedPassword)
+		await finishSignUp(f, registration, username, hashedPassword)
 	}
 )

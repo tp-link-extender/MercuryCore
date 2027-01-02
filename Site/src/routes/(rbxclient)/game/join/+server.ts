@@ -11,8 +11,10 @@ import { ORBITER_KEY } from "$app/env/private"
 import type { RequestEvent } from "./$types"
 import { claimSession } from "./session.ts"
 
-export async function GET({ url, request }: RequestEvent) {
-	const clientTicket = url.searchParams.get("ticket")
+export async function GET({ url }: RequestEvent) {
+	if (url.searchParams.has("ticket"))
+		error(426, "Update the Mercury Launcher")
+	const clientTicket = url.searchParams.get("session")
 
 	if (!clientTicket) {
 		const script = await buildNamedLoadscript("join", {
@@ -34,8 +36,8 @@ export async function GET({ url, request }: RequestEvent) {
 
 	const session = await claimSession(
 		clientTicket,
-		`http://${config.DomainInsecure}`,
-		request
+		`https://${config.Domain}`,
+		2013
 	)
 	if (!session) error(400, "Invalid Game Session")
 	const { appearanceUrl, pingUrl, place, serverAddress, serverPort, user } =
@@ -44,7 +46,7 @@ export async function GET({ url, request }: RequestEvent) {
 	const script = await buildNamedLoadscript("join", {
 		CHAR_APPEARANCE: appearanceUrl,
 		CREATOR_ID: 0, // todo: the place's creator
-		FRIEND_PROOF: friendProof(clientTicket, ORBITER_KEY),
+		FRIEND_PROOF: friendProof(session.session, ORBITER_KEY),
 		MEMBERSHIP_TYPE: luaName(membershipType(user.permissionLevel)),
 		PERMISSION_LEVEL: user.permissionLevel,
 		PING_URL: pingUrl,

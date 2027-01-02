@@ -5,7 +5,7 @@ LET $opening = $sequence = 0;
 LET $cutoff = time::now() - 90s;
 LET $admission = SELECT in AS account, joined FROM ONLY type::record("playing", $ticket)
 	WHERE out = $place AND joined != NONE AND profileLaunch = crypto::sha256($launch)
-		AND (($opening AND active) OR (!$opening AND ping > $cutoff));
+		AND (($opening AND active AND !(in<-moderation[WHERE active])) OR (!$opening AND ping > $cutoff));
 # An archived session can only finish a save using its existing launch-bound lease.
 LET $owner = IF $admission.account != NONE { $admission.account } ELSE IF !$opening {
 	(SELECT VALUE user FROM ONLY type::record("playHistory", $ticket)

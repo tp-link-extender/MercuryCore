@@ -1,8 +1,10 @@
 import { expect, test } from "bun:test"
+import { OggVorbisDecoder } from "@wasm-audio-decoders/ogg-vorbis"
 import { audioUploadMaxBytes, audioUploadMaxSeconds } from "#lib/audioUpload.ts"
 import { audioTone, hasFfmpeg } from "./audioTestTone.ts"
 import { audioTool } from "./audioTool.ts"
 import { validateAudioUpload } from "./audioUpload.ts"
+import { inspectMidiUpload } from "./midiUpload.ts"
 import { prepareAudioUpload } from "./prepareAudioUpload.ts"
 
 const hasConverter = hasFfmpeg && Boolean(audioTool("ffprobe"))
@@ -222,3 +224,187 @@ test.skipIf(hasConverter)(
 		})
 	}
 )
+
+function midi(...tracks: number[][]): ArrayBuffer {
+	const bytes = new Uint8Array(
+		14 + tracks.reduce((sum, track) => sum + 8 + track.length, 0)
+	)
+	const view = new DataView(bytes.buffer)
+	const encoder = new TextEncoder()
+	bytes.set(encoder.encode("MThd"))
+	view.setUint32(4, 6)
+	view.setUint16(8, tracks.length === 1 ? 0 : 1)
+	view.setUint16(10, tracks.length)
+	view.setUint16(12, 1)
+	let offset = 14
+	for (const events of tracks) {
+		bytes.set(encoder.encode("MTrk"), offset)
+		view.setUint32(offset + 4, events.length)
+		bytes.set(events, offset + 8)
+		offset += events.length + 8
+	}
+	return bytes.buffer
+}
+
+const trackEnd = [0xff, 0x2f, 0]
+const note = [0, 0x90, 60, 100, 1, 60, 0]
+
+test("rejects MIDI track counts that FluidSynth cannot play reliably", async () => {
+	const tracks = Array.from({ length: 256 }, () => [1, ...trackEnd])
+	tracks[0] = [...note, 0, ...trackEnd]
+	expect(inspectMidiUpload(midi(...tracks.slice(0, 127))).ok).toBe(true)
+	for (const count of [128, 256])
+		expect(
+			await prepareAudioUpload(midi(...tracks.slice(0, count)))
+		).toEqual(invalid)
+})
+
+async function renderMidi(input: ArrayBuffer): Promise<Float32Array[]> {
+	const result = await prepareAudioUpload(input)
+	if (!result.ok) throw new Error(`MIDI conversion failed: ${result.reason}`)
+	const decoder = new OggVorbisDecoder()
+	await decoder.ready
+	try {
+		const { channelData, sampleRate } = await decoder.decodeFile(
+			new Uint8Array(result.bytes)
+		)
+		expect(sampleRate).toBe(48_000)
+		expect(channelData).toHaveLength(2)
+		return channelData
+	} finally {
+		decoder.free()
+	}
+}
+
+testWithFfmpeg(
+	"renders percussion on the final tick and the release of a held note",
+	async () => {
+		for (const events of [[1, 0x99, 38, 100], note]) {
+			const channels = await renderMidi(midi([...events, 0, ...trackEnd]))
+			for (const channel of channels) {
+				expect(channel.length).toBeLessThanOrEqual(120_000)
+				expect(
+					channel
+						.subarray(24_000)
+						.some(value => Math.abs(value) > 0.001)
+				).toBe(true)
+			}
+		}
+	}
+)
+
+testWithFfmpeg(
+	"keeps an exact 6-minute MIDI within the limit even with a release",
+	async () => {
+		const result = await prepareAudioUpload(
+			midi([0x85, 0x4f, ...note.slice(1), 0, ...trackEnd])
+		)
+		if (!result.ok)
+			throw new Error(`MIDI conversion failed: ${result.reason}`)
+		expect(await validateAudioUpload(result.bytes)).toEqual({
+			durationSeconds: audioUploadMaxSeconds,
+			ok: true,
+		})
+	},
+	90_000
+)
+
+testWithFfmpeg(
+	"renders MIDI with running status and tempo changes into audible stereo Vorbis",
+	async () => {
+		// At 1 tick per quarter note, the first tick lasts 0.5 s and the second lasts 1 s.
+		const input = midi(
+			[
+				0,
+				0xf7,
+				1,
+				0xf8,
+				1,
+				0xff,
+				0x51,
+				3,
+				0x0f,
+				0x42,
+				0x40,
+				0,
+				...trackEnd,
+			],
+			[0, 0xf0, 1, 0x7e, 0, 0xf7, 2, 0x7f, 0xf7, ...note, 1, ...trackEnd]
+		)
+		for (const channel of await renderMidi(input)) {
+			expect(channel.length).toBeGreaterThanOrEqual(72_000)
+			expect(channel.length).toBeLessThanOrEqual(168_000)
+			expect(channel.some(sample => Math.abs(sample) > 0.001)).toBe(true)
+		}
+	}
+)
+
+test("checks the MIDI duration before rendering at the default and final conductor tempos", async () => {
+	expect(inspectMidiUpload(midi([0x85, 0x50, ...trackEnd]))).toMatchObject({
+		durationSeconds: audioUploadMaxSeconds,
+		ok: true,
+	})
+	for (const bytes of [
+		midi([0x85, 0x51, ...trackEnd]),
+		midi(
+			[120, 0xff, 0x51, 3, 0x0f, 0x42, 0x40, 0, ...trackEnd],
+			[0x83, 0x25, ...trackEnd]
+		),
+	])
+		expect(await prepareAudioUpload(bytes)).toEqual({
+			ok: false,
+			reason: "tooLong",
+		})
+})
+
+test("accepts complete and split SysEx messages, standalone escapes, and unknown 7-bit metadata", () => {
+	for (const events of [
+		[0, 0xf0, 3, 0x7e, 0x7f, 0xf7],
+		[0, 0xf0, 1, 0x7e, 0, 0xf7, 2, 0x7f, 0xf7],
+		[0, 0xf7, 1, 0xf8],
+		[0, 0xff, 0x70, 0],
+		[0, 0xff, 0x58, 4, 4, 2, 24, 8],
+	])
+		expect(
+			inspectMidiUpload(midi([...events, ...note, 0, ...trackEnd])).ok
+		).toBe(true)
+})
+
+test("rejects malformed metadata and unfinished or interrupted SysEx messages", async () => {
+	for (const events of [
+		[0, 0xff, 0x80, 0],
+		[0, 0xff, 0x58, 0],
+		[0, 0xff, 0x51, 2, 1, 2],
+		[0, 0xff, 0x59, 1, 0],
+		[0, 0xf0, 2, 0x7e, 0x7f],
+		[0, 0xf0, 1, 0x7e, 0, 0xf7, 1, 0x7f],
+		[0, 0xf0, 1, 0x7e, ...note, 0, 0xf7, 1, 0xf7],
+		[0, 0xf0, 1, 0x7e, 0, 0xf0, 1, 0xf7],
+	])
+		expect(
+			await prepareAudioUpload(midi([...events, 1, ...trackEnd]))
+		).toEqual(invalid)
+})
+
+test.skipIf(hasFfmpeg)(
+	"never stores raw MIDI when FFmpeg is unavailable",
+	async () => {
+		expect(
+			await prepareAudioUpload(midi([...note, 0, ...trackEnd]))
+		).toEqual({
+			ok: false,
+			reason: "unavailable",
+		})
+	}
+)
+
+test("rejects truncated MIDI events and missing track endings", async () => {
+	for (const events of [
+		[],
+		[0, 0xff, 0x2f],
+		[0, 0xff, 1, 0],
+		[0, 1, 2],
+		[0, 0xff, 0x2f, 0, 1],
+	])
+		expect(await prepareAudioUpload(midi(events))).toEqual(invalid)
+})

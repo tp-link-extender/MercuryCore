@@ -2,6 +2,7 @@
 BEGIN TRANSACTION;
 LET $members = SELECT id, in AS account FROM [$actor, $target]
 	WHERE active AND joined IS NOT NONE AND out = $place AND !out.deleted
+	AND out.storeLaunch IS NOT NONE AND profileLaunch = crypto::sha256(out.storeLaunch)
 	AND out.runtimeTicket = $serverTicket AND !(in<-moderation[WHERE active]);
 LET $user = $members[WHERE id = $actor][0].account;
 LET $other = $members[WHERE id = $target][0].account;

@@ -1,10 +1,17 @@
-import { dbQuery, dbQueryOne, txValue } from "#lib/server/db/query.ts"
+import {
+	type Bindings,
+	dbQuery,
+	dbQueryOne,
+	txValue,
+} from "#lib/server/db/query.ts"
+import { reserveBaseplate } from "#lib/server/placeFile.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
 import adminPasswordQuery from "./accounts/adminPassword.surql"
 import adminUsersQuery from "./accounts/adminUsers.surql"
 import changePasswordQuery from "./accounts/changePassword.surql"
 import createInitialQuery from "./accounts/createInitial.surql"
 import createUserQuery from "./accounts/createUser.surql"
+import finishStarterQuery from "./accounts/finishStarter.surql"
 import localeQuery from "./accounts/locale.surql"
 import loginQuery from "./accounts/login.surql"
 import passwordQuery from "./accounts/password.surql"
@@ -69,6 +76,39 @@ export function regKeyUsesLeft(
 	return dbQueryOne(regKeyCheckQuery, { key })
 }
 
+export interface Registration {
+	place: RecordId<"place">
+	user: RecordId<"user">
+}
+
+async function reserveStarterPlace(
+	query: string,
+	bindings: Bindings & { username: string }
+): Promise<Registration | undefined> {
+	return reserveBaseplate("2013", async id => {
+		const place = Record("place", id)
+		const results = await dbQuery<RecordId<"user">[]>(query, {
+			...bindings,
+			settings: {
+				clientVersion: 2013,
+				maxPlayers: 10,
+				name: `${bindings.username}'s place`,
+				privateServer: true,
+			},
+			starterPlace: place,
+		})
+		const user = txValue(results)
+		if (user) return { place, user }
+	})
+}
+
+export async function finishStarterPlace(
+	user: RecordId<"user">,
+	place: RecordId<"place">
+): Promise<void> {
+	await dbQuery(finishStarterQuery, { place, user })
+}
+
 export interface NewUser {
 	bodyColours: { [_: string]: number }
 	email?: string
@@ -81,12 +121,12 @@ export interface NewUser {
 
 /**
  * Creates a user, using up a use of their registration key if they have one.
- * @returns The new user's id, or undefined if the key had no uses left.
+ * @returns The account and its reserved place, or undefined if the key had no uses left.
  */
 export async function createUser(
 	user: NewUser
-): Promise<RecordId<"user"> | undefined> {
-	const results = await dbQuery<RecordId<"user">[]>(createUserQuery, {
+): Promise<Registration | undefined> {
+	return reserveStarterPlace(createUserQuery, {
 		bodyColours: user.bodyColours,
 		email: user.email || "",
 		hashedPassword: user.hashedPassword,
@@ -95,21 +135,19 @@ export async function createUser(
 		permissionLevel: user.permissionLevel ?? 1,
 		username: user.username,
 	})
-	return txValue(results)
 }
 
 /**
  * Creates the first account, which is only allowed while no accounts exist.
- * @returns The new user's id, or undefined if the transaction didn't create one.
+ * @returns The account and its reserved place, or undefined if the transaction didn't create one.
  */
 export async function createInitialAccount(user: {
 	bodyColours: { [_: string]: number }
 	hashedPassword: string
 	locale: string
 	username: string
-}): Promise<RecordId<"user"> | undefined> {
-	const results = await dbQuery<RecordId<"user">[]>(createInitialQuery, user)
-	return txValue(results)
+}): Promise<Registration | undefined> {
+	return reserveStarterPlace(createInitialQuery, user)
 }
 
 export interface RecoveryUser {

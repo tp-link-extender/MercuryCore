@@ -10,7 +10,9 @@ interface Gameserver {
 
 type GameserverId = [number, Gameserver]
 
-const bearer = (): HeadersInit => ({ Authorization: `Bearer ${ORBITER_KEY}` })
+const bearer = (): { Authorization: string } => ({
+	Authorization: `Bearer ${ORBITER_KEY}`,
+})
 
 // Listing and closing local gameservers should not stall a page or a completed publication.
 const gameserverTimeout = 5e3
@@ -149,4 +151,20 @@ export async function submitRender(
 		throw new Error(
 			`Orbiter refused render ${renderId}: ${await errorMessage(res)}`
 		)
+}
+
+export async function revokePlayer(notice: {
+	connection: string
+	launchHash: string
+	placeId: number
+	session: string
+}): Promise<boolean> {
+	const response = await fetch(`${config.Orbiter.PrivateURL}/revoke`, {
+		body: JSON.stringify(notice),
+		headers: { ...bearer(), "Content-Type": "application/json" },
+		method: "POST",
+		redirect: "error",
+		signal: AbortSignal.timeout(3000),
+	})
+	return response.status === 204
 }

@@ -346,7 +346,7 @@
 	"develop_asset_for_sale": "For sale",
 	"develop_asset_file": "Asset",
 	"develop_image_upload_help": "Max image size: {maxMB} MB. Supports most popular image formats.",
-	"audio_upload_help": ".mp3, .wav, .ogg, or .flac, up to {maxMB} MB and {maxMinutes} minutes.",
+	"audio_upload_help": ".mp3, .wav, .ogg, .flac, or .mid, up to {maxMB} MB and {maxMinutes} minutes.",
 	"audio_upload_too_large": "Audio must be no larger than {maxMB} MB.",
 	"audio_upload_too_long": "Audio must be no longer than {maxMinutes} minutes.",
 	"audio_upload_invalid": "Upload a valid audio file.",

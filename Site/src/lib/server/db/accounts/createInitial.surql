@@ -10,7 +10,11 @@ LET $u = CREATE ONLY user CONTENT {
 	hashedPassword: $hashedPassword,
 	locale: $locale,
 	permissionLevel: 5,
+	pendingStarterPlace: $starterPlace,
 	username: $username,
 } RETURN VALUE id;
+IF $u {
+	CREATE $starterPlace CONTENT $settings RETURN NONE;
+};
 $u;
 COMMIT TRANSACTION;

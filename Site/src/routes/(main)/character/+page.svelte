@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { refreshHeadshots } from "#lib/headshots.ts"
 	import { isHttpError } from "@sveltejs/kit"
 	import Head from "#components/Head.svelte"
 	import Pagination from "#components/Pagination.svelte"
@@ -67,6 +68,8 @@
 		try {
 			const rendered = await operation()
 			await invalidate("app:character")
+			if (rendered && data.avatar.version)
+				refreshHeadshots(data.user.username, data.avatar.version)
 			if (!rendered) message = m.asset_avatar_render_failed()
 			return rendered
 		} catch (err) {

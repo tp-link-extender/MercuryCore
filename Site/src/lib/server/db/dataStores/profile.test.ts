@@ -31,7 +31,9 @@ LET $ticket="one"; LET $sessionHash="A"; LET $sequence=4; ${profile}
 SELECT VALUE xml FROM playerProfile;
 `)
 		expect(
-			results.filter(x => x != null && (!Array.isArray(x) || x.length))
+			results.filter(
+				x => x != null && (!Array.isArray(x) || x.length > 0)
+			)
 		).toEqual([
 			{ data: "<Table></Table>" },
 			{ data: "" },
@@ -75,7 +77,7 @@ test.skipIf(!surreal)(
 	SELECT VALUE xml FROM playerProfile ORDER BY xml;
 `)
 		expect(
-			rows.filter(x => x != null && (!Array.isArray(x) || x.length))
+			rows.filter(x => x != null && (!Array.isArray(x) || x.length > 0))
 		).toEqual([
 			{ data: "<Table></Table>" },
 			{ data: "" },
@@ -113,7 +115,7 @@ UPDATE place:42 SET storeLaunch="second" RETURN NONE;
 SELECT VALUE sequence FROM profileLease;
 `)
 		expect(
-			rows.filter(x => x != null && (!Array.isArray(x) || x.length))
+			rows.filter(x => x != null && (!Array.isArray(x) || x.length > 0))
 		).toEqual([
 			{ data: "<Table></Table>" },
 			{ data: "" },
@@ -151,7 +153,7 @@ RETURN array::len(SELECT id FROM profileLease);
 `)
 		expect(
 			results
-				.filter(x => x != null && (!Array.isArray(x) || x.length))
+				.filter(x => x != null && (!Array.isArray(x) || x.length > 0))
 				.slice(-2)
 		).toEqual([[32, 0, 0, 0, 23, 2], 0])
 	}
@@ -161,22 +163,25 @@ for (const engine of ["Studio", "RCC"])
 	test.skipIf(!surreal)(
 		`admission uses the current ${engine} credential, with 90s grace only for saves`,
 		() => {
-			const credential =
-				engine === "Studio" ? "$serverTicket" : "$rccLaunch"
+			const year = engine === "Studio" ? 2013 : 2016
 			const table = init.indexOf("DEFINE TABLE OVERWRITE playing ")
 			const full = init.indexOf("DEFINE FUNCTION OVERWRITE fn::placeFull")
 			const results = runQueries(`
 ${schema}
 ${init.slice(table, init.indexOf("DEFINE FUNCTION OVERWRITE fn::tidySessions"))}
 ${init.slice(full, init.indexOf("\n};", full) + 3)}
-CREATE user:alice SET permissionLevel=1 RETURN NONE;
-CREATE place:42 SET deleted=false,storeLaunch="first",runtimeTicket="studio",maxPlayers=0 RETURN NONE;
-RELATE user:alice->playing:one->place:42 SET claimed=time::now(),valid=false RETURN NONE;
-LET $playing=playing:one; LET ${credential}="wrong";
+CREATE user:alice SET permissionLevel=1, username="alice" RETURN NONE;
+CREATE place:42 SET deleted=false,storeLaunch="first",clientVersion=${year},maxPlayers=0 RETURN NONE;
+RELATE user:alice->playing:one->place:42 SET claimed=time::now(),valid=false,connection="peer",engine=${year},profileLaunch=crypto::sha256("first") RETURN NONE;
+LET $playing=playing:one; LET $account=user:alice; LET $username="alice"; LET $place=place:42;
+LET $connection="peer"; LET $year=${year}; LET $launch="wrong";
 ${sql("../playing/joinConsume")}
-RETURN playing:one.joined=NONE;
-LET ${credential}="${engine === "Studio" ? "studio" : "first"}";
+RETURN playing:one.admitted=NONE;
+LET $launch="first";
 ${sql("../playing/joinConsume")}
+${sql("../playing/config")}
+LET $confirm=true;
+${sql("../playing/lease")}
 LET $sequence=0; LET $ticket="one"; LET $id=42; LET $account="alice"; LET $player=123; LET $sessionHash="A"; LET $launch="second"; LET $xml="saved";
 UPDATE place:42 SET storeLaunch="second" RETURN NONE;
 ${profile}

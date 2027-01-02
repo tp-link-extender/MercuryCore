@@ -6,7 +6,7 @@ import {
 	setPlacePrivacy,
 } from "./db/places.ts"
 import filter from "./filter.ts"
-import { provisionBaseplate, savePlaceUpload } from "./placeFile.ts"
+import { provisionBaseplate } from "./placeFile.ts"
 import { hasUnlimitedPlaces } from "./placeLimit.ts"
 import { queuePlaceThumbnail } from "./requestRender.ts"
 
@@ -27,11 +27,8 @@ export async function createGame(
 	const name = filter(settings.name)
 	const id = await provisionBaseplate(
 		settings.clientVersion,
-		async placeId => {
-			// Prepare the owner's content before Economy can charge for the game.
-			if (upload && !(await savePlaceUpload(placeId, upload.file)))
-				throw new InvalidPlaceUploadError()
-			await createPlaceRecord({
+		placeId =>
+			createPlaceRecord({
 				clientVersion: Number(settings.clientVersion),
 				description: filter(settings.description),
 				id: placeId,
@@ -39,8 +36,7 @@ export async function createGame(
 				name,
 				publicationHash: upload?.publicationHash,
 				publicationKey: upload?.publicationKey,
-			})
-		},
+			}),
 		placeId =>
 			createPlaceAt(
 				f,
@@ -48,7 +44,9 @@ export async function createGame(
 				new Place(placeId),
 				hasUnlimitedPlaces(user)
 			),
-		discardPlaceRecord
+		discardPlaceRecord,
+		undefined,
+		upload?.file
 	)
 	queuePlaceThumbnail(f, id)
 	if (!settings.privateServer)
@@ -62,6 +60,4 @@ export async function createGame(
 	return { id, name, privacyFailed: false }
 }
 
-export class InvalidPlaceUploadError extends Error {
-	override name = "InvalidPlaceUploadError"
-}
+export { InvalidPlaceUploadError } from "./placeFile.ts"

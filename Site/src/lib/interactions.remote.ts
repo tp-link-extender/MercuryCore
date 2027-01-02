@@ -108,7 +108,8 @@ export const prepareAvatar = command(schema, async ({ id: username }) => {
 	const lookup = () => visibleAvatarOf(username, user.permissionLevel >= 3)
 	const avatar = await lookup()
 	if (!avatar) error(404, m.lib_user_not_found())
-	if (avatar.model && avatar.version) return avatar.version
+	if (avatar.model && avatar.version)
+		return { model: true, version: avatar.version }
 	if (
 		avatar.status === "Pending" ||
 		avatar.status === "Rendering" ||
@@ -127,7 +128,7 @@ export const prepareAvatar = command(schema, async ({ id: username }) => {
 		return
 	}
 	const next = await lookup()
-	return next?.model ? next.version : undefined
+	return next && { model: next.model, version: next.version }
 })
 
 export const rerenderForm = form(schema, async ({ id: username }) => {
@@ -144,9 +145,9 @@ export const rerenderForm = form(schema, async ({ id: username }) => {
 			user.permissionLevel >= 3
 		)
 		return {
-			avatar: `/api/avatar/${username}?r=${Math.random()}`,
 			avatarBody: `/api/avatar/${username}-body?r=${Math.random()}`,
 			modelVersion: rendered?.model ? rendered.version : undefined,
+			version: rendered?.version,
 		}
 	} catch (err) {
 		console.error(err)
