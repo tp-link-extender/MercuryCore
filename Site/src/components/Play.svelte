@@ -74,11 +74,17 @@
 			height="128" />
 		<span class="text-xl pt-6" role="status">
 			{#if launcher.current === "waiting"}
-				{#await owner}
-					{message}
-				{:then username}
+				<svelte:boundary>
+					{const username = $derived(await owner)}
 					{username ? m.place_launch_waiting({ name: place.name, owner: username }) : message}
-				{/await}
+
+					{#snippet pending()}
+						{message}
+					{/snippet}
+					{#snippet failed()}
+						{message}
+					{/snippet}
+				</svelte:boundary>
 			{:else}
 				{message}
 			{/if}
