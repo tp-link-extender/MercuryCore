@@ -447,12 +447,12 @@ func (e *Economy) PlaceInventory(u User) ItemsOne {
 	return e.ledger.state.placesOf(u)
 }
 
-func (e *Economy) createPlaceAt(u User, p Place, unlimited bool) (TransferID, error) {
+func (e *Economy) createPlaceAt(u User, p Place, price Quantity, limit int) (TransferID, error) {
 	tf := Transfer{
 		{
 			Owner: u,
 			Items: {
-				Many: currencyItems(e.defaultCurrency, e.PlacePrice),
+				Many: currencyItems(e.defaultCurrency, price),
 			},
 		},
 		{
@@ -465,7 +465,7 @@ func (e *Economy) createPlaceAt(u User, p Place, unlimited bool) (TransferID, er
 	}
 
 	return e.ledger.transferWithCheck(tf, func(s *State) error {
-		if !unlimited && len(s.placesOf(u)) >= PlaceLimit {
+		if limit > 0 && len(s.placesOf(u)) >= limit {
 			return ErrPlaceLimit
 		}
 
@@ -473,9 +473,14 @@ func (e *Economy) createPlaceAt(u User, p Place, unlimited bool) (TransferID, er
 	})
 }
 
+// CreateStarterPlace grants the first place during registration.
+func (e *Economy) CreateStarterPlace(u User, p Place) (TransferID, error) {
+	return e.createPlaceAt(u, p, 0, 1)
+}
+
 // CreatePlaceAt charges for a place whose file and metadata the Site has already prepared.
 func (e *Economy) CreatePlaceAt(u User, p Place) (TransferID, error) {
-	return e.createPlaceAt(u, p, false)
+	return e.createPlaceAt(u, p, e.PlacePrice, PlaceLimit)
 }
 
 func (e *Economy) CreatePlace(u User) (p Place, tid TransferID, err error) {
@@ -498,5 +503,5 @@ func (e *Economy) CreatePlace(u User) (p Place, tid TransferID, err error) {
 
 // CreatePlaceAtUnlimited is reserved for users whose administrator status the Site has verified.
 func (e *Economy) CreatePlaceAtUnlimited(u User, p Place) (TransferID, error) {
-	return e.createPlaceAt(u, p, true)
+	return e.createPlaceAt(u, p, e.PlacePrice, 0)
 }

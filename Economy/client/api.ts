@@ -58,6 +58,7 @@ type Route =
 	| "createUnlimitedSourceFree"
 	| "createModelSource"
 	| "createPlace"
+	| "createStarterPlace"
 	| "createPlaceAt"
 	| "createPlaceAtUnlimited"
 	| "createGroup"
@@ -244,9 +245,12 @@ export const placeOwners = (
 
 export const placeInventory = (
 	f: Fetch,
-	user: User
+	user: User,
+	requireStarterSupport = false
 ): ReturnValue<{ ids: number[]; limit: number }> =>
 	postParse(f, "placeInventory", SerialiseItem(user), async res => {
+		if (requireStarterSupport && res.headers.get("X-Starter-Place") !== "1")
+			throw new Error("Economy does not support starter places")
 		const limit = Number(res.headers.get("X-Place-Limit"))
 		if (!Number.isSafeInteger(limit) || limit < 1)
 			throw new Error("Invalid place limit")
@@ -429,6 +433,12 @@ async function createAt(
 	if (!owned.ok) return { outcome: "unknown" }
 	return owned.value ? { outcome: "done" } : result
 }
+
+export const createStarterPlace = async (
+	f: Fetch,
+	u: User,
+	p: Place
+): Promise<Outcome> => (await createAt(f, "createStarterPlace", u, p)).outcome
 
 export async function createPlaceAt(
 	f: Fetch,

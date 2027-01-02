@@ -2,10 +2,13 @@ import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test"
 import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { AlreadyExistsError } from "surrealdb"
 import {
 	InsufficientPlaceFundsError,
+	InvalidPlaceUploadError,
 	isPlaceFileHeader,
 	provisionBaseplate,
+	reserveBaseplate,
 	savePlaceUpload,
 } from "./placeFile"
 
@@ -143,6 +146,20 @@ describe("provisionBaseplate", () => {
 		await rm(root, { force: true, recursive: true })
 	})
 
+	test("a refused registration leaves no template copy", async () => {
+		await Bun.write(
+			`${root}/server/templates/2013/baseplate.rbxl`,
+			binaryPlace()
+		)
+		const result = await reserveBaseplate(
+			"2013",
+			async () => undefined,
+			root
+		)
+		expect(result).toBeUndefined()
+		expect(await readdir(`${root}/places`)).toEqual([])
+	})
+
 	for (const version of ["2013", "2016"] as const)
 		test(`creates an independent ${version} place and protects existing files`, async () => {
 			const path = `server/templates/${version}/baseplate.rbxl`
@@ -191,14 +208,51 @@ describe("provisionBaseplate", () => {
 		expect(await readdir(`${root}/places`)).toEqual([])
 	})
 
-	test("a record failure leaves no file and never charges or deletes an existing record", async () => {
+	test("a lost database reply keeps the file for the committed reservation", async () => {
+		const data = binaryPlace()
+		await Bun.write(`${root}/server/templates/2013/baseplate.rbxl`, data)
+		const lost = new Error("connection lost after commit")
+		const create = mock((_id: number) => Promise.reject(lost))
+		const result = reserveBaseplate("2013", create, root)
+		expect(await result.catch(failure)).toBe(lost)
+		const [[id]] = create.mock.calls
+		expect(await Bun.file(`${root}/places/${id}`).bytes()).toEqual(data)
+	})
+
+	test("an invalid upload leaves no reservation and never charges", async () => {
+		await Bun.write(
+			`${root}/server/templates/2013/baseplate.rbxl`,
+			binaryPlace()
+		)
+		const allocate = mock(purchase)
+		const create = mock(save)
+		const result = provisionBaseplate(
+			"2013",
+			create,
+			allocate,
+			save,
+			root,
+			new Blob(["invalid"])
+		)
+		expect(await result.catch(failure)).toBeInstanceOf(
+			InvalidPlaceUploadError
+		)
+		expect(create).not.toHaveBeenCalled()
+		expect(allocate).not.toHaveBeenCalled()
+		expect(await readdir(`${root}/places`)).toEqual([])
+	})
+
+	test("a rejected record leaves no file and never charges or deletes an existing record", async () => {
 		await Bun.write(
 			`${root}/server/templates/2013/baseplate.rbxl`,
 			"<roblox>"
 		)
 		const allocate = mock(purchase)
 		const discard = mock(save)
-		const conflict = new Error("duplicate")
+		const conflict = new AlreadyExistsError({
+			kind: "AlreadyExists",
+			message: "duplicate",
+		})
 		const create = () => Promise.reject(conflict)
 		const result = provisionBaseplate(
 			"2013",

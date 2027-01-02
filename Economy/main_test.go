@@ -304,6 +304,7 @@ func TestAllRoutesRegistered(t *testing.T) {
 		"createModelSource",
 		"createPlace",
 		"createPlaceAt",
+		"createStarterPlace",
 		"createPlaceAtUnlimited",
 		"createGroup",
 		"createGroupAt",
@@ -833,6 +834,34 @@ func TestCreatePackageSourceRejectsLimitedOverHTTP(t *testing.T) {
 
 	if !bytes.Contains(buf.Bytes(), []byte("limited")) {
 		t.Fatalf("expected the response to name the problem, got %q", buf.String())
+	}
+}
+
+func TestStarterPlace(t *testing.T) {
+	srv, e := testServer(t)
+	defer srv.Close()
+
+	user := User{Id: "newcomer"}
+	first := NewPlace(123_456_789)
+	second := NewPlace(123_456_790)
+	check := func(route string, place Place, want int) {
+		t.Helper()
+		body := &bytes.Buffer{}
+		SerialiseItem(user, body)
+		SerialiseItem(place, body)
+		res := post(t, srv, route, body)
+		res.Body.Close()
+		if res.StatusCode != want {
+			t.Fatalf("%s got %d, want %d", route, res.StatusCode, want)
+		}
+	}
+
+	check("createStarterPlace", first, http.StatusNoContent)
+	check("createStarterPlace", first, http.StatusNoContent)
+	check("createStarterPlace", second, http.StatusConflict)
+	check("createPlaceAt", second, http.StatusPaymentRequired)
+	if !e.OwnsOne(user, first) || e.OwnsOne(user, second) || e.Balance(user) != 0 {
+		t.Fatal("expected only the starter place and no currency change")
 	}
 }
 
@@ -1407,6 +1436,9 @@ func TestPlaceCreationLimit(t *testing.T) {
 
 	if res.Header.Get("X-Place-Limit") != strconv.Itoa(PlaceLimit) {
 		t.Fatal("place inventory should expose the enforced limit")
+	}
+	if res.Header.Get("X-Starter-Place") != "1" {
+		t.Fatal("place inventory should advertise starter place support")
 	}
 
 	items, err := DeserialiseItems(res.Body)

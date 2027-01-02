@@ -4,6 +4,7 @@ import { authorise } from "#lib/server/auth.ts"
 import config from "#lib/server/config.ts"
 import { activityOf, homeOf } from "#lib/server/db/feed.ts"
 import { itemOwner } from "#lib/server/economy.ts"
+import { ensureStarterPlace } from "#lib/server/starterPlace.ts"
 import { Record } from "#lib/server/surreal.ts"
 import type { PageServerLoad } from "./$types"
 
@@ -17,6 +18,7 @@ async function placeOwner(
 
 export const load = (async ({ fetch, locals, request, setHeaders, url }) => {
 	const { user } = await authorise(locals)
+	await ensureStarterPlace(fetch, user)
 	const id = Record("user", user.id)
 	const oldest = url.searchParams.get("sort") === "oldest"
 	const [home, activity] = await Promise.all([
