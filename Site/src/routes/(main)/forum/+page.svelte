@@ -47,11 +47,7 @@
 								href="/comment/{category.latestPost.id}"
 								class="light-text no-underline">
 								{m.social_latest_post()}
-								<h3>
-									{content.slice(0, 30)}{content.length > 30
-										? "..."
-										: ""}
-								</h3>
+								<h3 class="line-clamp-2 break-words">{content}</h3>
 							</a>
 							<span class="flex gap-2">
 								{m.social_by()}
