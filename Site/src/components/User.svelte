@@ -67,7 +67,7 @@
 				loading="lazy"
 				alt={u.username}
 				class={[
-					"rounded-full rounded-t-0",
+					"rounded-full",
 					rerender && "transition-opacity duration-300",
 					{ "opacity-50": rerender?.pending }
 				]}
