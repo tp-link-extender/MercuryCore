@@ -4,7 +4,7 @@
 	import LoadBoundary from "#components/LoadBoundary.svelte"
 	import TabData from "#components/TabData.ts"
 	import TabNav from "#components/TabNav.svelte"
-	import { catalogTabTypes, inventoryTabs } from "#lib/assetTypes.ts"
+	import { catalogTabTypes, type inventoryTabs } from "#lib/assetTypes.ts"
 	import { inventoryCards } from "#lib/limited.ts"
 	import { m } from "#lib/paraglide/messages.js"
 	import { tabLabel } from "#lib/tabLabel.ts"
@@ -17,7 +17,12 @@
 		username?: string
 	} = $props()
 
-	let tabData = $state(untrack(() => TabData(url, [...inventoryTabs])))
+	// Grouped and ordered like the Catalog
+	const tabs = ["Hats", "Packages", "Heads", "Faces", "T-Shirts", "Shirts", "Pants", "Gear", "Decals", "Audio", "Models", "Meshes", "Scripts"] satisfies (typeof inventoryTabs)[number][]
+	let tabData = $state(untrack(() => TabData(url, tabs, undefined, "tab", [
+		{ name: "Body", tabs: ["Heads", "Faces"] },
+		{ name: "Clothing", tabs: ["T-Shirts", "Shirts", "Pants"] },
+	])))
 
 	const query = $derived({ accounts, tab: tabData.currentTab, username })
 	const batchSize = 100
