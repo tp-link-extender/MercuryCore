@@ -39,9 +39,9 @@
 			href="https://setup.{data.domain}/{launcherFiles[primary]}">
 			<b>{m.download_for_platform({ platform: names[primary] })}</b>
 		</a>
-		<div class="alternate flex flex-wrap items-center justify-center gap-x-2 text-sm">
+		<div class="alternate flex flex-col items-center text-sm sm:flex-row sm:justify-center sm:gap-x-2">
 			{#each alternates as platform, index (platform)}
-				{#if index > 0}<span aria-hidden="true">·</span>{/if}
+				{#if index > 0}<span class="<sm:hidden" aria-hidden="true">·</span>{/if}
 				<a
 					class="alternate whitespace-nowrap py-2 no-underline hover:underline"
 					aria-label={m.download_for_platform({ platform: names[platform] })}
