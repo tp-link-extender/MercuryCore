@@ -5,7 +5,7 @@ export const audioUploadMaxBytes = 20_000_000
 export const audioUploadMaxSeconds = 360
 
 export const audioUploadAccept =
-	"audio/mpeg,audio/wav,audio/x-wav,audio/ogg,audio/opus,audio/flac,audio/x-flac,.mp3,.wav,.ogg,.oga,.opus,.flac"
+	"audio/mpeg,audio/wav,audio/x-wav,audio/ogg,audio/opus,audio/flac,audio/x-flac,.mp3,.wav,.ogg,.oga,.opus,.flac,audio/midi,audio/x-midi,.mid"
 const maxMegabytes = (): string => formatNumber(audioUploadMaxBytes / 1_000_000)
 const maxMinutes = (): string => formatNumber(audioUploadMaxSeconds / 60)
 
