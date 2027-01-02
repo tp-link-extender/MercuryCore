@@ -13,7 +13,7 @@
 
 <footer class="bg-darker relative flex justify-center <lg:pb-20!">
 	<div
-		class="flex <sm:flex-col justify-between items-start w-200 p-4 sm:py-6">
+		class="ctnr flex <sm:flex-col justify-between items-start w-full py-4 sm:py-6">
 		<div>
 			<img
 				src="/assets/icon"
@@ -29,7 +29,7 @@
 			{/if}
 		</div>
 		<div class="sm:text-right <sm:pt-4">
-			<div class="flex <sm:flex-col sm:gap-4 justify-end pb-2">
+			<div class="flex <sm:flex-col <sm:items-start sm:gap-4 items-center justify-end">
 				<a class="light-text" href="/download">{m.footer_download()}</a>
 				<a class="light-text" href="/about">{m.footer_about()}</a>
 				{#if data.user && data.pages.includes("Statistics")}
@@ -38,21 +38,21 @@
 				<LocaleSwitcher
 					user={Boolean(data.user)}
 					class="bg-transparent light-text border-0" />
+				<button
+					onclick={() => {
+						clicked = !clicked
+					}}
+					aria-pressed={clicked}
+					id="heart"
+					class={[
+						"grey-text border-0 p-0 cursor-pointer text-base bg-transparent",
+						{ clicked }
+					]}>
+					<span class="grey-text s1">{m.footer_made_with()}</span>
+					<fa fa-heart></fa>
+					<span class="grey-text s2">{m.footer_in()} 🏴󠁧󠁢󠁳󠁣󠁴󠁿</span>
+				</button>
 			</div>
-			<button
-				onclick={() => {
-					clicked = !clicked
-				}}
-				aria-pressed={clicked}
-				id="heart"
-				class={[
-					"grey-text border-0 p-0 cursor-pointer text-base bg-transparent",
-					{ clicked }
-				]}>
-				<span class="grey-text s1">{m.footer_made_with()}</span>
-				<fa fa-heart></fa>
-				<span class="grey-text s2">{m.footer_in()} 🏴󠁧󠁢󠁳󠁣󠁴󠁿</span>
-			</button>
 		</div>
 	</div>
 </footer>
