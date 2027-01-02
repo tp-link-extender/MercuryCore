@@ -83,7 +83,10 @@
 					<Friend {friend} />
 				</div>
 			{:else}
-				<p class="empty">{m.account_no_friends()}</p>
+				<div class="empty">
+					<p>{m.account_no_friends()}</p>
+					<a href="/friends?tab=requests">{m.account_make_some()} <fa class="fa-chevron-right" aria-hidden="true"></fa></a>
+				</div>
 			{/each}
 		</Carousel>
 	</section>
