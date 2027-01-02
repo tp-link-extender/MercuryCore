@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Asset from "#components/Asset.svelte"
+	import LoadBoundary from "#components/LoadBoundary.svelte"
 	import Pagination from "#components/Pagination.svelte"
 	import { linkedTabData } from "#components/TabData.ts"
 	import TabNav from "#components/TabNav.svelte"
@@ -44,19 +45,22 @@
 
 	const type = $derived(catalogTabTypes[category] ?? libraryTabTypes[category])
 	const currentPage = $derived(pageNumber(page.url.searchParams.get("p")))
-	const results = $derived(await getLibraryAssets({ page: currentPage, type }))
+	const query = $derived({ page: currentPage, type })
 </script>
 
 <TabNav {tabData} hrefForTab={tabHref} ariaLabel={m.develop_my_library()} justify class="<sm:[&>li]:min-w-1/3" />
-{#if results.assets.length}
-	<div class="grid gap-x-4 gap-y-2.5 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
-		{#each results.assets as asset, num (asset.id)}
-			<Asset catalog {asset} {num} total={results.assets.length} {symbol} showPrice={false} />
-		{/each}
-	</div>
-{:else}
-	<h2 class="pt-12 text-center">{m.develop_library_empty()}</h2>
-{/if}
-{#if results.pages > 1 || currentPage > 1}
-	<Pagination totalPages={results.pages} />
-{/if}
+<LoadBoundary resetKey={JSON.stringify(query)} onretry={() => getLibraryAssets(query).refresh()}>
+	{const results = $derived(await getLibraryAssets(query))}
+	{#if results.assets.length}
+		<div class="grid gap-x-4 gap-y-2.5 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
+			{#each results.assets as asset, num (asset.id)}
+				<Asset catalog {asset} {num} total={results.assets.length} {symbol} showPrice={false} />
+			{/each}
+		</div>
+	{:else}
+		<h2 class="pt-12 text-center">{m.develop_library_empty()}</h2>
+	{/if}
+	{#if results.pages > 1 || currentPage > 1}
+		<Pagination totalPages={results.pages} />
+	{/if}
+</LoadBoundary>

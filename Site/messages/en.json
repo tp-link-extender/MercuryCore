@@ -1291,6 +1291,8 @@
 	"account_not_following": "You are not following anyone yet.",
 	"account_no_friends": "You have no friends yet.",
 	"account_make_some": "Make some",
+	"common_load_error": "Could not load this section.",
+	"common_try_again": "Try again",
 	"account_see_all": "See all",
 	"account_browse_games": "Browse games",
 	"account_no_games_played": "You haven't played any games recently.",
