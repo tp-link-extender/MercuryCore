@@ -70,7 +70,8 @@ test.skipIf(!surreal)(
 				CREATE type::record("place", $id) SET privateServer = $id = 6, deleted = $id = 7, featured = $id IN [4, 5],
 					clientVersion = IF $id IN [2, 5] { 2013 } ELSE { 2016 };
 			};
-			RELATE user:a->playing->place:4 SET active = true;
+			RELATE user:a->playing->place:4 SET active = true, joined = time::now();
+			RELATE user:b->playing->place:5 SET active = true;
 			RELATE user:a->playing->place:1 SET active = false;
 			RELATE user:a->likes->place:3;
 			RELATE user:a->likes->place:2;
@@ -143,7 +144,7 @@ test.skipIf(!surreal)(
 			${sql("network")}
 			${field}
 			RETURN [place:1.mobileEnabled, place:2.mobileEnabled, place:3.mobileEnabled];
-			RELATE user:a->playing->place:2 SET active = true;
+			RELATE user:a->playing->place:2 SET active = true, joined = time::now();
 			LET $owned = [];
 			LET $version = NULL;
 			LET $limit = 1;
@@ -174,7 +175,7 @@ test.skipIf(!surreal)(
 			FOR $id IN 1..=17 {
 				LET $p = type::record("place", $id);
 				CREATE $p SET deleted = false, privateServer = false, featured = false, clientVersion = 2016;
-				IF $id != 16 { RELATE user:a->playing->$p SET active = true; };
+				IF $id != 16 { RELATE user:a->playing->$p SET active = true, joined = time::now(); };
 			};
 			LET $version = NULL;
 			LET $owned = [];
@@ -184,7 +185,7 @@ test.skipIf(!surreal)(
 			LET $version = 2013;
 			${sql("games")}
 			LET $version = NULL;
-			RELATE user:b->playing->place:16 SET active = true;
+			RELATE user:b->playing->place:16 SET active = true, joined = time::now();
 			${sql("games")}
 			RELATE user:b->likes->place:16;
 			${sql("games")}

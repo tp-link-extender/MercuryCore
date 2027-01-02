@@ -20,11 +20,11 @@ ${table("friends")}
 ${table("request")}
 ${table("notification")}
 ${table("moderation")}
-CREATE place:1 SET deleted=false,runtimeTicket="run";
+CREATE place:1 SET deleted=false,runtimeTicket="run",storeLaunch="launch";
 CREATE user:a SET username="Alice";
 CREATE user:b SET username="Bob";
-RELATE user:a->playing:alice->place:1 SET valid=false,claimed=time::now(),joined=time::now();
-RELATE user:b->playing:bob->place:1 SET valid=false,claimed=time::now(),joined=time::now();
+RELATE user:a->playing:alice->place:1 SET valid=false,claimed=time::now(),joined=time::now(),profileLaunch=crypto::sha256("launch");
+RELATE user:b->playing:bob->place:1 SET valid=false,claimed=time::now(),joined=time::now(),profileLaunch=crypto::sha256("launch");
 LET $place=place:1;
 LET $serverTicket="run";
 LET $actor=playing:alice;

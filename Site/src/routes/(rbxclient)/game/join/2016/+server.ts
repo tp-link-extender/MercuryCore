@@ -45,7 +45,7 @@ const makeConfig = (c: Config) => ({
 	IsRobloxPlace: false,
 	IsUnknownOrUnder13: false,
 	MeasurementUrl: "",
-	// Allow one missed heartbeat within the Site's 35-second presence window.
+	// Required by the legacy configuration parser. Presence is renewed by the Orbiter.
 	PingInterval: 15,
 	ScreenShotInfo: "",
 	SeleniumTestMode: false,
@@ -68,7 +68,9 @@ export async function GET({ url, request, fetch: f }: RequestEvent) {
 	if (status === "unavailable")
 		error(503, "Android version check unavailable")
 
-	const clientTicket = url.searchParams.get("ticket")
+	if (url.searchParams.has("ticket"))
+		error(426, "Update the Mercury Launcher")
+	const clientTicket = url.searchParams.get("session")
 
 	if (!clientTicket) {
 		const joinconfig = makeConfig({
@@ -90,7 +92,7 @@ export async function GET({ url, request, fetch: f }: RequestEvent) {
 	const session = await claimSession(
 		clientTicket,
 		`https://${config.Domain}`,
-		request
+		2016
 	)
 	if (!session) error(400, "Invalid Game Session")
 	const { appearanceUrl, pingUrl, place, serverAddress, serverPort, user } =
@@ -100,7 +102,7 @@ export async function GET({ url, request, fetch: f }: RequestEvent) {
 	const joinconfig = makeConfig({
 		CharacterAppearance: appearanceUrl,
 		CreatorId: owner.ok && owner.value ? numericUserId(owner.value.id) : 0,
-		FriendProof: friendProof(clientTicket, ORBITER_KEY),
+		FriendProof: friendProof(session.session, ORBITER_KEY),
 		MachineAddress: serverAddress,
 		MembershipType: "None",
 		PingUrl: pingUrl,

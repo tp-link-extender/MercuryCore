@@ -15,6 +15,8 @@ describe("readablePath", () => {
 describe("redactSearch", () => {
 	test("redacts each credential parameter", () => {
 		for (const name of [
+			"session",
+			"joinTicket",
 			"ticket",
 			"serverTicket",
 			"downloadTicket",

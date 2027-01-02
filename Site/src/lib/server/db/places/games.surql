@@ -10,7 +10,7 @@ LET $ranked = (
 	FROM (
 		SELECT record::id(id) AS id, name, clientVersion, created, privateServer, mobileEnabled,
 			(featured AND !privateServer) AS featured,
-			count(SELECT 1 FROM $parent<-playing WHERE active) AS playerCount,
+			count(SELECT 1 FROM $parent<-playing WHERE active AND joined IS NOT NONE) AS playerCount,
 			count(<-likes) AS likeCount, count(<-dislikes) AS dislikeCount
 		FROM place WHERE !deleted
 	)

@@ -12,9 +12,21 @@ const schema = init.slice(
 const full = init.indexOf("DEFINE FUNCTION OVERWRITE fn::placeFull")
 const placeFull = init.slice(full, init.indexOf("\n};", full) + 3)
 
+const consume = `
+	LET $account = $playing.in;
+	LET $username = $account.username;
+	LET $place = $playing.out;
+	${sql("joinConsume")}
+`
+
 const start = (user: string, place: string): string => `
 	LET $user = ${user};
 	LET $place = ${place};
+	UPDATE $place SET clientVersion = clientVersion ?? 2016, storeLaunch = "live" RETURN NONE;
+	LET $year = $place.clientVersion;
+	LET $connection = "peer";
+	LET $clientPort = 20000;
+	LET $launch = "live";
 	${sql("start")}
 	LET $playing = (SELECT VALUE id FROM playing WHERE valid AND in = $user)[0];
 `
@@ -42,7 +54,7 @@ test.skipIf(!surreal)(
 			LET $playing = $first;
 			LET $ended = type::record("playHistory", record::id($first));
 			${sql("ping")}
-			${sql("joinConsume")}
+			${consume}
 			SELECT claimed IS NOT NONE AS claimed, record::id(place) AS place, replaced, record::id(user) AS user
 				FROM playHistory;
 			LET $playing = $second;
@@ -50,20 +62,22 @@ test.skipIf(!surreal)(
 			${sql("claim")}
 			SELECT record::id(in) AS user, record::id(out) AS place FROM playing
 				WHERE claimed IS NOT NONE ORDER BY user;
-			${sql("joinConsume")}
+			${consume}
 		`)
 		// An unclaimed ticket leaves the current session alone
 		expect(results).toContain(true)
+		const session: unknown = expect.any(String)
 		expect(
 			results.slice(0, results.indexOf("claimed second"))
 		).toContainEqual({
 			place: { id: 2 },
+			session,
 			user: { id: "a", permissionLevel: 1, username: "a" },
 		})
 		expect(results).toContainEqual([
 			{ claimed: true, place: 1, replaced: true, user: "a" },
 		])
-		expect(results.at(-4)).toEqual([
+		expect(results).toContainEqual([
 			{ place: 2, user: "a" },
 			{ place: 1, user: "b" },
 		])
@@ -75,11 +89,39 @@ test.skipIf(!surreal)("an unknown ticket claims nothing", () => {
 	const results = runQueries(`
 		${schema}
 		${placeFull}
-		LET $playing = playing:unknown;
+		LET $playing = playing:unknown; LET $code = "missing";
 		${sql("claim")}
 	`)
 	expect(results.at(-2)).toBeNull()
 })
+
+test.skipIf(!surreal)(
+	"closing a relay before host confirmation never records a visit",
+	() => {
+		const results = runQueries(`
+		${schema}
+		${placeFull}
+		CREATE user:a SET username = "Alice", permissionLevel = 1;
+		CREATE place:1 SET maxPlayers = 1;
+		LET $confirm = false;
+		${start("user:a", "place:1")}
+		${sql("claim")}
+		${consume}
+		${sql("lease")}
+		LET $reserved = $playing.active AND $playing.admitted IS NOT NONE AND $playing.configured IS NONE;
+		${sql("close")}
+		${start("user:a", "place:1")}
+		${sql("claim")}
+		${consume}
+		${sql("config")}
+		${sql("lease")}
+		LET $configured = $playing.active AND $playing.configured IS NOT NONE;
+		${sql("close")}
+		RETURN [$reserved, $configured, count(SELECT id FROM playHistory), count(SELECT id FROM playHistory WHERE joined IS NOT NONE)];
+	`)
+		expect(results.at(-1)).toEqual([true, true, 2, 0])
+	}
+)
 
 test.skipIf(!surreal)("a moderated user can't claim a ticket", () => {
 	const results = runQueries(`
@@ -151,10 +193,10 @@ test.skipIf(!surreal)(
 			${attempt("user:c", "after leaving")}
 			LET $late = (SELECT VALUE id FROM playing WHERE in = user:c)[0];
 			LET $playing = $late;
-			${sql("joinConsume")}
+			${consume}
 			LET $playing = (SELECT VALUE id FROM playing WHERE in = user:a AND claimed IS NOT NONE)[0];
-			${sql("joinConsume")}
-			RETURN { lostSlotJoined: $playing.joined IS NOT NONE, slotHeldJoined: $late.joined IS NOT NONE };
+			${consume}
+			RETURN { lostSlotAdmitted: $playing.admitted IS NOT NONE, slotHeldAdmitted: $late.admitted IS NOT NONE };
 			UPDATE place:1 SET maxPlayers = 0;
 			${attempt("user:b", "unlimited")}
 		`)
@@ -187,8 +229,8 @@ test.skipIf(!surreal)(
 
 		// The first player's slot was taken while they were still loading
 		expect(results).toContainEqual({
-			lostSlotJoined: false,
-			slotHeldJoined: true,
+			lostSlotAdmitted: false,
+			slotHeldAdmitted: true,
 		})
 	}
 )
@@ -357,8 +399,8 @@ test.skipIf(!surreal)(
 			${sql("claim")}
 			LET $claimed = $playing.claimed IS NOT NONE;
 			UPDATE place:1 SET mobileEnabled = false;
-			${sql("joinConsume")}
-			LET $blocked = $playing.joined IS NONE;
+			${consume}
+			LET $blocked = $playing.admitted IS NONE;
 			${start("user:a", "place:1")}
 			LET $mobile = false;
 			${sql("claim")}
@@ -369,8 +411,8 @@ test.skipIf(!surreal)(
 			UPDATE place:1 SET mobileEnabled = false, clientVersion = 2016;
 			${start("user:a", "place:1")}
 			${sql("claim")}
-			${sql("joinConsume")}
-			RETURN [$nativeBlocked, $claimed, $blocked, $browserBlocked, $legacyBlocked, $playing.joined IS NOT NONE];
+			${consume}
+			RETURN [$nativeBlocked, $claimed, $blocked, $browserBlocked, $legacyBlocked, $playing.admitted IS NOT NONE];
 		`)
 		expect(rows.at(-1)).toEqual([true, true, true, true, true, true])
 	}
@@ -388,15 +430,15 @@ test.skipIf(!surreal)(
 		${start("user:a", "place:1")}
 		${sql("claim")}
 		UPDATE place:1 SET joinsDisabled = true;
-		${sql("joinConsume")}
-		LET $blocked = $playing.joined IS NONE;
+		${consume}
+		LET $blocked = $playing.admitted IS NONE;
 		${start("user:a", "place:1")}
 		${sql("claim")}
 		LET $refused = $playing.claimed IS NONE;
 		${start("user:b", "place:1")}
 		${sql("claim")}
-		${sql("joinConsume")}
-		RETURN [$blocked, $refused, $playing.joined IS NOT NONE];
+		${consume}
+		RETURN [$blocked, $refused, $playing.admitted IS NOT NONE];
 	`)
 		expect(rows.at(-1)).toEqual([true, true, true])
 	}
@@ -422,8 +464,8 @@ test.skipIf(!surreal)(
 			${sql("claim")}
 			LET $claimed = $playing.claimed IS NOT NONE;
 			${sql("../places/privateTicket")}
-			${sql("joinConsume")}
-			LET $oldBlocked = $playing.joined IS NONE;
+			${consume}
+			LET $oldBlocked = $playing.admitted IS NONE;
 
 			${start("user:guest", "place:1")}
 			${sql("claim")}
@@ -431,8 +473,8 @@ test.skipIf(!surreal)(
 			LET $privateTicket = $place.privateTicket;
 			${start("user:guest", "place:1")}
 			${sql("claim")}
-			${sql("joinConsume")}
-			RETURN [$publicBlocked, $claimed, $oldBlocked, $staleBlocked, $playing.joined IS NOT NONE];
+			${consume}
+			RETURN [$publicBlocked, $claimed, $oldBlocked, $staleBlocked, $playing.admitted IS NOT NONE];
 		`)
 		expect(results.at(-1)).toEqual([true, true, true, true, true])
 	}

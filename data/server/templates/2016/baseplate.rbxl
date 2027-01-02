@@ -4,6 +4,7 @@
 	<Item class="Workspace" referent="RBX0">
 		<Properties>
 			<string name="Name">Workspace</string>
+			<bool name="FilteringEnabled">true</bool>
 		</Properties>
 		<Item class="Part" referent="RBX1">
 			<Properties>

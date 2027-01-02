@@ -149,6 +149,7 @@ export interface RecordIdTypes {
 	place: number
 	playHistory: string
 	playing: string
+	playRevocation: string
 	posted: string
 	profileNote: string
 	recentlyWorn: string

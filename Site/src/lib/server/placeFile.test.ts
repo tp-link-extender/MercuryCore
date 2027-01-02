@@ -157,6 +157,10 @@ describe("provisionBaseplate", () => {
 			)
 			const file = Bun.file(`${root}/places/${id}`)
 			expect(await file.bytes()).toEqual(template)
+			if (version === "2016")
+				expect(await file.text()).toContain(
+					'<bool name="FilteringEnabled">true</bool>'
+				)
 			await Bun.write(file, "edited")
 			expect(await Bun.file(`${root}/${path}`).bytes()).toEqual(template)
 			const next = await provisionBaseplate(

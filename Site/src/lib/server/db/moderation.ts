@@ -1,4 +1,5 @@
-import { dbQuery, dbQueryOne } from "#lib/server/db/query.ts"
+import { dbQuery, dbQueryOne, txValue } from "#lib/server/db/query.ts"
+import { type Revocation, sendRevocations } from "#lib/server/db/revocations.ts"
 import { Record, type RecordId } from "#lib/server/surreal.ts"
 import activeQuery from "./moderation/active.surql"
 import assocReportQuery from "./moderation/assocReport.surql"
@@ -93,7 +94,8 @@ export async function moderate(args: {
 	timeEnds: Date
 	user: RecordId<"user">
 }): Promise<void> {
-	await dbQuery(moderateQuery, args)
+	const results = await dbQuery<Revocation[][]>(moderateQuery, args)
+	await sendRevocations(txValue(results) ?? [])
 }
 
 /** Ends a user's moderations, which is logged by the moderator who did it. */

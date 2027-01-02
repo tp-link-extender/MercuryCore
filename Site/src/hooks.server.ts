@@ -1,3 +1,4 @@
+import { deliverRevocations } from "#lib/server/db/revocations.ts"
 // "'Hooks' are app-wide functions you declare that SvelteKit will call in response to specific events, giving you fine-grained control over the framework's behaviour."
 // See https://svelte.dev/docs/kit/hooks for more info.
 
@@ -32,6 +33,10 @@ import { building } from "$app/env"
 
 export const init: ServerInit = () => {
 	if (building) return
+	deliverRevocations()
+	const removals = setInterval(deliverRevocations, 2000)
+	removals.unref()
+	import.meta.hot?.dispose(() => clearInterval(removals))
 	const clean = (): Promise<void> =>
 		sweepPreviews().catch(err =>
 			console.error("Preview cleanup failed", err)

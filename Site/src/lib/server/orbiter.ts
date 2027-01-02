@@ -150,3 +150,19 @@ export async function submitRender(
 			`Orbiter refused render ${renderId}: ${await errorMessage(res)}`
 		)
 }
+
+export async function revokePlayer(notice: {
+	connection: string
+	launchHash: string
+	placeId: number
+	session: string
+}): Promise<boolean> {
+	const response = await fetch(`${config.Orbiter.PrivateURL}/revoke`, {
+		body: JSON.stringify(notice),
+		headers: { ...bearer(), "Content-Type": "application/json" },
+		method: "POST",
+		redirect: "error",
+		signal: AbortSignal.timeout(3000),
+	})
+	return response.status === 204
+}
