@@ -70,6 +70,10 @@
 	const hasFilters = $derived(
 		filters.sort !== "recent" || filters.from != null || filters.to != null || filters.offsale || (!isLibrary && filters.limited)
 	)
+	// What the shown results were filtered by, rather than what is being typed
+	const filtered = $derived(
+		Boolean(data.filters.search) || data.filters.from > 0 || data.filters.to < maxAssetPrice || data.filters.offsale || data.filters.limited
+	)
 	const search = useSearchNavigation(() => {
 		filters = filterInputs()
 	})
@@ -178,13 +182,13 @@
 		</aside>
 		<div>
 			<div class="grey-text text-right text-sm tabular-nums pb-2" aria-live="polite">
-				{resultRange(data.offset, data.assets.length, data.resultCount)}
+				{data.resultCount ? resultRange(data.offset, data.assets.length, data.resultCount) : ""}
 			</div>
 			{#if data.assets.length}
 				<AssetGrid assets={data.assets} creators={data.creators} symbol={data.currencySymbol} />
 				<Pagination totalPages={data.pages} />
 			{:else}
-				<h2 class="pt-12 text-center">{m.catalog_empty()}</h2>
+				<h2 class="pt-12 text-center">{filtered ? m.catalog_empty() : m.catalog_nothing()}</h2>
 			{/if}
 		</div>
 	</div>

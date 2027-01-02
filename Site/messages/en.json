@@ -319,6 +319,7 @@
 	"limited_save_pending": "Purchases are paused until the sale update is confirmed. Refresh to retry.",
 	"limited_until": "Sale ends {time} UTC",
 	"catalog_reset_filters": "Reset filters",
+	"catalog_nothing": "Nothing here yet.",
 	"catalog_empty": "No items match your search or filters.",
 	"library_models": "Models",
 	"library_decals": "Decals",
