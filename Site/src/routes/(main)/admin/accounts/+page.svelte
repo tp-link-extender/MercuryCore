@@ -14,12 +14,14 @@
 
 	const { data } = $props()
 
+	const administrator = $derived(data.user.permissionLevel >= 5)
+
 	let tabData = $state(
 		untrack(() =>
 			TabData(
 				data.url,
-				["Change user password", "Users"],
-				["fa-key", "fa-user"]
+				administrator ? ["Change user password", "Users"] : ["Users"],
+				administrator ? ["fa-key", "fa-user"] : ["fa-user"]
 			)
 		)
 	)
@@ -28,17 +30,19 @@
 <AdminHeading siteName={data.siteName} title={m.admin_accounts()} />
 
 <SidebarShell bind:tabData labelForTab={tabLabel}>
-	<Tab bind:tabData>
-		<Form {formData} submit="<fa fa-key></fa> {m.admin_change_password()}">
-			<Input {formData} name="username" label={m.login_username()} />
-			<Input
-				{formData}
-				name="_password"
-				label={m.recover_reset_new_password()}
-				type="password"
-				placeholder={"•".repeat(20)} />
-		</Form>
-	</Tab>
+	{#if administrator}
+		<Tab bind:tabData>
+			<Form {formData} submit="<fa fa-key></fa> {m.admin_change_password()}">
+				<Input {formData} name="username" label={m.login_username()} />
+				<Input
+					{formData}
+					name="_password"
+					label={m.recover_reset_new_password()}
+					type="password"
+					placeholder={"•".repeat(20)} />
+			</Form>
+		</Tab>
+	{/if}
 	<Tab bind:tabData>
 		<AdminTable striped>
 			{#each data.users as user}
@@ -46,7 +50,7 @@
 					<td>
 						<User
 							{user}
-							image={user.banned}
+							href={user.banned ? `/admin/accounts/${encodeURIComponent(user.username)}` : undefined}
 							full
 							thin
 							bg="accent"

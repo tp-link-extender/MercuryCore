@@ -23,6 +23,7 @@
 		user,
 		full = false,
 		thin = false,
+		href,
 		image = false,
 		bottom = false,
 		strikeThrough = false,
@@ -34,6 +35,7 @@
 		user: BasicUser | string | null
 		full?: boolean
 		thin?: boolean
+		href?: string
 		image?: boolean
 		bottom?: boolean
 		strikeThrough?: boolean
@@ -65,7 +67,7 @@
 				loading="lazy"
 				alt={u.username}
 				class={[
-					"rounded-full rounded-t-0",
+					"rounded-full",
 					rerender && "transition-opacity duration-300",
 					{ "opacity-50": rerender?.pending }
 				]}
@@ -96,7 +98,7 @@
 	</div>
 {:else}
 	<a
-		href="/user/{user.username}"
+		href={href ?? `/user/${user.username}`}
 		class={[
 			"flex no-underline",
 			class_,

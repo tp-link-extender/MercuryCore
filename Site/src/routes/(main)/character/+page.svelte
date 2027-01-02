@@ -190,7 +190,7 @@
 	}
 	.categories.body {
 		--pill-gap: 5px;
-		--pill-pad: 8px;
+		--pill-pad: 6px;
 	}
 	.items {
 		display: grid;

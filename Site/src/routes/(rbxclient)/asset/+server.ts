@@ -5,6 +5,7 @@ import { fileVersionMatches, readMeshFile } from "#lib/server/assetDelivery.ts"
 import {
 	canInsertAsset,
 	isInsertionRequest,
+	requestedAssetId,
 } from "#lib/server/assetInsertion.ts"
 import {
 	assetHeaders,
@@ -188,7 +189,7 @@ async function loadPlaceAsset(
 
 export async function GET(event: RequestEvent): Promise<Response> {
 	const { fetch: f, getClientAddress, url } = event
-	const assetId = url.searchParams.get("id")
+	const assetId = requestedAssetId(url.searchParams)
 	if (!assetId || !intRegex.test(assetId)) error(400, "Invalid Request")
 
 	// all asset ids are now numbered

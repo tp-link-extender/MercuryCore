@@ -1,4 +1,5 @@
 import { catalogTabTypes, libraryTabTypes } from "#lib/assetTypes.ts"
+import type { CatalogAsset } from "#lib/server/db/catalog.ts"
 import { dbQuery } from "#lib/server/db/query.ts"
 import {
 	type PlaceIconRow,
@@ -12,13 +13,6 @@ import placesQuery from "./search/places.surql"
 import suggestionsQuery from "./search/suggestions.surql"
 import usernamesQuery from "./search/usernames.surql"
 import usersQuery from "./search/users.surql"
-
-export interface SearchAsset {
-	iconVersion: string
-	id: number
-	name: string
-	price: number
-}
 
 export interface SearchGroup {
 	id: string
@@ -81,8 +75,8 @@ export async function searchAssets(
 	query: string,
 	packageItems: number[],
 	category: "assets" | "library" = "assets"
-): Promise<SearchAsset[]> {
-	const [rows] = await dbQuery<Omit<SearchAsset, "iconVersion">[][]>(
+): Promise<CatalogAsset[]> {
+	const [rows] = await dbQuery<Omit<CatalogAsset, "iconVersion">[][]>(
 		assetsQuery,
 		{
 			library: category === "library",

@@ -1,5 +1,6 @@
 import { error } from "@sveltejs/kit"
 import { m } from "#lib/paraglide/messages.js"
+import { assetGridData, assetSales } from "#lib/server/assetBrowse.ts"
 import { authorise } from "#lib/server/auth.ts"
 import {
 	searchAssets,
@@ -54,12 +55,13 @@ export async function load({
 		}
 		case "assets":
 		case "library": {
-			const assets = await searchAssets(
-				query,
-				await packageItemIds(f),
-				category
-			)
-			return { assets, category, query }
+			const [packageItems, sales] = await Promise.all([
+				packageItemIds(f),
+				category === "assets" ? assetSales(f) : undefined,
+			])
+			const assets = await searchAssets(query, packageItems, category)
+			const grid = await assetGridData(f, assets, sales)
+			return { ...grid, category, query }
 		}
 		case "groups": {
 			const { user } = await authorise(locals)

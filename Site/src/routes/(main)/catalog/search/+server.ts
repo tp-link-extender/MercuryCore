@@ -19,5 +19,13 @@ export async function GET({
 	if (ratelimited("search", getClientAddress, 60, 30))
 		error(429, tooManyRequestsMessage())
 
-	return Response.json(await searchAssets(query, await packageItemIds(f)))
+	const assets = await searchAssets(query, await packageItemIds(f))
+	return Response.json(
+		assets.map(({ id, name, price, iconVersion }) => ({
+			iconVersion,
+			id,
+			name,
+			price,
+		}))
+	)
 }

@@ -1,5 +1,5 @@
 import { error, type RequestEvent } from "@sveltejs/kit"
-import { limitedListings } from "economy/api"
+import { type LimitedListing, limitedListings } from "economy/api"
 import { maxAssetPrice, parseAssetPrice } from "#lib/assetPrice.ts"
 import { assetSearch } from "#lib/assetSearch.ts"
 import {
@@ -10,15 +10,20 @@ import {
 import { authorise } from "#lib/server/auth.ts"
 import {
 	type AssetSort,
+	type CatalogAsset,
 	type CatalogPage,
 	catalogPage,
 } from "#lib/server/db/catalog.ts"
-import { economyConnFailedMessage } from "#lib/server/economy.ts"
+import {
+	assetCreatorNames,
+	economyConnFailedMessage,
+} from "#lib/server/economy.ts"
 import { packageItemIds } from "#lib/server/packageItems.ts"
 import pageQuery from "#lib/server/pageQuery.ts"
 import { ratelimited, tooManyRequestsMessage } from "#lib/server/ratelimit.ts"
 
 export interface AssetBrowsePage extends CatalogPage {
+	creators: Map<number, string>
 	filters: {
 		from: number
 		limited: boolean
@@ -28,6 +33,34 @@ export interface AssetBrowsePage extends CatalogPage {
 		to: number
 	}
 	tab: string
+}
+
+export async function assetSales(
+	f: typeof fetch
+): Promise<Map<number, LimitedListing>> {
+	const listings = await limitedListings(f)
+	if (!listings.ok) error(500, economyConnFailedMessage())
+	return new Map(listings.value.map(sale => [sale.ID, sale]))
+}
+
+export async function assetGridData(
+	f: typeof fetch,
+	assets: CatalogAsset[],
+	sales?: Map<number, LimitedListing>
+): Promise<Pick<AssetBrowsePage, "assets" | "creators">> {
+	for (const asset of assets) {
+		const sale = sales?.get(asset.id)
+		if (!sale) continue
+		asset.limited = true
+		asset.price = sale.BestPrice ?? asset.price
+		asset.forSale =
+			sale.BestPrice != null || (asset.forSale && sale.Available)
+	}
+	const creators = await assetCreatorNames(
+		f,
+		assets.map(asset => asset.id)
+	)
+	return { assets, creators }
 }
 
 export async function browseAssets(
@@ -60,12 +93,12 @@ export async function browseAssets(
 	if (filters.search && ratelimited("search", getClientAddress, 60, 30))
 		error(429, tooManyRequestsMessage())
 
-	const [packageItems, listings] = await Promise.all([
+	const [packageItems, sales] = await Promise.all([
 		packageItemIds(fetch),
-		section === "catalog" ? limitedListings(fetch) : null,
+		section === "catalog"
+			? assetSales(fetch)
+			: new Map<number, LimitedListing>(),
 	])
-	if (listings && !listings.ok) error(500, economyConnFailedMessage())
-	const sales = new Map(listings?.value.map(sale => [sale.ID, sale]))
 	const resalePrices: { [id: string]: number } = {}
 	const closedIds: number[] = []
 	for (const sale of sales.values())
@@ -81,12 +114,6 @@ export async function browseAssets(
 		type: tabTypes[tab],
 	})
 	checkPages(results.pages)
-	for (const asset of results.assets) {
-		const sale = sales.get(asset.id)
-		if (!sale) continue
-		asset.limited = true
-		asset.forSale =
-			sale.BestPrice != null || (asset.forSale && sale.Available)
-	}
-	return { ...results, filters, tab }
+	const grid = await assetGridData(fetch, results.assets, sales)
+	return { ...results, ...grid, filters, tab }
 }

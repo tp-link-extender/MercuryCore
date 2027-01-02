@@ -10,7 +10,7 @@
 		selected = false,
 		serial,
 	}: {
-		asset: { id: number; name: string; iconVersion: string; limited: boolean }
+		asset: { id: number; name: string; iconVersion: string; limited?: boolean }
 		children?: Snippet
 		compact?: boolean
 		selected?: boolean

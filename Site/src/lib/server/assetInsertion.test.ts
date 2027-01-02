@@ -6,8 +6,12 @@ import {
 	canInsertAsset,
 	insertionTemplate,
 	isInsertionRequest,
+	requestedAssetId,
 } from "./assetInsertion.ts"
+import { luaId } from "./loadscript.ts"
 import { buildNamedLoadscript } from "./loadscriptFile.ts"
+import manifest from "./loadscripts.manifest.json"
+import { localTemplate } from "./localTemplate.ts"
 import { studioProofSlot } from "./studioInsertion.ts"
 
 const id = 123456789
@@ -172,6 +176,48 @@ test("only a current host ticket can use the place owner's assets", async () => 
 	params.set("place", "111111111")
 	expect(await insert(paid, undefined, {}, params)).toBe(false)
 })
+
+const hostTemplate = await localTemplate(
+	"../data/server/loadscripts/host.lua",
+	manifest.host
+)
+test.skipIf(!hostTemplate)(
+	"the 2013 host avoids the engine's id rewrite and keeps the ticket",
+	async () => {
+		const script = await buildNamedLoadscript(
+			"host",
+			{
+				BASE_URL: "mercs.dev",
+				MAP_LOCATION: "rbxasset://studio-map-1.rbxl",
+				PERSISTENCE_URL: "http://127.0.0.1:64990/studio/test/",
+				PLACE_ID: luaId(Number(place)),
+				SERVER_PORT: 53640,
+				SERVER_PRESENCE_URL: "",
+				SERVER_TICKET: "current",
+			},
+			{ place: Number(place), ticket: "current" }
+		)
+		const query = script.match(/asset\?(mercuryInsert=%%d&[^'"]+)/)?.[1]
+		if (!query) throw new Error("Missing hosted InsertService URL")
+		const params = new URLSearchParams(
+			`${query.replace("%%d", String(id))}&serverplaceid=0`
+		)
+		expect(params.has("id")).toBe(false)
+		expect(requestedAssetId(params)).toBe(String(id))
+		expect(await insert(offsale, undefined, {}, params)).toBe(true)
+		const other = { placeOwner: "other" }
+		expect(await insert(offsale, undefined, other, params)).toBe(false)
+		expect(await insert(free, undefined, other, params)).toBe(true)
+		params.set("id", "111111111")
+		expect(requestedAssetId(params)).toBeNull()
+		params.delete("id")
+		params.delete("insertTicket")
+		expect(requestedAssetId(params)).toBeNull()
+		expect(requestedAssetId(new URLSearchParams(`id=${id}`))).toBe(
+			String(id)
+		)
+	}
+)
 
 for (const name of ["host", "host2016", "join", "studio", "visit"]) {
 	const file = Bun.file(`../data/server/loadscripts/${name}.lua`)

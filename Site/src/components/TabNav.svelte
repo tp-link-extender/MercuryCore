@@ -78,7 +78,7 @@
 
 	// keeps the open tab on screen, without scrolling the page as scrollIntoView would
 	$effect(() => {
-		if ((!narrow.current && !pills) || !list) return
+		if (!narrow.current || !list) return
 		const tab = tabData.currentTab
 		const item = list.querySelector<HTMLElement>(`[data-tab="${CSS.escape(tab)}"]`)
 		if (!item) return
@@ -414,9 +414,6 @@
 		}
 	}
 	.horizontal.pills {
-		flex-wrap: nowrap;
-		overflow-x: auto;
-		scrollbar-width: none;
 		gap: var(--pill-gap, 7px);
 		background: transparent;
 	}

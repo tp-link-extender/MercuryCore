@@ -26,15 +26,32 @@ export function insertionTemplate(
 	ticket?: string,
 	studio = false
 ): string {
+	// Studio 2013 rebuilds asset URLs containing an id parameter and discards the other fields, including the host ticket.
+	if (place && ticket) {
+		const credentials = `&place=${place}&insertTicket=${insertionTicket(place, ticket)}`
+		return template.replace(
+			/asset\?id=(%%?d)/g,
+			`asset?mercuryInsert=$1&insert=1${credentials}`
+		)
+	}
 	const slot = studio ? `&studioProof=${studioProofSlot}` : ""
-	const credentials =
-		place && ticket
-			? `&place=${place}&insertTicket=${insertionTicket(place, ticket)}`
-			: slot
 	return template.replace(
 		/asset\?id=%%?d/g,
-		match => `${match}&insert=1${credentials}`
+		match => `${match}&insert=1${slot}`
 	)
+}
+
+export function requestedAssetId(params: URLSearchParams): string | null {
+	if (!params.has("mercuryInsert")) return params.get("id")
+	if (
+		params.has("id") ||
+		params.getAll("mercuryInsert").length !== 1 ||
+		params.get("insert") !== "1" ||
+		!params.has("insertTicket") ||
+		!params.has("place")
+	)
+		return null
+	return params.get("mercuryInsert")
 }
 
 export const isInsertionRequest = (
