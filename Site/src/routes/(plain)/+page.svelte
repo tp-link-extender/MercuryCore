@@ -65,20 +65,24 @@
 		id="moon"
 		class="absolute w-full h-20vh"
 		style="opacity: {canvasOpacity}">
-		<Canvas>
-			<T.PerspectiveCamera makeDefault position={item.camPos}>
-				<OrbitControls
-					autoRotate
-					autoRotateSpeed={Math.random() > 0.5 ? 10 : -10}
-					rotateSpeed={0.1}
-					enablePan={false}
-					panSpeed={0.1}
-					enableZoom={false} />
-			</T.PerspectiveCamera>
-			<T.DirectionalLight color="white" position={[15, 45, 20]} intensity={3} />
-			<T.HemisphereLight skyColor="white" groundColor="#7531ff" intensity={2} />
-			<GLTF url="/landing/{item.name}.glb" />
-		</Canvas>
+		<!-- The model is only decoration, so the page carries on without it if WebGL fails -->
+		<svelte:boundary onerror={e => console.warn(e)}>
+			<Canvas>
+				<T.PerspectiveCamera makeDefault position={item.camPos}>
+					<OrbitControls
+						autoRotate
+						autoRotateSpeed={Math.random() > 0.5 ? 10 : -10}
+						rotateSpeed={0.1}
+						enablePan={false}
+						panSpeed={0.1}
+						enableZoom={false} />
+				</T.PerspectiveCamera>
+				<T.DirectionalLight color="white" position={[15, 45, 20]} intensity={3} />
+				<T.HemisphereLight skyColor="white" groundColor="#7531ff" intensity={2} />
+				<GLTF url="/landing/{item.name}.glb" />
+			</Canvas>
+			{#snippet failed()}{/snippet}
+		</svelte:boundary>
 	</div>
 	<div
 		id="infotext"
