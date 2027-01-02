@@ -13,17 +13,17 @@
 
 <div class="insights">
 	<div><fa fa-clock aria-hidden="true"></fa>{m.place_week({ minutes: formatNumber(activity.minutes) })}</div>
-	<div>
-		{#if activity.friendCount}
+	{#if activity.friendCount}
+		<div>
 			<span class={["faces", { over: activity.friendCount > 3 }]}>
 				{#each activity.friends as friend}
 					<img src={headshotUrl(friend.username)} alt={friend.username} />
 				{/each}
 				{#if activity.friendCount > 3}<b>+{formatNumber(activity.friendCount - 3)}</b>{/if}
 			</span>
-		{/if}
-		{m.place_friends_played({ count: activity.friendCount })}
-	</div>
+			{m.place_friends_played({ count: activity.friendCount })}
+		</div>
+	{/if}
 </div>
 <section class="description">
 	<h2>{m.studio_description()}</h2>
