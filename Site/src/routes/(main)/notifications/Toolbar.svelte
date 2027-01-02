@@ -85,7 +85,7 @@
 				class="col-start-1 row-start-1 flex flex-wrap items-center justify-end gap-3"
 				in:fade={{ duration: motion(150), delay: motion(100) }}
 				out:fade={{ duration: motion(100) }}>
-				<span class="grey-text text-sm tabular-nums <sm:hidden" aria-live="polite">{rangeLabel}</span>
+				<span class="grey-text text-sm tabular-nums <sm:hidden" aria-live="polite">{data.resultCount ? rangeLabel : ""}</span>
 				<div class="md:hidden">
 					<span id="sort-label-compact" class="sr-only">{m.account_sort_by()}</span>
 					<SortSelect
@@ -95,14 +95,16 @@
 						oldestFirst={data.oldestFirst}
 						view={data.view} />
 				</div>
-				<form
-					method="POST"
-					action={notificationUrl(data, "markAll")}
-					{@attach fromAction(enhance)}>
-					<button type="submit" class="btn btn-sm btn-secondary" disabled={data.unreadNotificationCount === 0}>
-						{m.account_mark_all_read()}
-					</button>
-				</form>
+				{#if data.unreadNotificationCount > 0}
+					<form
+						method="POST"
+						action={notificationUrl(data, "markAll")}
+						{@attach fromAction(enhance)}>
+						<button type="submit" class="btn btn-sm btn-secondary">
+							{m.account_mark_all_read()}
+						</button>
+					</form>
+				{/if}
 			</div>
 		{/if}
 	</div>

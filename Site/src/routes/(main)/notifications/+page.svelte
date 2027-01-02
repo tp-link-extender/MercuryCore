@@ -78,7 +78,8 @@
 <Head name={data.siteName} title={m.nav_notifications()} />
 
 <h1 class="ctnr">
-	{m.nav_notifications()} <span class="count">{formatNumber(data.unreadNotificationCount)}</span>
+	{m.nav_notifications()}
+	{#if data.unreadNotificationCount > 0}<span class="count">{formatNumber(data.unreadNotificationCount)}</span>{/if}
 </h1>
 
 <div class="notifications ctnr flex <md:flex-col gap-8 pt-6 <md:gap-3 <md:pt-3">
@@ -92,7 +93,7 @@
 						<NotificationBadge {count} />
 						<span class="sr-only">{formatNumber(count)}</span>
 					</span>
-				{:else}
+				{:else if count > 0}
 					<span class="grey-text text-sm tabular-nums pr-3 <md:pr-0">{formatNumber(count)}</span>
 				{/if}
 			{/snippet}
