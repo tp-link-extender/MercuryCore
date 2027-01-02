@@ -1437,9 +1437,6 @@ func TestPlaceCreationLimit(t *testing.T) {
 	if res.Header.Get("X-Place-Limit") != strconv.Itoa(PlaceLimit) {
 		t.Fatal("place inventory should expose the enforced limit")
 	}
-	if res.Header.Get("X-Starter-Place") != "1" {
-		t.Fatal("place inventory should advertise starter place support")
-	}
 
 	items, err := DeserialiseItems(res.Body)
 	if err != nil || len(items.One) != PlaceLimit+1 || len(items.Many) != 0 {

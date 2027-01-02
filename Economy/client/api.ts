@@ -245,12 +245,9 @@ export const placeOwners = (
 
 export const placeInventory = (
 	f: Fetch,
-	user: User,
-	requireStarterSupport = false
+	user: User
 ): ReturnValue<{ ids: number[]; limit: number }> =>
 	postParse(f, "placeInventory", SerialiseItem(user), async res => {
-		if (requireStarterSupport && res.headers.get("X-Starter-Place") !== "1")
-			throw new Error("Economy does not support starter places")
 		const limit = Number(res.headers.get("X-Place-Limit"))
 		if (!Number.isSafeInteger(limit) || limit < 1)
 			throw new Error("Invalid place limit")

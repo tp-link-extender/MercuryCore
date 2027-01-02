@@ -152,7 +152,6 @@ describe("createPlaceAt", () => {
 			ok: true,
 			value: { ids: [place.ID], limit: 7 },
 		})
-		expect(await placeInventory(fetchFn, user, true)).toEqual({ ok: false })
 	})
 
 	for (const [ownership, outcome] of [

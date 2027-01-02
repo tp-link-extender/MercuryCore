@@ -18,7 +18,6 @@ import {
 	cookieOptions,
 	localeCookieOptions,
 } from "#lib/server/auth.ts"
-import { startStarterPlaceBackfill } from "#lib/server/backfillStarterPlaces.ts"
 import { colours } from "#lib/server/colours.ts"
 import config from "#lib/server/config.ts"
 import {
@@ -34,8 +33,6 @@ import { building } from "$app/env"
 
 export const init: ServerInit = () => {
 	if (building) return
-	const stopBackfill = startStarterPlaceBackfill()
-	import.meta.hot?.dispose(stopBackfill)
 	queueMicrotask(deliverRevocations)
 	const removals = setInterval(deliverRevocations, 2000)
 	removals.unref()

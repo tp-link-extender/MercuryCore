@@ -893,7 +893,6 @@ func (s *EconomyServer) placeInventoryRoute(w http.ResponseWriter, b *body) {
 		return
 	}
 
-	w.Header().Set("X-Starter-Place", "1")
 	w.Header().Set("X-Place-Limit", strconv.Itoa(PlaceLimit))
 	writeSerialised(w, "place inventory", Items{
 		One: s.PlaceInventory(u),

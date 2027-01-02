@@ -455,7 +455,6 @@ DEFINE TABLE OVERWRITE outfit SCHEMAFULL TYPE NORMAL;
 
 DEFINE TABLE OVERWRITE user SCHEMAFULL TYPE NORMAL;
 	DEFINE FIELD OVERWRITE appearanceChanged ON user TYPE option<datetime>;
-	DEFINE FIELD IF NOT EXISTS starterPlaceChecked ON user TYPE option<bool>;
 	DEFINE FIELD OVERWRITE pendingStarterPlace ON user TYPE option<record<place>>;
 	DEFINE FIELD OVERWRITE avatarTask ON user TYPE option<record<render>>;
 	DEFINE FIELD OVERWRITE avatarRender ON user TYPE option<string>;
@@ -502,9 +501,6 @@ REMOVE INDEX IF EXISTS usernameLowerI ON user;
 	DEFINE FIELD OVERWRITE usernameLower ON user TYPE string VALUE string::lowercase(username)
 		MIGRATE EXISTING ROWS AS userUsernameLower USING $value ?? "" FALLBACK "";
 DEFINE INDEX IF NOT EXISTS usernameI ON user COLUMNS username UNIQUE;
-IF !record::exists(stuff:starterPlacesV1) {
-	DEFINE INDEX IF NOT EXISTS starterPlaceCheckedI ON user FIELDS starterPlaceChecked;
-};
 # Index substrings up to the username limit for live suggestions, including single characters and underscores.
 DEFINE ANALYZER IF NOT EXISTS usernameParts TOKENIZERS blank FILTERS lowercase, ngram(1,21);
 DEFINE INDEX IF NOT EXISTS usernamePartsI ON user FIELDS username FULLTEXT ANALYZER usernameParts BM25;

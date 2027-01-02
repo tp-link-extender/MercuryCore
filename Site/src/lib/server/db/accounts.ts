@@ -21,11 +21,8 @@ import recoveryCheckQuery from "./accounts/recoveryCheck.surql"
 import recoveryConsumeQuery from "./accounts/recoveryConsume.surql"
 import registeredQuery from "./accounts/registered.surql"
 import regKeyCheckQuery from "./accounts/regKeyCheck.surql"
-import reserveStarterQuery from "./accounts/reserveStarter.surql"
 import resetQuery from "./accounts/reset.surql"
 import setCssQuery from "./accounts/setCss.surql"
-import skipStarterQuery from "./accounts/skipStarter.surql"
-import starterCandidatesQuery from "./accounts/starterCandidates.surql"
 import updateProfileQuery from "./accounts/updateProfile.surql"
 
 export interface Profile {
@@ -110,41 +107,6 @@ export async function finishStarterPlace(
 	place: RecordId<"place">
 ): Promise<void> {
 	await dbQuery(finishStarterQuery, { place, user })
-}
-
-export interface StarterCandidate {
-	id: RecordId<"user">
-	pendingStarterPlace?: RecordId<"place">
-	username: string
-}
-
-/** An empty batch marks completion. Subsequent starts return NONE without reading users. */
-export async function starterCandidates(): Promise<
-	StarterCandidate[] | undefined
-> {
-	const [rows] = await dbQuery<[StarterCandidate[] | undefined]>(
-		starterCandidatesQuery
-	)
-	return rows
-}
-
-export const reserveExistingStarter = (
-	member: StarterCandidate
-): Promise<Registration | undefined> =>
-	reserveStarterPlace(reserveStarterQuery, {
-		user: member.id,
-		username: member.username,
-	})
-
-/** Discard only a matching reservation if a purchase won the race with the grant. */
-export async function skipStarterPlace(
-	member: StarterCandidate
-): Promise<boolean> {
-	const results = await dbQuery<boolean[]>(skipStarterQuery, {
-		place: member.pendingStarterPlace,
-		user: member.id,
-	})
-	return txValue(results) === true
 }
 
 export interface NewUser {
