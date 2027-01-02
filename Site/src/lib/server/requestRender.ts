@@ -11,7 +11,9 @@ import {
 } from "#lib/server/db/renders.ts"
 import { buildLoadscript } from "#lib/server/loadscript.ts"
 import { submitRender } from "#lib/server/orbiter.ts"
+import { modelRenderValues } from "./modelRender.ts"
 import avatarScript from "./renderAvatar.lua?raw"
+import modelScript from "./renderModel.lua?raw"
 import { waitForRender } from "./waitForRender.ts"
 
 export type { RenderType, Status } from "#lib/server/db/renders.ts"
@@ -44,6 +46,7 @@ export default async function requestRender(
 	if (asset?.type === 10 && asset.visibility !== "Visible") return
 	const fileVersion = asset?.fileVersion
 	await startRender(f, renderType, relativeId, {
+		assetType: asset?.type,
 		fileVersion,
 		relativeName,
 		wait,
@@ -58,11 +61,13 @@ async function startRender(
 		relativeName = relativeId,
 		wait = false,
 		automatic = false,
+		assetType,
 		fileVersion,
 	}: {
 		relativeName?: string | number
 		wait?: boolean
 		automatic?: boolean
+		assetType?: number
 		fileVersion?: string
 	}
 ): Promise<void> {
@@ -88,10 +93,15 @@ async function startRender(
 		const scriptFile = Bun.file(
 			`../data/server/render/render${renderType}.lua`
 		)
-		if (renderType !== "Avatar" && !(await scriptFile.exists()))
+		const bundled =
+			renderType === "Avatar"
+				? avatarScript
+				: renderType === "Model"
+					? modelScript
+					: undefined
+		if (!bundled && !(await scriptFile.exists()))
 			throw new Error(`Script file for ${renderType} does not exist`)
-		const scriptText =
-			renderType === "Avatar" ? avatarScript : await scriptFile.text()
+		const scriptText = bundled ?? (await scriptFile.text())
 		if (mesh && !scriptText.includes("_MESH_LOCATION"))
 			throw new Error(
 				"Render script for Mesh must support _MESH_LOCATION"
@@ -119,9 +129,7 @@ async function startRender(
 						RENDER_TYPE: renderType,
 						...(mesh ? { MESH_LOCATION: downloadLocation } : {}),
 						...(renderType === "Model"
-							? {
-									MODEL_LOCATION: downloadLocation,
-								}
+							? modelRenderValues(downloadLocation, assetType)
 							: {}),
 					}),
 		})

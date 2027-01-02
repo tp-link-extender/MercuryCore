@@ -4,8 +4,11 @@ import { mkdtemp, readdir, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join, relative } from "node:path"
 import sharp from "sharp"
+import { typeToNumber } from "../assetTypes.ts"
+import { renderTypeOf } from "../renderTypes.ts"
 import { assetThumbnailCurrent, saveAssetThumbnail } from "./assetThumbnail.ts"
 import { buildLoadscript } from "./loadscript.ts"
+import { modelRenderValues } from "./modelRender.ts"
 
 test("publishes current 420 × 420 Orbiter thumbnails and rejects invalid images", async () => {
 	const directory = await mkdtemp(join(tmpdir(), "mesh-thumbnail-"))
@@ -53,11 +56,18 @@ test("publishes current 420 × 420 Orbiter thumbnails and rejects invalid images
 	}
 })
 
-for (const type of ["Mesh", "Model"]) {
-	const template = Bun.file(`../data/server/render/render${type}.lua`)
-	test.skipIf(!(await template.exists()))(
-		`compiled ${type} render disables scripts and captures the item`,
+for (const item of ["Mesh", "Model", "Hat", "Gear"] as const) {
+	const assetType = typeToNumber[item]
+	const type = renderTypeOf(assetType)
+	const template = Bun.file(
+		type === "Mesh"
+			? "../data/server/render/renderMesh.lua"
+			: `${import.meta.dir}/renderModel.lua`
+	)
+	test.skipIf(type === "Mesh" && !(await template.exists()))(
+		`compiled ${item} render disables scripts and uses the expected crop`,
 		async () => {
+			if (!type) throw new Error(`Missing renderer for ${item}`)
 			const location = "https://example.org/asset?id=7&render=test"
 			const script = buildLoadscript(await template.text(), {
 				ASSET_ID: "7",
@@ -66,11 +76,11 @@ for (const type of ["Mesh", "Model"]) {
 				RENDER_TYPE: type,
 				...(type === "Mesh"
 					? { MESH_LOCATION: `${location}&downloadTicket=test` }
-					: { MODEL_LOCATION: location }),
+					: modelRenderValues(location, assetType)),
 			})
 			expect(script).toMatch(/ScriptsDisabled\s*=\s*true/)
-			expect(script).toMatch(
-				/:Click\(\s*["']PNG["']\s*,\s*1024\s*,\s*1024\s*,\s*true\s*,\s*true\s*\)/
+			expect(script.replaceAll(/\s/g, "").replaceAll("'", '"')).toContain(
+				`:Click("PNG",1024,1024,true,${item !== "Model"})`
 			)
 			if (type === "Mesh")
 				expect(script).toContain(`${location}&downloadTicket=test`)
