@@ -78,7 +78,7 @@
 </td>
 
 <!-- Received -->
-<td>
+<td class={{ empty: Send1.Items.One.Empty() && Send1.Items.Many.Empty() }}>
 	{@render items(Send1.Items)}
 </td>
 
