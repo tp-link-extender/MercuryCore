@@ -82,7 +82,7 @@
 </h1>
 
 <div class="notifications ctnr flex <md:flex-col gap-8 pt-6 <md:gap-3 <md:pt-3">
-	<div class="flex flex-col gap-6 md:w-56 shrink-0">
+	<div class="flex flex-col gap-6 md:w-48 shrink-0">
 		<TabNav tabData={viewTabs} hrefForTab={viewHref} ariaLabel={m.account_filter_notifications()} labelForTab={view => viewLabels[view]()} vertical class="w-full pl-0">
 			{#snippet tabSuffix(view)}
 				{const count = $derived(data.counts[view as NotificationView])}

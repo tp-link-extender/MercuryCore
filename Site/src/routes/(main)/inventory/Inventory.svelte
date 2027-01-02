@@ -24,7 +24,7 @@
 	let perItem = $state(batchSize)
 </script>
 
-<div class="grid grid-cols-[minmax(0,1fr)] md:grid-cols-[9.25rem_minmax(0,1fr)] gap-7 md:gap-x-12">
+<div class="grid grid-cols-[minmax(0,1fr)] md:grid-cols-[12rem_minmax(0,1fr)] gap-7 md:gap-x-12">
 	<TabNav bind:tabData labelForTab={tabLabel} ariaLabel={m.nav_inventory()} syncUrl vertical />
 	<div class="w-full min-w-0">
 		<LoadBoundary resetKey={JSON.stringify(query)} onretry={() => getAsset(query).refresh()}>
