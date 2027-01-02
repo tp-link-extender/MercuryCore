@@ -364,7 +364,7 @@ test.skipIf(!surreal)(
 					await db.query("SELECT id FROM $user->playing", { user })
 				).toEqual([[]])
 				await tx(other, "../moderation/unban", action)
-				if (Array.isArray(codes) && codes.length)
+				if (Array.isArray(codes) && codes.length > 0)
 					expect(
 						await tx(db, "claim", {
 							clientPort: 31000,

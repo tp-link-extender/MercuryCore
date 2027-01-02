@@ -33,7 +33,7 @@ import { building } from "$app/env"
 
 export const init: ServerInit = () => {
 	if (building) return
-	deliverRevocations()
+	queueMicrotask(deliverRevocations)
 	const removals = setInterval(deliverRevocations, 2000)
 	removals.unref()
 	import.meta.hot?.dispose(() => clearInterval(removals))
@@ -41,7 +41,7 @@ export const init: ServerInit = () => {
 		sweepPreviews().catch(err =>
 			console.error("Preview cleanup failed", err)
 		)
-	clean()
+	queueMicrotask(clean)
 	const timer = setInterval(clean, 60_000)
 	timer.unref()
 	import.meta.hot?.dispose(() => clearInterval(timer))

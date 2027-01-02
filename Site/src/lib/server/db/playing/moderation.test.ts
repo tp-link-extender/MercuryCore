@@ -13,7 +13,7 @@ const schema =
 		init.indexOf("DEFINE FUNCTION OVERWRITE fn::auditLog"),
 		init.indexOf("DEFINE FUNCTION OVERWRITE fn::clampPages")
 	) +
-	init.match(/DEFINE FUNCTION OVERWRITE fn::placeFull\(.+?\n\};/s)?.[0]
+	/DEFINE FUNCTION OVERWRITE fn::placeFull\(.+?\n\};/s.exec(init)?.[0]
 
 const setup = (year: number): string => `
 	${schema}
@@ -157,14 +157,18 @@ for (const year of [2013, 2016]) {
 				${claim}
 			`)
 			const at = results.indexOf("after ban")
-			expect(results[at - 2]).toEqual([
-				{
-					connection: "connection",
-					launchHash: expect.stringMatching(/^[a-f0-9]{64}$/),
-					placeId: 42,
-					session: expect.stringMatching(/^[a-z0-9]{20}$/),
-				},
+			const notices = results[at - 2]
+			expect(notices).toMatchObject([
+				{ connection: "connection", placeId: 42 },
 			])
+			expect(notices).toHaveProperty(
+				"0.launchHash",
+				expect.stringMatching(/^[a-f0-9]{64}$/)
+			)
+			expect(notices).toHaveProperty(
+				"0.session",
+				expect.stringMatching(/^[a-z0-9]{20}$/)
+			)
 			expect(results[at + 1]).toEqual([
 				{ id: "other", permissionLevel: 1 },
 			])

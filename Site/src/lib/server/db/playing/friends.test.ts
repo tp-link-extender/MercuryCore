@@ -48,7 +48,8 @@ test.skipIf(!surreal)(
 	CREATE user:c SET username="Cee";
 	RELATE user:c->playing->place:1 SET claimed=time::now();
 	${sql("friendPlayers")}`)
-		const snapshot = rows.at(-1) as unknown[]
+		const snapshot = rows.at(-1)
+		if (!Array.isArray(snapshot)) throw new Error("Missing player snapshot")
 		expect(snapshot[0]).toHaveLength(2)
 		expect(snapshot[2]).toEqual([
 			{ account: "b", state: "incoming", version: "pending" },

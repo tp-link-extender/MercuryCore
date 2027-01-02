@@ -10,7 +10,9 @@ interface Gameserver {
 
 type GameserverId = [number, Gameserver]
 
-const bearer = (): HeadersInit => ({ Authorization: `Bearer ${ORBITER_KEY}` })
+const bearer = (): { Authorization: string } => ({
+	Authorization: `Bearer ${ORBITER_KEY}`,
+})
 
 // Listing and closing local gameservers should not stall a page or a completed publication.
 const gameserverTimeout = 5e3
