@@ -25,17 +25,15 @@
 	<div class="ctnr">
 		<Breadcrumbs path={[[m.nav_forum(), "/forum"]]} final={name} />
 
-		<h1 class="pb-6">
-			{m.social_category_heading({ name })}
-			<span class="pl-6">
-				<a
-					href="/forum/create?category={encodeURIComponent(name)}"
-					class="btn btn-primary">
-					<fa fa-file class="pr-2"></fa>
-					{m.social_create_post()}
-				</a>
-			</span>
-		</h1>
+		<div class="flex flex-wrap items-center justify-between gap-4 pb-6">
+			<h1>{name}</h1>
+			<a
+				href="/forum/create?category={encodeURIComponent(name)}"
+				class="btn btn-primary">
+				<fa fa-file class="pr-2"></fa>
+				{m.social_create_post()}
+			</a>
+		</div>
 		{#if posts.length > 0}
 			<div class="flex flex-col gap-4">
 				{#each posts as post, num (post.id)}

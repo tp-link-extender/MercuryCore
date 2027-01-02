@@ -11,14 +11,12 @@
 <Head name={data.siteName} title={m.nav_groups()} />
 
 <div class="ctnr">
-	<div class="flex pb-6">
-		<h1 class="w-1/2">
-			<span class="pr-6">{m.nav_groups()}</span>
-			<a href="/groups/create" class="btn btn-primary">
-				<fa fa-plus class="pr-2" aria-hidden="true"></fa>
-				{m.nav_create()}
-			</a>
-		</h1>
+	<div class="flex flex-wrap items-center justify-between gap-4 pb-6">
+		<h1>{m.nav_groups()}</h1>
+		<a href="/groups/create" class="btn btn-primary">
+			<fa fa-plus class="pr-2" aria-hidden="true"></fa>
+			{m.nav_create()}
+		</a>
 	</div>
 
 	{#if data.groups.length > 0}
