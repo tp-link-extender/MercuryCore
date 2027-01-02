@@ -15,9 +15,9 @@
 	{#each assets as asset, num (asset.id)}
 		<ItemLink {asset} {num} total={assets.length} creator={creators.get(asset.id)}>
 			{#if asset.forSale}
-				<span class="text-emerald-600 text-sm">{symbol}{formatNumber(asset.price)}</span>
+				<span class="text-emerald-600">{symbol}{formatNumber(asset.price)}</span>
 			{:else}
-				<span class="grey-text text-sm">{m.catalog_offsale()}</span>
+				<span class="grey-text">{m.catalog_offsale()}</span>
 			{/if}
 		</ItemLink>
 	{/each}

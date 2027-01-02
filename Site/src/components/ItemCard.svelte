@@ -37,7 +37,7 @@
 		grid-template-columns: minmax(0, 1fr);
 		gap: 7px;
 		min-width: 0;
-		font-size: 14px;
+		font-size: var(--item-name-size, 14px);
 		font-weight: 650;
 		line-height: 1.3;
 		text-align: start;
@@ -74,7 +74,7 @@
 	}
 	@media (max-width: 767px) {
 		.item {
-			font-size: 13px;
+			font-size: var(--item-name-mobile-size, 13px);
 		}
 	}
 	@media (prefers-reduced-motion: no-preference) {

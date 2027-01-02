@@ -20,8 +20,8 @@
 	href="/catalog/{asset.id}/{encode(asset.name)}"
 	in:fade|global={{ num: Math.min(num, 5), total }}
 >
-	<ItemCard {asset} {serial} />
-	<span class="grey-text truncate text-sm">
+	<ItemCard --item-name-size="15px" --item-name-mobile-size="14px" {asset} {serial} />
+	<span class="grey-text truncate">
 		{creator ? m.games_creator({ username: creator }) : m.asset_unknown_owner()}
 	</span>
 	{@render children?.()}
@@ -32,6 +32,7 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		gap: 3px;
+		font-size: 15px;
 		min-width: 0;
 		text-decoration: none;
 	}
