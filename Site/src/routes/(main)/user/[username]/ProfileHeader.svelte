@@ -57,7 +57,7 @@
 <header class="identity">
 	<div class="portrait">
 		<User user={data} image size="var(--size)" bg="accent"
-			rerender={{ avatar: rerender.result?.avatar, pending: !!rerender.pending }} />
+			rerender={{ pending: !!rerender.pending }} />
 		{#if !editActions && (owner || data.note)}
 			<ProfileNote {data} {owner} />
 		{/if}

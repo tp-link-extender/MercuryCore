@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { headshotUrl } from "#lib/headshots.ts"
 	import { tick, untrack } from "svelte"
 	import { tooltip } from "#lib/ui/tooltip.ts"
 
@@ -102,7 +103,7 @@
 					aria-selected={active === index} data-highlighted={active === index || undefined}
 					onmousedown={event => event.preventDefault()}
 					onclick={() => choose(option)}>
-					<img class="w-8 h-8 rounded-full bg-a2 shrink-0" src="/api/avatar/{encodeURIComponent(option)}" alt="" loading="lazy" />
+					<img class="w-8 h-8 rounded-full bg-a2 shrink-0" src={headshotUrl(option)} alt="" loading="lazy" />
 					<span class="truncate">{option}</span>
 				</button>
 			{/each}

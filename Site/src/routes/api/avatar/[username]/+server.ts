@@ -6,11 +6,22 @@ import { avatarPath } from "#lib/server/images.ts"
 import { ratelimited, tooManyRequests } from "#lib/server/ratelimit.ts"
 import { renderFileMatcher } from "#lib/server/renderFileMatch.ts"
 import { waitForChange } from "#lib/server/waitForChange.ts"
+import { waitForRender } from "#lib/server/waitForRender.ts"
 import type { RequestEvent } from "./$types"
 
 const timeout = 10 // seconds
-// Rerenders are requested with a fresh ?r= query, so a changed avatar is never served stale from this cache
-const avatarMaxAge = 300 // seconds
+// Share the wait across headshots that were requested during the same render.
+const pending = new Map<string, Promise<void>>()
+
+function waitForHeadshot(id: string): Promise<void> {
+	const existing = pending.get(id)
+	if (existing) return existing
+	const task = waitForRender(id)
+		.catch(() => undefined)
+		.finally(() => pending.delete(id))
+	pending.set(id, task)
+	return task
+}
 
 export async function GET({
 	getClientAddress,
@@ -40,7 +51,10 @@ export async function GET({
 	if (!avatar) error(404, "User not found")
 
 	try {
-		if (wait) {
+		if (shotType === "-head" && avatar.pending) {
+			await waitForHeadshot(avatar.pending)
+			avatar = (await avatarOf(username)) ?? avatar
+		} else if (wait) {
 			const matches = renderFileMatcher("Avatar", avatar.account)
 			const changed = await waitForChange(
 				"../data/avatars",
@@ -65,7 +79,7 @@ export async function GET({
 			throw new Error("File does not exist")
 
 		return imageResponse(request, Bun.file(path), {
-			maxAge: avatarMaxAge,
+			maxAge: shotType === "-body" ? 300 : undefined,
 		})
 	} catch {
 		// Revalidated on every use, so the avatar shows as soon as it has been rendered

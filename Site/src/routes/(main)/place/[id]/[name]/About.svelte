@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { headshotUrl } from "#lib/headshots.ts"
 	import Time from "#components/Time.svelte"
 	import { formatDate, formatNumber } from "#lib/i18n.ts"
 	import { m } from "#lib/paraglide/messages.js"
@@ -16,7 +17,7 @@
 		{#if activity.friendCount}
 			<span class={["faces", { over: activity.friendCount > 3 }]}>
 				{#each activity.friends as friend}
-					<img src="/api/avatar/{friend.username}" alt={friend.username} />
+					<img src={headshotUrl(friend.username)} alt={friend.username} />
 				{/each}
 				{#if activity.friendCount > 3}<b>+{formatNumber(activity.friendCount - 3)}</b>{/if}
 			</span>

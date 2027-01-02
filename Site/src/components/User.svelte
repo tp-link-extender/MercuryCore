@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { headshotUrl } from "#lib/headshots.ts"
 	// User profile link component
 
 	import type { ClassValue } from "svelte/elements"
@@ -63,7 +64,7 @@
 		<div class="status" style="background: {statusColours[u.status]}"></div>
 		<div class="pfp" style={pfpstyle}>
 			<img
-				src={rerender?.avatar || `/api/avatar/${u.username}`}
+				src={rerender?.avatar || headshotUrl(u.username)}
 				loading="lazy"
 				alt={u.username}
 				class={[

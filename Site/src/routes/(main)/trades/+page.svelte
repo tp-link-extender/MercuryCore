@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { headshotUrl } from "#lib/headshots.ts"
 	import type { Trade, TradeRequest } from "economy/api"
 	import { untrack } from "svelte"
 	import Head from "#components/Head.svelte"
@@ -158,7 +159,7 @@
 		}}>
 		<summary class="flex items-center gap-3 px-4 py-3">
 			{#if partner}
-				<img alt="" class="rounded-full bg-background size-11 shrink-0" src="/api/avatar/{encodeURIComponent(partner)}" loading="lazy" />
+				<img alt="" class="rounded-full bg-background size-11 shrink-0" src={headshotUrl(partner)} loading="lazy" />
 			{/if}
 			<span class="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
 				<span class="min-w-0 break-words text-lg">

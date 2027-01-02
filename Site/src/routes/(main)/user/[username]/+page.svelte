@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { refreshHeadshots } from "#lib/headshots.ts"
 	import Carousel from "#components/Carousel.svelte"
 	import Friend from "#components/Friend.svelte"
 	import Group from "#components/Group.svelte"
@@ -21,6 +22,10 @@
 	let aboutOwner = $state<string>()
 	const editingAbout = $derived(owner && aboutOwner === data.id)
 	const rerender = $derived(rerenderForm.for(data.username))
+	$effect(() => {
+		const version = rerender.result?.version
+		if (version) refreshHeadshots(data.username, version)
+	})
 	const titles = $derived({
 		about: m.profile_about(),
 		avatar: m.account_avatar(),
